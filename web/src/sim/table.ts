@@ -178,6 +178,7 @@ export function describe(o: Offer, game: Game): string {
     case 'duel_winner': return `declares ${nm(o.id)} the winner`;
     case 'whack': return `whacks elves (${o.score} points)`;
     case 'sketch': return 'hands in a drawing';
+    case 'drawoff_consent': return o.ok ? 'agrees to the AI critic' : 'would rather not use the AI critic';
     case 'gambit': case 'reprisal': case 'steal': return `${o.type}s ${game.gifts?.[o.giftId]?.name || 'a gift'}`;
     case 'pick_duel': return `picks ${o.name}`;
     case 'path': return o.path === 'steal' ? 'goes to steal a gift' : 'puts the Misfit up for auction';
@@ -192,5 +193,5 @@ const VERBS: Partial<Record<Offer['type'], string>> = {
   start_duel: 'starts the duel', start_yield_duel: 'starts the yield duel', host_spin: 'spins the wheel', close_voting: 'closes the voting',
   start_duel_app: 'starts the duel game', skip_party: 'moves the party game on', endgame: 'starts the Misfit Lottery',
   reveal_auction: 'reveals the auction bids', auction_duel: 'calls the auction duel', end: 'ends the game',
-  skip_bidding: 'closes bidding with no bids', skip_auction: 'closes the auction with no bids', complete_drawoff: 'moves on to the duel',
+  skip_bidding: 'closes bidding with no bids', skip_auction: 'closes the auction with no bids', complete_drawoff: 'moves on to the duel', drawoff_go: 'starts the Draw Off without waiting',
 };

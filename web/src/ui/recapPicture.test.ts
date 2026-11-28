@@ -1,6 +1,7 @@
 // The share picture's layout: nothing overlaps, nothing leaves the page, long names are cut with an ellipsis.
 import { describe, expect, it } from 'vitest';
 import { recapOf } from '../core/recap';
+import { recapWithBlurbs } from './recapBlurbs';
 import type { Game } from '../core/types';
 import { PIC_H, PIC_W, fitText, layoutPicture, roughMeasure, stepNames } from './recapPicture';
 import type { PicItem, PicText } from './recapPicture';
@@ -45,7 +46,7 @@ function check(items: PicItem[]) {
 
 describe('the share picture', () => {
   it.each([2, 4, 8, 12])('%i players: no text box overlaps another and everything is on the page', (n) => {
-    const recap = recapOf(night(n));
+    const recap = recapWithBlurbs(night(n));
     expect(recap.awards.length).toBeGreaterThanOrEqual(n > 2 ? 3 : 1);
     const items = layoutPicture(recap, WORDS);
     check(items);

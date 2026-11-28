@@ -54,7 +54,7 @@ export function TowerCard() {
 
   if (!team || !mySide || !me) {
     return (
-      <ArenaWatch testid="tower-card" title="Elf Tower Wars" line="Watch the TV: two workshops, three lanes, and a lot of toys." />
+      <ArenaWatch testid="tower-card" title="Elf Tower Wars" line="Watch the shared screen: two workshops, three lanes, and a lot of toys." />
     );
   }
 
@@ -138,7 +138,7 @@ export function TowerCard() {
         {running && <span className="ap-clock" data-testid="tower-phase">{v.round >= v.rounds ? 'Last round' : `Round ${v.round}`} · {planning ? `Plan ${secs}` : 'March'}</span>}
       </div>
       <div className={`ap-word tw-phone-word${outcome ? ` ${outcome.cls}` : ''}${marching && !said ? ' watch' : ''}`} aria-live="polite" data-testid="tower-word">
-        {won || said || (marching ? 'Watch the TV!' : v.stage === 'overtime' ? 'Extra round: plan your march' : 'Plan your march')}
+        {won || said || (marching ? 'Watch the shared screen!' : v.stage === 'overtime' ? 'Extra round: plan your march' : 'Plan your march')}
       </div>
 
       <div className="tw-map" data-testid="tower-map">

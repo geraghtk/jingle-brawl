@@ -13,6 +13,11 @@ export function tiebreakLabel(game: Game): string {
   return method === 'party_mix' || !(method in GAMES) ? 'a party game' : GAMES[method as keyof typeof GAMES].label;
 }
 
+/** What players and hosts call the screen the whole room watches (the code calls it `tv`). One place, so the wording cannot drift. */
+export const SCREEN = 'the shared screen';
+export const SCREEN_CAP = 'The shared screen';
+export const SCREEN_SHORT = 'shared screen';
+
 const labBadge = (label: string) => `🧪 GAME LAB: ${label.toUpperCase()}`;
 
 /** The running party game's emoji and name. */

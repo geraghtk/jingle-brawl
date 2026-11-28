@@ -1,0 +1,191 @@
+# Look, sound and feel
+
+How YuleDuel looks, sounds and moves, and the rules that keep it consistent. The product name is YuleDuel (one word). For the mini-game platform see `docs/MINIGAMES.md`.
+
+## Tokens and type
+
+The visual system is called Frost: a calm, near-white app look with optional zine accents (stickers, a halftone, a riso offset on a hero headline).
+
+- `web/src/ui/frost.css` holds the tokens and the rules that the host console and the phone share identically. It is imported before each page's own sheet. A page sheet (`web/src/host/host.css`, `web/src/player/player.css`) keeps only what differs.
+- The rule pages, the quick-reference card and the privacy page share `web/public/pages.css`, in the same look. Its tokens are the same values as the app's `:root`: keep them in step. The server's CSP serves that file and Google Fonts only, so a page needs no inline styles or scripts.
+- Colours: `--accent` (punch pink, `#ff3366`), `--accent2` (green, `#18b88a`), `--bg` and `--bg2` (cool grey), `--surface` (white), `--ink` and `--ink2` (near-black), `--muted`, `--line`. Extra: `--accent-gold`, `--accent-blue`. Older token names (`--accent-red`, `--bg-card`, `--text-primary`, ...) repeat the same values as literals, and `web/public/pages.css` copies the block for the static pages (a test keeps the two in step). Many components still hard-code a colour, `#ff3366` above all, so changing a token does not yet restyle everything: search for the old value after changing one.
+- Type: `--f6-disp` (Space Grotesk, headings and numbers), `--f6-body` (Manrope), `--f6-zine` (Bungee, sparing), `--f6-mark` (Permanent Marker, handwritten notes). Numbers that change use tabular figures (`.f6-num`).
+- Space and shape: `--space-xs` to `--space-2xl` (4 to 32 px), `--radius-sm` to `--radius-xl` (12 to 26 px), `--shadow-card`, `--shadow-modal`, `--focus-ring`.
+- Zine flourishes switch on `<html data-zine="off|subtle|loud">` (subtle by default). `data-motion` is set too. Helper classes are `.f6-*` (card, chip, coin, gift) and `.fz-*` (sticker, riso, halftone, tape).
+- There is one light theme. There is no dark mode.
+- Games keep their own palette, art and controls inside their frame (a Gremlin is not an elf workshop). Shared chrome (bars, buttons, dialogs, the ceremony) stays Frost.
+
+## The three screens and what each is for
+
+| Screen | Page | For | Rules |
+|---|---|---|---|
+| Host console | `web/host.html` | The person running the night. Setup, controls, the full game state. | Dense is fine. It can scroll. A host who also plays gets a second tab on their phone (`web/src/player/SeatTabs.tsx`). |
+| Shared screen | `web/tv.html` | The screen the whole room watches (a TV, laptop, projector or tablet), read from across a room. Public view, no controls. | One fixed 16:9 picture. Never scrolls. See next section. |
+| Phone | `web/player.html` | One player's private screen: bids, choices, controls. | Thumb-sized. A mini-game takes the whole screen. |
+
+Players and hosts read "the shared screen" (the code calls it `tv`: page `tv.html`, viewer kind `tv`). The console and the shared screen show the same moment, so their words and labels must agree (never "Challenger 1" on one and "a party game settles it" on the other). They should read as one family, though not identical: the shared screen fills the screen and never scrolls.
+
+## The TV stage
+
+The TV's main game is its own stage, not the console's cards (`web/src/host/TvStage.tsx`, scenes in `web/src/host/TvScenes.tsx`, pieces in `web/src/host/TvParts.tsx`, styles in `web/src/ui/tvstage.css`, the sums in `web/src/ui/tvLayout.ts`).
+
+- **One picture.** A 16:9 picture that scales to the window. Every length is in `--tvu`, one hundredth of the picture's height (`--tvu: min(1vh, .5625vw)`), so the picture is 100 by 177.78 units and is the same picture at any size. In code, `u(n)` (`web/src/host/TvParts.tsx`) turns n units into a CSS length. When the window is wider than 16:9, grids get the extra width (`usePicWidth`).
+- **Never scrolls.** `html` and `body` are locked while the TV is up. Nothing may leave the picture.
+- **Frame.** A top bar (name, phase badge, room code), the scene, a strip for mascots, and the players' rail along the bottom (`.tvs-pic` grid rows).
+- **Scenes.** `sceneOf` maps each turn phase to a scene (a `key`, a badge and a body). A new turn phase needs a scene there. Mini-games, the duel, the verdict and the finale lie over the stage full screen (`web/src/ui/tvstage.css` sizes the duel and verdict for the room).
+- **Text that fits.** `Fit` sets text as big as its box allows. It shrinks, then wraps between words, and never breaks a word or leaves the box (`fitText`, `linesAt` in `web/src/ui/tvLayout.ts`: widths are estimated from letter counts, so no screen measures anything). A one-line box with a fixed height (`boxH`) may break a long name once into two lines instead of shrinking it.
+- **Rows share a size.** Names in one row (the rail, the lobby, sealed bids, under the reveal's bars) are set at one size, the one the longest ordinary name needs (`fitRow`, `row` prop on `Fit`). A name longer than `LONG_NAME` (14 letters) does not set the row (it shrinks alone), and nothing takes the row below `ROW_FLOOR` (0.6) of its maximum. Mixed sizes in a row read as a mistake.
+- **The rail.** One row while the tiles stay readable, then two rows of smaller ones (`railShape`). A tile whose name would not fit grows into spare room (`railWidths`).
+- **Grids.** `bestGrid` finds the columns and rows that give the biggest tile for n tiles in an area.
+- **Mascots** speak only in the stage's own strip above the rail (`.tvs-says` holds the `data-mascot-slot`), never over the badge, the brand or a headline.
+- **Wide and short windows.** The TV page is also watched in a browser window, wide and short (1366 by 650). Every scene must work there too (`e2e/tv-view.spec.js`).
+- **Tests.** `web/src/ui/tvLayout.test.ts` for the sums, `e2e/tv-view.spec.js` for "never scrolls, nothing leaves the picture".
+
+## The phone frame
+
+A runtime mini-game on a phone is one frame, `.ap` (`web/src/ui/arenaPhone.css`, pieces in `web/src/ui/arenaPhone.tsx`). A game keeps its own palette, art and controls. What is the same:
+
+- `.ap` takes the whole screen (the app header and "Leave game" are under it), with padding clear of a notch and the home bar. A practice ribbon rides in the top edge and the frame starts below it. Under the host's tab bar, it starts below the bar.
+- `.ap-bar`, the top bar, one line at any width: left, who you are in this game (`.ap-pill`: your team in its colour, or the round); middle, the score; right, the clock, the round or one status (`.ap-clock`).
+- `.ap-word`, the line under it: what the game says to you now. It keeps its height, so what is under a thumb never moves when the words change.
+- Type: bar 13 px at weight 800, clock 13 px at 900, word 20 px at 900 (17 px on a narrow phone), all in the display face.
+- Text selection and tap highlights are off in the frame.
+- Someone watching a game they are not in gets the same frame (`web/src/ui/ArenaWatch.tsx`), saying what is on and to look up.
+- The party games and the main game's cards are not `.ap`: they are cards in the page's flow, except while Sketch-Off or Whack-an-Elf is playing, when they fill the phone.
+- Tokens and rules both pages share (`web/src/ui/frost.css`) and the full-screen frame for the TV and console (`web/src/ui/arena.css`, `.arena-full`) are separate from the phone's.
+- `web/src/ui/cssBraces.test.ts` checks that every stylesheet's braces balance: the CSS is one bundle, so one lost brace blanks every game after it.
+
+## Motion
+
+One set of moves for every screen (`web/src/ui/motion.css`, `web/src/ui/motion.tsx`), so the games come in, go out and celebrate alike. Use the classes, or the keyframes and easing variables in a game's own rule, rather than a new keyframe.
+
+- Easings: `--mo-spring` (overshoots a little: things that land), `--mo-out` (fast then gentle: things that arrive), `--mo-in` (gathers speed: things that leave). Durations: `--mo-quick`, `--mo-base`, `--mo-slow`.
+- Arriving: `.mo-pop`, `.mo-up`, `.mo-down`, `.mo-left`, `.mo-right`, `.mo-fade`, `.mo-slam`. Leaving: `.mo-out`. On the spot: `.mo-shake`, `.mo-bump`, `.mo-pulse`, `.mo-bob`, `.mo-wiggle`. A list staggers its children with `--i` (0, 1, 2, ...) on each, `--mo-step` apart.
+- The hurry pulse (`.mo-hurry`) is for a clock in its last seconds.
+- `Confetti` (`n`, `seed`, `forever`): paper falling over the box it is in. The pieces are fixed by the seed, so a re-render does not reshuffle the air.
+- `CountUp`: a number counting up to its value, easing out. Screen readers get the value itself.
+- Motion tied to events: a thing moves because something happened. Play each new game event once (`web/src/ui/useHeard.ts`): a stage remembers the newest event it handled, so a re-render or remount never replays old ones.
+- A game's own moving things (a 3D ring, a belt) are drawn from the view's numbers each frame, never from React state per frame.
+- There is no reduced-motion mode. Do not add `@media (prefers-reduced-motion)` rules or `matchMedia` checks for it. See "Taste rules".
+
+## The duel wheel
+
+When the wheel picks a duel (`web/src/ui/DuelWheel.tsx`; on the shared screen, the console and each phone):
+
+- **Any number of games.** `web/src/ui/wheelLayout.ts` lays it out for 1 to 16 options, for where the wheel will come to rest (known from the moment it is spun), so once it stops every name reads left to right, like a printed prize wheel. Up to six, each name sits along an arc near the rim with its icon toward the hub, turned over in the lower half. More than six, the name runs along the slice, rim to hub on the left and hub to rim on the right. Icons stand upright at rest too. A name takes two lines, then smaller type, never "..."; all names on a wheel share one size; if any name cannot fit at the floor (9 px; on the shared screen's small tiebreak wheel 1.6 units) every slice shows its icon alone, and a phone with more than eight games always does. The pill under the wheel names the slice under the pointer while it spins, then the winner.
+- **Room duels' icons** come from a word in the name (`ROOM_ART`: rock, paper, scissors; thumb; arm or wrestle; rhyme, sing, joke...; stare; dice; coin), any other gets the dartboard (the duel sticker is candy canes, which reads as a placeholder).
+- **Colours** are the four Frost accents (pink, green, gold, blue), no two neighbours alike for any count; type is ink on all four (contrast over 5 to 1).
+- **Art:** the rim, hub cap and pointer are pictures (`web/public/art/wheel/`, `tools/art/README.md`), laid with the drawn slices in one SVG box, so nothing drifts at any size.
+- **Motion from the room's clock** (`web/src/ui/wheelMotion.ts`, pure, tested): `wheelAngle(spin, now)` winds back a little, kicks, slows nearly as friction would, creeps a hair past its stop and settles back, done at `spunAt + SPIN_MS`. Where it stops inside the winning slice is seeded from the spin (every screen agrees, never near an edge). A late screen draws the same angle. The disc and the pointer are moved per frame outside React; the pointer flicks as each peg passes.
+- **The landing is seen:** the wheel stays up, the winner vivid and the rest washed pale (their own colours through frosted glass, never darkened), for `WHEEL_HOLD_MS` (`web/src/core/duelgame.ts`), then the game's name slams in (confetti on the shared screen). Nothing the room does next (the vote opening, an in-app game starting, a bot's coin toss) comes before the hold ends (`web/src/core/hostauto.ts`).
+- **Sound:** `peg` as pegs pass (at most about 14 a second, lower as it slows) and `land`; full on the shared screen, soft on each duellist's phone, none on the console.
+- **To look at it:** `web/wheel-check.html` on the dev server (`?n=11&index=3&size=700&stage=tv|console|phone&sound=full`, a Spin button) shows the wheel alone. `node tools/shots/wheel-burst.mjs <out> [--n 2,6,11] [--stages tv,console,phone] [--every 120]` spins it there and saves frames per count and size for `tools/shots/sheet.py <out>/tv-6 0 9000 --prefix f`.
+
+## Names that fit
+
+A name is never broken mid-word, never ends in "...", and never pushes its neighbours out of line.
+
+- On the TV, `Fit` and `fitRow` (above).
+- A name drawn large elsewhere (a duel corner, the verdict, the Party MVP) goes through `FitName` (`web/src/ui/FittedName.tsx`, the rules in `web/src/ui/nameFit.ts`, no DOM). The place says how many average letters fit a line at full size (`chars`) and how many lines it has (`lines`, default 2). The name is scaled down (not below `min`, default 0.4) until its longest word fits one line and the whole name fits the lines. Only a name that cannot fit even at `min` may break inside a word. It breaks at a space or after a hyphen only.
+- Test names: use realistic ones. A mix of short ones, "Bot Sprinkle" and a 24-letter name, in one row.
+
+## Art and icons
+
+- Avatars and icons are sticker pictures (a die-cut vinyl sticker look: thick outline, flat bright colours). They are WebP files in `web/public/art/avatars/` (256 px) and `web/public/art/icons/` (160 px), made with the pipeline in `tools/art/` (Flux schnell in a local ComfyUI, cut out of a plain background). `tools/art/README.md` has the steps.
+- One rule per family. Each is made by `python tools/art/normalize.py all web/public/art` (`FAMILIES` and `OVERRIDES` in that file):
+  - **Stickers (avatars, icons): one even white rim, made by us.** The subject is everything inside and including its dark outline. Round it goes a white rim of the same width all the way round, with round joins and no shadow. Avatars: 2.34% of the side (6 px at 256). Icons: 3.75% (6 px at 160). Both come to about 0.8 px at their use sizes (an avatar's picture is about 35 px on a 40 px tile, an icon about 22 px), so they match side by side. The sticker fills 94% of the canvas, centred. The image model never draws the rim. Asked for "a white sticker border", Flux drew it as an offset backing with a shadow, and the cut kept a grey crescent on one side only (bottom right) of about half the avatars and icons. That was the one-sided outline. The prompt now says "no white border, no backing". Reason: on a coloured avatar tile and on the pink and ink surfaces, the rim is what makes a sticker read as a sticker, and an even rim reads as finished.
+  - **Game art (gremlin, whack, towers, wheel, ringtoss): no white rim, no grey fringe, clean edges.** The Gremlin and the Whack-an-Elf pop-ups have the model's border peeled and the outline anti-aliased onto transparency (`peel`). Towers, the wheel and the reindeer keep their exact alpha, size and place, because code measures them (`defringe`: only edge colours are cleaned). Baked floor shadows stay on the tower pieces: they stand on the snow field, anchored at their bottom edge.
+- After adding or changing any picture, run `python tools/art/audit.py --check` (exit 1 on a break: wrong size, an uneven or missing rim on a sticker, content touching the canvas edge, grey fringe, stray specks, a white rim on a game picture). `python tools/art/audit.py <outDir>` writes contact sheets (use size and 3x, on white, the app's grey and the tile colour) and `report.json`. `--compare` lays before and after side by side. Look at the sheets; the check cannot judge taste.
+- `<Icon name>` draws an icon. `<Glyphs>` draws text with the emoji it knows as icons (`web/src/ui/icons.tsx`: the `ICONS` table maps an emoji to a name). The alt text is the emoji, so button names, screen readers and tests read the same.
+- A new avatar needs a line in `web/src/core/avatars.ts`. A new icon needs its emoji mapped in `web/src/ui/icons.tsx`. Unit tests check every avatar and icon has its picture.
+- Game art lives in folders by game: `web/public/art/gremlin/`, `ringtoss/`, `towers/`, `whack/`. Each has a generator in `tools/art/`. Where code measures the art (Ring Toss pegs, tower pieces, the whack hole's 384 px canvas), move the art and the numbers together.
+- The Grump is an original character: a sour purple troll in a top hat with holly. Never name or describe other people's characters in art prompts or copy.
+- Logos: `web/public/ydlogo3.png` is the full logo, for big spots (Setup, the join screen). `web/public/ydmark.png` is the same mark with the tag left blank (`tools/art/blank_tag.py`), for small spots (top bars, tab icons). Do not use the full logo small.
+
+## Mascots
+
+Santa, an elf and a reindeer pop up with a one-liner at game moments (`web/src/ui/mascots.ts`). On the TV they speak about table-wide moments; on a phone, only about that player's own.
+
+- They never block taps and never lie over the game. Each screen gives them a slot in its own flow (`data-mascot-slot`: the phone under its header, the TV in its strip, the console in its page). An empty slot takes no room.
+- One at a time. The rules are DOM-free in `web/src/ui/mascotQueue.ts`: a line belongs to the turn it was said about, a waiting line is dropped once its turn is over or it is `STALE_MS` old, only the newest moment waits, and a bubble that must give way stays up at least `MIN_SHOW_MS` so it can be read. Idle chatter comes only when nothing else is up or waiting, and never right after another line.
+- `?mascots=0` turns them off.
+- Their lines are copy: no em dashes, funny, plentiful.
+
+### Rotating lines
+
+A line a player sees every turn is a pool, not a string, so a table does not read the same words all night.
+
+- The pools are plain data: `web/src/ui/quips/screenPools.ts` (`SCREEN_LINES`: one pool per spot, each with a comment naming the file and the character limit its layout allows; `AWARD_BLURBS`), `web/src/ui/quips/mascotPools.ts` (`MASCOT_LINES` by moment, `OVERHEARD_LINES`) and `web/src/core/botPools.ts` (bot names and gifts, more Sketch-Off and AI Draw Off prompts). The first line of each screen pool is the line the app used before pools existed.
+- `web/src/ui/quips/pick.ts` picks the line: `quip(pool, seed, step)` walks a shuffled order of the pool (the shuffle is seeded, so each room has its own order), one line further for each `step`. The same seed and step always give the same line, so the shared screen, the console and every phone show the same line for the same moment, and a reloaded screen shows the line it showed. Any `pool.length` steps in a row are all different. Nothing is stored.
+- A screen asks `screenLine(spot, game, salt?)`. The seed is the room (`game.createdAt`) and the spot; the step is the turn (gifts opened, counting the one being named) or, for the duel spots (verdicts, mini-game endings, the three `{name}` titles), the duels settled so far. Neither changes while a turn goes on, so a line never changes under a player. A line seen on one phone only (the verdict, the sealed-bid words) may add the player's id as `salt`. A component that must not re-word itself when a count moves on later (the mini-game ending card, the verdict) words its lines once, as it comes up.
+- Mascots walk their pool the same way, one further each time a moment comes round on that screen (`line()` in `web/src/ui/mascots.ts`).
+- Placeholders: `{name}` (only the three title pools, always first; the screen puts the name in the fitted title), `{chips}` and `{n}` (`fill()`).
+- To add a line: put it in its pool, within the limit in the pool's comment and the rules in "Copy rules". `web/src/ui/quips/quips.test.ts` checks sizes, limits, placeholders, duplicates and the house rules, so a bad line fails there. A test never pins the app to one line: e2e specs match the whole pool (`quipPattern(spot)` in `e2e/helpers.js`) or use a test id.
+- To judge a layout on its longest line, add `?quip=<index>` to any page on the dev server (`npm run dev`): every pool shows its line at that index (`pick.ts`; it does nothing in a production build). `?quip=0` is the old fixed line.
+
+## Sound and music
+
+Structure only. The cues and tunes are data, and they change.
+
+- `web/src/ui/sound.ts`: sound effects are made on the spot with Web Audio, with no files to load. A cue (`Cue`) is a short phrase of notes (`cueNotes`) with a top, a body and a tail, spread left to right. Voices (`VOICES`) are small synthesized instruments (chime, mallet, pluck, brass, drum, air, tin) built from sine partials, filtered noise and filtered saws with real envelopes, through a shared room reverb, a compressor and a limiter. `play(cue, pitch)` plays one, a little different each time (pitch, timing and level vary slightly), and no more than `MAX_VOICES` notes sound at once. A game's start sound plays once, when its briefing ends (`web/src/ui/startSound.ts`). `buzz` vibrates a phone. Sound is silent until the page has been touched (a browser rule) and muted per device (the choice is remembered).
+- No bare square or sawtooth beeps: they read as an old computer. `web/src/ui/sound.test.ts` checks that every cue stays within hearing and that raw saws only go through a filter.
+- `web/src/ui/music.ts` has three layers kept apart: the tunes (`TRACKS`, data: a bar is a string of tokens like `E5:1`, chords per bar), the score (`trackNotes`, `trackScore`, `trackFor`: pure, checked without a browser in `web/src/ui/music.test.ts`) and the player (`setTrack`, `setMusicOn`: a look-ahead scheduler on the AudioContext's own clock). The tunes are original: no carol, nothing borrowed. Four track names: lobby, game, tense, results. `trackFor` picks from what the screen shows.
+- Music plays under the lobby and the mini-games on the TV and the console only. The TV defaults to on, the console to off (`web/src/host/Music.tsx`).
+- Each new game event plays its sound once (`web/src/ui/useHeard.ts`). The TV plays sounds for table-wide events; each phone plays its own.
+- To judge a cue: `web/sound-check.html` on the dev server plays every cue, the previous version beside the current one (a cue with no previous version has only "New"; the wheel's pegs also play as a whole spin); `node tools/sound/render.mjs <out>` renders each to a WAV file and prints its length, peak, loudness and brightness. Nobody can hear a cue from the code: change one, then measure it and have the owner listen.
+- Phones are kept awake during a mini-game and the TV always (`web/src/ui/wakeLock.ts`).
+
+## Dialogs
+
+There are no native `prompt`, `confirm` or `alert` boxes anywhere. They look foreign, block the page, and cannot be styled or tested.
+
+- Console: `web/src/host/Dialogs.tsx` (`useDialogs`: a confirm and a notice; `GiftDialog`: the gift's name, asked each turn), shown in the host's modal (`web/src/host/Modal.tsx`).
+- Phone: `web/src/ui/ConfirmSheet.tsx`, a sheet that comes up from the bottom in the app's look. Escape or a tap outside is "no".
+- `e2e/console-dialogs.spec.js` fails on any native dialog.
+
+## Ceremony
+
+Every game ends on one shared card (`web/src/ui/CeremonyCard.tsx`, fed by `web/src/ui/Ceremony.tsx`): the headline lands, the winners come in, paper falls, Party points count up, the scores line up. When a game decided a duel, it also says what the duel was for (the gift, the pot, what the loser gets), so nothing announces that duel a second time. The party games end on the same card. Do not draw another winner card under it. What it says comes from the result alone (`web/src/core/minigames/ceremony.ts`).
+
+## Copy rules
+
+- No em dashes or spaced en dashes in anything players see (screens, mascot lines, rule pages, AI critic replies). Use a comma, colon, period or parentheses. `web/src/ui/copy.test.ts` scans shipped text with comments removed. The AI critic's replies are cleaned of dashes on the server.
+- Say YuleDuel, one word, everywhere a player or host sees a name. The repo, package names, file names and in-world terms such as Jingle Chips keep their own names. `web/src/ui/copy.test.ts` fails on the old names.
+- Say "the Grump". Never name or describe other people's characters.
+- Do not hard-code rules in help text: duel help is generated from settings and the turn (`web/src/ui/notes.tsx`).
+- Never put user or AI text into `dangerouslySetInnerHTML`. Let React escape it.
+- Short sentences, plain words, a warm and slightly cheeky voice.
+
+## Taste rules
+
+Rules the product's owner has set, each with its reason. Follow them without being asked.
+
+- **A screen must look finished.** The bar is "polished, professional". Look at a picture of the screen before calling it done: a real scene, the players' avatars, feedback when something happens, no large empty areas. The bar covers sound and use of screen space, not only art. Reason: a screen that works but looks like a wireframe is not done. The game is headed for a public release.
+- **Test with realistic names, in the real window.** Mix short names, "Bot Sprinkle" and a 24-letter name. Check the TV in a wide, short browser window (1366 by 650). Look for rows that are out of line, not only overlaps. Compare the TV with the console's version of the same moment: words must agree and the look should be one family. Reason: a wrapped name that pushed its avatar out of line, a rail with names on one and two lines, and mismatched labels all reached the owner's eyes before they reached a test.
+- **Quiet backgrounds.** A more interesting backdrop means muted and still: low-saturation colours from the sky's palette, no outlines on far things, depth haze, one warm colour for lights, movement only when something happens. Bright colour and constant animation are for the things players control. Reason: scenery as bright or as lively as the characters competes with the action and reads as "too busy".
+- **Judge motion, not stills.** For anything that moves, capture a burst and read the contact sheet before calling it done. Check the path, not the end points: where is the thing halfway, and what is it passing through? Check where an engine's position starts at a hand-over (grip to jump, climb to vault): the picture must start from where the thing was last drawn. When adding an overlay, remove what it replaces and look at what is still drawn underneath. When one glitch is found, sweep for the same class everywhere. Reason: a still cannot show a robot sinking through a stack, a snap between two poses, or an old card left under a new one.
+- **No reduced motion.** The game ignores the OS reduced-motion setting everywhere. Do not add `prefers-reduced-motion` rules or `matchMedia` checks. New effects animate unconditionally. Reason: a site-wide "no animation" rule once blanked effects that start invisible and only appear by animating (Ring Toss's stars and smoke). The animations are the feedback. Test effects with a browser context set to reduced motion to be sure nothing depends on it.
+- **No em dashes in anything players see.** See "Copy rules". Reason: a stated taste.
+- **The Grump, never the other name.** Reason: the other character is under active trademark and copyright, a real risk for a public site. The Grump is original.
+- **Frost is the system.** New screens use its tokens and helper classes, not new colours or fonts. Restyle by editing tokens. Reason: one family of screens, and one place to change the look.
+- **YuleDuel is the name.** One word, capital Y and D. Reason: one name for a public release.
+
+## How to check a screen
+
+Run `npm run dev` first. All the scripts below drive a running dev server and a real browser (Playwright).
+
+| Tool | What it does |
+|---|---|
+| `tools/shots/lab-shots.mjs` | `node tools/shots/lab-shots.mjs <gameId> <outDir> [--bots 4] [--at 6,20,45] [--phone]`. Opens the host console, makes a room, adds practice bots, starts the game in the Game Lab and saves the TV (1920 by 1080) at each of the `--at` seconds. Also the console, and with `--phone` one joined phone. For checking how a game looks. |
+| `tools/shots/burst.mjs` | `node tools/shots/burst.mjs <gameId> <outDir> [--bots 4] [--from 0] [--to 30] [--every 120] [--tv 960x540] [--phone]`. The same game, but photographs the TV every `--every` ms between `--from` and `--to` seconds, as `tv-<ms>.jpg`. It also writes `events.json`: every new event the game's state reported, so frames round a moment can be found. For anything that moves. |
+| `tools/shots/sheet.py` | `python tools/shots/sheet.py <burstDir> <fromMs> <toMs> [--prefix tv] [--cols 5] [--max 20] [--crop x0,y0,x1,y1] [--out sheet.png]`. Lays burst frames side by side in order, as one contact sheet, so a movement can be read off one picture. Crop to the part that moves. |
+| `tools/shots/wheel-burst.mjs` | `node tools/shots/wheel-burst.mjs <outDir> [--n 2,6,11] [--stages tv,console,phone] [--every 120]`. The duel wheel alone on `web/wheel-check.html`, spun and photographed through the spin, the landing and the hold, at the shared screen's, the console's and a phone's size. Read with `sheet.py <outDir>/tv-6 0 9000 --prefix f`. |
+| `tools/shots/tv-audit.mjs` | `node tools/shots/tv-audit.mjs <outDir> [--players 7] [--chips] [--lab full|brief|none]`. Plays one real game and, at each TV scene, photographs the TV at five window sizes. It writes the pictures and `report.json`: overlaps, clipped text, things off the stage, the phase badge's offset, and the font sizes of name rows (so mixed sizes show up). Run it after any change to the TV, with `--players 15` for a full table. |
+
+A checklist before calling a screen done:
+
+1. Look at it as a picture, at the sizes it will be seen (TV from across a room, phone in a hand).
+2. For anything that moves, read a contact sheet, not a still.
+3. Try long and short names together.
+4. Check the console and the TV agree.
+5. Run `npm run test:unit` (layout sums, copy, CSS braces) and the matching Playwright spec.

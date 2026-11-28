@@ -486,7 +486,7 @@ class Arena {
             await this.click(page, `[data-testid="duel-game-${i}"]`, name(picker), 'a duel');
           });
         }
-        if (typeof t.wheel?.spunAt === 'number' && Date.now() < t.wheel.spunAt + 5200) return null; // let it stop
+        if (typeof t.wheel?.spunAt === 'number' && Date.now() < t.wheel.spunAt + 6800) return null; // let it stop and hold on its landing
         if (t.duelGameWinner) return null; // an in-app duel game decided it; the host settles it
         // Every spectator decides (vote or not) before the referee calls the duel
         const spectators = t.isTiebreak ? [] : ids.filter((id) =>

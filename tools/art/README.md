@@ -11,10 +11,31 @@ $PY tools/art/gen.py tools/art/prompts.json out --seeds 2 [--only av-fox,duel]
 $PY tools/art/grid.py sheet.png out '^av-'                  # a labelled sheet to pick from
 ```
 
-`prompts.json` holds the shared style (die-cut vinyl sticker, thick outline, flat bright colours)
-and one subject per item: `av-<id>` for avatars, the rest are icons. Each item renders once per
-seed into `out/raw/`, and `out/cut/` has it cut out, trimmed and squared. Pick the best take, then
-save it as WebP: avatars at 256 px, icons at 160 px (`<name>.webp`).
+`prompts.json` holds the shared style (die-cut vinyl sticker, thick outline, flat bright colours,
+and NO white border: the model drew one as an offset backing that came out one-sided) and one subject
+per item: `av-<id>` for avatars, the rest are icons. Each item renders once per seed (ComfyUI seed
+1000 + n) into `out/raw/`, and `out/cut/` has it cut out, trimmed and squared. Pick the best take, size it
+(avatars 256 px, icons 160 px), then give it the family's rim and save it as `<name>.webp`:
+
+```bash
+$PY tools/art/normalize.py sticker picked_dir web/public/art/icons --rim 0.0375   # icons (avatars: --rim 0.0234)
+$PY tools/art/normalize.py all web/public/art          # or: every family by its rule, in place
+$PY tools/art/audit.py --check                          # the mechanical rules; exits 1 on a break
+$PY tools/art/audit.py sheets_dir [--only avatars]      # contact sheets + report.json: look at them
+$PY tools/art/audit.py --compare out.png icons before=old_dir after=web/public/art/icons
+```
+
+`normalize.py` modes: `sticker` (strip the model's border and the cut's grey fringe, find the subject by
+its dark outline, add our even white rim, re-centre to 94%), `peel` (the same, no rim: the Gremlin and
+the whack pop-ups), `defringe` (edge colours only; alpha, size and place kept: measured game art). A
+picture that needs its own numbers goes in `OVERRIDES` (e.g. `rps`: its paper is outlined in grey). Files
+are saved as lossy WebP q90 with exact alpha, about the size of the old ones.
+
+Regenerated in the 2026-11-28 sweep, all with the current style and the prompts now in `prompts.json`:
+`rps` (take 0, seed 1000: the old one had lost its sheet of paper in the cut), the new `phone` (take 2,
+seed 1002), `reprisal` (take 2, seed 1002: the old reindeer looked too evil; the new one charges with a
+cheeky smirk and a brown nose) and `av-gingerbread` (take 0, seed 1000, of the prompt that asks for the
+thick black outline: the first prompt drew a thin brown one, unlike the owl, fox and penguin).
 
 - A new avatar also needs a line in `web/src/core/avatars.ts` (id, label, tile colour).
 - A new icon needs its emoji mapped in `web/src/ui/icons.tsx`.
@@ -40,7 +61,7 @@ positions, but it looked less finished than the Flux art; kept for reference).
 
 The elf, the golden elf and the Grump are flat 2D like the rest of the game (the Blender ones looked
 like a different game). `whack2d.py out --seeds 5` renders takes of the elf and the Grump (full
-figures on grey; `out/sheet.png` to pick from); `whack2d_place.py out/cut --elf elf-up-3 --grump
+figures on grey; a contact sheet (`sheet.png` in the output folder) to pick from); `whack2d_place.py out/cut --elf elf-up-3 --grump
 grump-up-2` cuts the top of each chosen take onto the hole's 384 px canvas (its cut edge below the
 lip, so it rises out of the hole) and writes all six pictures to `web/public/art/whack/`: the golden
 elf is the elf recoloured (same pose), and each `-bonk` is the same picture tilted with stars (two
@@ -64,8 +85,46 @@ script prints `CLIP_LINE_PCT`, where a pop-up disappears into the hole; `.wh-pit
 ## Elf Tower Wars (Flux, 2D)
 
 `towers.py out --seeds 5` renders takes of every piece (toy soldier, teddy tank, the three towers, the
-workshop, the scenery, the snowy field) and `out/sheet.png` to pick from, each team piece shown in both
+workshop, the scenery, the snowy field) and a contact sheet (`sheet.png` in the output folder) to pick from, each team piece shown in both
 colours; `towers.py out --place soldier=2,tank=2,mouse=2,snow=0,cannon=2,frost=2,workshop=0,snow2=1,snow3=3,cannon2=2,cannon3=1,frost2=1,frost3=0,pine=4,snowman=1,gifts=1,cane=1,field=2`
 (the takes in the game) trims them and writes `web/public/art/towers/`. Team pieces are drawn in red and
 saved twice: `-a` as team A's red, `-b` with the reds turned to team B's green (`recolor`), so both
 armies are the same toys. The toys walk to the right (the right-hand team's are mirrored on screen).
+
+## Duel wheel (Flux, 2D)
+
+`wheel.py out --seeds 6` renders takes of the wheel's three fixed pieces (the rim, the hub cap, the pointer) and a
+contact sheet; `wheel.py out --place rim=2,cap=0,pointer=3` writes the chosen ones into `web/public/art/wheel/`:
+`rim.webp` (1024 px, a navy hoop of gold bulbs cut to a true ring with a transparent hole), `cap.webp` (256, the
+red snowflake chip on the hub) and `pointer.webp` (256, a gold arrow with holly, pointing down). `rim.json` records
+the hole's radius as a share of the outer one; `RIM_HOLE` in `web/src/ui/wheelLayout.ts` must match it (a test
+reads the file). The slices, names, icons and pegs are drawn by the app (`web/src/ui/DuelWheel.tsx`), so they are
+exact for any number of games; the pointer's tip is measured at (132, 250) of its picture (`PTR` in
+`DuelWheel.tsx`): move the art and those numbers together. Games without a sticker icon use a picture from their
+own art on the wheel (`APP_ART` in `wheelLayout.ts`).
+
+## The small logo mark
+
+`blank_tag.py` makes `web/public/ydmark.png` (the logo with its gift tag left blank, for the top bars
+and tab icons, where the word YuleDuel sits beside it) from the full logo `web/public/ydlogo3.png`:
+
+```bash
+python tools/art/blank_tag.py web/public/ydlogo3.png web/public/ydmark.png
+```
+
+It paints the tag card over the red and green letters (needs numpy and Pillow). The full logo is
+for Setup and the join screen.
+
+## Site icons
+
+`icons.py` makes the favicons (16 and 32 px: the gift box and elf without the tag, which is
+unreadable that small), the iOS home-screen icon (on the page background, since iOS shows no
+transparency; the colour is read from `--bg` in `web/src/ui/frost.css`), the manifest's 192 and 512
+icons and a maskable 512 (the whole mark inside the safe 80% circle) into `web/public/icons/` from
+`web/public/ydmark.png`:
+
+```bash
+python tools/art/icons.py
+```
+
+Needs Pillow. Rerun it if the mark or `--bg` changes.

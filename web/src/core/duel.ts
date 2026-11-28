@@ -143,7 +143,8 @@ export function resolveDuel(game: Game, winnerId: PlayerId, now: number): Plan {
     else if (!affordable.length) tx.event(`${name(game, loserId)} can't afford any targets (${chips} chips) - skipping reprisal`, 'duel').set('currentTurn', null);
     else {
       tx.set('currentTurn', { phase: 'reprisal', reprisalPlayerId: loserId, excludedGiftId: t.giftId, reprisalDepth: (t.reprisalDepth || 0) + 1 })
-        .event(`🦌 ${name(game, loserId)} can use Reindeer Reprisal!`, 'duel');
+        .event(`🦌 ${name(game, loserId)} can use Reindeer Reprisal!`, 'duel')
+        .set('lastDuel/reprisal', true);   // (so the loser's verdict promises a Reprisal only when one really follows)
     }
     return tx.plan();
   }

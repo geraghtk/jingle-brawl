@@ -135,6 +135,19 @@ export function useDrawGift(): () => void {
   };
 }
 
+/** "Delete this room now": asked in the console's own dialog, then the room server removes the room and everything in
+ *  it at once, and tells every screen (this console too) that it is gone. */
+export function useDeleteRoom(): () => void {
+  const { client } = useHost();
+  const dialogs = useDialogs();
+  return () => dialogs.confirm({
+    title: 'Delete this room now?',
+    body: 'The game, its names, drawings and log are deleted from the server straight away, instead of two hours after the end. Every screen and phone is told the room is gone. This cannot be undone.',
+    confirm: 'Delete the room', danger: true,
+    onConfirm: () => { if (!client.deleteRoom()) dialogs.notice('Not connected', 'The console is not connected to the room right now. Try again in a moment.'); },
+  });
+}
+
 /** `confirm(...)` and `notice(...)` for a host component: they open in the console's modal. */
 export function useDialogs() {
   const setModal = useModal();

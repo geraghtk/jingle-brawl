@@ -88,6 +88,14 @@ export class RoomClient {
     });
   }
 
+  /** The host: delete the room now. The room answers by telling every screen, this one too, that it is gone (a fatal
+   *  error), so false here only means the socket was not open to ask. */
+  deleteRoom(): boolean {
+    if (this.status !== 'open' || this.ws?.readyState !== WebSocket.OPEN) return false;
+    this.ws.send(JSON.stringify({ t: 'delete_room' }));
+    return true;
+  }
+
   /** Ask the room for something. Resolves with the room's answer (kept across reconnects). */
   send(intent: Intent): Promise<Ack> {
     if (this.fatal) return Promise.resolve({ ok: false, error: this.fatal });

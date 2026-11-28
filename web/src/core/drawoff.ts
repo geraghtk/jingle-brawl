@@ -3,10 +3,22 @@
 // duel. The critic is called by the room server (with the room's own key, never stored); this
 // module is the pure part. If the critic can't decide (no key, an error, a tie), nobody wins by
 // default: the duel goes back to the host, who picks the winner (marked as a host decision).
+//
+// When the critic is another company's (OpenAI, Google), each duellist is asked first, on their phone,
+// before the prompt and the clock: a drawing leaves the room only with its artist's yes. A no calls the
+// Draw Off off without a winner, and the wheel picks the duel again from the room's other games (or,
+// with none, the host picks the winner). With the local critic nothing leaves the server, so nobody
+// is asked.
+import { CRITIC_IDS, criticCompanyName, criticIdOf, criticInfo, criticLeaves, CUSTOM_CRITIC_NAME, isCriticId } from './critics';
+import type { CriticId } from './critics';
+import { botDuel, COIN_TOSS, duelOptions } from './duelgame';
+import { DRAW_PROMPTS_MORE } from './botPools';
+import type { DuelGameChoice, WheelSpin } from './duelgame';
+import { nameList, nameOf } from './names';
 import type { Rng } from './rng';
 import { pick } from './rng';
 import { refuse, Tx } from './tx';
-import type { Game, Plan, PlayerId } from './types';
+import type { Game, Plan, PlayerId, Settings } from './types';
 
 export const PROMPT_REVEAL_MS = 6 * 1000;
 export const DRAW_OFF_MS = 90 * 1000;
@@ -63,23 +75,67 @@ export const DRAW_OFF_PROMPTS = [
   'Two elves fighting over the last roll of tape.',
   'A goldfish wearing a tiny Santa hat in its bowl.',
   'A lighthouse covered in far too many fairy lights.',
-  'A gift exchange where everyone brought the same mug.'
+  'A gift exchange where everyone brought the same mug.',
+  ...DRAW_PROMPTS_MORE,
 ];
 
 export interface DrawOffScore { rating: number; description?: string; critique?: string; backend?: string; model?: string }
 
+/** The critics a drawing leaves the server for (core/critics.ts), as players read their names. */
+export type CriticCompany = Exclude<CriticId, 'local'>;
+export const COMPANY_NAME: Record<CriticCompany, string> = Object.fromEntries(
+  CRITIC_IDS.filter((id): id is CriticCompany => id !== 'local').map((id) => [id, criticCompanyName(id)])) as Record<CriticCompany, string>;
+
+/** Which company this room's critic belongs to (from the host's setting), or null: the local critic, the operator's
+ *  endpoint on this machine, or none. */
+export function criticCompany(settings: Settings | undefined): CriticCompany | null {
+  const id = criticIdOf(settings?.aiCriticBackend);
+  return id && id !== 'local' && criticLeaves(id, settings?.aiCriticCustom) ? id : null;
+}
+
+/** Where the drawings are judged, in words for a screen: "OpenAI", "Google", the operator's name for their own
+ *  endpoint, or "this computer". */
+export const criticPlace = (mg: Pick<DrawOff, 'sentTo' | 'sentToName'>): string =>
+  (mg.sentTo === 'custom' ? mg.sentToName || CUSTOM_CRITIC_NAME : mg.sentTo ? COMPANY_NAME[mg.sentTo] ?? CUSTOM_CRITIC_NAME : 'this computer');
+
+/** The duellist's question on their phone: who will look at the drawing (a router says it passes it on). */
+/** Who judges, as the shared screen says it while the duellists are asked (the same three cases as `consentAsk`). */
+export function judgedBy(mg: Pick<DrawOff, 'sentTo' | 'sentToName'>): string {
+  const place = criticPlace(mg);
+  if (mg.sentTo === 'custom') return `Judged by ${place}`;
+  if (mg.sentTo && isCriticId(mg.sentTo) && criticInfo(mg.sentTo).passesOn) return `Judged by an AI reached through ${place}`;
+  return `Judged by an AI at ${place}`;
+}
+
+export function consentAsk(mg: Pick<DrawOff, 'sentTo' | 'sentToName'>): string {
+  const place = criticPlace(mg);
+  if (mg.sentTo === 'custom') return `${place.charAt(0).toUpperCase()}${place.slice(1)} will look at your drawing to judge this duel.`;
+  if (mg.sentTo && isCriticId(mg.sentTo) && criticInfo(mg.sentTo).passesOn) {
+    return `An AI reached through ${place} will look at your drawing to judge this duel: ${place} passes it to the model's maker.`;
+  }
+  return `An AI at ${place} will look at your drawing to judge this duel.`;
+}
+
 export interface DrawOff {
   type: 'draw_off';
-  phase: 'prompt_reveal' | 'drawing' | 'judging' | 'results';
+  /** consent: the duellists are asked whether their drawing may go to the critic's company (only when it is one). */
+  phase: 'consent' | 'prompt_reveal' | 'drawing' | 'judging' | 'results';
   prompt: string;
   participants: PlayerId[];                // the two duelists
+  /** The company the drawings go to, fixed when the Draw Off starts (absent: they stay on the server). The room
+   *  server sends nothing if the room's critic has changed since: the duellists agreed to this one. */
+  sentTo?: CriticCompany;
+  /** For the operator's own endpoint: the name the duellists were given for it (from the room's settings). */
+  sentToName?: string;
+  /** Who has said yes (a bot always has). Only a drawing whose artist said yes is sent. */
+  consent?: Record<PlayerId, true>;
   submissions?: Record<PlayerId, string>;
   scores?: Record<PlayerId, DrawOffScore>;
   rankings?: PlayerId[];
   winners?: PlayerId[];                    // one winner, or none when the critic couldn't decide
   failed?: string | null;                  // why the critic couldn't decide
   wittyVerdict?: string | null;
-  promptRevealEndTime: number;
+  promptRevealEndTime: number;             // (0 while the duellists are still being asked)
   drawingStartTime?: number;
   drawingEndTime?: number;
   resultsEndTime?: number;
@@ -92,12 +148,91 @@ export interface DrawOff {
 export const isDrawOff = (mg: unknown): mg is DrawOff => !!mg && (mg as DrawOff).type === 'draw_off';
 const drawOffOf = (game: Game) => (isDrawOff(game.minigame) ? game.minigame : undefined);
 
+/** The duellists the room still waits on to answer: not asked yet, not a bot, their phone still here. */
+export function consentAwaited(game: Game, mg = drawOffOf(game)): PlayerId[] {
+  if (!mg?.sentTo || mg.phase !== 'consent') return [];
+  return mg.participants.filter((p) => !mg.consent?.[p] && !game.players?.[p]?.isBot && game.players?.[p]?.connected !== false);
+}
+
+/** May `me` still say yes or no? Until their drawing is in: a duellist whose phone was away when the other answered
+ *  is asked when it comes back, and cannot draw until they have said yes. */
+export function mayConsent(mg: DrawOff, me: PlayerId): boolean {
+  return !!mg.sentTo && mg.participants.includes(me) && !mg.consent?.[me] && !mg.submissions?.[me]
+    && (mg.phase === 'consent' || mg.phase === 'prompt_reveal' || mg.phase === 'drawing');
+}
+
+/** What the shared screen and the console say while the duellists are asked: "Waiting for Ada to agree". */
+export function consentLine(game: Game, mg: DrawOff): string {
+  const waiting = mg.participants.filter((p) => !mg.consent?.[p]).map((p) => nameOf(game, p, 'a duellist'));
+  return waiting.length ? `Waiting for ${nameList(waiting)} to agree` : 'Both agreed';
+}
+
+/** May this duellist's drawing go to the critic? (Always, when it stays on the server.) */
+export const mayBeJudged = (mg: DrawOff, pid: PlayerId) => !mg.sentTo || !!mg.consent?.[pid];
+
 /** Start it (inside the duel's own transaction): the turn waits in minigame_draw_off. */
 export function startDrawOff(tx: Tx, duelists: [PlayerId, PlayerId], ctx: { now: number; rng: Rng }) {
   const prompt = pick(DRAW_OFF_PROMPTS, ctx.rng);
+  const game = tx.game;
+  const sentTo = criticCompany(game.settings);
   const mg: DrawOff = { type: 'draw_off', prompt, participants: duelists, phase: 'prompt_reveal', promptRevealEndTime: ctx.now + PROMPT_REVEAL_MS, startedAt: ctx.now };
-  tx.set('minigame', mg).set('currentTurn/phase', 'minigame_draw_off')
-    .event(`🎨 AI Draw Off: draw "${prompt}"!`, 'duel');
+  if (sentTo) {
+    mg.sentTo = sentTo;
+    if (sentTo === 'custom') mg.sentToName = criticCompanyName('custom', game.settings?.aiCriticCustom);
+    const bots = duelists.filter((p) => game.players?.[p]?.isBot);
+    if (bots.length) mg.consent = Object.fromEntries(bots.map((p) => [p, true as const]));
+    // nobody here to ask (bots, phones away): straight to the prompt; an away duellist is asked when they come back
+    if (consentAwaited(game, { ...mg, phase: 'consent' }).length) { mg.phase = 'consent'; mg.promptRevealEndTime = 0; }
+  }
+  tx.set('minigame', mg).set('currentTurn/phase', 'minigame_draw_off');
+  if (mg.phase === 'consent') tx.event(`🎨 AI Draw Off: first the duellists are asked, as their drawings would go to ${criticPlace(mg)}`, 'duel');
+  else tx.event(`🎨 AI Draw Off: draw "${prompt}"!`, 'duel');
+}
+
+/** A duellist's answer. Yes: once nobody is left to ask, the prompt comes up and the clock starts after it. No: the
+ *  Draw Off is off for this duel (`callOff`). */
+export function drawOffConsent(game: Game, pid: PlayerId, ok: boolean, ctx: { now: number; rng: Rng }): Plan {
+  const mg = drawOffOf(game);
+  if (!mg || !mayConsent(mg, pid)) return refuse('Nothing to agree to');
+  if (!ok) return callOff(game, mg, pid, ctx);
+  const tx = new Tx(game).claim(`minigame/consent/${pid}`, true).event(`👍 ${nameOf(game, pid, 'A duellist')} agrees to the AI critic`, 'duel');
+  const after: DrawOff = { ...mg, consent: { ...(mg.consent || {}), [pid]: true } };
+  if (mg.phase === 'consent' && !consentAwaited(game, after).length) begin(tx, mg, ctx.now);
+  return tx.plan();
+}
+
+/** The host's "Start without waiting" (a duellist's phone has gone quiet): the prompt comes up now. Whoever has not
+ *  answered is still asked on their phone, and cannot draw until they say yes. */
+export function drawOffGo(game: Game, now: number): Plan {
+  const mg = drawOffOf(game);
+  if (mg?.phase !== 'consent') return refuse('Nobody is being asked');
+  const tx = new Tx(game).claim('minigame/claims/consent', true);
+  begin(tx, mg, now);
+  return tx.event('⏩ The host started the Draw Off without waiting', 'duel').plan();
+}
+
+function begin(tx: Tx, mg: DrawOff, now: number) {
+  tx.set('minigame/phase', 'prompt_reveal').set('minigame/promptRevealEndTime', now + PROMPT_REVEAL_MS)
+    .event(`🎨 AI Draw Off: draw "${mg.prompt}"!`, 'duel');
+}
+
+/** A duellist said no: nobody wins the Draw Off and nothing moves. The wheel picks the duel again from the room's
+ *  other games; with none (only AI Draw Off was on), a bot's duel is a coin toss and anyone else's is the host's call. */
+function callOff(game: Game, mg: DrawOff, pid: PlayerId, ctx: { now: number; rng: Rng }): Plan {
+  const tx = new Tx(game).claim('currentTurn/drawOffDeclined', pid)
+    .set('minigame', null).set('currentTurn/phase', 'duel').set('currentTurn/duelAppStartedAt', null)
+    .event(`🎨 ${nameOf(game, pid, 'A duellist')} would rather not send a drawing to ${criticPlace(mg)}, so the AI Draw Off is off`, 'duel');
+  let others = duelOptions(game).filter((o) => o.app !== 'draw_off');
+  if (!others.length && botDuel(game)) others = [{ name: COIN_TOSS, kind: 'table' }];
+  if (!others.length) {
+    return tx.set('currentTurn/duelGameOutcome', { status: 'no_contest', reason: 'a duellist chose not to use the AI critic' })
+      .event('⚖️ No other duel game is on: the host picks the winner', 'duel').plan();
+  }
+  const index = Math.floor(ctx.rng() * others.length);
+  const choice: DuelGameChoice = { ...others[index], via: 'wheel' };
+  const wheel: WheelSpin = { options: others, index, spunAt: ctx.now };
+  return tx.set('currentTurn/duelGame', choice).set('currentTurn/wheel', wheel)
+    .event(`🎡 The wheel spins again… ${choice.name}!`, 'duel').plan();
 }
 
 export function startDrawing(game: Game, now: number): Plan {

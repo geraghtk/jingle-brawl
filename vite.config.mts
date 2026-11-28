@@ -1,6 +1,7 @@
 // The apps: web/host.html (the host's console), web/tv.html (the shared screen) and
 // web/player.html (phones), built to dist/ with web/public
 // (art, rule pages).
+import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
@@ -20,6 +21,10 @@ export default defineConfig({
         host: resolve(__dirname, 'web/host.html'),
         player: resolve(__dirname, 'web/player.html'),
         tv: resolve(__dirname, 'web/tv.html'),
+        // the public landing page: built when it exists, so the build works with or without it
+        ...(existsSync(resolve(__dirname, 'web/index.html')) ? { index: resolve(__dirname, 'web/index.html') } : {}),
+        // the 404 page: the server sends it (dist/404.html) for an unknown address; its heading is picked in the browser (src/site/notfound.ts)
+        ...(existsSync(resolve(__dirname, 'web/404.html')) ? { notfound: resolve(__dirname, 'web/404.html') } : {}),
       },
       output: {
         // Libraries change rarely: their own chunks stay cached across app deploys

@@ -260,7 +260,7 @@ function apply(s: TowerState, side: number, a: TowerAction, now: number, who: Pl
 
 export const towers: GameDefinition<TowerConfig, TowerState, TowerAction> = {
   id: 'elf_tower_wars', version: '2', label: 'Elf Tower Wars', emoji: '🏰',
-  rules: 'The duellists captain two teams, each with a workshop on the TV. It is played in rounds. First you plan: everyone gets energy and spends it on their phone, on towers (build one again to make it better) and on toys lined up at the workshop door. Then both armies march and everyone watches the TV, with a snowball, a shield and a two-person avalanche in hand. Every toy that reaches the other workshop hurts it. A march lasts until the last toy is home or stopped, and the battle until a workshop falls (after eight rounds, the stronger one wins).',
+  rules: 'The duellists captain two teams, each with a workshop on the shared screen. It is played in rounds. First you plan: everyone gets energy and spends it on their phone, on towers (build one again to make it better) and on toys lined up at the workshop door. Then both armies march and everyone watches the shared screen, with a snowball, a shield and a two-person avalanche in hand. Every toy that reaches the other workshop hurts it. A march lasts until the last toy is home or stopped, and the battle until a workshop falls (after eight rounds, the stronger one wins).',
   categories: ['team_based', 'cross_device', 'real_time_action'],
   supportedModes: ['captain_teams'],
   compatibility: {

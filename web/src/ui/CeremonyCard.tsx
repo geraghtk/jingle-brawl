@@ -2,7 +2,7 @@
 // count up, the scores line up. ui/Ceremony.tsx gives it a runtime mini-game's result, PartyCeremony (there
 // too) a party game's. When the game decided a duel it also says what the duel was for (`stakes`: the gift,
 // the pot, what the loser gets), so nothing announces that duel a second time afterwards.
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
 import { flyChips } from './chips';
 import type { Ceremony as CeremonyWords, CeremonyRow } from '../core/minigames/ceremony';
@@ -12,13 +12,16 @@ import type { Game } from '../core/types';
 import { Avatar } from './avatar';
 import { FitName } from './FittedName';
 import { Confetti, CountUp } from './motion';
+import { screenLine } from './quips/pick';
 import { StakesLines } from './Stakes';
 import './arena.css';
 import './ceremony.css';
 
 export type Where = 'tv' | 'console' | 'phone';
 export type Mine = 'won' | 'lost' | 'safe' | 'level' | 'watched';
-const MINE: Record<Mine, string> = { won: 'You won!', lost: 'Not this time.', safe: 'You made it!', level: 'Too close to call!', watched: '' };
+/** The phone's pill for each way it can go (`watched` has none), and the old fixed words of a tie's headline (core/minigames/ceremony.ts). */
+const MINE_SPOT = { won: 'gameWon', lost: 'gameLost', safe: 'gameMadeIt', level: 'tooClose' } as const;
+const TIE_HEADLINE = 'Too close to call!';
 
 /** How many score rows fit: the TV's card must not grow off the screen; a phone's scrolls. */
 export const SCORE_ROWS: Record<Where, number> = { tv: 8, console: 10, phone: 30 };
@@ -49,6 +52,14 @@ export const chipsWon = (s: Pick<DuelStakes, 'pot' | 'toll'>) => Math.max(0, (s.
 
 export function CeremonyCard({ c, game, where, mine = 'watched', me, practice = false, seed = 1, stakes, picture, inline, testid = 'arena-ceremony' }: CeremonyCardProps) {
   const name = (id: string) => nameOf(game, id, 'Someone');
+  // worded once, as the card comes up: the game's end hands its duel on a moment later, and the count of duels must not re-word it
+  const [said] = useState(() => {
+    const extra = practice ? 1 : 0;   // (the practice round and the real one each get their own line)
+    const mineOf = (k: keyof typeof MINE_SPOT) => screenLine(MINE_SPOT[k], game, me ?? '', extra);
+    return { won: mineOf('won'), lost: mineOf('lost'), safe: mineOf('safe'), level: mineOf('level'), tie: screenLine('tooClose', game, '', extra + 1) };
+  });
+  const mineWords = mine === 'watched' ? '' : said[mine];
+  const words = { mine: mineWords, headline: c.tone === 'level' && c.headline === TIE_HEADLINE ? said.tie : c.headline };
   const size = where === 'tv' ? 96 : 56;
   // the chips the duel was for fly from the words that name them to the winner's picture (Kevin, 2026-11-23: the old
   // verdict's flying chips went with it, and he missed them), once the card has landed
@@ -82,9 +93,9 @@ export function CeremonyCard({ c, game, where, mine = 'watched', me, practice = 
     <div className={`cer cer-${where} cer-${c.tone}${inline ? ' cer-inline' : ''}`} role="status" aria-label="How the game ended" data-testid={testid}>
       <div ref={card} className={`cer-card${rows.length > 5 ? ' cer-many' : ''}`}>
         {win && <Confetti n={where === 'phone' ? 40 : 90} seed={seed} forever={practice} />}
-        {where === 'phone' && MINE[mine] && <div className={`cer-mine cer-mine-${mine} mo-slam`} data-testid="ceremony-mine">{MINE[mine]}</div>}
+        {where === 'phone' && words.mine && <div className={`cer-mine cer-mine-${mine} mo-slam`} data-testid="ceremony-mine">{words.mine}</div>}
         {/* (a phone that won alone has just been told so: not twice) */}
-        {!(where === 'phone' && mine === 'won' && c.stars.length === 1) && <h2 className={`cer-headline ${where === 'phone' && MINE[mine] ? 'mo-up' : 'mo-slam'}`} data-testid="ceremony-headline">{c.headline}</h2>}
+        {!(where === 'phone' && mine === 'won' && c.stars.length === 1) && <h2 className={`cer-headline ${where === 'phone' && words.mine ? 'mo-up' : 'mo-slam'}`} data-testid="ceremony-headline">{words.headline}</h2>}
         {c.sub && <p className="cer-sub mo-up" style={{ ['--i']: 1 } as CSSProperties} data-testid="ceremony-sub">{c.sub}</p>}
         {c.stars.length > 0 && <ul className="cer-stars" aria-label="The winners">{c.stars.map((r, i) => person(r, i, 'star'))}</ul>}
         <StakesLines stakes={stakes} game={game} style={{ ['--i']: 3 } as CSSProperties} />

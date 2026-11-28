@@ -9,6 +9,8 @@ import { Avatar } from './avatar';
 import { secsLeft } from './clock';
 import { Glyphs } from './icons';
 import { play } from './sound';
+import { startsNow } from './startSound';
+import { screenLine } from './quips/pick';
 import './motion.css';
 import './arena.css';
 
@@ -20,12 +22,12 @@ export const HOW_TO: Record<string, string[]> = {
     'It goes berserk at a secret moment: do not be the one holding it!',
   ],
   reindeer_ring_toss: [
-    'Flick up on your phone to throw a ring at the reindeer on the TV.',
+    'Flick up on your phone to throw a ring at the reindeer on the shared screen.',
     'Each antler tip and the hat tip scores 1. Ring all five for a full set: 5 more.',
     'A few practice throws first, then throw as many as you can before time runs out.',
   ],
   gift_conveyor: [
-    'Two teams, two belts on the TV.',
+    'Two teams, two belts on the shared screen.',
     'Toys roll past your station: tap the piece each toy asks for before it has gone by.',
     'Finished toys land on the sleigh. The first team to fill it wins.',
     'Shoo off the raccoon before it takes a toy!',
@@ -37,7 +39,7 @@ export const HOW_TO: Record<string, string[]> = {
   ],
   mecha_santa: [
     'Each team drives one giant wind-up Santa along the rooftops.',
-    'Your phone is only your buttons: a leg, the balance or the arms. Nothing tells you when to press, so watch the TV and call it out!',
+    'Your phone is only your buttons: a leg, the balance or the arms. Nothing tells you when to press, so watch the shared screen and call it out!',
     'Legs: step in turn, left, right, left, right. The same leg twice, or a step before the last foot is down, and it trips.',
     'A gap: both legs JUMP together. A wall: the arms SMASH it. A rocket candle: the arms GRAB it. Balance: push it back before it tips over.',
     'A chimney stack: the arms GRAB, then the legs climb. A rope: the arms GRAB, then both legs JUMP to let go. The course is new every race.',
@@ -46,7 +48,7 @@ export const HOW_TO: Record<string, string[]> = {
   elf_tower_wars: [
     'Two workshops, three paths between them. Rounds of two halves, until a workshop falls.',
     'PLAN: everyone gets energy. On your phone pick a card, then tap where it goes: toys line up at a path, towers go on your spots. Talk it over, then press Done.',
-    'MARCH: both armies walk out together. Watch the TV! Every toy that reaches the other workshop hurts it.',
+    'MARCH: both armies walk out together. Watch the shared screen! Every toy that reaches the other workshop hurts it.',
     'Towers stop theirs: a snow tower for soldiers, a cannon for a pack of mice. Build one again to make it better.',
     'While they march you have a snowball, a shield, and an avalanche that needs two of you on the same path.',
     'Knock theirs down, or have the stronger one after the last round.',
@@ -60,7 +62,7 @@ export function useGo(lifecycle: string | undefined, instanceId: string | undefi
   useEffect(() => {
     const before = was.current;
     was.current = lifecycle;
-    if (before !== 'briefing' || lifecycle !== 'active' || !instanceId) return;
+    if (!startsNow(before, lifecycle) || !instanceId) return;
     setGo(instanceId);
     const t = setTimeout(() => setGo(''), 900);
     return () => clearTimeout(t);
@@ -123,8 +125,8 @@ export function Briefing({ game, av, label, emoji, rules, now, me, onReady, onSt
     return (
       <div className={`brief brief-${where} brief-real`} role="dialog" aria-label={`${label}: now for real`} data-testid="arena-briefing">
         <div className="brief-card">
-          <p className="brief-kicker mo-down">That was practice</p>
-          <h2 className="brief-title"><Glyphs>{emoji}</Glyphs> Now for real!</h2>
+          <p className="brief-kicker mo-down">{screenLine('thatWasPractice', game)}</p>
+          <h2 className="brief-title"><Glyphs>{emoji}</Glyphs> {screenLine('nowForReal', game)}</h2>
           {count > 0 && <div className="brief-count" key={count} role="status" data-testid="briefing-count">{count}</div>}
         </div>
       </div>
@@ -166,7 +168,7 @@ export function Briefing({ game, av, label, emoji, rules, now, me, onReady, onSt
           <button type="button" className="brief-ready" data-testid="briefing-ready" onPointerDown={(e) => { e.preventDefault(); onReady?.(); }} onClick={() => onReady?.()}>I am ready!</button>
         ) : (
           <p className="brief-wait" role="status" data-testid="briefing-wait">
-            {where === 'phone' && !mine ? 'You are watching this one: eyes on the TV.'
+            {where === 'phone' && !mine ? 'You are watching this one: eyes on the shared screen.'
               : waiting.length ? `${where === 'phone' ? 'Ready! ' : ''}Waiting for ${waiting.map((x) => x.p!.name || 'someone').join(', ')}${where === 'phone' ? '' : ': press Ready on your phone'}`
               : 'Everyone is ready…'}
           </p>

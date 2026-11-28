@@ -51,7 +51,7 @@ export function LabModal({ onClose }: { onClose: () => void }) {
   return (
     <div className="lab-modal" data-testid="lab-modal" style={{ textAlign: 'left' }}>
       <h2><Glyphs>🧪 Game Lab</Glyphs></h2>
-      <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem' }}>Try a mini-game on the real phones and the TV. Practice only: no gifts, chips or points change hands.</p>
+      <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem' }}>Try a mini-game on the real phones and the shared screen. Practice only: no gifts, chips or points change hands.</p>
       <label style={{ display: 'block', margin: '0.75rem 0 0.35rem', fontWeight: 700 }} htmlFor="lab-game">Game</label>
       <select id="lab-game" data-testid="lab-game" value={gameId} onChange={(e) => setGameId(e.target.value)} style={field}>
         {games.map((d) => <option key={d.id} value={d.id}>{`${d.emoji} ${d.label}`}</option>)}
@@ -65,7 +65,7 @@ export function LabModal({ onClose }: { onClose: () => void }) {
             <input type="checkbox" data-testid={`lab-player-${p.name}`} checked={players.includes(id)} onChange={() => toggle(id)} />{p.name}
           </label>
         ))}
-        {!everyone.length && <span className="hint">Nobody has joined yet. Add a bot or two to watch a game on the TV.</span>}
+        {!everyone.length && <span className="hint">Nobody has joined yet. Add a bot or two to watch a game on the shared screen.</span>}
       </div>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', alignItems: 'center', marginTop: '0.5rem' }}>
         <button type="button" className="btn btn-secondary" data-testid="lab-add-bot" style={{ padding: '0.4rem 0.8rem' }} onClick={() => send({ type: 'lab_add_bot' })}><Glyphs>🤖 Add a practice bot</Glyphs></button>

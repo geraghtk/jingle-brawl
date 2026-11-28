@@ -1,7 +1,9 @@
 // A bot in the main game is a phone that presses its own offers: these pin what it chooses and that it can never
 // press what was not on its screen.
 import { describe, expect, it } from 'vitest';
-import { botChoices, botTurnMove, canStart, choose, taste } from './botplay';
+import { botChoices, botGift, botTurnMove, canStart, choose, taste } from './botplay';
+import { BOT_GIFTS, BOT_NAMES } from './botPools';
+import { addBot } from './bots';
 import { rng } from './rng';
 import type { Offer } from './table';
 import { apply, NOW, table } from './testkit';
@@ -92,5 +94,33 @@ describe('a bot in the main game', () => {
     expect(canStart(two)).toBe(true);
     two.players!.p1 = { ...two.players!.p1, isBot: true };
     expect(canStart(two)).toBe(false);
+  });
+});
+
+describe('what a bot says it unwrapped, and what it is called', () => {
+  it('a gift nobody has opened in this game yet, until they have all been', () => {
+    const g = table(2);
+    const r = rng(7);
+    const seen = new Set<string>();
+    for (let i = 0; i < BOT_GIFTS.length; i++) {
+      const name = botGift(g, r);
+      expect(seen.has(name), name).toBe(false);
+      seen.add(name);
+      g.gifts![`x${i}`] = { name: name.toUpperCase(), ownerId: 'p1', naughtyLevel: 0 };   // (case does not matter)
+    }
+    expect(BOT_GIFTS).toContain(botGift(g, r));   // every one is open: any will do
+  });
+  it('every gift name fits the phone field', () => {
+    for (const g of BOT_GIFTS) expect(g.length, g).toBeLessThanOrEqual(40);
+  });
+  it('bots in one room get different names from the list, and the same ids get the same names', () => {
+    let g: Game = { ...table(1), phase: 'lobby' };
+    const r = rng(11);
+    for (let i = 0; i < 8; i++) g = apply(g, addBot(g, { now: NOW, rng: r }));
+    const names = Object.values(g.players!).filter((p) => p.isBot).map((p) => p.name);
+    expect(new Set(names).size).toBe(8);
+    for (const n of names) expect(BOT_NAMES).toContain(n.replace(/^Bot /, ''));
+    const again = apply({ ...table(1), phase: 'lobby' } as Game, addBot({ ...table(1), phase: 'lobby' } as Game, { now: NOW, rng: rng(11) }));
+    expect(Object.values(again.players!).find((p) => p.isBot)!.name).toBe(names[0]);
   });
 });

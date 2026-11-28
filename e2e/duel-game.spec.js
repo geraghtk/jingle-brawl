@@ -61,6 +61,41 @@ test('the wheel spins on the TV and on every phone and lands on the same duel', 
   }
 });
 
+test('the wheel stays up, landed on the chosen game, after it stops', async ({ browser }) => {
+  // It used to be taken off the screens within a quarter second of stopping (it was shown only while a
+  // whole-second countdown said "spinning"), so nobody saw where it landed. Now it holds for WHEEL_HOLD_MS.
+  const SPIN_MS = 4800, WHEEL_HOLD_MS = 1600;
+  const s = await setup(browser, { 'duel-pick': 'wheel', 'duel-games': 'Thumb War\nStaring Contest\nArm Wrestle\nOdds & Evens' });
+  const screen = await H.openTv(browser, s.roomCode);                      // (opened mid-spin: it joins the same spin)
+  try {
+    const { host, pages, opener } = s;
+    const { tv } = screen;
+    const turn = await H.waitForGame(s.roomCode, (g) => typeof g.currentTurn?.wheel?.spunAt === 'number' && g.currentTurn, { label: 'spun' });
+    const name = turn.duelGame.name;
+    // (the room server runs on this machine: its clock is this one)
+    const wait = async (until) => { const ms = until - Date.now(); if (ms > 0) await host.waitForTimeout(ms); };
+    await wait(turn.wheel.spunAt + SPIN_MS + 250);
+    for (const page of [tv, host, pages[opener]]) {
+      const wheel = page.getByTestId('duel-wheel');
+      await expect(wheel).toBeVisible();
+      await expect(wheel).toHaveAttribute('data-state', 'landed');
+      await expect(wheel).toHaveAttribute('data-landed', name);
+      await expect(page.getByTestId('wheel-result')).toHaveText(name);
+    }
+    await expect(tv.getByTestId('duel-game-name')).toHaveCount(0);             // nothing has taken over yet
+    await wait(turn.wheel.spunAt + SPIN_MS + WHEEL_HOLD_MS);
+    await expect(tv.getByTestId('duel-game-name')).toHaveText(name, { timeout: 3000 });
+    await expect(host.getByTestId('duel-game-name')).toHaveText(name);
+    await expect(pages[opener].getByTestId('phone-duel-game')).toContainText(name);
+    await expect(host.getByTestId('duel-wheel')).toHaveCount(0);
+    s.noErrors();
+    expect(screen.errors).toEqual([]);
+  } finally {
+    await screen.ctx.close();
+    await s.cleanup();
+  }
+});
+
 test('the Under-16 Exception: a player who joined as under 16 picks the duel, even where the wheel would', async ({ browser }) => {
   const { host, hostCtx, roomCode } = await H.createGame(browser, { 'vote-window': '0', 'duel-pick': 'defender', 'duel-games': 'Thumb War\nArm Wrestle' });
   const { pages, contexts } = await H.joinPlayers(browser, roomCode, ['Alice', 'Bob']);
@@ -163,8 +198,10 @@ test('AI Draw Off settles the duel: the two duellists draw, the critic, with the
     await expect(host.locator('body')).not.toContainText('sk-e2e-secret-key');
     await H.startDuelApp(host);
     await H.waitForTurnPhase(roomCode, 'minigame_draw_off');
+    // the critic is another company: each duellist agrees before a drawing is sent
+    for (const n of [opener, bidder]) await pages[n].getByTestId('drawoff-consent-ok').click();
     await H.waitForGame(roomCode, (g) => (g.minigame?.phase === 'drawing' ? g : false), { label: 'drawing', timeout: 15000 });
-    await expect(pages[spectator].getByTestId('drawoff-card')).toContainText('Watch the TV');
+    await expect(pages[spectator].getByTestId('drawoff-card')).toContainText('Watch the shared screen');
     await drawAndSubmit(pages[opener], 6);
     await drawAndSubmit(pages[bidder], 2);
     const mg = await H.waitForGame(roomCode, (g) => (g.minigame?.phase === 'results' ? g.minigame : false), { label: 'judged', timeout: 15000 });

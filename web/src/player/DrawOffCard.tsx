@@ -1,7 +1,9 @@
 // AI Draw Off on the phone: the two duellists read the prompt, draw against the clock and see how
 // the critic rated them; everyone else watches the TV.
+import { screenLine } from '../ui/quips/pick';
 import { useEffect, useRef, useState } from 'react';
 import type { DrawOff } from '../core/drawoff';
+import { consentAsk, consentLine, mayBeJudged, mayConsent } from '../core/drawoff';
 import { useSecondsLeft } from '../net/hooks';
 import { usePlayer } from './PlayerContext';
 import { Icon } from '../ui/icons';
@@ -11,6 +13,7 @@ type Seg = { color: string; size: number; from: [number, number]; to: [number, n
 
 export function DrawOffCard() {
   const { game, me, send, toast } = usePlayer();
+  const [answering, setAnswering] = useState(false);
   const mg = game.minigame as DrawOff | undefined;
   const secs = useSecondsLeft(mg?.drawingEndTime);
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -21,7 +24,8 @@ export function DrawOffCard() {
   const last = useRef<[number, number] | null>(null);
   const submitted = !!mg?.submissions?.[me];
   const participant = (mg?.participants || []).includes(me);
-  const drawing = mg?.type === 'draw_off' && mg.phase === 'drawing' && participant && !submitted;
+  // (no pad until this duellist has said yes to the critic's company: drawoff.ts)
+  const drawing = mg?.type === 'draw_off' && mg.phase === 'drawing' && participant && !submitted && mayBeJudged(mg, me);
 
   const paint = () => {
     const c = canvas.current;
@@ -59,6 +63,24 @@ export function DrawOffCard() {
   if (!mg || mg.type !== 'draw_off') {
     return <div className="card minigame-card" id="minigame-card"><div id="minigame-status" style={{ textAlign: 'center' }}><Icon name="wait" /> Initializing AI Draw Off...</div></div>;
   }
+  const answer = async (ok: boolean) => {
+    setAnswering(true);
+    await send({ type: 'drawoff_consent', ok });
+    setAnswering(false);
+  };
+  if (mayConsent(mg, me)) {
+    return (
+      <div className="card minigame-card drawoff-ask" id="minigame-card" data-testid="drawoff-consent">
+        <div className="card-title"><Icon name="palette" /> AI Draw Off</div>
+        <p className="drawoff-ask-text">{consentAsk(mg)} Your name is not sent.</p>
+        <div className="drawoff-ask-actions">
+          <button className="btn btn-primary" data-testid="drawoff-consent-ok" disabled={answering} onClick={() => answer(true)}><Icon name="palette" /> Draw</button>
+          <button className="btn btn-secondary" data-testid="drawoff-consent-no" disabled={answering} onClick={() => answer(false)}>I&apos;d rather not</button>
+        </div>
+        <p className="drawoff-ask-note">If you would rather not, the wheel picks another duel. Nobody wins or loses anything for it.</p>
+      </div>
+    );
+  }
   const myScore = mg.scores?.[me];
   const names = mg.participants.map((p) => game.players?.[p]?.name || 'Someone');
   const winner = mg.winners?.[0];
@@ -66,12 +88,13 @@ export function DrawOffCard() {
     <div className="card minigame-card" id="minigame-card" data-testid="drawoff-card">
       <div className="card-title" id="minigame-card-title"><Icon name="palette" /> AI Draw Off</div>
       <div id="minigame-status" style={{ textAlign: 'center', marginBottom: '1rem', color: 'var(--text-secondary)', fontSize: '0.9rem' }}>
+        {mg.phase === 'consent' && <div data-testid="drawoff-consent-wait">{consentLine(game, mg)}{participant ? '' : '. Watch the shared screen!'}</div>}
         {mg.phase === 'prompt_reveal' && <>
           <div style={{ marginBottom: 6 }}><span className="f6-chip critic-chip"><Icon name="critic" /> AI critic</span></div>
           <div className="drawoff-prompt f6-disp">“{mg.prompt}”</div>
-          <div style={{ color: 'var(--muted)' }}>{participant ? 'Drawing starts in a moment. Get ready!' : `${names.join(' and ')} are about to draw. Watch the TV!`}</div>
+          <div style={{ color: 'var(--muted)' }}>{participant ? 'Drawing starts in a moment. Get ready!' : `${names.join(' and ')} are about to draw. Watch the shared screen!`}</div>
         </>}
-        {mg.phase === 'drawing' && !participant && <div>{names.join(' and ')} are drawing. Watch the TV!</div>}
+        {mg.phase === 'drawing' && !participant && <div>{names.join(' and ')} are drawing. Watch the shared screen!</div>}
         {mg.phase === 'drawing' && participant && submitted && <>
           <div style={{ color: 'var(--accent-green)', fontWeight: 700 }}><Icon name="check" /> Submitted!</div>
           <div>Waiting for your opponent... {secs}s left</div>
@@ -85,7 +108,7 @@ export function DrawOffCard() {
         </>}
         {mg.phase === 'judging' && <>
           <div style={{ fontSize: '1.1rem', color: 'var(--accent-gold)' }}>Draw: "{mg.prompt}"</div>
-          <div style={{ marginTop: '0.5rem' }}><Icon name="critic" /> AI is judging all drawings...</div>
+          <div style={{ marginTop: '0.5rem' }}><Icon name="critic" /> {screenLine('drawOffJudging', game)}</div>
         </>}
         {mg.phase === 'results' && <>
           <div style={{ fontSize: '1.1rem', fontWeight: 700, color: 'var(--accent-gold)', marginBottom: '0.5rem' }}>Draw: "{mg.prompt}"</div>

@@ -77,6 +77,7 @@ describe('sealed-bid duels', () => {
     expect(g.gifts!.gA).toMatchObject({ ownerId: 'p2', naughtyLevel: 2 });
     expect(g.players!.p1.giftId ?? null).toBeNull();
     expect(g.currentTurn ?? null).toBeNull(); // no other gift to Reprisal against
+    expect(g.lastDuel!.reprisal).toBeUndefined();   // so the loser's verdict promises none
     expect(g.lastDuel).toMatchObject({ winnerId: 'p2', loserId: 'p1', pot: 2, dividend: 1, loserPaid: 0 });
   });
 
@@ -110,6 +111,7 @@ describe('sealed-bid duels', () => {
     g = apply(g, A.startDuel(g, 'p3', 'p2'));
     g = apply(g, D.resolveDuel(g, 'p3', NOW));
     expect(g.currentTurn).toMatchObject({ phase: 'reprisal', reprisalPlayerId: 'p2', excludedGiftId: 'gB', reprisalDepth: 1 });
+    expect(g.lastDuel).toMatchObject({ loserId: 'p2', reprisal: true });   // the loser's verdict says a Reprisal follows
     expect(D.chooseReprisal(g, 'gB', NOW).error).toBeTruthy(); // not the gift just lost
     g = apply(g, D.chooseReprisal(g, 'gM', NOW));
     expect(g.gifts!.gM.ownerId).toBe('p2');

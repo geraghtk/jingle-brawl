@@ -131,8 +131,10 @@ describe('the room server under abuse', () => {
       expect(h.get('x-frame-options')).toBe('SAMEORIGIN');            // our own pages only (the host's tab)
       const csp = h.get('content-security-policy')!;
       expect(csp).toContain("script-src 'self'");
-      expect(csp).toContain('https://fonts.googleapis.com');
-      expect(csp).toContain('https://fonts.gstatic.com');
+      expect(csp).toContain("font-src 'self';");                       // fonts are our own files
+      expect(csp).not.toContain('googleapis');
+      expect(csp).not.toContain('gstatic');
+      expect(csp).toContain("manifest-src 'self'");
       expect(csp).toContain(`ws://${base.slice('http://'.length)}`);
       expect(csp).toContain("frame-ancestors 'self'");
     }

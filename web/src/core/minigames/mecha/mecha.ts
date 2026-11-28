@@ -160,7 +160,7 @@ function parse(raw: unknown): MechaAction | null {
 
 export const mecha: GameDefinition<MechaConfig, MechaState, MechaAction> = {
   id: 'mecha_santa', version: '2', label: 'Mecha Santa Mayhem', emoji: '🤖',
-  rules: 'The duellists captain two teams, each driving one giant wind-up Santa on the TV. One of you is the left leg, one the right, one keeps it upright, one works the arms. Every part moves whenever its player presses, so call it out: step in turn, smash the walls, jump the gaps together, climb the stacks and swing on the ropes. The course is new every race. First robot over the line wins.',
+  rules: 'The duellists captain two teams, each driving one giant wind-up Santa on the shared screen. One of you is the left leg, one the right, one keeps it upright, one works the arms. Every part moves whenever its player presses, so call it out: step in turn, smash the walls, jump the gaps together, climb the stacks and swing on the ropes. The course is new every race. First robot over the line wins.',
   categories: ['team_based', 'cross_device', 'real_time_action', 'asymmetric_cooperative'],
   supportedModes: ['captain_teams'],
   compatibility: {

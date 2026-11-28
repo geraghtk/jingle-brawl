@@ -3,6 +3,7 @@
 // so-so guest would, and `perform` builds the same plan a person's tap does. So a bot can never do what a
 // player could not, and a new button a bot has no opinion on is simply left alone. The mini-games are played
 // by `botMove` (core/bots.ts); the host's own steps (draw, name the gift, reveal, start a duel) stay the host's.
+import { BOT_GIFTS } from './botPools';
 import { doodle } from './doodle';
 import type { Rng } from './rng';
 import { partyScore } from './scoring';
@@ -16,7 +17,14 @@ import type { Game, Plan, PlayerId } from './types';
 export const THINK = { bid: 0.035, choice: 0.05, call: 0.04, sketch: 0.012 };
 
 /** What a bot finds when it unwraps a gift. */
-const BOT_GIFTS = ['Fuzzy socks', 'A scented candle', 'Cat house', 'Novelty mug', 'Board game', 'Chocolate box', 'Toy robot', 'Snow globe', 'Bath bombs', 'A jigsaw'];
+
+/** What a bot says it unwrapped: one nobody has opened in this game yet (any, once they all have). */
+export function botGift(game: Game, rng: () => number): string {
+  const opened = new Set(Object.values(game.gifts || {}).map((g) => g.name.trim().toLowerCase()));
+  const fresh = BOT_GIFTS.filter((g) => !opened.has(g.toLowerCase()));
+  const from = fresh.length ? fresh : BOT_GIFTS;
+  return from[Math.floor(rng() * from.length)]!;
+}
 
 /** What a bot never presses here: the mini-games are `botMove`'s, and a bot is always ready. */
 const NOT_MINE = new Set(['arena', 'whack', 'vote_sketch', 'party_ready', 'arena_ready', 'sketch_live', 'cancel_steal']);
@@ -83,7 +91,7 @@ export function choose(game: Game, id: PlayerId, can: Offer[], rng: Rng): Offer 
   if (of('steal').length) return [...of('steal')].sort((x, y) => taste(id, `gift|${y.giftId}`) - taste(id, `gift|${x.giftId}`))[0];
   if (of('nobids_defender').length) return any(of('nobids_defender'));
   // drawn from the sack: it says what it unwrapped
-  if (of('name_gift').length) return { type: 'name_gift', name: BOT_GIFTS[Math.floor(rng() * BOT_GIFTS.length)] };
+  if (of('name_gift').length) return { type: 'name_gift', name: botGift(game, rng) };
   // AI Draw Off: a scribble
   if (of('sketch').length) return { type: 'sketch', drawing: doodle(rng) };
   return null;

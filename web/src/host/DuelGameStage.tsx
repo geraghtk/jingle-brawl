@@ -1,11 +1,18 @@
-// What the duellists play, on the TV: the defender picking (with a host override), the wheel
-// spinning, then the duel itself. The winner buttons wait until it's known.
-import { duelAppInfo, duelGameStep, duelOptions, duelPicker, SPIN_MS, UNDER, whoPlays } from '../core/duelgame';
+// What the duellists play, on the shared screen and the console: the defender picking (with a host override),
+// the wheel spinning and then held where it landed, then the duel itself. The winner buttons wait until it's known.
+import { useState } from 'react';
+import { duelAppInfo, duelGameStep, duelOptions, duelPicker, SPIN_MS, UNDER, WHEEL_HOLD_MS, whoPlays } from '../core/duelgame';
 import { nameOf } from '../core/names';
-import { useSecondsLeft, useServerOffset } from '../net/hooks';
-import { DuelWheel } from '../ui/DuelWheel';
+import { useServerOffset } from '../net/hooks';
+import { DuelWheel, iconMissing, useWheelPhase } from '../ui/DuelWheel';
+import { wheelIcon } from '../ui/wheelLayout';
+import { Confetti } from '../ui/motion';
 import { useHost } from './HostContext';
 import { Glyphs, Icon } from '../ui/icons';
+
+/** A takeover this soon after the wheel's hold ends is the moment itself (it slams in); later, a screen that
+ *  opens on it just shows the name. */
+const FRESH_MS = 1500;
 
 export function useDuelGame() {
   const { game } = useHost();
@@ -13,15 +20,15 @@ export function useDuelGame() {
   const t = game.currentTurn;
   const step = duelGameStep(game);
   const spunAt = typeof t?.wheel?.spunAt === 'number' ? t.wheel.spunAt : undefined;
-  const spinLeft = useSecondsLeft(spunAt != null ? spunAt + SPIN_MS : undefined); // re-render at the stop
-  const spinning = spunAt != null && spinLeft > 0;
-  return { step, choice: t?.duelGame, spinning, ready: !step && !spinning, offset };
+  const wheel = useWheelPhase(spunAt, offset);       // re-renders at the stop and at the end of the hold
+  const wheelUp = wheel === 'spinning' || wheel === 'landed';
+  return { step, choice: t?.duelGame, wheelUp, ready: !step && !wheelUp, offset };
 }
 
 export function DuelGameStage({ compact = false }: { compact?: boolean }) {
   const { game, send, tv } = useHost();
   const t = game.currentTurn;
-  const { step, choice, spinning, offset } = useDuelGame();
+  const { step, choice, wheelUp, offset } = useDuelGame();
   const name = (id?: string) => nameOf(game, id, 'Someone');
   if (!t || (!step && !choice)) return null; // duel picking is off
 
@@ -43,18 +50,31 @@ export function DuelGameStage({ compact = false }: { compact?: boolean }) {
       </div>
     );
   }
-  if (step === 'wheel' || (spinning && t.wheel)) {
+  if (step === 'wheel' || (wheelUp && t.wheel)) {
     return (
-      <div className="duel-game-stage wheel" data-testid="duel-game-stage">
-        {t.wheel ? <DuelWheel spin={t.wheel} offset={offset} size={compact ? 240 : 300} /> : <div className="dgs-title"><Icon name="wheel" /> Spinning the wheel…</div>}
+      <div className={`duel-game-stage wheel${compact ? ' compact' : ''}`} data-testid="duel-game-stage">
+        {t.wheel
+          // (the tiebreak's wheel on the shared screen is about 32 units: names under 1.6 units give way to icons)
+          ? <DuelWheel spin={t.wheel} offset={offset} size={tv ? (compact ? 346 : 560) : compact ? 240 : 300} minPx={tv && compact ? 17 : undefined} sound={tv ? 'full' : 'off'} />
+          : <div className="dgs-title"><Icon name="wheel" /> Spinning the wheel…</div>}
       </div>
     );
   }
+  return <ChosenDuel by={choice!.via === 'wheel' ? 'the wheel picked' : `${name(picker ?? t.defenderId)} picked it`} spunAt={choice!.via === 'wheel' ? t.wheel?.spunAt : undefined} />;
+}
+
+/** The duel's name, once known. Straight after the wheel it slams in, and on the shared screen paper falls. */
+function ChosenDuel({ by, spunAt }: { by: string; spunAt?: unknown }) {
+  const { game, tv } = useHost();
+  const offset = useServerOffset();
+  const choice = game.currentTurn!.duelGame!;
+  const [fresh] = useState(() => typeof spunAt === 'number' && Date.now() + offset < spunAt + SPIN_MS + WHEEL_HOLD_MS + FRESH_MS);
   return (
     <div className="duel-game-stage chosen" data-testid="duel-game-stage">
-      <span className="dgs-k">The duel</span>
-      <span className="dgs-game f6-disp" data-testid="duel-game-name">{choice!.kind === 'app' && choice!.app && <><Glyphs>{duelAppInfo(choice!.app)?.emoji}</Glyphs> </>}{choice!.name}</span>
-      <span className="dgs-by">{choice!.via === 'wheel' ? 'the wheel picked' : `${name(picker ?? t.defenderId)} picked it`}</span>
+      {fresh && tv && <div className="dgs-confetti"><Confetti n={70} seed={Number(spunAt) % 997} /></div>}
+      <span className={`dgs-k${fresh ? ' mo-fade' : ''}`}>The duel</span>
+      <span className={`dgs-game f6-disp${fresh ? ' mo-slam' : ''}`} data-testid="duel-game-name"><img className="yd-icon" src={wheelIcon(choice)} alt="" draggable={false} onError={iconMissing} /> {choice.name}</span>
+      <span className={`dgs-by${fresh ? ' mo-fade' : ''}`}>{by}</span>
     </div>
   );
 }

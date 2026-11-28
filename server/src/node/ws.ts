@@ -79,6 +79,17 @@ export function wsServer(rooms: Rooms, { log = silentLogger, metrics = new Metri
         log.info('seat.reissued', { room: room.code });
         return send({ t: 'seat', pid: msg.pid, token: rooms.token({ room: room.code, born: room.born, role: 'player', pid: msg.pid }) });
       }
+      if (msg.t === 'delete_room') {
+        // the host: the room and everything in it, gone now rather than after the usual wait. Not a game intent: the
+        // room stops existing, so there is no state to change and nothing to undo
+        if (who !== HOST || !room) return send({ t: 'error', error: 'only the host can delete the room' });
+        metrics.inc('jb_rooms_deleted_total', { by: 'host' });
+        log.info('room.deleted', { room: room.code });
+        const code = room.code;
+        room = null; conn = null; who = null;      // (this socket's own close finds nothing left to detach)
+        rooms.deleteNow(code);
+        return;
+      }
       if (msg.t === 'intent') {
         if (!room || !conn) return send({ t: 'error', error: 'say hello first' });
         if (!who) return send({ t: 'ack', id: String(msg.id), ok: false, error: 'the TV only watches' });

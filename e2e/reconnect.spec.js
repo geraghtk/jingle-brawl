@@ -42,7 +42,7 @@ test('a phone that loses the room says so, comes back by itself, still in its se
     // the Wi-Fi drops: the banner shows (after a moment) and stays while the room can't be reached
     net.cut();
     await expect(phone.getByTestId('reconnecting')).toBeVisible();
-    await expect(phone.getByTestId('reconnecting')).toContainText('Reconnecting');
+    await expect(phone.getByTestId('reconnecting')).toContainText(H.quipPattern('reconnecting', { exact: false }));
     // something changes in the room meanwhile
     await H.dbPut(roomCode, 'settings/startingChips', 15);
     net.restore();

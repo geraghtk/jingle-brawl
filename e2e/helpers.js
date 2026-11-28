@@ -134,8 +134,15 @@ function trackErrors(page, who) {
  * ids (without the "setting-" prefix) to option values, e.g.
  * { 'starting-chips': '15', 'tiebreaker-method': 'whack_elf' }.
  */
+/** The one-time notice about what the device keeps, already dismissed: it is a card over the foot of the setup and
+ *  join screens, and the suite is about the game (e2e/consent.spec.js tests the notice itself). */
+async function quietNotice(ctx) {
+  await ctx.addInitScript(() => { try { localStorage.setItem('jb_notice', '999'); } catch { /* no storage: it shows */ } });
+  return ctx;
+}
+
 async function createGame(browser, settings = {}) {
-  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const ctx = await quietNotice(await browser.newContext({ viewport: { width: 1440, height: 900 } }));
   const host = await ctx.newPage();
   const errors = trackErrors(host, 'HOST');
   await host.goto(`${BASE}/host.html`);
@@ -172,7 +179,7 @@ async function joinPlayers(browser, roomCode, names) {
   const contexts = [];
   const errors = []; // shared live array of all player page errors
   for (let i = 0; i < names.length; i++) {
-    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    const ctx = await quietNotice(await browser.newContext({ viewport: { width: 390, height: 844 } }));
     contexts.push(ctx);
     const page = await ctx.newPage();
     page.on('pageerror', (e) => errors.push(`PLAYER ${names[i]}: ${e.message}`));
@@ -212,7 +219,7 @@ async function submitBid(page, amount) {
   await panel.waitFor({ state: 'visible', timeout: 10000 });
   if (amount === 0) await panel.getByRole('button', { name: 'Pass', exact: true }).click();
   else await panel.getByRole('button', { name: String(amount), exact: true }).click();
-  await panel.getByRole('button', { name: /Seal it|Lock In Bid/i }).click();
+  await panel.getByTestId('seal-bid').click();
 }
 
 /** Everyone except opener bids; bids = { Bob: 2, Charlie: 0 }. Missing => 0 (pass). */
@@ -425,7 +432,26 @@ const shotter = (envVar) => async (page, name) => {
 const arena = (roomCode) => dbGet(roomCode, 'arena');
 const arenaState = async (roomCode) => (await arena(roomCode)).state;
 
+/** The screens' rotating lines (web/src/ui/quips/screenPools.ts) bundled for a test: the app picks one per room and turn,
+ *  so a test matches the whole pool and never pins the app to one line. */
+let SCREEN_LINES;
+function quipPattern(spot, { exact = true } = {}) {
+  if (!SCREEN_LINES) {
+    const code = require('esbuild').buildSync({ entryPoints: [require('path').join(__dirname, '..', 'web', 'src', 'ui', 'quips', 'screenPools.ts')], bundle: true, format: 'cjs', write: false, logLevel: 'silent' }).outputFiles[0].text;
+    const module = { exports: {} };
+    new Function('module', 'exports', code)(module, module.exports);
+    SCREEN_LINES = module.exports.SCREEN_LINES;
+  }
+  const lines = SCREEN_LINES[spot];
+  if (!lines) throw new Error(`no pool called ${spot}`);
+  const esc = (l) => l.replace(/\{name\}/g, '').replace(/\|/g, ' ').trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const any = lines.map(esc).join('|');
+  return new RegExp(exact ? `^(?:${any})$` : any);
+}
+
 module.exports = {
+  quipPattern,
+  quietNotice,
   openTv, setupTable, bidIntoDuel, toDuel, toArena, setupGame, labStart, dueNow, endStage, tap, shotter, arena, arenaState,
   BASE, PLAYER_BASE, dbGet, dbPut, dbPatch, waitForGame, waitForTurnPhase,
   invariantErrors, assertInvariants,

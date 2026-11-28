@@ -44,10 +44,9 @@ export function MechaStage() {
     },
   );
 
-  // out loud on the TV: each new thing a robot does, once; the start and the end
+  // out loud on the TV: each new thing a robot does, once; the end (the start is ArenaStage's)
   useNewEvents(v.teams.map((t) => t.walker.events), {
     on: tv,
-    onFirst: () => play('go'),
     onEach: (e, i) => {
       const pitch = i === 0 ? 1 : 0.84;                                 // two robots, two voices
       if (e.kind === 'step' || e.kind === 'stride') play('tick', 0.45 * pitch);

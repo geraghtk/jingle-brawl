@@ -3,179 +3,177 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>YuleDuel - Quick Reference</title>
-    <link rel="icon" type="image/png" href="ydmark.png">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <title>YuleDuel quick reference card</title>
+    <meta name="description" content="YuleDuel on one printable page: costs, starting chips, the turn, Grump's Gambit, Reindeer Reprisal, Santa Tax, the games and the Misfit Lottery.">
+    <meta name="theme-color" content="#eceef2">
+    <meta property="og:title" content="YuleDuel quick reference card">
+    <meta property="og:description" content="The rules of YuleDuel on one printable page.">
+    <meta property="og:image" content="og.png">
+    <meta property="og:type" content="website">
+    <meta name="twitter:card" content="summary_large_image">
+    <link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="stylesheet" href="fonts/fonts.css">
     <link rel="stylesheet" href="pages.css">
+    <script src="print.js" defer></script>
 </head>
-<body>
-    <header class="pg-head">
-        <div class="pg-brand">Yule<span>Duel</span></div>
-        <p class="pg-kicker">Keep it on the table</p>
-        <h1 class="pg-title">Quick reference card</h1>
-        <p class="pg-tagline">A game of <b>high stakes</b>, <b>low blows</b>, and <b>questionable gifts</b>.</p>
-        <nav class="pg-actions">
-            <button class="btn btn-primary" id="print" type="button">Print this card</button>
-            <a class="btn btn-secondary" href="rules.html">Full rules</a>
+<body class="qr-page">
+<header class="pg-bar">
+    <div class="pg-bar-in">
+        <a class="pg-home" href="/"><img src="ydmark.png" alt="" width="38" height="38"><span class="pg-brand">Yule<span>Duel</span></span></a>
+        <nav class="pg-links" aria-label="Site">
+            <a href="rules.html">Rules</a>
+            <a href="quick-reference.html" aria-current="page">Quick card</a>
+            <a class="pg-join" href="/join">Join a game</a>
         </nav>
-    </header>
+    </div>
+</header>
 
-    <main class="pg-wrap">
-        <div class="qr">
-            <section class="qr-card gold">
-                <h2><img class="yd-icon" src="art/icons/gambit.webp" alt=""> Grump's Gambit</h2>
-                <ul>
-                    <li>Triggers when <strong>nobody bids</strong> on your opened gift</li>
-                    <li>Keep the gift <strong>OR</strong> challenge anyone!</li>
-                    <li>Pay Minimum Cost to Bank</li>
-                </ul>
-                <p class="quote">"Why settle when you can steal..."</p>
-            </section>
-
-            <section class="qr-card go">
-                <h2><img class="yd-icon" src="art/icons/reprisal.webp" alt=""> Reindeer Reprisal</h2>
-                <ul>
-                    <li>Triggers when you <strong>LOSE</strong> a sealed-bid duel</li>
-                    <li>Challenge any gift <em>(except the one you just lost and your own)</em></li>
-                    <li>None after a Gambit, yield, tie-break or endgame duel</li>
-                    <li>No chaining: one Reprisal per duel</li>
-                    <li>Pick a Misfit? Claim it, no duel</li>
-                    <li>Pay Minimum Cost to Bank</li>
-                </ul>
-                <p class="quote">"Because reindeer kick back..."</p>
-            </section>
-
-            <section class="qr-card">
-                <h2><img class="yd-icon" src="art/icons/moneybag.webp" alt=""> Minimum Cost</h2>
-                <ul>
-                    <li>For Grump's Gambit, Reprisals &amp; Steals</li>
-                    <li>Pay to the Bank (no pot created)</li>
-                    <li>Defending is always <strong>FREE</strong></li>
-                </ul>
-                <div class="formula">Cost = 1 + Naughty Level</div>
-            </section>
-
-            <section class="qr-card">
-                <h2><img class="yd-icon" src="art/icons/naughty.webp" alt=""> Quick Cost Reference</h2>
-                <table class="qr-table">
-                    <thead>
-                        <tr><th>Naughty Level</th><th>Minimum Cost</th></tr>
-                    </thead>
-                    <tbody>
-                        <tr><td>0 (Fresh)</td><td>1 chip</td></tr>
-                        <tr><td>1</td><td>2 chips</td></tr>
-                        <tr><td>2</td><td>3 chips</td></tr>
-                        <tr><td>3</td><td>4 chips</td></tr>
-                        <tr><td>4</td><td>5 chips</td></tr>
-                        <tr><td>5+</td><td>6+ chips</td></tr>
-                    </tbody>
-                </table>
-            </section>
-
-            <section class="qr-card">
-                <h2><img class="yd-icon" src="art/icons/chip.webp" alt=""> Starting Chips</h2>
-                <table class="qr-table">
-                    <thead>
-                        <tr><th>Players</th><th>Chips Each</th></tr>
-                    </thead>
-                    <tbody>
-                        <tr><td>Up to 10</td><td>10 chips</td></tr>
-                        <tr><td>11+</td><td>12 chips</td></tr>
-                    </tbody>
-                </table>
-            </section>
-
-            <section class="qr-card">
-                <h2><img class="yd-icon" src="art/icons/swap.webp" alt=""> Swap Algorithm</h2>
-                <ul>
-                    <li><strong>Winner</strong> takes contested gift</li>
-                    <li>Winner's old gift → Loser</li>
-                    <li>If Loser had a gift → their original goes to Misfit</li>
-                    <li>Gift to Misfit resets to <strong>Naughty 0</strong></li>
-                    <li>Player who loses gift to Misfit → new <strong>Head Elf</strong> (table play)</li>
-                </ul>
-            </section>
-
-            <section class="qr-card hot">
-                <h2><img class="yd-icon" src="art/icons/santa.webp" alt=""> Santa Tax</h2>
-                <ul>
-                    <li>Applies to sealed bid pots of <strong>2+ chips</strong></li>
-                    <li>Winner takes at most <strong>2 chips</strong></li>
-                    <li>Rest → Bank (tax)</li>
-                </ul>
-            </section>
-
-            <section class="qr-card gold">
-                <h2><img class="yd-icon" src="art/icons/sad.webp" alt=""> Loser's Dividend</h2>
-                <ul>
-                    <li>Lose a duel <strong>as the Defender</strong>? Get <strong>+1 chip</strong> from Bank</li>
-                    <li>Attackers who lose get nothing</li>
-                    <li><em>Exception: No dividend for misfit, yield, or tie-break duels</em></li>
-                </ul>
-            </section>
-
-            <section class="qr-card">
-                <h2><img class="yd-icon" src="art/icons/target.webp" alt=""> Yield Duels</h2>
-                <ul>
-                    <li>Opener can <strong>yield</strong> if there's a 2nd bidder</li>
-                    <li>Duel becomes Challenger 1 vs Challenger 2</li>
-                    <li>Both pay <strong>half their bid</strong> (rounded down)</li>
-                    <li>Opener's name goes back in Draw Bag</li>
-                </ul>
-            </section>
-
-            <section class="qr-card cool">
-                <h2><img class="yd-icon" src="art/icons/party.webp" alt=""> Party Tiebreakers</h2>
-                <ul>
-                    <li>Sketch-Off or Whack-an-Elf: <strong>everyone</strong> plays</li>
-                    <li>Best-placed tied bidder wins the tie</li>
-                    <li>Top 3 score <strong>3 / 2 / 1</strong> party points</li>
-                    <li>Best non-tied finisher: <strong>+1 chip</strong> Elf Bonus</li>
-                    <li><strong>Party Score</strong> = party points + duels fought + correct duel calls → Party MVP and the final standings (leftover chips count for nothing)</li>
-                </ul>
-            </section>
-
-            <section class="qr-card cool">
-                <h2><img class="yd-icon" src="art/icons/wheel.webp" alt=""> Picking the Duel</h2>
-                <ul>
-                    <li>The <strong>Defender picks</strong> from the host's list (or spins)</li>
-                    <li>Yield &amp; tiebreak duels: <strong>the wheel</strong> picks</li>
-                    <li>Under 16? You <strong>always pick</strong> (youngest wins a clash). Tick it when joining</li>
-                    <li>An in-app game (Whack-an-Elf, AI Draw Off, Pass the Gremlin, Ring Toss, Gift Conveyor, Nutcracker Knockout, Mecha Santa Mayhem, Elf Tower Wars…) settles it: better-placed duellist wins</li>
-                    <li>With 4+ players the team games are on the list by default: the duellists captain, everyone plays</li>
-                    <li>Spectators call it once the duel is known; the host waits for the votes</li>
-                </ul>
-            </section>
-
-            <section class="qr-card go">
-                <h2><img class="yd-icon" src="art/icons/medal.webp" alt=""> Games on the Phones</h2>
-                <ul>
-                    <li>Playing along while two others duel earns party points: <strong>Pass the Gremlin</strong> 1 if it never catches you, <strong>Ring Toss</strong> 3 / 2 / 1 by your own score; in a team game (Gift Conveyor, Mecha Santa, Elf Tower Wars) everyone on the winning team gets 1</li>
-                    <li><strong>The room keeps it moving:</strong> it draws the next name (they type the gift they unwrapped), reveals the bids once all are in, starts a duel when both duellists press Ready, and ends the night when everyone has a gift</li>
-                    <li><strong>Before a phone game:</strong> read how to play, press Ready; it starts when everyone has (3, 2, 1)</li>
-                    <li><strong>First time a phone game comes up:</strong> a short practice round that does not count, then the same game for real</li>
-                </ul>
-            </section>
-
-            <section class="qr-card go">
-                <h2><img class="yd-icon" src="art/icons/bid.webp" alt=""> Endgame (Misfit Lottery)</h2>
-                <ul>
-                    <li>Giftless players enter one by one</li>
-                    <li>Draw oldest Misfit (FIFO)</li>
-                    <li><strong>Path A:</strong> Steal from any player (pay cost)</li>
-                    <li><strong>Path B:</strong> Auction the Misfit</li>
-                    <li>No Loser's Dividend in endgame</li>
-                    <li><strong>When the night is over:</strong> the host can press Play again with the same people: everyone keeps their seat, gifts, chips and scores start again</li>
-                </ul>
-            </section>
+<section class="pg-hero slim" aria-labelledby="top">
+    <div class="pg-hero-in">
+        <div>
+            <h1 class="pg-title" id="top">YuleDuel on one page</h1>
+            <p class="pg-lede">Keep it on the table. The full rules are on the <a href="rules.html">rules page</a>.</p>
+            <div class="pg-actions">
+                <button class="btn btn-primary" id="print" type="button">Print this card</button>
+                <a class="btn btn-secondary" href="rules.html">Full rules</a>
+            </div>
         </div>
-    </main>
+    </div>
+</section>
 
-    <footer class="pg-foot no-print">
-        <p><a href="rules.html">Read the full rules</a> · <a href="privacy.html">Privacy</a></p>
-    </footer>
-    <script src="print.js"></script>
+<main class="pg-wrap">
+    <div class="qr">
+        <section class="card" aria-labelledby="q-turn">
+            <h2 id="q-turn"><img src="art/icons/gift.webp" alt="">The turn</h2>
+            <ol class="steps">
+                <li>A name is drawn. They unwrap a gift and name it on their phone.</li>
+                <li>Everyone else seals a bid: 0 to 4 chips.</li>
+                <li>No bids: keep it, or play Grump's Gambit.</li>
+                <li>The top bidder duels the Opener. Two or more bids: the Opener may yield instead.</li>
+                <li>Both duellists press Ready. The winner takes the gift and the pot.</li>
+                <li>Gifts swap down the line. The loser of the duel may take a Reindeer Reprisal.</li>
+            </ol>
+        </section>
+
+        <section class="card" aria-labelledby="q-chips">
+            <h2 id="q-chips"><img src="art/icons/chip.webp" alt="">Starting chips</h2>
+            <div class="chips">
+                <div><b>10</b><span>up to 10 players</span></div>
+                <div><b>12</b><span>11 or more</span></div>
+            </div>
+            <p class="before">Chip counts are private until the night ends. Leftover chips are worth nothing.</p>
+        </section>
+
+        <section class="card" aria-labelledby="q-cost">
+            <h2 id="q-cost"><img src="art/icons/moneybag.webp" alt="">Minimum cost</h2>
+            <p>1 + the target gift's Naughty Level, paid to the Fund. For Gambits, Reprisals and Steals.</p>
+            <table>
+                <thead><tr><th scope="col">Naughty</th><th class="num">0</th><th class="num">1</th><th class="num">2</th><th class="num">3</th><th class="num">4</th><th class="num">5+</th></tr></thead>
+                <tbody><tr><th scope="row">Cost</th><td class="num">1</td><td class="num">2</td><td class="num">3</td><td class="num">4</td><td class="num">5</td><td class="num">6+</td></tr></tbody>
+            </table>
+        </section>
+
+        <section class="card" aria-labelledby="q-gambit">
+            <h2 id="q-gambit"><img src="art/icons/gambit.webp" alt="">Grump's Gambit</h2>
+            <ul class="ticks">
+                <li>Only when nobody bids on your new gift.</li>
+                <li>Pay the cost and duel another player for their gift. No Misfits.</li>
+                <li>Win: swap gifts. Lose: nothing changes.</li>
+                <li>No Reprisal afterwards.</li>
+            </ul>
+        </section>
+
+        <section class="card" aria-labelledby="q-reprisal">
+            <h2 id="q-reprisal"><img src="art/icons/reprisal.webp" alt="">Reindeer Reprisal</h2>
+            <ul class="ticks">
+                <li>The loser of a sealed-bid duel strikes at once.</li>
+                <li>Any gift but the one just fought over and your own. A Misfit is claimed outright.</li>
+                <li>Pay the cost. No chaining.</li>
+                <li>Not after a yield duel, a Gambit or the Misfit Lottery.</li>
+            </ul>
+        </section>
+
+        <section class="card" aria-labelledby="q-tax">
+            <h2 id="q-tax"><img src="art/icons/santa.webp" alt="">Santa Tax and Loser's Dividend</h2>
+            <ul class="ticks">
+                <li><b>Santa Tax</b>: a pot of 2 or more pays the winner at most 2. The rest goes to the North Pole Fund.</li>
+                <li><b>Loser's Dividend</b>: a Defender who loses gets 1 chip from the Fund. Not after a yield duel or in the Misfit Lottery.</li>
+            </ul>
+        </section>
+
+        <section class="card" aria-labelledby="q-yield">
+            <h2 id="q-yield"><img src="art/icons/run.webp" alt="">Yield</h2>
+            <ul class="ticks">
+                <li>Two or more bids: the Opener may step aside.</li>
+                <li>The top two bidders duel; each pays half their bid, rounded down.</li>
+                <li>The Opener loses the gift and goes back in the bag.</li>
+            </ul>
+        </section>
+
+        <section class="card" aria-labelledby="q-ties">
+            <h2 id="q-ties"><img src="art/icons/scales.webp" alt="">A tied top bid</h2>
+            <ul class="ticks">
+                <li>The Opener picks Fight or Yield.</li>
+                <li>Sketch-Off or Whack-an-Elf, the whole table plays.</li>
+                <li>Fight: the best tied bidder duels the Opener. Yield: the best two tied bidders duel.</li>
+                <li>Top three earn 3, 2, 1 Party points; the best outside the tie gets the Elf Bonus chip.</li>
+            </ul>
+        </section>
+
+        <section class="card" aria-labelledby="q-score">
+            <h2 id="q-score"><img src="art/icons/trophy.webp" alt="">Party Score</h2>
+            <ul class="ticks">
+                <li>Game points + 1 per duel fought + 1 per right call.</li>
+                <li>The standings go by Party Score; equal scores share a place.</li>
+                <li>The top score is the Party MVP.</li>
+            </ul>
+        </section>
+
+
+        <section class="card" id="endgame" aria-labelledby="q-misfit">
+            <h2 id="q-misfit"><img src="art/icons/teddy.webp" alt="">Misfit Lottery</h2>
+            <ul class="ticks">
+                <li>All gifts open, someone without one: they face the oldest Misfit.</li>
+                <li><b>Steal</b>: pay the cost, duel a holder. Win their gift; the loser takes the Misfit.</li>
+                <li><b>Auction</b>, no bids: duel anyone; you get the Misfit either way, and pay them 1 chip if you lose.</li>
+                <li><b>Auction</b>, bids: duel the top bidder for the Misfit and the pot.</li>
+                <li>No dividend, no Reprisal.</li>
+            </ul>
+        </section>
+        <section class="card wide" aria-labelledby="q-games">
+            <h2 id="q-games"><img src="art/icons/party.webp" alt="">Who plays each game</h2>
+            <table>
+                <thead><tr><th scope="col">Game</th><th scope="col">Who plays</th><th scope="col">Won by</th></tr></thead>
+                <tbody>
+                    <tr><th scope="row">Pass the Gremlin</th><td>Everyone (2 at the table: just the two)</td><td>Not holding it when it blows</td></tr>
+                    <tr><th scope="row">Reindeer Ring Toss</th><td>Everyone (2 at the table: just the two)</td><td>The better score (shared screen)</td></tr>
+                    <tr><th scope="row">The Great Gift Conveyor</th><td>Teams, 4+</td><td>First to fill the sleigh (shared screen)</td></tr>
+                    <tr><th scope="row">Nutcracker Knockout</th><td>Just the two</td><td>Best of three rounds (shared screen)</td></tr>
+                    <tr><th scope="row">Mecha Santa Mayhem</th><td>Teams, 4+</td><td>First over the line (shared screen)</td></tr>
+                    <tr><th scope="row">Elf Tower Wars</th><td>Teams, 4+</td><td>Knock their workshop down (shared screen)</td></tr>
+                    <tr><th scope="row">Sketch-Off</th><td>Everyone</td><td>The most votes</td></tr>
+                    <tr><th scope="row">Whack-an-Elf</th><td>Everyone</td><td>The best score</td></tr>
+                    <tr><th scope="row">AI Draw Off</th><td>Just the two</td><td>The AI critic's higher score</td></tr>
+                </tbody>
+            </table>
+        </section>
+    </div>
+</main>
+
+<footer class="pg-foot">
+    <div class="pg-foot-in">
+        <img src="ydmark.png" alt="" width="28" height="28">
+        <span>YuleDuel, a party game for gift exchanges.</span>
+        <nav aria-label="More">
+            <a href="/">Home</a>
+            <a href="/join">Join a game</a>
+            <a href="rules.html">Rules</a>
+            <a href="privacy.html">Privacy</a>
+            <a href="terms.html">Terms</a>
+        </nav>
+    </div>
+</footer>
 </body>
 </html>

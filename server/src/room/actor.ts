@@ -10,7 +10,10 @@ import * as A from '../../../web/src/core/actions';
 import { BOT_TICK_MS, botMove, botsBusy, roomPlayed } from '../../../web/src/core/bots';
 import { commitPlan } from '../../../web/src/core/commit';
 import { diff } from '../../../web/src/core/diff';
-import { isDrawOff, judged } from '../../../web/src/core/drawoff';
+import { criticCompany, isDrawOff, judged, mayBeJudged } from '../../../web/src/core/drawoff';
+import { criticIdOf, criticInfo } from '../../../web/src/core/critics';
+import type { CustomCritic } from '../../../web/src/core/critics';
+import { criticAliases, scrub, withNames } from '../critic/critic';
 import { arenaOf } from '../../../web/src/core/minigames/runtime';
 import type { DrawOffScore } from '../../../web/src/core/drawoff';
 import { hostAuto } from '../../../web/src/core/hostauto';
@@ -42,6 +45,8 @@ export interface CriticSource {
   make(provider: Provider, key: string): Critic;
   /** A critic without a key from the host (the local critic, or the server's own env key), if any. */
   fallback(provider: Provider): Critic | null;
+  /** What this server offers beyond the fixed list: the operator's own endpoint, if it is set up. */
+  offer?(): { custom?: CustomCritic };
 }
 
 export interface Deps { store: Store; clock: Clock; seed?: () => number; critics?: CriticSource }
@@ -82,6 +87,11 @@ export class RoomActor {
   /** A new room (null if the code is taken). */
   static create(code: string, settings: Settings, deps: Deps): RoomActor | null {
     const now = deps.clock.now();
+    // the operator's endpoint: what it is called and whether it is this machine is the server's to say, never a request's
+    const custom = settings.aiCriticBackend === 'custom' ? deps.critics?.offer?.().custom : undefined;
+    settings = { ...settings };
+    delete settings.aiCriticCustom;
+    if (custom) settings.aiCriticCustom = { name: custom.name, local: custom.local };
     const game = A.newGame({ hostId: HOST, hostUid: null, settings, now });
     if (!deps.store.create(code, game, now)) return null;
     deps.store.setMeta(`origin:${code}`, JSON.stringify(game));
@@ -354,8 +364,7 @@ export class RoomActor {
   // --- AI Draw Off's critic ----------------------------------------------------------------------
 
   private provider(): Provider | null {
-    const b = this.game.settings?.aiCriticBackend;
-    return b === 'openai' || b === 'gemini' || b === 'local' ? b : b === 'ollama' ? 'local' : null;
+    return criticIdOf(this.game.settings?.aiCriticBackend);
   }
 
   private get fallbackCritic(): Critic | null {
@@ -375,7 +384,7 @@ export class RoomActor {
   setCriticKey(key: string | null): void {
     this.lastActivity = this.now();
     const provider = this.provider();
-    if (!key || !provider || provider === 'local' || !this.deps.critics) { this.forgetKey(); return; }
+    if (!key || !provider || !criticInfo(provider).takesKey || !this.deps.critics) { this.forgetKey(); return; }
     const c = this.deps.critics.make(provider, key.slice(0, 300));
     this.critic = { c, ready: false, own: true };
     this.tellHost();
@@ -396,6 +405,14 @@ export class RoomActor {
     this.tellHost();
   }
 
+  /** The operator's endpoint is still what the room was told when it was made (a restart with another address could
+   *  turn "on this machine" into "leaves the server" for duellists who were never asked). */
+  private sameOperatorCritic(): boolean {
+    if (this.provider() !== 'custom') return true;
+    const was = this.game.settings?.aiCriticCustom, now = this.deps.critics?.offer?.().custom;
+    return !!was && !!now && was.name === now.name && was.local === now.local;
+  }
+
   /** A Draw Off is waiting for its judge: ask the critic (once), then commit the scores or why it couldn't. */
   private maybeJudge(): void {
     const mg = this.game.minigame;
@@ -409,23 +426,37 @@ export class RoomActor {
     };
     const critic = this.critic;
     if (!critic?.ready) return finish({ failed: critic?.error ? `the AI critic failed: ${critic.error}` : 'no AI critic key' });
+    // the duellists agreed to one company (or to nothing leaving the server): if the room's critic is another now, send nothing
+    const company = criticCompany(this.game.settings);
+    if ((mg.sentTo ?? null) !== company || !this.sameOperatorCritic()) return finish({ failed: 'the AI critic changed after the duellists were asked' });
     const now = this.now();
     this.criticCalls = this.criticCalls.filter((t) => t > now - 10 * 60_000);
     if (this.criticCalls.length >= CRITIC_CALLS_PER_10_MIN) return finish({ failed: 'too many critic calls, try again in a few minutes' });
     this.criticCalls.push(now, now, now);
+    // the critic never learns who drew what: it is told "Player A" and "Player B", and the real names go back into
+    // its verdict here (server/src/room/critic-room.test.ts checks nothing it is handed carries a name)
+    const aliases = criticAliases(mg.participants);
     const names = Object.fromEntries(mg.participants.map((p) => [p, this.game.players?.[p]?.name || 'Someone']));
     (async () => {
       const scores: Record<string, DrawOffScore> = {};
       await Promise.all(mg.participants.map(async (p) => {
-        const img = mg.submissions?.[p];
+        const img = mayBeJudged(mg, p) ? mg.submissions?.[p] : undefined;   // (only a drawing whose artist said yes)
         scores[p] = img ? await critic.c.judge(img, mg.prompt) : { rating: 0, description: 'No drawing', critique: 'Nothing on the page!' };
       }));
       const [a, b] = mg.participants;
       const top = (scores[a].rating || 0) === (scores[b].rating || 0) ? null : (scores[a].rating > scores[b].rating ? a : b);
-      const verdict = top ? await critic.c.verdict(mg.prompt, names[top], mg.participants.map((p) => ({ name: names[p], rating: scores[p].rating, description: scores[p].description || '' })))
+      const said = top ? await critic.c.verdict(mg.prompt, aliases[top], mg.participants.map((p) => ({ name: aliases[p], rating: scores[p].rating, description: scores[p].description || '' })))
         .catch(() => null) : null;
+      const verdict = said ? withNames(said, mg.participants.map((p) => [aliases[p], names[p]] as [string, string])) : said;
       finish({ scores, verdict });
     })().catch((e) => finish({ failed: `the AI critic failed: ${scrub((e as Error).message, '')}` }));
+  }
+
+  /** The room is gone for good (the host deleted it): every screen is told, with an error that stops it reconnecting. */
+  deleted(message: string): void {
+    for (const c of this.conns) c.send({ t: 'error', error: message, fatal: true });
+    this.critic = null;
+    this.close();
   }
 
   close(): void {
@@ -442,11 +473,4 @@ export class RoomActor {
 function logLines(e: EventRow): (GameEvent & { at: number })[] {
   const events = (e.body as { events?: GameEvent[] } | null)?.events || [];
   return events.map((x) => ({ ...x, at: e.at }));
-}
-
-/** An error to show the host, without any key in it (providers echo part of a bad key back). */
-function scrub(message: string, key: string): string {
-  let m = String(message || 'error').slice(0, 160);
-  if (key) m = m.split(key).join('***');
-  return m.replace(/(sk-[A-Za-z0-9_-]{4,}|AIza[A-Za-z0-9_-]{8,})/g, '***');
 }

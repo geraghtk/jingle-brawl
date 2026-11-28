@@ -13,21 +13,19 @@ export interface NewEventsOpts<E> {
   /** Sound only where this is true (the TV): events are still marked heard when it is not. */
   on: boolean;
   onEach: (e: E, group: number) => void;
-  /** Runs instead of playing events on the stage's first render (Mecha and Towers: the start sound). Omit to treat the first render like any other. */
-  onFirst?: () => void;
 }
+// (There was an `onFirst`, a sound on the stage's first render: but a stage is mounted under the
+// instructions, so that is not the start. The start sound is ui/startSound.ts.)
 
 /** Each group's newest event number, as a stable string for effect deps. */
 export const newestKey = (groups: readonly (readonly { n: number }[])[]): string => groups.map((g) => g.at(-1)?.n ?? 0).join(',');
 
 export function useNewEvents<E extends { n: number }>(groups: readonly (readonly E[])[], opts: NewEventsOpts<E>): void {
-  const heard = useRef({ n: groups.map((g) => g.at(-1)?.n ?? 0), primed: false });
+  const heard = useRef(groups.map((g) => g.at(-1)?.n ?? 0));
   useEffect(() => {
-    const was = heard.current;
-    const { fresh, heard: n } = takeNew(groups, was.n);
-    heard.current = { n, primed: true };
+    const { fresh, heard: n } = takeNew(groups, heard.current);
+    heard.current = n;
     if (!opts.on) return;
-    if (opts.onFirst && !was.primed) { opts.onFirst(); return; }
     for (const [e, i] of fresh) opts.onEach(e, i);
   }, [newestKey(groups), opts.on]); // eslint-disable-line react-hooks/exhaustive-deps
 }

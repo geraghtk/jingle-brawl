@@ -1,11 +1,13 @@
-// "Spoils!" / "Ouch." — shown to the two duellists when the host publishes a result.
+// The winner's and the loser's headline (`verdictWin` / `verdictLose` in ui/quips/screenPools.ts) — shown to the two duellists when the host publishes a result.
 // Chips always fly loser → winner: into my count from "from X", or out to "to X";
 // a Loser's Dividend then flies in from the Bank.
 import { useEffect, useRef, useState } from 'react';
 import { flyChips } from '../ui/chips';
+import { screenLine } from '../ui/quips/pick';
 import { usePlayer } from './PlayerContext';
 
-interface Verdict { won: boolean; amount: number; chips: number; dividend: number; opponent?: string }
+/** `title` and `chip` are worded once, when the verdict comes up, so they do not change while it is on screen. */
+interface Verdict { won: boolean; amount: number; chips: number; dividend: number; opponent?: string; title: string; chip: string }
 
 export function VerdictModal() {
   const { game, me, player } = usePlayer();
@@ -26,6 +28,8 @@ export function VerdictModal() {
     setV({
       won, amount: won ? d.pot || 0 : d.loserPaid || 0, chips: player.chips, dividend: won ? 0 : d.dividend || 0,
       opponent: game.players?.[won ? d.loserId : d.winnerId]?.name,
+      title: screenLine(won ? 'verdictWin' : 'verdictLose', game, me),
+      chip: screenLine(won ? 'verdictWinChip' : d.reprisal ? 'verdictLoseChip' : 'verdictLoseNoReprisal', game, me),
     });
     navigator.vibrate?.(100);
     const close = setTimeout(() => setV(null), 3000);
@@ -60,8 +64,8 @@ export function VerdictModal() {
           <>
             <div className="fz-halftone verdict-halftone" />
             <div className="f6-cap" style={{ color: 'rgba(255,255,255,0.75)' }}>Verdict</div>
-            <h2 className="verdict-title f6-disp fz-riso">{v.won ? 'Spoils!' : 'Ouch.'}</h2>
-            <span className="f6-chip verdict-chip">{v.won ? 'Cry about it.' : 'Lose with grace? Never. Kick back.'}</span>
+            <h2 className="verdict-title f6-disp fz-riso" data-testid="verdict-title">{v.title}</h2>
+            <span className="f6-chip verdict-chip" data-testid="verdict-chip">{v.chip}</span>
             {(v.won || v.amount > 0) && (
               <div className="duel-result-amount f6-disp f6-num">{v.won ? '+' : '−'}{v.amount} <span className="f6-coin" /></div>
             )}

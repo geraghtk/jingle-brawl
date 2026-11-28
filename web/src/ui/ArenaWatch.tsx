@@ -8,7 +8,7 @@ import './arenaPhone.css';
 export function ArenaWatch({ title, line, score, testid }: { title: string; line: string; score?: ReactNode; testid: string }) {
   return (
     <div className="ap ap-watch" data-testid={testid}>
-      <div className="ap-bar"><span className="ap-pill">Watching</span><span className="ap-mid" /><span className="ap-clock">On the TV</span></div>
+      <div className="ap-bar"><span className="ap-pill">Watching</span><span className="ap-mid" /><span className="ap-clock">On the shared screen</span></div>
       <div className="ap-watch-body">
         <span className="ap-watch-eye mo-pop" aria-hidden><Icon name="eye" /></span>
         <h2 className="ap-watch-title mo-up">{title}</h2>

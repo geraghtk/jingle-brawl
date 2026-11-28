@@ -3,81 +3,143 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>YuleDuel - Privacy</title>
-    <link rel="icon" type="image/png" href="ydmark.png">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <title>YuleDuel privacy: what the game keeps</title>
+    <meta name="description" content="What YuleDuel keeps about a game, what your device remembers, who else sees anything, and how to have it deleted.">
+    <meta name="theme-color" content="#eceef2">
+    <meta property="og:title" content="YuleDuel privacy: what the game keeps">
+    <meta property="og:description" content="No accounts, no ads, no tracking, no cookies. Everything about a game is deleted two hours after it ends, or straight away if the host deletes the room.">
+    <meta property="og:image" content="og.png">
+    <meta property="og:type" content="website">
+    <meta name="twitter:card" content="summary_large_image">
+    <link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="stylesheet" href="fonts/fonts.css">
     <link rel="stylesheet" href="pages.css">
 </head>
 <body>
-<header class="pg-head">
-    <div class="pg-brand">Yule<span>Duel</span></div>
-    <p class="pg-kicker">What the game keeps</p>
-    <h1 class="pg-title">Privacy</h1>
-    <p class="pg-tagline">YuleDuel is a party game, not a data business. Here is everything it keeps, and for how long.</p>
+<header class="pg-bar">
+    <div class="pg-bar-in">
+        <a class="pg-home" href="/"><img src="ydmark.png" alt="" width="38" height="38"><span class="pg-brand">Yule<span>Duel</span></span></a>
+        <nav class="pg-links" aria-label="Site">
+            <a href="rules.html">Rules</a>
+            <a href="quick-reference.html">Quick card</a>
+            <a class="pg-join" href="/join">Join a game</a>
+        </nav>
+    </div>
 </header>
+
+<section class="pg-hero slim narrow" aria-labelledby="top">
+    <div class="pg-hero-in">
+        <div>
+            <h1 class="pg-title" id="top">Privacy</h1>
+            <p class="pg-lede">YuleDuel is a party game, not a data business. Here is everything it keeps, who else sees any of it, and for how long.</p>
+        </div>
+    </div>
+</section>
+
 <main class="pg-wrap narrow">
 
     <section class="card short">
         <h2>The short version</h2>
-        <ul>
+        <ul class="ticks green">
             <li>No accounts, no ads, no tracking, no cookies.</li>
             <li>A game keeps only what the game needs: names, picks, bids, gifts and drawings.</li>
-            <li>Everything about a game is <strong>deleted two hours after it ends</strong>, or a day after anyone last played in it.</li>
+            <li>Everything about a game is <strong>deleted two hours after it ends</strong>, or a day after anyone last played in it. The host can delete it straight away.</li>
+            <li>AI Draw Off is the one time anything goes to another company, and each duellist is asked first.</li>
         </ul>
     </section>
 
     <section class="card">
         <h2>What a game keeps</h2>
-        <ul>
+        <ul class="ticks">
             <li>The room code and the settings the host chose.</li>
             <li>Each player's name (use a nickname if you like) and avatar.</li>
-            <li>An age, only if a player says they are under 16: the rules use it to decide who picks a duel. Older ages are not kept.</li>
+            <li>An age, only if a player ticks "I'm under 16": see Children below. Nobody else is asked their age.</li>
             <li>The gifts, chips, bids, duels and votes, plus a log of what happened, so the game can carry on if the server restarts.</li>
             <li>Drawings from Sketch-Off and AI Draw Off.</li>
+        </ul>
+        <p>Everyone in the room sees the names, the avatars, the gifts and, once a round is over, the drawings.</p>
+    </section>
+
+    <section class="card">
+        <h2>What your device remembers</h2>
+        <p>Your browser keeps a few small notes in its own storage for this site, so the game works when you reload the page. None of them is a cookie, and none is ever sent to another site.</p>
+        <ul class="ticks">
+            <li data-storage="jingleBrawl_player_room jingleBrawl_player_id jingleBrawl_player_name jingleBrawl_player_token">Your seat on a phone: which room you joined, your player number, the name you typed, and the pass that proves the seat is yours. Your phone shows the pass to the game's own server when it reconnects, so a reload puts you back in your seat.</li>
+            <li data-storage="jingleBrawl_host_room jingleBrawl_host_token">The host's seat: which room this device is hosting, and the host's pass for it, so the console can be opened again.</li>
+            <li data-storage="jb_muted jb_music">Your sound and music switches: whether you turned the sound effects off, and the music on or off.</li>
+            <li data-storage="jb_seat_tab">On the host's own phone, which tab was open (My game or Host). It is forgotten when the tab closes.</li>
+            <li data-storage="jb_notice">That you have read the note about this at the bottom of the page, so it is not shown again.</li>
         </ul>
     </section>
 
     <section class="card">
         <h2>How long</h2>
-        <ul>
-            <li>Two hours after a game ends, or 24 hours after anyone last did anything in it, the whole game is deleted from the server: names, drawings, the log, everything.</li>
-            <li>Your phone remembers which game you joined (in its own storage, not a cookie) so a refresh puts you back in your seat. Tap Leave, or clear the site's data, to forget it.</li>
+        <ul class="ticks">
+            <li>Two hours after a game ends, or a day after anyone last did anything in it, the whole game is deleted from the server: names, ages, drawings, the log, everything.</li>
+            <li>A room left open on a screen (the shared screen showing the final standings, say) is kept while it is open, but never more than a day after anyone last did anything in it.</li>
+            <li>The host can delete the room at any time from the console (Admin, or the final screen): it is gone from the server straight away, and every screen in the room is told.</li>
+            <li>What your device remembers stays until you tap Leave, the host deletes the room, or you clear the site's data. Your sound and music switches stay until you clear the site's data.</li>
         </ul>
     </section>
 
     <section class="card">
         <h2>AI Draw Off</h2>
-        <ul>
-            <li>If the host turns on AI Draw Off, the two drawings in that duel are sent to the AI service the host chose (OpenAI or Google Gemini) to be judged. Nothing else about the game is sent.</li>
-            <li>A host who brings their own AI key: the key is kept only in the server's memory for that game. It is never saved, logged or shown to anyone, and it is forgotten when the game ends, after two hours idle, when the host taps Forget, or when the server restarts.</li>
+        <ul class="ticks">
+            <li>AI Draw Off is optional, and off unless the host ticks it. The host picks one critic for the game: Anthropic (Claude), OpenAI, Google (Gemini), OpenRouter, Groq, Together AI or Mistral AI, the local critic, or an AI the game's server runs. With a company as the critic, the two drawings in that duel and the drawing prompt are sent to that one company only, to be judged, and handled under its own terms. OpenRouter passes them on to the maker of the model it uses, under that maker's terms too.</li>
+            <li>No names are sent: the critic is told "Player A" and "Player B", and the names are put back into its verdict by the game's own server. Nothing else about the game is sent.</li>
+            <li>Each duellist is asked on their phone before they draw, and can say no. Then the drawing is not sent, nobody wins or loses anything for it, and the duel is picked again from the room's other games.</li>
+            <li>The key that pays for it is the host's own, or one the game's server provides. A host's key is kept only in the server's memory for that game: it is never saved, logged or shown to anyone, and it is forgotten when the game ends, when the room sits idle, when the host taps Forget, or when the server restarts.</li>
+            <li>With the local critic, the drawings are judged on the computer running the game and never leave it, so nobody is asked. The same goes for an AI the server's operator runs on that computer; one they run elsewhere is named on the duellists' phones, and they are asked first.</li>
         </ul>
     </section>
 
     <section class="card">
         <h2>Children</h2>
-        <ul>
-            <li>YuleDuel is meant to be played at a party with an adult hosting. Players under 16 should join with a first name or nickname and their host's say-so.</li>
+        <ul class="ticks">
+            <li>YuleDuel is meant to be played at a party with an adult hosting. Players under 16 should play with the grown-up who set the game up, using a first name or a nickname.</li>
+            <li>A player who ticks "I'm under 16" picks an age from 5 to 15. It is used for one rule only (an under-16 duellist picks the duel), and everyone in the room can see it. It is deleted with the game.</li>
             <li>We never ask for an email, a phone number, a photo or a location.</li>
         </ul>
     </section>
 
     <section class="card">
         <h2>What the server itself records</h2>
-        <ul>
-            <li>Your device's network address is used briefly, in memory, to stop anyone flooding the game with requests. It is not written down.</li>
-            <li>The server's logs say things like "a room was made" or "a page hit an error": room codes, counts and error messages, never names or drawings.</li>
-            <li>The pages load their fonts from Google Fonts, so Google sees that a browser asked for them.</li>
+        <ul class="ticks">
+            <li>Your device's network address is used briefly, in memory, to stop anyone flooding the game with requests. The game writes it down nowhere.</li>
+            <li>The server's logs say things like "a room was made": room codes, counts and timings, never names, drawings, keys or addresses.</li>
+            <li>If a page crashes, it sends the server the error message and where in the code it happened, so the bug can be fixed. No address, no names and nothing you typed.</li>
+            <li>The pages, pictures and fonts all come from the game's own server. No other site is asked for anything.</li>
+            <li>A hosting company that runs the server, or sits in front of it, may keep its own access logs (which address asked for which page, and when), under its own terms.</li>
         </ul>
     </section>
 
     <section class="card">
-        <h2>Questions</h2>
-        <p>Ask whoever runs this game server. To have a game deleted sooner, end it from the host console: it is gone two hours later.</p>
+        <h2>Your choices</h2>
+        <ul class="ticks">
+            <li>Tap Leave in a game to clear your seat from your phone.</li>
+            <li>Clear this site's data in your browser's settings to forget everything your device remembers.</li>
+            <li>Ask the host to delete the room: it is gone from the server at once.</li>
+            <li>Say no when AI Draw Off asks, and your drawing is not sent anywhere.</li>
+            <li><span data-todo="contact">Contact: to be added before launch</span></li>
+        </ul>
     </section>
 
 </main>
-<footer class="pg-foot"><p><a href="player.html">Back to the game</a> · <a href="rules.html">Rules</a></p></footer>
+
+<footer class="pg-foot">
+    <div class="pg-foot-in">
+        <img src="ydmark.png" alt="" width="28" height="28">
+        <span>YuleDuel, a party game for gift exchanges.</span>
+        <nav aria-label="More">
+            <a href="/">Home</a>
+            <a href="/join">Join a game</a>
+            <a href="rules.html">Rules</a>
+            <a href="quick-reference.html">Quick card</a>
+            <a href="terms.html">Terms</a>
+        </nav>
+    </div>
+</footer>
 </body>
 </html>

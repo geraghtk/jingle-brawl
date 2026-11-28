@@ -11,8 +11,9 @@ const SRC = resolve(__dirname, '..');
 const ACTION_MODULES = ['actions', 'duel', 'admin', 'partyflow', 'duelgame', 'voting', 'drawoff', 'duelready'];
 /** Exports of those modules a screen may use: they only describe the game. */
 const READ_ONLY = new Set([
-  'cleanName', 'NAME_MAX', 'voteStatus', 'duelGameStep', 'duelOptions', 'duelPicker', 'duelAppWinner', 'SPIN_MS', 'UNDER',
+  'cleanName', 'NAME_MAX', 'voteStatus', 'duelGameStep', 'duelOptions', 'duelPicker', 'duelAppWinner', 'SPIN_MS', 'WHEEL_HOLD_MS', 'UNDER',
   'DEFAULT_DUEL_GAMES', 'DRAW_OFF_MS', 'PROMPT_REVEAL_MS', 'duelAppInfo', 'isDrawOff', 'everyoneDrew',
+  'consentLine', 'consentAsk', 'judgedBy', 'criticPlace', 'criticCompany', 'COMPANY_NAME', 'mayConsent', 'mayBeJudged',
   'whoPlays', 'WHO_PLAYS', 'tableGames', 'betsOpen', 'TEAM_TABLE',
   'pendingDuel', 'awaitedDuelists', 'mayReady', 'duelGoAt', 'DUEL_GO_MS', 'REVEAL_BEAT_MS',
 ]);

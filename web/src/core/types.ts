@@ -46,8 +46,12 @@ export interface Settings {
   autoDraw?: boolean;               // the room draws the next name and ends the night (settings.ts)
   aiCriticEnabled?: boolean;       // (games from before AI Draw Off became a duel game)
   aiCriticUrl?: string;
-  /** AI Draw Off's critic: the host's own OpenAI / Gemini key (given to the room server, never stored), or the local critic. */
-  aiCriticBackend?: 'openai' | 'gemini' | 'local' | 'ollama';
+  /** AI Draw Off's critic (core/critics.ts): a company with the host's own key (given to the room server, never
+   *  stored), the local critic, or the operator's own endpoint ('custom'). 'ollama': older games, the local critic. */
+  aiCriticBackend?: import('./critics').CriticId | 'ollama';
+  /** Written by the room server when a room picks 'custom' (what the operator configured); never taken from a request
+   *  (`sanitizeSettings` drops it). */
+  aiCriticCustom?: import('./critics').CustomCritic;
 }
 
 export interface Player {
@@ -126,6 +130,8 @@ export interface Turn {
   duelGameAt?: number;             // when the picker picked the duel's game
   duelGameWinner?: PlayerId;       // an in-app duel game decided it; the host resolves
   duelGameOutcome?: { status: 'no_contest'; reason: string } | null; // it couldn't decide: the host picks
+  /** A duellist would rather not have their drawing sent to an AI company: AI Draw Off is off for this duel (drawoff.ts). */
+  drawOffDeclined?: PlayerId;
   arenaHandedOff?: string;         // a runtime mini-game handed its result back (once)
   /** An in-app game's ending has already told every screen this player won and what they take (core/stakes.ts):
    *  if the duel is then settled for them, it is not announced again (`lastDuel.announced`). */
@@ -158,6 +164,8 @@ export interface LastDuel {
   at: number | ServerTime;
   /** An in-app game's ending announced this result, stakes and all, before it was settled: no verdict after it. */
   announced?: true;
+  /** The loser is offered a Reindeer Reprisal next (there is a gift they may go for and chips to pay for it). */
+  reprisal?: true;
   /** Spectator bets on this duel: the pool, what each winning chip got back, what went back to the Fund,
    *  how many backed the winner, what waits for the next duel; `returned`: nobody backed the winner. */
   bets?: { pool: number; each: number; toBank: number; winners: number; carry: number; returned?: boolean };

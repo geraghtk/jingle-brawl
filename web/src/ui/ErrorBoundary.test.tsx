@@ -17,7 +17,7 @@ describe('a screen that crashes while drawing', () => {
     const phone = renderToStaticMarkup(<Crashed where="phone" onReload={() => {}} />);
     expect(phone).toContain('your seat is kept');
     expect(phone).toContain('data-testid="crashed-reload"');
-    expect(renderToStaticMarkup(<Crashed where="tv" onReload={() => {}} />)).toContain('the TV picks up where it was');
+    expect(renderToStaticMarkup(<Crashed where="tv" onReload={() => {}} />)).toContain('the shared screen picks up where it was');
     expect(renderToStaticMarkup(<Crashed where="host" onReload={() => {}} />)).toContain('your console picks up');
   });
 

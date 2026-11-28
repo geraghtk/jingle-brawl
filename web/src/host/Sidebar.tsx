@@ -1,14 +1,17 @@
 // The host sidebar: Game (controls, stats, quick actions) · Event log · Admin.
 import { useMemo, useState } from 'react';
 import { qrSvg, useQrSvg } from '../ui/qr';
-import { useJoinOrigin } from '../net/lan';
+import { sharedScreenUrl, useJoinOrigin } from '../net/lan';
+import { copyText } from '../ui/clipboard';
 import { giftless, misfitPile, wrappedGifts } from '../core/rules';
 import { betweenTurns } from '../core/turn';
+import { criticCompanyName, criticIdOf, criticInfo, isCriticId } from '../core/critics';
+import { SCREEN_CAP } from '../core/labels';
 import { MISFIT } from '../core/types';
 import { useHost } from './HostContext';
 import { useModal } from './Modal';
 import { LabModal } from './LabModal';
-import { useDialogs, useDrawGift } from './Dialogs';
+import { useDeleteRoom, useDialogs, useDrawGift } from './Dialogs';
 import { Glyphs, Icon } from '../ui/icons';
 import '../ui/connection.css';
 
@@ -34,19 +37,36 @@ export function Sidebar({ onExit }: { onExit: () => void }) {
   );
 }
 
+const SMALL_BTN = { padding: '6px 12px', fontSize: '.85rem', minHeight: 0, width: 'auto' } as const;
+
 /** Where the shared screen comes from: open this on whatever is cast to the TV. */
 function TvCard() {
   const { room } = useHost();
   const origin = useJoinOrigin();
-  const url = `${origin()}/tv.html?room=${room}`;
+  const url = sharedScreenUrl(origin(), room);
   const svg = useQrSvg(url, { cellSize: 3, margin: 2 });
+  // which link was copied last, for the button's "Copied" (any number of shared screens can watch a room)
+  const [copied, setCopied] = useState<'' | 'screen' | 'call' | 'failed'>('');
+  const copy = async (which: 'screen' | 'call') => {
+    const ok = await copyText(sharedScreenUrl(origin(), room, which === 'call'));
+    setCopied(ok ? which : 'failed');
+    setTimeout(() => setCopied((c) => (c === which || c === 'failed' ? '' : c)), 2200);
+  };
   return (
     <div className="card" id="tv-card" data-testid="tv-card">
-      <div className="card-title"><Icon name="eye" /> The TV screen</div>
-      <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: '0.5rem' }}>Open this on the device showing the TV (it shows no controls and no secrets):</div>
+      <div className="card-title"><Icon name="eye" /> {SCREEN_CAP}</div>
+      <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: '0.5rem' }}>Open this link on the screen the room will watch: a TV, a laptop, a projector or a tablet. It shows no controls and no secrets.</div>
       <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center' }}>
         <div style={{ width: 84, flexShrink: 0 }} dangerouslySetInnerHTML={{ __html: svg }} />
         <a href={url} target="_blank" rel="noreferrer" data-testid="tv-link" style={{ wordBreak: 'break-all', fontWeight: 700 }}>{url}</a>
+      </div>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', marginTop: '0.75rem' }}>
+        <button type="button" className="btn btn-secondary" style={SMALL_BTN} data-testid="tv-copy" onClick={() => copy('screen')}>{copied === 'screen' ? 'Copied' : 'Copy link'}</button>
+        <button type="button" className="btn btn-secondary" style={SMALL_BTN} data-testid="tv-copy-call" onClick={() => copy('call')}>{copied === 'call' ? 'Copied' : 'Link for a video call'}</button>
+      </div>
+      <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginTop: '0.5rem', lineHeight: 1.45 }} aria-live="polite">
+        {copied === 'failed' ? 'This browser would not copy it: hold the link above to copy it by hand.'
+          : <>On a call? Send this link so each home has its own screen. Sharing one screen on the call instead? The second link shows the room code large. <a href="play-anywhere.html" target="_blank" rel="noreferrer" data-testid="tv-guide">Playing apart? Read the guide</a></>}
       </div>
     </div>
   );
@@ -99,16 +119,17 @@ function SeatCard() {
 function CriticCard() {
   const { game, cfg, client } = useHost();
   const [key, setKey] = useState('');
-  const backend = game.settings?.aiCriticBackend;
+  const backend = criticIdOf(game.settings?.aiCriticBackend);
   if (!cfg.duelAppGames.includes('draw_off')) return null;
+  const readyName = (b: string | undefined) => (b && isCriticId(b) ? criticCompanyName(b, game.settings?.aiCriticCustom) : b);
   const c = client.critic;
   return (
     <div className="card" id="critic-card" data-testid="critic-card">
       <div className="card-title"><Icon name="critic" /> AI critic</div>
       <div data-testid="critic-status" style={{ marginBottom: '0.5rem', fontSize: '0.9rem' }}>
-        {c?.ready ? <>Ready ({c.backend})</> : c?.error ? <>Not working: {c.error}</> : c ? 'Checking the key…' : 'No key: AI Draw Off falls back to you picking the winner'}
+        {c?.ready ? <>Ready ({readyName(c.backend)})</> : c?.error ? <>Not working: {c.error}</> : c ? 'Checking the key…' : 'No key: AI Draw Off falls back to you picking the winner'}
       </div>
-      {backend !== 'local' && backend !== 'ollama' && (
+      {backend && criticInfo(backend).takesKey && (
         <div style={{ display: 'flex', gap: '0.5rem' }}>
           <input type="password" className="input" autoComplete="off" placeholder="Your API key" value={key} onChange={(e) => setKey(e.target.value)} style={{ flex: 1 }} />
           <button className="btn btn-primary" disabled={!key.trim()} onClick={() => { client.setCriticKey(key.trim()); setKey(''); }}>Use</button>
@@ -174,6 +195,7 @@ function GameTab({ onExit }: { onExit: () => void }) {
         <div className="card-title">Quick actions</div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
           <button className="btn btn-secondary" onClick={() => window.open('quick-reference.html', '_blank')}>Quick Reference</button>
+          <a className="btn btn-secondary" href="rules.html" target="_blank" rel="noreferrer" data-testid="rules-link">Rules</a>
           <button className="btn btn-secondary" data-testid="exit-game" onClick={() => dialogs.confirm({ title: 'Leave this console?', body: 'The game carries on without it. Open the host page again on this device to come back.', confirm: 'Leave', onConfirm: onExit })}>Exit Game</button>
           <button className="btn btn-danger" data-testid="end-game" onClick={() => dialogs.confirm({ title: 'End the game for everyone?', body: 'Every screen goes to the final tally. Gifts stay with whoever holds them now.', confirm: 'End the game', danger: true, onConfirm: () => send({ type: 'admin_end_game' }) })}>End Game for All</button>
         </div>
@@ -237,6 +259,7 @@ const field = { padding: '0.25rem', borderRadius: 4, background: 'var(--bg-card)
 function AdminPanel() {
   const { game, send } = useHost();
   const dialogs = useDialogs();
+  const deleteRoom = useDeleteRoom();
   const [open, setOpen] = useState(false);
   const [pid, setPid] = useState('');
   const [chips, setChips] = useState(0);
@@ -329,6 +352,11 @@ function AdminPanel() {
             <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)', textAlign: 'center' }}>⚠️ Use with caution - changes are immediate</div>
           </div>
         )}
+      </div>
+      <div className="card" id="delete-room-card" data-testid="delete-room-card">
+        <div className="card-title"><Icon name="lock" /> Delete this room</div>
+        <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: '0.5rem' }}>Every game is deleted by itself two hours after it ends. To remove it now (names, drawings and the log), delete the room. Every screen is told.</div>
+        <button className="btn btn-danger" data-testid="delete-room" style={{ width: '100%' }} onClick={deleteRoom}>Delete this room now</button>
       </div>
     </>
   );

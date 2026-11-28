@@ -28,31 +28,41 @@ describe('mascots: hats sit on top of heads', () => {
 });
 
 describe('mascots: what they say', () => {
-  type Line = string | ((x: string | number) => string);
-  let lines: Record<string, Line[]>;
-  beforeAll(async () => { lines = (await import('./mascots')).lines; });
+  let lines: Record<string, readonly string[]>;
+  let line: (moment: string, x?: string | number, game?: unknown, salt?: string) => string;
+  beforeAll(async () => { const m = await import('./mascots'); lines = m.lines; line = m.line; });
   // Each line with a long name / amount filled in, as the bubble would show it
-  const render = (l: Line, moment: string) =>
-    typeof l === 'function' ? l(/bid|tax/i.test(moment) ? 4 : 'Alexandra-Jo') : l;
+  const render = (l: string) => l.replace(/\{name\}/g, 'Alexandra-Jo').replace(/\{chips\}/g, '4 chips');
+  const PLACEHOLDER: Record<string, string> = { noBids: '{name}', gambit: '{name}', reprisal: '{name}', bigBid: '{chips}', tax: '{chips}' };
 
   it('every moment has plenty of lines, so they rarely repeat', () => {
     expect(Object.keys(lines).length).toBeGreaterThanOrEqual(15);
-    for (const [moment, pool] of Object.entries(lines)) expect(pool.length, moment).toBeGreaterThanOrEqual(6);
+    for (const [moment, pool] of Object.entries(lines)) expect(pool.length, moment).toBeGreaterThanOrEqual(18);
   });
   it('no line repeats within a moment', () => {
     for (const [moment, pool] of Object.entries(lines)) {
-      const said = pool.map((l) => render(l, moment));
+      const said = pool.map(render);
       expect(new Set(said).size, moment).toBe(said.length);
     }
   });
-  it('lines fit a speech bubble and use no em dashes', () => {
+  it('lines fit a speech bubble, use no em dashes, and use their placeholder', () => {
     for (const [moment, pool] of Object.entries(lines)) {
       for (const l of pool) {
-        const s = render(l, moment);
+        const s = render(l);
         expect(s.length, `${moment}: ${s}`).toBeLessThanOrEqual(90);
-        expect(s, moment).not.toMatch(/\u2014|\s\u2013\s/);
-        if (typeof l === 'function') expect(s, moment).toMatch(/Alexandra-Jo|4/);
+        expect(s, moment).not.toMatch(/—|\s–\s/);
+        if (PLACEHOLDER[moment]) expect(l, `${moment}: ${l}`).toContain(PLACEHOLDER[moment]);
+        else expect(l, moment).not.toMatch(/\{\w+\}/);
       }
     }
+  });
+  it('a moment uses its whole pool before a line comes round again, and fills in the name and the amount', () => {
+    const game = { createdAt: 4242, gifts: {}, players: {} };
+    const pool = lines.noBids!;
+    const said = Array.from({ length: pool.length }, () => line('noBids', 'Mo', game));
+    expect(new Set(said).size).toBe(pool.length);
+    for (const s of said) expect(s).not.toMatch(/\{/);
+    expect(line('tax', 3, game)).toMatch(/3 chips/);
+    expect(line('bigBid', 1, game)).toMatch(/1 chip(?!s)/);
   });
 });

@@ -24,6 +24,8 @@ import { voteStatus } from './voting';
 
 export { DEFAULT_DUEL_GAMES } from './settings';
 export const SPIN_MS = 4800;
+/** After it stops, the wheel stays up, landed, this long (so the room sees where it landed) before the game's name takes over. */
+export const WHEEL_HOLD_MS = 1600;
 
 /** The in-app duel games: the party games (everyone plays), AI Draw Off (the two duelists draw), and
  *  any registered runtime game (core/minigames, by its id). */

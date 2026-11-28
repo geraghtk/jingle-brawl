@@ -9,7 +9,7 @@
     "players": 6,
     "backends": {
       "engine": "The rules engine (instant, on a virtual clock)",
-      "live": "The real app: the host page and every phone open in browser windows (real time; needs the dev server and the emulators)"
+      "live": "The real app: the host page and every phone open in browser windows (real time; needs the dev server (`npm run dev`))"
     }
   }
 }

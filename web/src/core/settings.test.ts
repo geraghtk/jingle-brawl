@@ -2,7 +2,9 @@
 // limits. An absurd one (a billion starting chips and no bid cap) once made the room list a billion bids.
 import { describe, expect, it } from 'vitest';
 import * as A from './actions';
-import { config, DEFAULTS, LIMITS, sanitizeSettings } from './settings';
+import { CRITIC_IDS } from './critics';
+import { config, DEFAULT_DUEL_GAMES, DEFAULTS, LIMITS, remotePreset, sanitizeSettings } from './settings';
+import { ON_CAMERA_ROOM_GAMES, remoteFitness } from './minigames/remote';
 import { offers } from './table';
 import { apply, ctx, NOW, table } from './testkit';
 import type { Settings } from './types';
@@ -31,6 +33,16 @@ describe('settings from the network', () => {
     for (const junk of [null, undefined, 7, 'x', [1, 2], () => 1]) expect(sanitizeSettings(junk)).toEqual({});
   });
 
+  it("AI Draw Off's critic: one of the listed ids, else none; the operator endpoint's description is never taken from a request", () => {
+    for (const id of CRITIC_IDS) expect(sanitizeSettings({ aiCriticBackend: id }).aiCriticBackend).toBe(id);
+    expect(sanitizeSettings({ aiCriticBackend: 'ollama' }).aiCriticBackend).toBe('ollama');   // (older games: the local critic)
+    for (const junk of ['claude', 'OpenAI', 'https://evil.example/v1', '__proto__', 'toString', 7, null]) {
+      expect(sanitizeSettings({ aiCriticBackend: junk })).toEqual({});
+    }
+    // a stranger cannot say the operator's endpoint is "this machine" (which would skip the duellists' consent)
+    expect(sanitizeSettings({ aiCriticBackend: 'custom', aiCriticCustom: { name: 'Totally local', local: true } })).toEqual({ aiCriticBackend: 'custom' });
+  });
+
   it('a long list of duels is cut to a sensible one', () => {
     const many = Array.from({ length: 500 }, (_, i) => `Game ${i}`);
     expect((sanitizeSettings({ duelGames: many }).duelGames as string).split('\n')).toHaveLength(30);
@@ -53,5 +65,66 @@ describe('settings from the network', () => {
     const bidder = Object.keys(g.players!).find((id) => id !== g.currentTurn!.openerId)!;
     const bids = offers(g, bidder, NOW).filter((o) => o.type === 'bid');
     expect(bids.length).toBe(LIMITS.maxBid[1] + 1);                      // 0 to 99
+  });
+});
+
+// "We're playing on a video call" (Setup): the duels that work apart, more time, and the changes said in words.
+describe('the remote preset', () => {
+  const host: Settings = { duelGames: DEFAULT_DUEL_GAMES.join('\n'), duelAppGames: ['gift_conveyor', 'mecha_santa', 'elf_tower_wars'], pace: 'normal', maxBid: 5 };
+
+  it('keeps the on-camera room duels and the phone games that play through a call, and relaxes the pace', () => {
+    const { settings, changes } = remotePreset(host);
+    expect(settings.duelGames).toBe(ON_CAMERA_ROOM_GAMES.join('\n'));
+    expect(config(settings).duelGames).not.toContain('Thumb War');
+    expect(settings.duelAppGames).toEqual(['gift_conveyor']);
+    expect(settings.pace).toBe('relaxed');
+    expect(settings.maxBid).toBe(5);                                       // nothing else is touched
+    expect(changes.join(' ')).toContain('took out Mecha Santa Mayhem and Elf Tower Wars');
+    expect(changes.join(' ')).toContain('tick them back on');
+    expect(changes.join(' ')).toContain('took out Thumb War and Arm Wrestle');
+    expect(changes.some((l) => l.startsWith('Pace: relaxed'))).toBe(true);
+  });
+
+  it('is idempotent: a second run changes nothing and says nothing', () => {
+    const once = remotePreset(host).settings;
+    expect(remotePreset(once)).toEqual({ settings: once, changes: [] });
+    const fromNothing = remotePreset({}).settings;
+    expect(remotePreset(fromNothing)).toEqual({ settings: fromNothing, changes: [] });
+  });
+
+  it('never adds a game the host had taken out, unless what is left would be nothing', () => {
+    const mine = remotePreset({ duelGames: 'Staring Contest\nThumb War\nCharades', duelAppGames: ['whack_elf', 'nutcracker_knockout'] }).settings;
+    expect(mine.duelGames).toBe('Staring Contest\nCharades');               // a duel of the host's own is theirs to judge
+    expect(mine.duelAppGames).toEqual(['whack_elf']);
+    // only phone games the host did not tick: the call's own phone games instead of none
+    const unfit = remotePreset({ duelAppGames: ['mecha_santa'], duelGames: 'Arm Wrestle' });
+    expect(unfit.settings.duelAppGames!.length).toBeGreaterThan(0);
+    expect(unfit.settings.duelAppGames!.every((a) => remoteFitness(a) === 'fine')).toBe(true);
+    expect(unfit.settings.duelAppGames).not.toContain('draw_off');         // it needs a critic set up
+    expect(unfit.settings.duelGames).toBe(ON_CAMERA_ROOM_GAMES.join('\n'));
+    // a host who chose no phone games keeps none (the room duels are still there)
+    expect(remotePreset({ duelAppGames: [] }).settings.duelAppGames).toEqual([]);
+    // a host who chose no room duels keeps none while there are phone games
+    expect(remotePreset({ duelGames: '', duelAppGames: ['whack_elf'] }).settings.duelGames).toBe('');
+    // ...but nothing at all to duel with gets the on-camera four
+    expect(remotePreset({ duelGames: '', duelAppGames: [] }).settings.duelGames).toBe(ON_CAMERA_ROOM_GAMES.join('\n'));
+  });
+
+  it('says a line for each thing it changed and none for what it left', () => {
+    const relaxed = remotePreset({ pace: 'relaxed', duelGames: 'Rhyme Battle', duelAppGames: ['whack_elf'] });
+    expect(relaxed.changes).toEqual([]);
+    expect(relaxed.settings).toEqual({ pace: 'relaxed', duelGames: 'Rhyme Battle', duelAppGames: ['whack_elf'] });
+    const onlyPace = remotePreset({ duelGames: 'Rhyme Battle', duelAppGames: ['whack_elf'] });
+    expect(onlyPace.changes).toHaveLength(1);
+    expect(onlyPace.changes[0]).toMatch(/^Pace: relaxed/);
+    const games = remotePreset({ pace: 'relaxed', duelGames: 'Rhyme Battle', duelAppGames: ['whack_elf', 'reindeer_ring_toss'] }).changes;
+    expect(games).toEqual(['Games on phones: took out Reindeer Ring Toss. They are played by watching the shared screen, and a call shows it late.', 'If every home opens its own shared screen, you can tick them back on.']);
+  });
+
+  it('leaves settings that a room accepts as they are', () => {
+    for (const s of [host, {}, { duelGames: '', duelAppGames: [] }, { duelAppGames: ['mecha_santa'] }] as Settings[]) {
+      const out = remotePreset(s).settings;
+      expect(sanitizeSettings(out)).toEqual(out);
+    }
   });
 });

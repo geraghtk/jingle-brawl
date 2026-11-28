@@ -1473,8 +1473,22 @@
 
 /* the duel game: defender picking / the wheel / what's being played */
 .duel-game-stage { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 16px 18px; background: var(--surface); border-top: 1px solid var(--line); text-align: center; }
-.duel-game-stage.wheel { padding: 22px 18px 18px; background: var(--bg2); }
-.duel-game-stage.chosen { flex-direction: row; justify-content: center; gap: 14px; flex-wrap: wrap; }
+/* the wheel's stage: quiet and still (a soft light behind the wheel, a faint halftone toward the edges), so the wheel is the only thing moving */
+.duel-game-stage.wheel {
+  position: relative; isolation: isolate; overflow: hidden; padding: 22px 18px 18px;
+  background:
+    radial-gradient(closest-side at 50% 46%, rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0.55) 55%, rgba(255, 255, 255, 0) 100%),
+    radial-gradient(120% 90% at 50% 100%, color-mix(in srgb, var(--accent-gold, #ffc53d) 14%, transparent), transparent 70%),
+    var(--bg2);
+}
+.duel-game-stage.wheel::before {
+  content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; opacity: 0.07;
+  background-image: radial-gradient(var(--ink) 1.1px, transparent 1.4px); background-size: 9px 9px;
+  -webkit-mask-image: radial-gradient(closest-side at 50% 46%, transparent 55%, #000 100%); mask-image: radial-gradient(closest-side at 50% 46%, transparent 55%, #000 100%);
+}
+.duel-game-stage.chosen { position: relative; flex-direction: row; justify-content: center; gap: 14px; flex-wrap: wrap; }
+/* paper falling over the whole duel as the wheel's pick takes over (the box reaches up from the strip) */
+.dgs-confetti { position: absolute; left: 0; right: 0; bottom: 0; height: 100vh; pointer-events: none; z-index: 5; }
 .dgs-title { font: 700 18px var(--f6-disp); }
 .dgs-options { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
 .dgs-who { font-weight: 600; color: var(--muted); }

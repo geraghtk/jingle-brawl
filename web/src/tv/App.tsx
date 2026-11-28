@@ -1,12 +1,14 @@
 // The shared screen (tv.html?room=CODE): open it on whatever is cast to or plugged into the TV.
 // It joins with the room code only, so the room sends it the public view: no controls, no
-// secrets. The host runs the game from their own phone.
+// secrets. The host runs the game from their own phone. Any number of them can watch one room (one in each home
+// on a video call); `&big=1` is for one seen through the call: the lobby shows the code to type, large.
 import { useState } from 'react';
 import { HostProvider } from '../host/HostContext';
 import { GameScreen } from '../host/GameScreen';
 import { OffsetProvider, useRoom } from '../net/hooks';
 import { ConnectionBanner } from '../ui/ConnectionBanner';
 import { useWakeLock } from '../ui/wakeLock';
+import { bigJoin } from '../net/lan';
 
 const fromUrl = (new URLSearchParams(location.search).get('room') || '').trim().toUpperCase();
 
@@ -20,7 +22,7 @@ export function App() {
       <p style={{ color: 'var(--text-secondary)' }}>Enter the room code from the host's phone.</p>
       <input className="input room-code-input" maxLength={4} value={typed} onChange={(e) => setTyped(e.target.value.toUpperCase())} placeholder="ROOM" />
       <button className="btn btn-primary" style={{ marginTop: '1rem', width: '100%' }} disabled={typed.trim().length !== 4}
-        onClick={() => { history.replaceState(null, '', `?room=${typed.trim()}`); setRoom(typed.trim()); }}>Show it</button>
+        onClick={() => { history.replaceState(null, '', `?room=${typed.trim()}${bigJoin(location.search) ? '&big=1' : ''}`); setRoom(typed.trim()); }}>Show it</button>
     </div>
   );
 }

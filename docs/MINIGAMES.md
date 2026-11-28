@@ -1,0 +1,215 @@
+# The mini-game platform
+
+A mini-game is a short game inside a duel or a tiebreak. This page explains how games plug into the room, what every game shares, and how to add one. The code is in `web/src/core/minigames/`.
+
+There are three kinds of game, built differently:
+
+- Runtime games (six, below): a pure `GameDefinition` run by one runtime. This is the platform, and most of this page.
+- The two party games, Sketch-Off and Whack-an-Elf: an older, simpler shape that the whole table plays. See "The party games".
+- AI Draw Off: a duel game with its own small state machine and a server-side AI call. See `docs/games/ai-draw-off.md`.
+
+| Game | Id | Page |
+|---|---|---|
+| Pass the Gremlin | `pass_the_gremlin` | `docs/games/gremlin.md` |
+| Reindeer Ring Toss | `reindeer_ring_toss` | `docs/games/ringtoss.md` |
+| Great Gift Conveyor | `gift_conveyor` | `docs/games/conveyor.md` |
+| Nutcracker Knockout | `nutcracker_knockout` | `docs/games/knockout.md` |
+| Mecha Santa Mayhem | `mecha_santa` | `docs/games/mecha.md` |
+| Elf Tower Wars | `elf_tower_wars` | `docs/games/towers.md` |
+| Sketch-Off (party) | `sketch_off` | `docs/games/sketch-off.md` |
+| Whack-an-Elf (party) | `whack_elf` | `docs/games/whack-an-elf.md` |
+| AI Draw Off (duel game) | `draw_off` | `docs/games/ai-draw-off.md` |
+
+## What a GameDefinition is
+
+A definition (`web/src/core/minigames/contracts.ts`) is data plus pure functions. It never touches the room, the clock or the network. It never moves chips or gifts. Nothing in it is about Christmas.
+
+| Hook | What it does |
+|---|---|
+| `id`, `version`, `label`, `emoji`, `rules` | Identity and a one-paragraph rules text (the fallback for the briefing). |
+| `categories` | Tags (`real_time_action`, `team_based`, and so on). |
+| `supportedModes` | Which `MatchMode`s it can be played in: `direct_duel`, `free_for_all`, `party_with_duelists`, `captain_teams`, `cooperative`. |
+| (remote play) | Not on the definition: how a game plays on a video call is rated in `web/src/core/minigames/remote.ts` (`remoteFitness`: `fine` through one shared call, `own-screen` when each home needs its own shared screen, `room` for the same room only), beside the party games, AI Draw Off and the room duels (`ON_CAMERA_ROOM_GAMES`), because `compatibility.environments` lists `remote` for every game and cannot say whether the shared screen is watched for timing. Setup's remote preset (`remotePreset` in `web/src/core/settings.ts`) and the guide `web/public/play-anywhere.html` read it. |
+| `compatibility` | A manifest (`CompatibilityManifest` in `web/src/core/minigames/stubs.ts`): environments, display role, topology, devices, player range, modes. `preflight()` turns it into reasons a game cannot run here. |
+| `validateConfig(raw)` | Turns untrusted config into a typed one, with defaults. |
+| `canAlwaysResolve(mode, config, players)` | With gift stakes, can this mode always end with one winning duelist (directly or by its own tiebreak)? |
+| `createInitialState(ctx, config)` | The first `Transition`: state, events, deadlines. |
+| `validateAction(ctx, state, who, action)` | Shape, actor and timing checks. Never trust a client's score, hit or result. Returns `{ ok, action }` or `{ ok: false, error }`. |
+| `reduce(ctx, state, who, action)` | One action in, a `Transition` out. |
+| `onDeadline(ctx, state, id)` | A server deadline came due. |
+| `shiftTime?(state, ms)` | Optional. For a game settled by the clock: move every time the state holds on by `ms`. The runtime calls it after a pause or a briefing, so a belt does not jump ahead. |
+| `offers(ctx, state, who)` | Example actions `who` could press now. The simulator, the bots and the table's `offers()` use them, so every game gets a bot without writing one. |
+| `projectForPlayer`, `projectForTv`, `projectForHost` | The view each kind of screen gets. |
+
+A `Transition` is `{ state, events?, deadlines?, result? }`. `deadlines` replaces the pending ones (leave it out to keep them). `result` is set once, when the game is over. `MatchCtx` carries the instance id, mode, participants, the two duelists (when there are some), `connected(pid)`, `now` and a seeded `rng`.
+
+## The lifecycle
+
+The running game is `game.arena` (an `ArenaInstance`, `web/src/core/minigames/runtime.ts`). It lives on the server and is never sent. Every change is one plan, one commit: an action from a participant, a deadline, or a host override (logged in `overrides`).
+
+```
+startArena
+  briefing  (ready check on)  ->  active  ->  completed | cancelled  ->  result hold  ->  handoff
+  paused    (host)            <-> active
+practice (first time a game comes up in a night):  active (practice)  ->  "Now for real" briefing  ->  active
+```
+
+Briefing (`lifecycle: 'briefing'`):
+
+- With `settings.readyCheck` on, `startArena` makes the game but holds it still, like a pause (`paused.left` keeps each deadline's remaining time).
+- Every screen shows `web/src/ui/Briefing.tsx`: how to play (`HOW_TO`, a few short lines per game; without an entry the game's `rules` are split into sentences) and who is ready.
+- Each participant sends `arena_ready` (`arenaReady`). `awaited()` lists who is left: a bot is always ready and a dropped phone is not waited for.
+- The last one sets `briefing.goAt` (3 s, `READY_COUNT_MS`). The room's `hostAuto` step then runs `arenaBegin`, which calls `shiftTime` and restores the deadlines. The host's `arena_start_now` (`arenaCountdown`) starts the count without waiting.
+- With the ready check off, the game starts at once.
+
+Active: `arenaAct` checks the actor, the lifecycle, a recent action id (a resent action is answered, not replayed, `RECENT` is 64) and an optional state version `v`, then asks the game to validate and reduce. `arenaDeadline` runs a due deadline. Both end in `commit`, which stores the new state, bumps `stateVersion`, replaces the deadlines and, if there is a result, sets `lifecycle` and `endedAt`.
+
+Paused: `arenaPause` stores what was left on each deadline. `arenaResume` restores them and calls `shiftTime`. A paused view carries `pausedAt`, and screens that draw from the time use it as "now".
+
+Result hold: when the game ends by itself, its ending stays on the screens for `RESULT_HOLD_MS` (8 s) before `handoff()` runs (a `hostAuto` step). The shared ceremony comes up `CEREMONY_DELAY_MS` (1.8 s) after the game's own ending. The host's `arena_continue` moves on at once. A game the host stopped (`arenaStop`: `arena_cancel` or `arena_no_contest`) has no `endedAt` and hands off straight away.
+
+Practice round (`settings.practiceRound`, on by default):
+
+- The first time a runtime game comes up in a night (`game.triedGames`) it starts with `practice`, marked on every screen by `PracticeRibbon`.
+- After `PRACTICE_MS` (25 s), or `PRACTICE_END_MS` (1.5 s) after it ends by itself, `arenaForReal` sets up the same game again (same people, teams and config) in a briefing with a `REAL_COUNT_MS` (4 s) count and `briefing.real`.
+- A practice result is never handed off: `handoff` refuses it. The host can cut it short (`arena_skip_practice`).
+- Ring Toss is left out (`OWN_PRACTICE` in `web/src/core/duelgame.ts`: it has practice throws of its own). The Game Lab never has a practice round.
+
+## Results and the hand-off
+
+A `GameResult` has a `status`:
+
+| Status | Meaning |
+|---|---|
+| `resolved` | The game decided. May nominate `duel.winningDuelistId`. |
+| `requires_tiebreaker` | Level. The host decides the duel. |
+| `no_contest` | Nothing to decide (the host called it, or the game could not). |
+| `cancelled` | The host cancelled. Lifecycle becomes `cancelled`. |
+
+A result also has `winners`, `losers`, optional `placements`, `performance` (scores, contributions), `rewards` and `metrics`, and a human `reason`. `rewards` is a recommendation of Party points. The game never applies it.
+
+`handoff()` is the only way a game affects the duel:
+
+1. It claims `currentTurn/arenaHandedOff`, so a second call does nothing.
+2. It pays each reward as Party points (and logs who got what).
+3. If the turn is in `minigame_arena`, it returns to `duel`. Only a `resolved` result with a nominated winner who is one of the duelists sets `duelGameWinner`. Anything else sets `duelGameOutcome` to `no_contest`, and the host picks.
+4. If the ceremony has had its moment, it marks `duelAnnounced`, so the duel is not announced a second time.
+5. A game never moves chips or gifts. The normal duel resolution does, after the hand-off.
+
+Scoring policies (`web/src/core/minigames/scoring.ts`) turn raw outcomes into results and carry a version: `singleLoser`, `headToHead`, `captainTeams` (two teams under two captains; the winning team's members earn Party points), and `placeRewards` (a ladder of Party points by place for players who are not duelling).
+
+## Modes and canAlwaysResolve
+
+A mode says who plays and who the duel is between:
+
+| Mode | Who plays | Duelists |
+|---|---|---|
+| `direct_duel` | The two duelists only. | Two. |
+| `party_with_duelists` | Everyone, for themselves; the better-placed duelist wins the duel. | Two. |
+| `captain_teams` | Everyone, in two teams under the duelists as captains. | Two. |
+| `free_for_all`, `cooperative` | Everyone. Not used for a duel. | None. |
+
+`startArena` refuses a mode the game does not support. When there are duelists, it also asks `canAlwaysResolve`. A mode that can tie (two duelists can tie on taps) is refused at start with the game's reason, rather than ending with no winner. The duel picker (`web/src/core/duelgame.ts`, `whoPlays`) chooses the mode: `captain_teams` if the game supports it, `party_with_duelists` with three or more at the table if supported, else `direct_duel`.
+
+## Views
+
+What a screen receives is `game.arenaView` (`ArenaView`): instance id, game id, mode, lifecycle, `stateVersion`, `pausedAt`, `endedAt`, participants, duelists, `result`, `briefing`, `practice`, `stakes` and `view`. `view` is the game's own projection for that viewer: `projectForPlayer` for a phone (with its player id), `projectForTv`, `projectForHost`. The game's secrets stay on the server. Projection and the room's changes-only protocol are in `web/src/core/projection.ts` and `web/src/core/diff.ts`.
+
+Read views defensively:
+
+- Stored and sent state drops nulls and empty objects and arrays. A finished game has no rings left, so `throws` is missing, not `[]`.
+- Compare fields with `!= null`, never by truthiness (0 is a value).
+- Normalise a view when it arrives. Each game types its view beside its definition in `web/src/core/minigames/<game>/view.ts` (DOM-free), with a normaliser such as `ringView`. Screens use that.
+- `host/` and `player/` never import each other. What both draw lives in `web/src/ui/` (`web/src/core/boundary.test.ts` enforces it).
+
+A game's TV stage is keyed by its `instanceId` (`web/src/host/ArenaStage.tsx`). A replay, or the real game after practice, is a new stage. A 3D scene builds its course once, so reusing the old stage would play on the old course. The phone's card is not keyed, so its own choices last the night.
+
+## What every game shares
+
+- **Briefing and Go.** `web/src/ui/Briefing.tsx`: the title lands, lines come up, "GO!" flashes as the count ends (`useGo`, `GoFlash`). Games with an opening of their own (`OWN_OPENING`) get no GO. `OWN_START` in `web/src/host/ArenaStage.tsx` lists games with their own start sound.
+- **Ceremony.** `web/src/ui/Ceremony.tsx` is the one ending, on the TV, the console and every phone. What it says is worked out from the result alone by `ceremonyFor` in `web/src/core/minigames/ceremony.ts` (headline, winners, Party points counting up, scores). A game's stage still draws its own ending and plays its own end sound. Do not draw a second winner card. The party games end on the same card (`PartyCeremony`, `web/src/ui/CeremonyCard.tsx`).
+- **Motion kit.** `web/src/ui/motion.css` and `web/src/ui/motion.tsx`: use them rather than a new keyframe, so the games move alike. See `docs/DESIGN.md`.
+- **Pace.** `settings.pace` of `relaxed` (`web/src/core/minigames/pace.ts`). `RELAXED` says what more time means per game (a slower belt, a slower topple, a longer clock). `pacedConfig` lays it under the game's config. `pacedMs` stretches Sketch-Off's drawing and voting clocks by half. A game not listed plays the same at either pace.
+- **Stand-ins.** In a running `captain_teams` game, a player whose phone dropped is played by the room until they are back (`standIns` in `web/src/core/bots.ts`). Their job stays theirs. The room presses what a simulated hand would.
+- **Wake lock.** `web/src/ui/wakeLock.ts` keeps phones awake during a mini-game (`useWakeLock` in `web/src/player/GameScreen.tsx`) and the TV always. Browsers offer the Screen Wake Lock API on https or localhost only.
+- **Music.** `web/src/ui/music.ts` has four tracks (`lobby`, `game`, `tense`, `results`). `trackFor(game, now)` picks one from the screen's state: results when a result is in, tense for overtime, sudden death or the last seconds, else game. It plays on the TV and the console only (the TV defaults on, the console off).
+- **Watching.** Someone watching a game they are not in gets `web/src/ui/ArenaWatch.tsx`, in the same full-screen frame as the players' phones (`web/src/ui/arenaPhone.css`).
+- **Full screen.** A mini-game fills the TV, and by default the console (`web/src/host/ArenaFull.tsx`, `web/src/ui/arena.css`).
+- **Error boundary.** Every page is wrapped in `web/src/ui/ErrorBoundary.tsx`: a crash shows "reload", not a blank page.
+- **Unknown game.** A page that does not know a game id says it needs a newer app (never another game's screen).
+- **Countdowns.** Use `useServerNow` and `useSecondsLeft` (`web/src/net/hooks.tsx`) and `secsLeft` (`web/src/ui/clock.ts`), so clocks follow the room's.
+
+## The party games
+
+Sketch-Off and Whack-an-Elf are older than the platform and are not `GameDefinition`s. They differ from runtime games:
+
+| | Runtime game | Party game |
+|---|---|---|
+| Where it lives | `game.arena` (server only) plus `game.arenaView` | `game.minigame` (a `PartyGame`), projected by `web/src/core/projection.ts` |
+| Turn phase | `minigame_arena` | `minigame_party` |
+| Start | `startArena` | `startPartyGame` (`web/src/core/partyflow.ts`) |
+| Who plays | Set by mode | Everyone |
+| Ends with | A `GameResult`, then `handoff()` | `PartyResults`, then `completeTx` |
+| Rewards | A recommendation, paid by `handoff` | Paid directly: Party points 3, 2, 1, and the Elf Bonus chip |
+| Briefing | `arena_ready` | `party_ready` (`mg.awaiting`, `mg.ready`) |
+| Practice round, stand-ins, pace | Yes (pace per game) | No (Sketch-Off's clocks follow pace) |
+| Timers | Deadlines stored in the arena | One `hostAuto` step per phase |
+
+A party game settles a tie (the best-placed tied bidder wins) or a duel (the better-placed duelist wins). Both fill the screen (`PartyFull` in `web/src/host/WhackStage.tsx`). The Game Lab can start them too (`isPartyGame`).
+
+## The Game Lab
+
+`web/src/core/minigames/lab.ts` and `web/src/host/LabModal.tsx`. In the lobby the host starts any registered game, or a party game, with chosen players, mode and duelists (`lab_start`, `lab_end`). The turn gets `currentTurn.lab` and the room stays in `lobby`.
+
+- Practice only: no hand-off, no rewards, no `teamPairs`, no practice round.
+- The result stays on every screen until the host plays again or goes back to the lobby (`hostAuto` skips the hand-off for a lab game).
+- `labModes(def, n)` says which modes a game can be tried in with `n` players (a duel needs exactly 2, `party_with_duelists` needs 3 or more, teams need 2 or more).
+- The real game cannot start while a lab game is on, and a lab game cannot start while something else is going on.
+- `lab_*` are not in `offers()`, so the simulated host never wanders in.
+
+## Bots
+
+`web/src/core/bots.ts` and `web/src/core/botplay.ts`. A bot is a stand-in player (`isBot`) that the host adds in the lobby (`lab_add_bot`, `lab_remove_bots`, up to `MAX_BOTS`). The room server plays them, not a screen.
+
+- **In a mini-game.** `botMove` presses what the game's own `offers()` says a simulated hand would, at a person's pace (`PACE`: the chance of acting per tick, per game), and sometimes wrongly (the Conveyor's `SLIP`). Every registered game gets a bot with no extra code. A bot is always ready in a briefing.
+- **In the party games.** A Whack-an-Elf bot reports a steady share of `whackBounds`. A Sketch-Off bot hands in a generated scribble (`web/src/core/doodle.ts`) and votes for a random other drawing.
+- **In the main game.** `startGame` keeps bots (a table needs one real person and two seats). A bot is a phone that presses its own offers: `botChoices` is `offers()` less the mini-games' ones, `choose` picks like a so-so guest, `botTurnMove` performs after a few seconds' thought. A bot can never do what a player could not. A duel with a bot in it is never a room duel: it is an in-app game, or a coin toss the room does itself.
+- **The loop.** `RoomActor.scheduleBots` (`server/src/room/actor.ts`) runs while `botsBusy` is true, every `BOT_TICK_MS` (150 ms). Each tick it first runs any due deadline, then calls `botMove` for every id in `roomPlayed` (bots and stand-ins) and commits what they do.
+- **Stand-ins** are the same machinery for a human whose phone dropped, in team games only.
+
+## Engines
+
+Engines are theme-free building blocks in `web/src/core/minigames/engines/`. They are pure, versioned (a result says which rules made it) and know nothing about the game's theme. Most are settled by the clock: the room stores a few numbers and times, and every screen draws the same thing from them, so nothing is sent per frame. The stepped one is `lanes`.
+
+| File | What it models | Settled how | Used by |
+|---|---|---|---|
+| `web/src/core/minigames/engines/belt.ts` | A moving line: things enter a fixed distance apart, ride past stations at the belt's speed, fall off the end. | Closed form (a position as of a time, plus a speed). | Conveyor |
+| `web/src/core/minigames/engines/fight.ts` | Two fighters trading jabs and heavy punches, with guard and dodge, counters and guard breaks. | Closed form (punches land at a time). | Knockout |
+| `web/src/core/minigames/engines/walker.ts` | One big clumsy robot walked by several people: legs in turn, a growing lean, walls, gaps, boosts, climbs, ropes, ice. | Closed form (the topple moment is exact). | Mecha Santa |
+| `web/src/core/minigames/engines/lanes.ts` | A lane battle: units walk a lane at the other base, towers and reactions stop them, a base throws at what gets close. | Fixed-step simulation (`stepMs`), advanced lazily by `advance`. The only engine that is not closed form. | Elf Tower Wars |
+| `web/src/core/minigames/engines/gesture.ts` | A swipe path (screen heights and ms) turned into a launch (aim and power). The phone never says where it lands. | Pure mapping. | Ring Toss |
+| `web/src/core/minigames/engines/projectile.ts` | A thrown object's deterministic 2.5D flight, where it lands, and its arc for drawing. | Closed form. | Ring Toss |
+| `web/src/core/minigames/engines/targets.ts` | Pegs with oval scoring zones; a landing scores the best peg it falls on. | Pure. | Ring Toss |
+| `web/src/core/minigames/engines/teams.ts` | Two captains and a fair deal of everyone else (sizes within one, past teammates split up), plus the shared clock helpers `bellAndTick` and `ringBell`. | Pure. | Conveyor, Mecha Santa, Elf Tower Wars, the Game Lab, the duel picker |
+| `web/src/core/minigames/engines/roles.ts` | Jobs on a team: everyone gets a job in turn, a small team doubles up, a job whose crew dropped is open to the team. | Pure. | Conveyor, Mecha Santa |
+
+Pass the Gremlin uses no engine: its logic is in `web/src/core/minigames/gremlin/`. The two test-only games (`web/src/core/minigames/testgames/tapRace.ts`, `snowballs.ts`) prove a game registers and runs without changing the runtime. `snowballs` is built from `gesture`, `projectile` and `targets`.
+
+The engines' own tests are `engines.test.ts` (throw engines), `belt.test.ts`, `fight.test.ts`, `walker.test.ts`, `teams.test.ts` and `teamwork.test.ts` in the same folder.
+
+## Adding a game
+
+1. **Definition.** A folder `web/src/core/minigames/<game>/` with `<game>.ts` exporting a `GameDefinition` (all the hooks above). Reuse an engine if one fits; a new engine goes in `engines/`, theme-free and versioned. Chips and gifts are never touched: return a `GameResult`, and recommend `rewards` if Party points apply (the `captainTeams` and `placeRewards` helpers in `scoring.ts` do that). Set `shiftTime` if the state holds times.
+2. **Modes.** Pick `supportedModes`, and make `canAlwaysResolve` honest: a mode that can tie must say so.
+3. **Registry.** `register(...)` in `web/src/core/minigames/registry.ts`. The runtime needs no change.
+4. **View types.** `web/src/core/minigames/<game>/view.ts`: the shapes screens receive, DOM-free, with a normaliser that handles dropped nulls and empty maps.
+5. **Phone card.** The card in `web/src/player/<Game>Card.tsx`, added to `ARENA_CARDS` in `web/src/player/GameScreen.tsx`. Use the `.ap` frame (`web/src/ui/arenaPhone.css`, `web/src/ui/arenaPhone.tsx`). A phone not in the game gets `ArenaWatch`.
+6. **TV stage.** `web/src/host/<Game>Stage.tsx`, added to `STAGES` in `web/src/host/ArenaStage.tsx`. Add it to `OWN_START` if it has its own start sound.
+7. **Briefing text.** An entry in `HOW_TO` in `web/src/ui/Briefing.tsx` (a few short lines). Add it to `OWN_OPENING` if it has its own opening.
+8. **Setup line.** Optional: an entry in `GAME_LINE` in `web/src/host/Setup.tsx` gives the picker its own one-line description; without one it shows the first sentence of the game's `rules`.
+9. **Music.** Check `trackFor` in `web/src/ui/music.ts` picks a fitting track from your view's `stage`, `round`, `sudden` and `endsAt` fields (the fields games share). Add a sound cue in `web/src/ui/sound.ts` if the game needs one.
+10. **Bots and pace.** Add a bot reaction rate to `PACE` in `web/src/core/bots.ts`. Add what "more time" means to `RELAXED` in `web/src/core/minigames/pace.ts` if it helps.
+11. **Tests.** A definition test next to the game (rules, each result status, deadlines, `shiftTime`, hidden information in the projections). Run it through the runtime like `web/src/core/minigames/runtime.test.ts` does. A room test in `server/src/room/` if the server does anything special. An e2e spec in `e2e/` that starts the game as a duel on real pages. A registered game joins the default duel list for the table sizes its modes allow, so these lists of game ids need the new one: `web/src/core/duelgame.test.ts`, `e2e/console-dialogs.spec.js` (the `duel-app-<id>` boxes), `e2e/duel-game.spec.js` and `e2e/lab.spec.js`.
+12. **Remote play.** Rate it in `REMOTE_GAMES` in `web/src/core/minigames/remote.ts` (`fine` if everything a player reacts to is on their phone; `own-screen` if they time presses to the shared screen) and add its row to the table in `web/public/play-anywhere.html` (`remote.test.ts` and `web/src/ui/guide.test.ts` fail until both are done).
+13. **Docs.** A page `docs/games/<game>.md` in the same shape as the others, and a row in the table at the top of this page. If a rule changes, update the rule docs too (see `docs/RULES.md`).
+14. **Look at it.** Run it with bots in the Game Lab and check the TV and a phone (see `docs/DESIGN.md`, "How to check a screen").

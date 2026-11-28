@@ -1,4 +1,6 @@
+import { isCriticId } from './critics';
 import type { DuelApp } from './duelgame';
+import { ON_CAMERA_ROOM_GAMES, REMOTE_GAMES, remoteFitness, remoteLabel, roomGameFitness } from './minigames/remote';
 // House settings: defaults + reading what a game stored.
 import type { DividendRule, DuelTableGames, GremlinChallenges, PartyPrize, Settings } from './types';
 
@@ -104,7 +106,9 @@ export function sanitizeSettings(raw: unknown): Settings {
   if (typeof r.autoDraw === 'boolean') out.autoDraw = r.autoDraw;
   const pace = oneOf(r.pace, ['normal', 'relaxed'] as const);
   if (pace) out.pace = pace;
-  const critic = oneOf(r.aiCriticBackend, ['openai', 'gemini', 'local', 'ollama'] as const);
+  // one of the listed critics (an unknown id is no critic); the operator's endpoint's description is the server's to
+  // write (aiCriticCustom is never copied from a request)
+  const critic = r.aiCriticBackend === 'ollama' ? 'ollama' : isCriticId(r.aiCriticBackend) ? r.aiCriticBackend : undefined;
   if (critic) out.aiCriticBackend = critic;
   // the host's own duels: text, one per line ("" = none)
   if (typeof r.duelGames === 'string' || Array.isArray(r.duelGames)) {
@@ -154,6 +158,54 @@ export function config(settings: Settings | undefined): Config {
     practiceRound: s.practiceRound ?? DEFAULTS.practiceRound,
     autoDraw: s.autoDraw ?? DEFAULTS.autoDraw,
   };
+}
+
+const andList = (xs: string[]) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`);
+/** The in-app games that fill an empty list on a call: the 'fine' ones, less AI Draw Off (it needs a critic set up). */
+const CALL_APPS = REMOTE_GAMES.filter((g) => g.remote === 'fine' && g.id !== 'draw_off').map((g) => g.id);
+
+/**
+ * Setup's "We're playing on a video call": keeps the duels to the ones that work apart and gives everyone more
+ * time, and says in plain words what it changed. Only removes what the host chose, never adds, unless what is left
+ * would be nothing (a call with every duel taken away would have no duels). Running it twice changes nothing more.
+ * Without a ticked list (`duelAppGames` absent) the host has not chosen phone games, so the call's games are given.
+ */
+export function remotePreset(settings: Settings): { settings: Settings; changes: string[] } {
+  const cfg = config(settings);
+  const out: Settings = { ...settings };
+  const changes: string[] = [];
+
+  const ticked = settings.duelAppGames ? cfg.duelAppGames : null;
+  const fine = (ticked ?? CALL_APPS).filter((a) => remoteFitness(a) === 'fine');
+  const apps = fine.length || !ticked?.length ? fine : CALL_APPS;
+  const dropped = (ticked ?? []).filter((a) => !apps.includes(a));
+  if (!ticked || dropped.length || apps.some((a) => !ticked.includes(a))) {
+    out.duelAppGames = apps;
+    if (dropped.length) {
+      changes.push(`Games on phones: took out ${andList(dropped.map(remoteLabel))}. They are played by watching the shared screen, and a call shows it late.`);
+      if (dropped.some((a) => remoteFitness(a) === 'own-screen')) changes.push('If every home opens its own shared screen, you can tick them back on.');
+    }
+    const added = apps.filter((a) => !ticked?.includes(a));
+    if (added.length) changes.push(`Games on phones: put in ${andList(added.map(remoteLabel))}, all played on the phone.`);
+  }
+
+  const room = cfg.duelGames;
+  const onCamera = room.filter((g) => roomGameFitness(g) !== 'room');
+  const noDuels = !onCamera.length && !apps.length;
+  const keep = onCamera.length || (!room.length && !noDuels) ? onCamera : ON_CAMERA_ROOM_GAMES;
+  if (keep.length !== room.length || keep.some((g, i) => g !== room[i])) {
+    out.duelGames = keep.join('\n');
+    const gone = room.filter((g) => !keep.includes(g));
+    if (gone.length) changes.push(`Duels in the room: took out ${andList(gone)}. They need everyone in the same room.`);
+    const added = keep.filter((g) => !room.includes(g));
+    if (added.length) changes.push(`Duels in the room: put in ${andList(added)}, which work on camera.`);
+  }
+
+  if (cfg.pace !== 'relaxed') {
+    out.pace = 'relaxed';
+    changes.push('Pace: relaxed, so a slow connection never costs anyone a game.');
+  }
+  return { settings: out, changes };
 }
 
 /** Rules: 10 chips for up to 10 players, 12 for larger groups. */

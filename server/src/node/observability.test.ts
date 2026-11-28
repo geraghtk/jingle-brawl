@@ -5,6 +5,7 @@ import WebSocket from 'ws';
 import type { AddressInfo } from 'node:net';
 import { PROTOCOL } from '../../../web/src/net/protocol';
 import type { CreateRoomRes, ServerMsg } from '../../../web/src/net/protocol';
+import { criticSource } from '../critic/source';
 import { Rooms } from '../room/rooms';
 import { MemoryStore } from '../store/store';
 import { FakeClock } from '../testing/fakeClock';
@@ -54,6 +55,19 @@ describe('logs and metrics', () => {
     expect((await fetch(`${base}/metrics`, { headers: { Authorization: 'Bearer nope' } })).status).toBe(404);
     expect((await fetch(`${base}/metrics`, { headers: { Authorization: 'Bearer s3cret' } })).status).toBe(200);
     expect(await (await fetch(`${base}/api/info`)).json()).toEqual({ ips: [] });   // no private addresses either
+  });
+
+  it("/api/info tells Setup about the operator's own critic endpoint by name, never its address or key", async () => {
+    close?.();
+    const critics = criticSource({ JB_FAKE_CRITIC: '1', JB_CRITIC_COMPAT_URL: 'http://127.0.0.1:11434/v1', JB_CRITIC_COMPAT_MODEL: 'llava', JB_CRITIC_COMPAT_KEY: 'op-secret' });
+    const rooms = new Rooms(new MemoryStore(), new FakeClock(), { secret: 'test', critics });
+    const app = createAppServer({ rooms, staticDir: null, limits: false, trustProxy: true });
+    await new Promise<void>((r) => app.server.listen(0, '127.0.0.1', () => r()));
+    close = () => { app.close(); rooms.close(); };
+    const text = await (await fetch(`http://127.0.0.1:${(app.server.address() as AddressInfo).port}/api/info`)).text();
+    expect(JSON.parse(text)).toEqual({ ips: [], critics: { custom: { name: "this server's AI", local: true } } });
+    expect(text).not.toContain('11434');
+    expect(text).not.toContain('op-secret');
   });
 
   it('the metrics token is compared whole and in constant time: a near miss of any length is a miss, never an error', async () => {

@@ -3,6 +3,7 @@
 import { randomInt } from 'node:crypto';
 import { sanitizeSettings } from '../../../web/src/core/settings';
 import type { Settings } from '../../../web/src/core/types';
+import { ROOM_DELETED } from '../../../web/src/net/protocol';
 import { newSecret, sign } from '../auth/tokens';
 import type { Claims } from '../auth/tokens';
 import type { Store } from '../store/store';
@@ -35,6 +36,11 @@ export class Rooms {
   }
   private seedFn?: () => number;
   private critics?: CriticSource;
+
+  /** What Setup may offer beyond the fixed critics (the operator's own endpoint), for `/api/info`. */
+  criticOffer(): { custom?: import('../../../web/src/core/critics').CustomCritic } {
+    return this.critics?.offer?.() ?? {};
+  }
 
   private deps() {
     return { store: this.store, clock: this.clock, seed: this.seedFn, critics: this.critics };
@@ -105,6 +111,15 @@ export class Rooms {
       this.store.remove(code);
     }
     return gone.filter((c) => !this.live.has(c));
+  }
+
+  /** The host's "Delete this room now": out of memory and the store at once (the game, its events, the presses
+   *  remembered), and every screen on it told so they stop trying to come back. Its old tokens name a room that
+   *  is no longer there, and a later room with the same code is born later, so they never open that one either. */
+  deleteNow(code: string): void {
+    this.live.get(code)?.deleted(ROOM_DELETED);
+    this.live.delete(code);
+    this.store.remove(code);
   }
 
   token(claims: Claims): string {

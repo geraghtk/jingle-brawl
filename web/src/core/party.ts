@@ -2,6 +2,7 @@
 // ranking settles the tie (best-placed tied bidder, two after a yield) and pays party
 // points 3/2/1 plus an Elf Bonus chip to the best finisher outside the tie.
 import { rng } from './rng';
+import { SKETCH_PROMPTS_MORE } from './botPools';
 import type { PartyPrize, PlayerId } from './types';
 
 export type PartyType = 'sketch_off' | 'whack_elf';
@@ -71,6 +72,7 @@ export const SKETCH_PROMPTS = [
   'A stocking that is far too full', 'The Grump at a gift exchange', 'A reindeer singing karaoke',
   'A fruitcake used as a doorstop', 'A gingerbread man running late', 'Carolers nobody asked for',
   'A candle that smells like socks', 'An elf on a coffee break', 'Santa squeezing into his suit',
+  ...SKETCH_PROMPTS_MORE,
 ];
 
 export type WhackKind = 'elf' | 'gold' | 'grump';

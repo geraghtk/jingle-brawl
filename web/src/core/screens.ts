@@ -103,7 +103,7 @@ export function phoneScreen(full: Game, me: PlayerId, now: number): Screen {
   if (!p) return { title: 'Not in this game', lines: [] };
   const t = game.currentTurn;
   const lines = [`You have ${p.chips} chips${p.giftId ? ` and hold ${giftName(game, p.giftId)}` : ' and no gift yet'}`];
-  if (!t) return { title: game.phase === 'ended' ? 'Game over' : 'Watch the TV', lines };
+  if (!t) return { title: game.phase === 'ended' ? 'Game over' : 'Watch the shared screen', lines };
   const mg = game.minigame as PartyGame | undefined;
   const bid = t.bids?.[me]?.amount;
   switch (t.phase) {
@@ -149,6 +149,6 @@ export function phoneScreen(full: Game, me: PlayerId, now: number): Screen {
     case 'endgame_choice': case 'endgame_steal_select': case 'endgame_nobids':
       return t.activePlayerId === me ? { title: 'Your Misfit Lottery turn', lines: [...lines, `The Misfit: ${t.misfitName || ''}`] } : { title: 'Misfit Lottery', lines: [...lines, `${nm(game, t.activePlayerId)} is choosing`] };
     default:
-      return { title: 'Watch the TV', lines };
+      return { title: 'Watch the shared screen', lines };
   }
 }

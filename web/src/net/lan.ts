@@ -22,3 +22,11 @@ export function useJoinUrl(room: string): string {
   const joinOrigin = useJoinOrigin();
   return `${joinOrigin()}${joinPath(location.pathname)}?room=${room}`;
 }
+
+/** The shared screen's address for a room. `big`: for a screen seen through a video call, where a QR code cannot
+ *  be scanned: its lobby shows the code and the address to type large (tv/App.tsx reads it back with `bigJoin`). */
+export const sharedScreenUrl = (origin: string, room: string, big = false) => `${origin}/tv.html?room=${encodeURIComponent(room)}${big ? '&big=1' : ''}`;
+export const bigJoin = (search: string) => new URLSearchParams(search).get('big') === '1';
+
+/** What a guest types to join, without the scheme: the site's own short join page (served by the room server). */
+export const typedJoinAddress = (origin: string) => `${origin.replace(/^https?:\/\//, '')}/join`;

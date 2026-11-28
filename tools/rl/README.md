@@ -26,8 +26,7 @@ and what each player can see). The plan, so the rules stay in one place:
    a whole table over JSON lines (`offers` = the legal actions for each seat, `perform` = take one,
    seeded and on a virtual clock). A Python `pyspiel.Game` / `State` pair wraps one bridge process:
    `legal_actions()` from the seat's offers, `apply_action()` sends the press, the bridge's seed is the
-   chance outcome. `jingle_brawl_env.py` at the repo root is an older stand-alone model of the rules
-   and is out of date: do not extend it.
+   chance outcome. The rules stay in `web/src/core`; do not write a second model of them.
 2. **Start with a cut-down game** that a solver can handle exactly (one gift, sealed bids 0 to 4,
    then a duel decided by skill; then add the Reprisal choice), solved with CFR, as a check on
    `tools/economy-review/bne.ts`.
@@ -38,5 +37,5 @@ and what each player can see). The plan, so the rules stay in one place:
 4. Returns: the gift's value to the player (the simulator's 1 to 10 scale) and, separately, their
    place in the Party Score standings; the economy review showed these pull in different directions.
 
-The betting market (ROADMAP Step 2c) was simulated with a small learner written in TypeScript in
+The betting market (2026-11-13) was simulated with a small learner written in TypeScript in
 `tools/economy-review/`, not with OpenSpiel: it is a few lines and its learned policy can be read.

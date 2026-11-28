@@ -38,7 +38,7 @@ test('the first time a game comes up: a practice round on every screen that deci
     // somebody is caught in practice: nobody is announced, the duel is not settled, and the game is set up again for real
     await tv.getByTestId('gremlin-stage').evaluate((el) => { el.dataset.old = '1'; });
     await finish(roomCode);
-    await expect(tv.getByTestId('arena-briefing')).toContainText('Now for real', { timeout: 8000 });
+    await expect(tv.getByTestId('arena-briefing')).toContainText(H.quipPattern('nowForReal', { exact: false }), { timeout: 8000 });
     await shot(tv, 'real-tv'); await shot(pages.Alice, 'real-phone');
     await expect(tv.getByTestId('arena-ceremony')).toHaveCount(0);
     const real = await H.dbGet(roomCode, 'arena');
@@ -48,7 +48,7 @@ test('the first time a game comes up: a practice round on every screen that deci
     expect(real.practice ?? null).toBeNull();
     expect(real.result ?? null).toBeNull();
     expect((await H.dbGet(roomCode, 'lastDuel')) ?? null).toBeNull();
-    await expect(pages.Alice.getByTestId('arena-briefing')).toContainText('Now for real');
+    await expect(pages.Alice.getByTestId('arena-briefing')).toContainText(H.quipPattern('nowForReal', { exact: false }));
     await expect(pages.Alice.getByTestId('briefing-ready')).toHaveCount(0);      // nobody presses Ready a second time
 
     // the count ends and the real game runs, with no ribbon
@@ -66,8 +66,8 @@ test('the first time a game comes up: a practice round on every screen that deci
     await expect(tv.getByTestId('ceremony-headline')).toHaveText(`${winner} wins!`);
     await expect(tv.getByTestId(`ceremony-player-${r.p[winner].id}`)).toBeVisible();
     await expect(tv.getByTestId('confetti')).toHaveCount(1);
-    await expect(pages[winner].getByTestId('ceremony-mine')).toHaveText('You won!');
-    await expect(pages[loser].getByTestId('ceremony-mine')).toHaveText('Not this time.');
+    await expect(pages[winner].getByTestId('ceremony-mine')).toHaveText(H.quipPattern('gameWon'));
+    await expect(pages[loser].getByTestId('ceremony-mine')).toHaveText(H.quipPattern('gameLost'));
     await expect(pages[loser].getByTestId('confetti')).toHaveCount(0);
     // the one announcement: the ceremony also says what the duel was for (the room works it out from resolveDuel)
     await expect(tv.getByTestId('ceremony-stakes')).toContainText(new RegExp(`${winner} (takes|keeps) `));
@@ -101,7 +101,7 @@ test('the host can cut practice short, and the room remembers the game has been 
     const { tv, roomCode } = r;
     await expect(tv.getByTestId('practice-ribbon')).toBeVisible();
     await r.host.getByTestId('arena-skip-practice').click();
-    await expect(tv.getByTestId('arena-briefing')).toContainText('Now for real', { timeout: 5000 });
+    await expect(tv.getByTestId('arena-briefing')).toContainText(H.quipPattern('nowForReal', { exact: false }), { timeout: 5000 });
     await H.waitForGame(roomCode, (g) => (g.arena?.lifecycle === 'active' && !g.arena.practice ? g : false), { label: 'the real game', timeout: 12000 });
     expect((await H.dbGet(roomCode, 'triedGames')).pass_the_gremlin).toBe(true);
     expect([...r.errors, ...r.phoneErrors, ...r.tvErrors]).toEqual([]);

@@ -222,7 +222,7 @@ describe('which duels are announced by the game (and so get no verdict after)', 
 
   it('AI Draw Off: the critic\'s results carry the stakes; a tie leaves it to the host and the verdict', () => {
     const start = () => {
-      const g0 = room({ pot: 3, bids: { p2: { amount: 3 } }, duelGame: { name: 'AI Draw Off', kind: 'app', app: 'draw_off', via: 'picker' } }, { duelAppGames: ['draw_off'], aiCriticBackend: 'openai' });
+      const g0 = room({ pot: 3, bids: { p2: { amount: 3 } }, duelGame: { name: 'AI Draw Off', kind: 'app', app: 'draw_off', via: 'picker' } }, { duelAppGames: ['draw_off'], aiCriticBackend: 'local' });   // (the local critic: nobody is asked first, drawoff.test.ts)
       let g = apply(g0, startDuelApp(g0, ctx()));
       g = apply(g, DO.startDrawing(g, NOW));
       return apply(g, DO.startJudging(g));

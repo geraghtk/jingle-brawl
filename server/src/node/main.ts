@@ -26,8 +26,11 @@ const trustProxy = args.includes('--trust-proxy') || process.env.JB_TRUST_PROXY 
 const refusal = debugApiRefusal({ debugApi, trustProxy, nodeEnv: process.env.NODE_ENV });
 if (refusal) { console.error(`Not starting: ${refusal}`); process.exit(1); }   // before any room is opened
 
+// the operator's critic endpoint is checked before anything starts: a wrong address is a clear refusal, not a broken duel
+let critics: ReturnType<typeof criticSource>;
+try { critics = criticSource(); } catch (e) { console.error(`Not starting: ${(e as Error).message}`); process.exit(1); }
 const store = db === ':memory:' ? new MemoryStore() : new SqliteStore(db);
-const rooms = new Rooms(store, realClock, { secret: process.env.JB_TOKEN_SECRET, critics: criticSource() });
+const rooms = new Rooms(store, realClock, { secret: process.env.JB_TOKEN_SECRET, critics });
 // idle rooms leave memory after 2 hours (forgetting any AI key the host gave); the store keeps them
 // and rooms are deleted for good a day after anyone last touched them, or two hours after the game ended
 const log = jsonLogger();

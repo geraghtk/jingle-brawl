@@ -11,8 +11,10 @@ disk for `rooms.db`, and HTTPS in front of it (phones' browsers want `wss://` on
 | `JB_TRUST_PROXY=1` (or `--trust-proxy`) | behind a reverse proxy: the per-address limits use the client's address from `X-Forwarded-For` (the proxy's last hop). Leave it off when nothing is in front, or anyone could pick their own address. |
 | `JB_TOKEN_SECRET` (optional) | signs the host's and players' session tokens. Without it the server makes one and keeps it in `rooms.db`; set it to rotate (everyone rejoins). |
 | `JB_METRICS_TOKEN` (optional) | `/metrics` answers this machine only; with this set, also `Authorization: Bearer <token>` (behind a proxy, only the token). |
-| `OPENAI_API_KEY` / `GEMINI_API_KEY` (optional) | a default AI Draw Off critic for your own parties. Hosts can bring their own key per game instead (memory only). |
-| `PORT` | default 8080 in the image, 8787 otherwise |
+| `JB_ANTHROPIC_KEY`, `JB_OPENAI_KEY`, `JB_GEMINI_KEY`, `JB_OPENROUTER_KEY`, `JB_GROQ_KEY`, `JB_TOGETHER_KEY`, `JB_MISTRAL_KEY` (optional) | a default AI Draw Off critic for your own parties. Hosts can bring their own key per game instead (memory only). Models: `JB_ANTHROPIC_MODEL`, `OPENAI_VISION_MODEL`, `GEMINI_MODEL`, `JB_OPENROUTER_MODEL`, `JB_GROQ_MODEL`, `JB_TOGETHER_MODEL`, `JB_MISTRAL_MODEL` (`AI_ART_CRITIC.md`). `JB_CRITIC_URL` (default `http://127.0.0.1:5050`) is where the local critic (`ai_art_critic.py`) is reached. |
+| `JB_CRITIC_COMPAT_URL` + `JB_CRITIC_COMPAT_MODEL` (optional; `JB_CRITIC_COMPAT_KEY`, `JB_CRITIC_COMPAT_NAME`) | your own OpenAI-compatible critic (Ollama, LM Studio, a gateway), offered in Setup as the server's own AI. The server refuses to start if the address is not `http(s)://` or the model is missing. On `localhost` / `127.0.0.1` / `::1` nothing leaves the server; anywhere else, duellists are asked first. |
+| `PORT` (or `--port`) | default 8080 in the image, 8787 otherwise |
+| `JB_DB` (or `--db`) | where rooms are kept: a file, or `:memory:` (default `rooms.db`) |
 
 Never run production with `--debug-api` (it also switches off the abuse limits). The server refuses to
 start with it when `--trust-proxy` / `JB_TRUST_PROXY=1` or `NODE_ENV=production` is set, and `/debug`
@@ -68,20 +70,39 @@ split a party across two servers).
   `Retry-After`. Full: `503`.
 - **Room lifetime**: rooms leave memory after 2 h idle (forgetting any AI key) and are deleted from
   `rooms.db` 2 h after the game ends or 24 h after anyone last touched them (checked every 10 min).
-- **Headers** on everything: a Content-Security-Policy (our scripts only; Google Fonts),
-  `Referrer-Policy: no-referrer` (room codes ride in URLs), `X-Content-Type-Options: nosniff`, no framing.
+- **Headers** on everything: a Content-Security-Policy (our own scripts, styles and fonts only; nothing loads from another site),
+  `Referrer-Policy: no-referrer` (room codes ride in URLs), `X-Content-Type-Options: nosniff`, framing only by the app's own pages (the host's phone shows its console in a same-origin frame).
+
+## What the server serves
+
+- `/` is `index.html` (the landing page) if the build has one, else the player page. `/join` (any query
+  string) is the player page: join links and QR codes keep working at `/player.html?room=...` too, and
+  the installed icon opens `/join`.
+- The app pages: `/host.html` (console), `/tv.html` (big screen), `/player.html`. Static pages beside
+  them: `/rules.html`, `/quick-reference.html`, `/privacy.html`, and `robots.txt` (the host, TV, API,
+  debug and metrics paths are disallowed; the host and TV pages are also `noindex`).
+- An unknown path asked for by a browser (it accepts `text/html`, and is not under `/api`, `/ws`,
+  `/debug`, `/assets`) gets `404.html` with status 404; anything else gets the JSON 404.
+- Text files (html, css, js, json, svg, webmanifest, txt) are sent gzip or brotli when the client asks,
+  compressed once per file version and kept in memory; images and fonts are sent as they are.
+- Cache: `/assets/*` (hashed) and `/fonts/v1/*` a year, immutable (a changed font goes in `v2/`);
+  `/icons/*` a day; everything else is revalidated each time.
+- Fonts are self-hosted (`web/public/fonts/`, OFL, see `LICENSES.md`): no request goes to Google.
+- `manifest.webmanifest` makes the phone page installable ("Add to Home Screen"). There is no service
+  worker, so nothing is cached for offline use: the game needs the room server anyway.
+  Icons are made by `tools/art/icons.py`.
 
 ## Watching it
 
 - Logs: one JSON object per line on stdout (`room.created`, `rooms.purged`, `client.error`,
-  `intent.crash`, `rooms.full`, `seat.reissued`, `crash`). No names, drawings, keys or addresses.
+  `intent.crash`, `rooms.full`, `seat.reissued`, `server.start`, `http.error`, `crash`, `unhandled`). No names, drawings, keys or addresses.
 - `/metrics` (Prometheus text): `jb_rooms_live`, `jb_sockets_open`, `jb_rooms_created_total`,
   `jb_joins_total`, `jb_intents_total{ok}`, `jb_intent_crashes_total`, `jb_rate_limited_total{kind}`,
-  `jb_client_errors_total{page}`, `jb_rooms_refused_total`, `jb_sockets_refused_total{why}`.
+  `jb_client_errors_total{page}`, `jb_rooms_refused_total`, `jb_seats_reissued_total`, `jb_sockets_refused_total{why}`.
 - `/healthz` for the load balancer.
 - Browsers report their uncaught errors to `/api/client-error` (page, message, stack; no URL).
 
 ## Backups
 
 `rooms.db` holds only games in progress (nothing older than a day), so a lost disk loses tonight's
-parties, not history. If that matters, Litestream can stream it to object storage (planned, P1).
+parties, not history. If that matters, Litestream can stream it to object storage (not set up).

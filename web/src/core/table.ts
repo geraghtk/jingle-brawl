@@ -54,6 +54,7 @@ export type Offer =
   | { type: 'party_ready' }   // a party game's rules are up: this player is ready
   | { type: 'whack'; score?: number; final?: boolean }
   | { type: 'sketch'; drawing?: string }
+  | { type: 'drawoff_consent'; ok: boolean }   // AI Draw Off: may this duellist's drawing go to the critic's company?
   | { type: 'sketch_live'; drawing?: string }   // a snapshot of the pad so far, for the big screen (not in offers(): only a real pad sends it)
   | { type: 'vote_sketch'; pick: PlayerId }
   | { type: 'arena'; action: unknown; aid?: string; v?: number }   // a runtime mini-game's action (the game checks it)
@@ -73,6 +74,7 @@ export type Offer =
   | { type: 'reveal_auction' }
   | { type: 'skip_auction' }
   | { type: 'complete_drawoff' }
+  | { type: 'drawoff_go' }        // the host: start the Draw Off without waiting for a duellist's answer
   | { type: 'arena_pause' } | { type: 'arena_resume' } | { type: 'arena_cancel' } | { type: 'arena_no_contest' }
   | { type: 'arena_ready' }      // a player has read the instructions: ready to start
   | { type: 'arena_start_now' }  // the host: start the countdown without waiting for the rest
@@ -172,7 +174,10 @@ function phoneOffers(game: Game, me: PlayerId, now: number): Offer[] {
     }
     case 'minigame_draw_off': {
       const mg = game.minigame as DrawOff | undefined;
-      return mg?.type === 'draw_off' && mg.phase === 'drawing' && mg.participants.includes(me) && !mg.submissions?.[me] ? [{ type: 'sketch' }] : [];
+      if (mg?.type !== 'draw_off' || !mg.participants.includes(me)) return [];
+      // asked first (the critic is another company's), and no pad until they have said yes
+      if (DO.mayConsent(mg, me)) return [{ type: 'drawoff_consent', ok: true }, { type: 'drawoff_consent', ok: false }];
+      return mg.phase === 'drawing' && !mg.submissions?.[me] && DO.mayBeJudged(mg, me) ? [{ type: 'sketch' }] : [];
     }
     case 'minigame_arena': {
       const a = arenaOf(game);
@@ -243,6 +248,7 @@ function hostOffers(game: Game, now: number): Offer[] {
     case 'endgame_bidding': return [{ type: 'reveal_auction' }, { type: 'skip_auction' }];
     case 'minigame_draw_off': {
       const mg = game.minigame as DrawOff | undefined;
+      if (mg?.type === 'draw_off' && mg.phase === 'consent') return [{ type: 'drawoff_go' }];
       return mg?.type === 'draw_off' && mg.phase === 'results' && mg.winners?.length ? [{ type: 'complete_drawoff' }] : [];
     }
     case 'minigame_arena': {
@@ -336,6 +342,8 @@ export function perform(game: Game, who: Who, offer: Offer, ctx: { now: number; 
     case 'reveal_auction': return D.revealAuction(game);
     case 'skip_auction': return D.skipAuction(game);
     case 'complete_drawoff': return DO.completeDrawOff(game);
+    case 'drawoff_consent': return DO.drawOffConsent(game, who, offer.ok, ctx);
+    case 'drawoff_go': return DO.drawOffGo(game, ctx.now);
     case 'arena': return arenaAct(game, who, offer, ctx);
     case 'arena_pause': return arenaPause(game, ctx.now);
     case 'arena_resume': return arenaResume(game, ctx.now);

@@ -93,7 +93,7 @@ export function RingTossCard() {
   // words stay where they are; only the bottom changes (the ring to flick, the buttons, or what you wait for)
   const wait = canThrow ? null
     : v.stage === 'done' ? 'Time is up!' : v.stage === 'tiebreak' && !inPool ? 'The duelists throw one more ring each…'
-    : v.stage === 'practice' ? 'Practice done: the scored rings start soon' : 'All your rings are thrown: watch the TV!';
+    : v.stage === 'practice' ? 'Practice done: the scored rings start soon' : 'All your rings are thrown: watch the shared screen!';
   return (
     <FlickSurface disabled={waiting || !canThrow} idle={!canThrow} hint={wait ?? (reloading ? 'Reloading…' : undefined)} color={color} flash={flash} onSwipe={(path) => throwIt({ path })}
       bottom={canThrow && buttons ? (
@@ -118,7 +118,7 @@ export function RingTossCard() {
 
 /** Your last ring in words you can act on. */
 function feedback(v: RingView, last: RingView['throws'][number] | undefined, landed: boolean, run = 0): string {
-  if (v.stage === 'practice' && !last) return 'Watch the TV and flick up anywhere: the direction aims, faster goes further.';
+  if (v.stage === 'practice' && !last) return 'Watch the shared screen and flick up anywhere: the direction aims, faster goes further.';
   if (!last) return 'Flick up to throw!';
   if (!landed) return 'In the air…';
   if (last.pegId) {

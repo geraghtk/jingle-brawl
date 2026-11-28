@@ -2,9 +2,12 @@
 // and (only with --debug-api, only from this machine) the test helpers' direct reads and writes.
 import { timingSafeEqual } from 'node:crypto';
 import { createReadStream, existsSync, statSync } from 'node:fs';
+import { readFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { networkInterfaces } from 'node:os';
+import { promisify } from 'node:util';
+import { brotliCompress, constants as zc, gzip } from 'node:zlib';
 import { extname, join, normalize, resolve, sep } from 'node:path';
 import { getPath } from '../../../web/src/core/tx';
 import { avatarOf } from '../../../web/src/core/avatars';
@@ -31,20 +34,28 @@ export interface ServerOpts {
 const TYPES: Record<string, string> = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json',
   '.png': 'image/png', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.jpg': 'image/jpeg', '.woff2': 'font/woff2',
+  '.webmanifest': 'application/manifest+json', '.txt': 'text/plain; charset=utf-8',
 };
+/** Worth compressing: text. (Images and woff2 are compressed already.) */
+const COMPRESSIBLE = new Set(['.html', '.css', '.js', '.json', '.svg', '.webmanifest', '.txt']);
+const gzipAsync = promisify(gzip), brotliAsync = promisify(brotliCompress);
+/** The static pages a path means: the front door, and the join link (also what an installed icon opens). */
+const PAGE_FOR: Record<string, string[]> = { '/': ['index.html', 'player.html'], '/join': ['player.html'] };
+/** Not for a browser's 404 page: the API, the socket, the test helpers, built files */
+const NOT_A_PAGE = /^\/(api|ws|debug|assets)(\/|$)/;
 const MAX_BODY = 64_000;
 
 /** On every response. Room codes ride in page URLs, so no Referer leaves the site; framing only by
  *  our own pages (the host's phone shows the console in a tab);
- *  pages run only our own scripts (fonts from Google; drawings are data:/blob: images). */
+ *  pages run only our own scripts, styles and fonts (drawings are data:/blob: images). */
 function secure(req: IncomingMessage, res: ServerResponse) {
   const host = /^[A-Za-z0-9.:[\]-]+$/.test(req.headers.host || '') ? req.headers.host : null;
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('Referrer-Policy', 'no-referrer');
   res.setHeader('X-Frame-Options', 'SAMEORIGIN');
   res.setHeader('Content-Security-Policy', [
-    "default-src 'self'", "script-src 'self'", "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-    "font-src 'self' https://fonts.gstatic.com", "img-src 'self' data: blob:",
+    "default-src 'self'", "script-src 'self'", "style-src 'self' 'unsafe-inline'",
+    "font-src 'self'", "img-src 'self' data: blob:", "manifest-src 'self'",
     `connect-src 'self'${host ? ` ws://${host} wss://${host}` : ''}`,
     "object-src 'none'", "base-uri 'none'", "form-action 'self'", "frame-ancestors 'self'", "frame-src 'self'",
   ].join('; '));
@@ -145,6 +156,48 @@ export function createAppServer({ rooms, staticDir, debugApi, limits, trustProxy
   const tooMany = (res: ServerResponse, wait: number) =>
     json(res, 429, { error: 'Too many tries. Please wait a moment and try again.' }, { 'Retry-After': String(Math.ceil(wait / 1000)) });
 
+  /** A compressed copy of a file, made once per version of it (path + mtime + size) */
+  const packed = new Map<string, Promise<{ gzip: Buffer; br: Buffer }>>();
+  const pack = (file: string, st: { mtimeMs: number; size: number }) => {
+    const key = `${file}|${st.mtimeMs}|${st.size}`;
+    let p = packed.get(key);
+    if (!p) {
+      if (packed.size > 200) packed.clear();
+      p = readFile(file).then(async (raw) => ({
+        gzip: await gzipAsync(raw, { level: 9 }),
+        br: await brotliAsync(raw, { params: { [zc.BROTLI_PARAM_QUALITY]: 9, [zc.BROTLI_PARAM_SIZE_HINT]: raw.length } }),
+      }));
+      p.catch(() => packed.delete(key));
+      packed.set(key, p);
+    }
+    return p;
+  };
+  /** Static file: hashed build files cached for good, fonts/v1 too, icons a day, the rest revalidated */
+  async function sendFile(req: IncomingMessage, res: ServerResponse, file: string, status: number) {
+    const ext = extname(file).toLowerCase();
+    const rel = file.slice(root!.length).split(sep).join('/');
+    const forever = rel.startsWith('/assets/') || /^\/fonts\/v\d+\//.test(rel);
+    const headers: Record<string, string> = {
+      'Content-Type': TYPES[ext] || 'application/octet-stream',
+      'Cache-Control': status !== 200 ? 'no-cache' : forever ? 'public, max-age=31536000, immutable' : rel.startsWith('/icons/') ? 'public, max-age=86400' : 'no-cache',
+    };
+    const st = statSync(file);
+    if (COMPRESSIBLE.has(ext)) {
+      headers.Vary = 'Accept-Encoding';
+      const accept = String(req.headers['accept-encoding'] || '');
+      const tokens = accept.split(/[\s,;]+/);
+      const enc = tokens.includes('br') ? 'br' : tokens.includes('gzip') ? 'gzip' : null;
+      if (enc) {
+        const body = (await pack(file, st))[enc];
+        res.writeHead(status, { ...headers, 'Content-Encoding': enc, 'Content-Length': String(body.length) });
+        return res.end(req.method === 'HEAD' ? undefined : body);
+      }
+    }
+    res.writeHead(status, { ...headers, 'Content-Length': String(st.size) });
+    if (req.method === 'HEAD') return res.end();
+    createReadStream(file).pipe(res);
+  }
+
   const server = createServer(async (req, res) => {
     try {
       secure(req, res);
@@ -154,7 +207,12 @@ export function createAppServer({ rooms, staticDir, debugApi, limits, trustProxy
 
       if (url.pathname === '/healthz') return json(res, 200, { ok: true, now: rooms.clock.now() });
       // the TV's Wi-Fi join link; behind a proxy the page's own address is the link
-      if (url.pathname === '/api/info') return json(res, 200, { ips: trustProxy ? [] : lanAddresses() });
+      // and the critics this server offers beyond the fixed list (the operator's own endpoint: its name and whether it is
+      // this machine, never its address)
+      if (url.pathname === '/api/info') {
+        const { custom } = rooms.criticOffer();
+        return json(res, 200, { ips: trustProxy ? [] : lanAddresses(), ...(custom ? { critics: { custom } } : {}) });
+      }
       if (url.pathname === '/metrics') {
         if (!mayReadMetrics(req)) return json(res, 404, { error: 'not found' });
         res.writeHead(200, { 'Content-Type': 'text/plain; version=0.0.4', 'Cache-Control': 'no-store' });
@@ -217,16 +275,16 @@ export function createAppServer({ rooms, staticDir, debugApi, limits, trustProxy
       }
 
       if (root && (req.method === 'GET' || req.method === 'HEAD')) {
-        const rel = url.pathname === '/' ? 'player.html' : decoded(url.pathname);
-        const file = rel == null ? '' : normalize(join(root, rel));
-        if ((file + sep).startsWith(root + sep) && existsSync(file) && statSync(file).isFile()) {
-          const hashed = file.includes(`${sep}assets${sep}`);
-          res.writeHead(200, {
-            'Content-Type': TYPES[extname(file).toLowerCase()] || 'application/octet-stream',
-            'Cache-Control': hashed ? 'public, max-age=31536000, immutable' : 'no-cache',
-          });
-          if (req.method === 'HEAD') return res.end();
-          return createReadStream(file).pipe(res);
+        const path = decoded(url.pathname);
+        const names = path == null ? [] : PAGE_FOR[path] || [path];
+        for (const name of names) {
+          const file = normalize(join(root, name));
+          if ((file + sep).startsWith(root + sep) && existsSync(file) && statSync(file).isFile()) return sendFile(req, res, file, 200);
+        }
+        // a browser asking for a page that is not here gets a page; everything else the JSON below
+        if (path != null && !NOT_A_PAGE.test(path) && /text\/html/.test(String(req.headers.accept || ''))) {
+          const missing = join(root, '404.html');
+          if (existsSync(missing)) return sendFile(req, res, missing, 404);
         }
       }
       json(res, 404, { error: 'not found' });

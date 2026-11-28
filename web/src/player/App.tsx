@@ -14,6 +14,7 @@ import { resume } from './resume';
 import { ConfirmSheet } from '../ui/ConfirmSheet';
 import { Glyphs, Icon } from '../ui/icons';
 import { ConnectionBanner } from '../ui/ConnectionBanner';
+import { Notice } from '../ui/Notice';
 import { SeatTabs } from './SeatTabs';
 import { hosts } from '../net/seats';
 
@@ -134,6 +135,7 @@ function Join({ onJoin }: { onJoin: (room: string, name: string, age: number | n
           <input type="checkbox" data-testid="under-16" checked={young} onChange={(e) => setYoung(e.target.checked)} />
           <span>I'm under 16 <small>you'll get to pick your duels</small></span>
         </label>
+        <p className="young-note" data-testid="under-16-note">Under 16? Play with the grown-up who set this game up. We only keep your age for one rule: you get to pick your duels.</p>
         {young && (
           <label className="young-age">
             <span>How old are you?</span>
@@ -146,7 +148,8 @@ function Join({ onJoin }: { onJoin: (room: string, name: string, age: number | n
         <button className="btn btn-primary" data-testid="join" disabled={young && !age} onClick={() => onJoin(room, name, ageValue, avatar)}>🎮 Join Game</button>
       </div>
       <p style={{ marginTop: '2rem', color: 'var(--text-muted)', fontSize: '0.85rem' }}>Ask the host for the room code, or <a href="host.html" data-testid="host-a-game">host a new game</a></p>
-      <p style={{ color: 'var(--text-muted)', fontSize: '0.8rem' }}>No accounts, nothing kept after the party. <a href="privacy.html" target="_blank" rel="noreferrer" data-testid="privacy-link">Privacy</a></p>
+      <p style={{ color: 'var(--text-muted)', fontSize: '0.8rem' }}>No accounts, nothing kept after the party. <a href="rules.html" target="_blank" rel="noreferrer" data-testid="rules-link">Rules</a> · <a href="privacy.html" target="_blank" rel="noreferrer" data-testid="privacy-link">Privacy</a> · <a href="terms.html" target="_blank" rel="noreferrer" data-testid="terms-link">Terms</a></p>
+      <Notice />
     </div>
   );
 }

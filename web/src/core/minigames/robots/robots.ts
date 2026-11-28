@@ -131,7 +131,7 @@ function tick(ctx: MatchCtx, s: RobotState): Transition<RobotState> {
 
 export const robots: GameDefinition<RobotConfig, RobotState, RobotAction> = {
   id: 'nutcracker_knockout', version: '1', label: 'Nutcracker Knockout', emoji: '🥊',
-  rules: 'The two duellists each drive a wind-up robot on the TV from their phone: a quick jab, a slow haymaker, hold to block, tap to dodge. A block stops a jab, a haymaker smashes through a block, a dodge makes anything miss. Blows knock the parts off one by one, and the last one is the head. Best of three rounds.',
+  rules: 'The two duellists each drive a wind-up robot on the shared screen from their phone: a quick jab, a slow haymaker, hold to block, tap to dodge. A block stops a jab, a haymaker smashes through a block, a dodge makes anything miss. Blows knock the parts off one by one, and the last one is the head. Best of three rounds.',
   categories: ['real_time_action', 'physical_coordination', 'cross_device'],
   supportedModes: ['direct_duel'],
   compatibility: {

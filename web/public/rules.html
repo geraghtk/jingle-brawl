@@ -3,331 +3,569 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>YuleDuel - Rules</title>
-    <link rel="icon" type="image/png" href="ydmark.png">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <title>YuleDuel rules: how to play</title>
+    <meta name="description" content="Every rule of YuleDuel, the gift-exchange party game played on your phones: bids, duels, the mini-games, the Misfit Lottery and the Party Score.">
+    <meta name="theme-color" content="#eceef2">
+    <meta property="og:title" content="YuleDuel rules: how to play">
+    <meta property="og:description" content="Bid Jingle Chips on gifts, duel for them, and play the mini-games on your phones. Every rule, in one place.">
+    <meta property="og:image" content="og.png">
+    <meta property="og:type" content="website">
+    <meta name="twitter:card" content="summary_large_image">
+    <link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="stylesheet" href="fonts/fonts.css">
     <link rel="stylesheet" href="pages.css">
 </head>
 <body>
-    <header class="pg-head">
-        <div class="pg-brand">Yule<span>Duel</span></div>
-        <p class="pg-kicker">How to play</p>
-        <h1 class="pg-title">The rules</h1>
-        <p class="pg-tagline">A game of <b>high stakes</b>, <b>low blows</b>, and <b>questionable gifts</b>.</p>
-        <nav class="pg-actions">
-            <a class="btn btn-primary" href="quick-reference.html">Quick reference card</a>
+<header class="pg-bar">
+    <div class="pg-bar-in">
+        <a class="pg-home" href="/"><img src="ydmark.png" alt="" width="38" height="38"><span class="pg-brand">Yule<span>Duel</span></span></a>
+        <nav class="pg-links" aria-label="Site">
+            <a href="rules.html" aria-current="page">Rules</a>
+            <a href="quick-reference.html">Quick card</a>
+            <a class="pg-join" href="/join">Join a game</a>
         </nav>
-    </header>
+    </div>
+</header>
 
-    <div class="pg-wrap">
-        <div class="pg-cols">
-            <nav class="toc" aria-label="Contents">
-                <div class="toc-title">Contents</div>
-                <ol>
-                    <li><a href="#setup"><img class="yd-icon" src="art/icons/tree.webp" alt="">Setup</a></li>
-                    <li><a href="#economy"><img class="yd-icon" src="art/icons/chip.webp" alt="">The economy</a></li>
-                    <li><a href="#main-game"><img class="yd-icon" src="art/icons/gift.webp" alt="">The main game</a>
-                        <ol>
-                            <li><a href="#unwrap">Unwrap</a></li>
-                            <li><a href="#bidding">Sealed bidding</a></li>
-                            <li><a href="#party-score">Party Score</a></li>
-                            <li><a href="#duel">The duel</a></li>
-                            <li><a href="#games">Games on the phones</a></li>
-                            <li><a href="#yielding">Yielding and the pot</a></li>
-                            <li><a href="#swap">Swap algorithm</a></li>
-                            <li><a href="#bag">Bag maintenance</a></li>
-                        </ol>
-                    </li>
-                    <li><a href="#special"><img class="yd-icon" src="art/icons/zap.webp" alt="">Special actions</a></li>
-                    <li><a href="#endgame"><img class="yd-icon" src="art/icons/teddy.webp" alt="">The endgame</a></li>
-                    <li><a href="#costs"><img class="yd-icon" src="art/icons/moneybag.webp" alt="">Costs</a></li>
-                </ol>
-            </nav>
+<section class="pg-hero" aria-labelledby="top">
+    <div class="pg-hero-in">
+        <div>
+            <h1 class="pg-title" id="top">How to play YuleDuel</h1>
+            <p class="pg-lede">A gift exchange where you bid chips on the gifts, duel for the ones you want, and play party games on your phones. Everyone needs a phone or a tablet (anything with a touch screen; these rules say "phone" for both); one screen in the room is the shared screen: a TV, a laptop, a projector or a tablet, anything everyone can see.</p>
+            <p class="pg-note">The room keeps score. You just play.</p>
+            <div class="pg-actions">
+                <a class="btn btn-primary" href="/join">Join a game</a>
+                <a class="btn btn-secondary" href="quick-reference.html"><img src="art/icons/envelope.webp" alt="">Printable quick card</a>
+            </div>
+        </div>
+        <div class="pg-hero-art"><img src="ydlogo3.png" alt="The YuleDuel logo: an elephant popping out of a gift box" width="250" height="250"></div>
+    </div>
+</section>
 
-            <main>
-                <!-- Setup -->
-                <section class="card" id="setup">
-                    <h2><img class="yd-icon" src="art/icons/tree.webp" alt=""> Setup</h2>
-                    <ol class="steps">
-                        <li><strong>Distribute Chips:</strong> Give each player <span class="term">10 chips</span> (or 12 for groups larger than 10)</li>
-                        <li><strong>Draw Bag:</strong> Put all player names in the <span class="term">Santa Sack</span></li>
-                        <li><strong>Head Elf:</strong> Choose the organizer as the first Head Elf (in the app, the host screen does the drawing)</li>
-                        <li><strong>Duel Methods:</strong> Agree on how duels will be resolved (coin flip, rock-paper-scissors, etc.). In the app the host lists them at setup; they go on the duel wheel and in the Defender's list.</li>
-                    </ol>
-                </section>
+<section class="night" id="night" aria-labelledby="night-h">
+    <h2 class="night-h" id="night-h">How a night goes</h2>
+    <ol>
+        <li><span class="n">1</span><img src="art/icons/eye.webp" alt=""><b>Join</b>Scan the code on the shared screen, pick an avatar.</li>
+        <li><span class="n">2</span><img src="art/icons/gift.webp" alt=""><b>Unwrap</b>A name is drawn. They open a gift and name it.</li>
+        <li><span class="n">3</span><img src="art/icons/bid.webp" alt=""><b>Bid</b>Everyone else seals a bid in chips.</li>
+        <li><span class="n">4</span><img src="art/icons/duel.webp" alt=""><b>Duel</b>The top bidder takes on the opener.</li>
+        <li><span class="n">5</span><img src="art/icons/swap.webp" alt=""><b>Swap</b>The winner takes the gift; gifts move down the line.</li>
+        <li><span class="n">6</span><img src="art/icons/teddy.webp" alt=""><b>Misfits</b>Anyone still empty-handed plays the Misfit Lottery.</li>
+        <li><span class="n">7</span><img src="art/icons/trophy.webp" alt=""><b>Standings</b>Ranked by Party Score. Leftover chips count for nothing.</li>
+    </ol>
+</section>
 
-                <!-- Economy -->
-                <section class="card" id="economy">
-                    <h2><img class="yd-icon" src="art/icons/chip.webp" alt=""> The Economy</h2>
+<div class="pg-wrap">
+    <div class="pg-cols">
+        <nav class="toc" aria-label="Contents">
+            <div class="toc-title">Contents</div>
+            <ol>
+                <li><a href="#night"><img src="art/icons/tree.webp" alt="">How a night goes</a></li>
+                <li><a href="#chips"><img src="art/icons/chip.webp" alt="">Chips and the bank</a></li>
+                <li><a href="#turn"><img src="art/icons/gift.webp" alt="">A turn</a></li>
+                <li><a href="#duel"><img src="art/icons/duel.webp" alt="">The duel</a></li>
+                <li><a href="#games"><img src="art/icons/party.webp" alt="">The games</a></li>
+                <li><a href="#score"><img src="art/icons/trophy.webp" alt="">Party Score</a></li>
+                <li><a href="#special"><img src="art/icons/gambit.webp" alt="">Gambit and Reprisal</a></li>
+                <li><a href="#endgame"><img src="art/icons/teddy.webp" alt="">Misfit Lottery</a></li>
+                <li><a href="#costs"><img src="art/icons/moneybag.webp" alt="">Minimum cost</a></li>
+                <li><a href="#bets"><img src="art/icons/dice.webp" alt="">Spectator bets</a></li>
+                <li><a href="#settings"><img src="art/icons/scales.webp" alt="">Host settings</a></li>
+                <li><a href="#solo"><img src="art/icons/tent.webp" alt="">Bots and the Game Lab</a></li>
+                <li><a href="#apart"><img src="art/icons/party.webp" alt="">Playing apart</a></li>
+                <li><a href="#faq"><img src="art/icons/idea.webp" alt="">Questions</a></li>
+            </ol>
+            <p class="toc-print"><a href="quick-reference.html">Print the quick card</a></p>
+        </nav>
 
-                    <h3>Jingle Chips</h3>
-                    <p>Your currency for bidding and challenging. You need chips to attack but defending is always free!</p>
+        <main class="pg-main">
 
-                    <h3>North Pole Fund (Bank)</h3>
-                    <p>Collects all costs and taxes. Also pays out Loser's Dividends.</p>
+            <!-- Chips and the bank -->
+            <section class="sec" id="chips" aria-labelledby="chips-h">
+                <div class="sec-head"><img src="art/icons/chip.webp" alt=""><h2 id="chips-h">Chips and the bank</h2></div>
+                <p class="sec-lede">Chips pay for bids and challenges. Defending is always free.</p>
+                <div class="card">
+                    <dl class="terms">
+                        <div><dt><img src="art/icons/chip.webp" alt="">Jingle Chips</dt><dd>Everyone starts with <b>10 chips</b> at a table of up to 10, or <b>12</b> at a table of 11 or more. The host can set a fixed number instead. Your chip count is private: each phone shows only its own until the night ends, unless the host shows everyone's.</dd></div>
+                        <div><dt><img src="art/icons/moneybag.webp" alt="">North Pole Fund</dt><dd>The bank. Costs and Santa Tax go in. The Loser's Dividend, the Elf Bonus and the spectator-bet seed come out.</dd></div>
+                        <div><dt><img src="art/icons/santa.webp" alt="">Santa Tax</dt><dd>When a duel's pot reaches <b>2 chips or more</b>, the winner takes at most <b>2</b>. The rest goes to the Fund. Pot 2: winner gets 2. Pot 3: winner 2, tax 1. Pot 4: winner 2, tax 2.</dd></div>
+                        <div><dt><img src="art/icons/sad.webp" alt="">Loser's Dividend</dt><dd>A <b>Defender</b> who loses a duel gets <b>1 chip</b> from the Fund. A challenger who attacks and loses gets nothing. No dividend after a yield duel or any Misfit Lottery duel. The host can pay it to every loser instead, or to nobody.</dd></div>
+                        <div><dt><img src="art/icons/naughty.webp" alt="">Naughty Level</dt><dd>Every gift starts at 0. Its first duel with bids sets it to the <b>highest bid</b>. Every duel after that adds 1, win or lose. It never goes down, except that a gift sent to the Misfit pile goes back to 0. The naughtier the gift, the more it costs to challenge.</dd></div>
+                    </dl>
+                </div>
+            </section>
 
-                    <h3>Santa Tax</h3>
-                    <div class="note hot">
-                        <strong>If a Duel Pot is 2+ chips:</strong><br>
-                        Winner takes at most 2 chips<br>
-                        Rest → Bank (tax)<br>
-                        <em>Pot 2 → winner 2 · pot 3 → winner 2, tax 1 · pot 4 → winner 2, tax 2</em>
-                    </div>
-
-                    <h3>Loser's Dividend</h3>
-                    <div class="note info">
-                        <strong>When you LOSE a duel as the Defender:</strong> Immediately receive +1 chip from the Bank<br>
-                        Attackers who lose get nothing. That's the risk of attacking!<br>
-                        <em>Exception: No dividend for misfit, yield, or tie-break duels</em>
-                    </div>
-
-                    <h3>Naughty Level</h3>
-                    <p>Each gift has a Naughty Level starting at 0. A gift's <strong>first sealed-bid duel sets it to the highest bid</strong> placed on it; every duel after that adds +1. It resets to 0 if the gift goes to the Misfit Pile. Naughty Level determines the <span class="term">Minimum Cost</span> to challenge for that gift.</p>
-                </section>
-
-                <!-- Main Game -->
-                <section class="card" id="main-game">
-                    <h2><img class="yd-icon" src="art/icons/gift.webp" alt=""> <span><small>Phase 1</small>Main Game</span></h2>
-                    <p class="lede">Continue while wrapped gifts remain.</p>
-
-                    <h3 id="unwrap"><span class="num">1</span>Unwrap</h3>
-                    <ul>
-                        <li>Head Elf draws a name from the bag (the app draws the next one by itself, and that player types the gift they unwrapped on their phone)</li>
-                        <li>That player (the <span class="term">Opener</span>) opens one gift</li>
-                        <li>Gift starts at Naughty Level 0</li>
-                    </ul>
-
-                    <h3 id="bidding"><span class="num">2</span>Sealed Bidding</h3>
-                    <ul>
-                        <li>Everyone <em>except</em> the Opener may bid (chips hidden in hand), max bid <span class="term">4 chips</span></li>
-                        <li>Reveal simultaneously (the app reveals once every bid is in; a duel starts when both duellists press Ready)</li>
-                    </ul>
-
-                    <div class="note warn">
-                        <strong>If nobody bids:</strong> Opener keeps the gift OR can use <em>Grump's Gambit</em>
-                    </div>
-
-                    <p><strong>If bids exist:</strong> Highest bidder becomes Challenger 1. Second-highest becomes Challenger 2.</p>
-
-                    <p><strong>Tied top bid?</strong> The Opener chooses <em>first</em>: <strong>Fight</strong> (the best-placed tied bidder in a party game faces the Opener) or <strong>Yield</strong> (the best two tied bidders in the party game duel each other for the gift). The whole table plays the party game: <strong>Sketch-Off</strong> (everyone draws the same prompt and votes), <strong>Whack-an-Elf</strong> (everyone taps elves for 20 seconds: a faster tap scores more, a golden elf double, three hits in a row is a roll worth 1 more a hit until an elf gets away, and tapping the Grump costs 3).</p>
-
-                    <div class="note info">
-                        <strong>Party tiebreakers:</strong> the whole table plays. The best-placed tied bidder wins the tie (the best two, if the Opener yielded). Everyone scores <span class="term">party points</span> by place (3 / 2 / 1), shown at the final tally, and the best finisher who wasn't in the tie wins an <span class="term">Elf Bonus</span> chip from the Bank.
-                    </div>
-
-                    <div class="note" id="party-score">
-                        <strong><img class="yd-icon" src="art/icons/medal.webp" alt=""> Party Score:</strong> party-game points + 1 for every duel you fight (win or lose) + 1 for every duel you correctly call as a spectator. The top Party Score at the final tally is the <span class="term">Party MVP</span>, and the final standings are in Party Score order: chips left over at the end are worth nothing. When the night is over the host can choose Play again with the same people: everyone keeps their seat, and gifts, chips and scores start again.<br>
-                        <em>Optional house setting (Spectator bets): each vote stakes 1 chip; the wrong callers' chips are split between the right callers.</em>
-                    </div>
-
-                    <h3 id="duel"><span class="num">3</span>The Duel</h3>
-                    <p>Challenger 1 vs Opener (by default). <strong>The Defender chooses the duel method</strong> (or lets the wheel pick). Yield and tiebreak duels always spin the wheel, unless a duellist is under 16: they always pick (the youngest, if both are); players tick "I'm under 16" when joining. Spectators then call the winner; the host waits for their votes before declaring it.</p>
-
-                    <h4 id="games">In-app duel games</h4>
-                    <div class="games">
-                        <div class="game">
-                            <h4>Whack-an-Elf and Sketch-Off</h4>
-                            <div class="tags"><span class="tag">Everyone plays</span></div>
-                            <p>Everyone plays; the better-placed duellist wins.</p>
-                        </div>
-                        <div class="game">
-                            <h4>AI Draw Off</h4>
-                            <div class="tags"><span class="tag">The two duellists</span></div>
-                            <p>The two duellists draw the same prompt; an AI art critic scores both and the higher score wins.</p>
-                        </div>
-                        <div class="game">
-                            <h4>Pass the Gremlin</h4>
-                            <div class="tags"><span class="tag">Everyone can play</span></div>
-                            <p>Do a quick challenge to pass the Gremlin on: a math problem, a row of symbols to repeat from memory, or a moving marker to stop in the zone; at a secret moment it goes berserk and whoever holds it loses.</p>
-                            <p>With the whole table playing, a duellist caught loses the duel; a bystander caught is out and everyone else plays on with a shorter fuse; after two bystanders are out, the two duellists finish alone in sudden death; a bystander who is never caught earns 1 Party point.</p>
-                        </div>
-                        <div class="game">
-                            <h4>Reindeer Ring Toss</h4>
-                            <div class="tags"><span class="tag tv">Needs the TV</span><span class="tag">Everyone can play</span></div>
-                            <p>Flick rings from your phone onto the reindeer's antlers; every prong tip and the tip of its party hat is worth 1, and a ring on all five since your last set is a full set, 5 more, as often as you can; throw as many rings as you like before time runs out, five at a time with a short reload; the flick's direction aims, its speed sets the distance; practice throws first.</p>
-                            <p>The duellists are compared by score, then one more ring each, then the ring closest to the golden peg; everyone else playing along earns Party points by their own score: 3 / 2 / 1 for the best three who scored.</p>
-                        </div>
-                        <div class="game">
-                            <h4>The Great Gift Conveyor</h4>
-                            <div class="tags"><span class="tag tv">Needs the TV</span><span class="tag team">Two teams</span></div>
-                            <p>The duellists captain two teams, each with a conveyor of unfinished toys; every player works a station on their team's belt from their phone and fits the piece each toy asks for (wheels, lights, paint, a bow) while it is passing; a toy with every piece right reaches the sleigh, anything else the reject bin; a raccoon on the belt has to be shooed off or it takes a toy; the better a team does, the faster its own belt runs.</p>
-                            <p>First to eight toys, or most at the bell; the winning captain wins the duel and everyone on the winning team earns 1 Party point.</p>
-                        </div>
-                        <div class="game">
-                            <h4>Nutcracker Knockout</h4>
-                            <div class="tags"><span class="tag tv">Needs the TV</span><span class="tag">The two duellists</span></div>
-                            <p>The two duellists each drive a wind-up robot from their phone with four moves: a quick jab, a slow haymaker, hold to block, tap to dodge; a block stops a jab and leaves the jabber open, a haymaker smashes through a block, a dodge makes any punch miss and leaves the puncher stumbling, a punch that lands while the other is winding up counts extra, and a block held too long breaks; a part takes three blows (the first knocks it loose, the third knocks it off; a haymaker takes a whole part), and each robot has a health bar as well and the last part is the head.</p>
-                            <p>Best of three rounds, a round out of time goes to the robot in better shape, level is sudden death; the robots change sides of the ring every round (a deciding round is a coin toss), and each phone's punches are always on the side facing the other robot.</p>
-                        </div>
-                        <div class="game">
-                            <h4>Mecha Santa Mayhem</h4>
-                            <div class="tags"><span class="tag tv">Needs the TV</span><span class="tag team">Two teams</span><span class="tag">4+ players</span></div>
-                            <p>The duellists captain two teams, each driving one giant wind-up Santa along the same rooftop course; on a team one player is the left leg, one the right, one keeps it upright and one works the arms (a team of two or three doubles up and strides a little further); every part moves whenever its player presses and no phone says when, so the team has to call it out.</p>
-                            <p>The legs step in turn (the same leg twice, or a step before the last foot is down, is a stumble), the lean has to be pushed back before it topples, the arms smash the snow walls and grab the rocket candles (a swing at nothing makes it lurch), a gap is jumped by both legs together, a chimney stack is climbed (the arms grab it, then the legs go up it a rung each in turn), a rope swing crosses a wide gap (the arms grab the rope, then both legs jump to let go as it swings forward; a push from the balance swings it harder), and on ice it tips over faster.</p>
-                            <p>The course is laid out afresh for every race, the same for both teams, and each team is shown what is coming up and what it takes, never when to press; if one robot falls far behind the TV splits in two so both stay in view; first robot over the line, or the one further along at the bell; the winning captain wins the duel and everyone on the winning team earns 1 Party point.</p>
-                        </div>
-                        <div class="game">
-                            <h4>Elf Tower Wars</h4>
-                            <div class="tags"><span class="tag tv">Needs the TV</span><span class="tag team">Two teams</span><span class="tag">4+ players</span></div>
-                            <p>The duellists captain two teams, each with a workshop and three lanes between them; nobody has a job: every player has the same cards and their own energy (a team gets near enough the same energy whatever its size); it is played in rounds of two halves, until a workshop falls.</p>
-                            <p><strong>Plan:</strong> the field stands still, everyone gets their share of the round's energy and spends it on their phone: toy soldiers, a pack of three wind-up mice or a teddy tank lined up at the door of a lane, and towers on the team's six spots (a snowball tower hits one toy hard, a candy cannon hits a whole crowd, a frost lamp slows them; building the same tower again on its spot makes it better, up to three levels, and it looks it); the plan ends when its time is up or as soon as everyone has pressed Done.</p>
-                            <p><strong>March:</strong> both teams' toys walk out together and everyone watches the TV, with three things in hand: a snowball down a lane (it goes at the biggest toy on it and takes a fifth of a big toy's health, so a team that calls the lane and throws together can stop a teddy tank), a shield across a lane, and an avalanche down a lane that only goes off when two teammates press it on the same lane within a moment; mice swamp a snowball tower and a cannon stops them, a teddy tank takes a lot of stopping (its health bar shows what is left); the two armies pass each other, towers and the workshop's own snowballs wear them down, and each toy that arrives hurts the workshop; a march lasts until the last toy has arrived or been stopped; toys get sturdier each round.</p>
-                            <p>A workshop knocked down loses, and the battle goes on until one is (after eight rounds, the stronger one wins; level: one more round); the winning captain wins the duel and everyone on the winning team earns 1 Party point.</p>
-                        </div>
-                    </div>
-
-                    <h4>Every game on the phones</h4>
-                    <ul>
-                        <li><strong>Ready:</strong> before a game on the phones starts, how to play it comes up on the TV and on every phone, and nobody starts until every player has pressed Ready (then a 3, 2, 1); the host can start without waiting, or switch this off in the settings.</li>
-                        <li><strong>Practice:</strong> the first time a game on the phones comes up in a night it opens with a short practice round (about 25 seconds, marked Practice on every screen) that decides nothing; then the same game starts again for real (the host can cut the practice short, or switch it off in the settings).</li>
-                        <li><strong>A dropped phone:</strong> in a team game, if a player's phone drops out, the room plays their part until they are back, so a team is never a pair of hands short.</li>
-                        <li><strong>Relaxed pace:</strong> a host who sets the pace to Relaxed gives everyone more time: slower machines, longer clocks, longer to draw and to vote.</li>
-                        <li><strong>The ending:</strong> when a game on the phones ends, the winners and the Party points they earned are announced on every screen for a few seconds before the duel is settled. If a game can't decide, nobody wins by default: the host picks.</li>
-                    </ul>
-                    <p><strong>Which in-app games come up:</strong> with four or more players the <strong>team games</strong> are on the list for every regular duel unless the host turns them off, so a duel is never just two people. The host can open the list to every game the whole table plays, or tick the games one by one.</p>
-
-                    <h4 id="yielding">Yielding</h4>
-                    <p>If there's a Challenger 2, the Opener can <span class="term">Yield</span> (step aside). The duel becomes C1 vs C2.</p>
-
-                    <h4>Pot &amp; Payout</h4>
-                    <div class="rows">
-                        <div class="row">
-                            <span class="k">Normal Duel (C1 vs Opener)</span>
-                            <span class="v">C1 pays full bid to pot</span>
-                        </div>
-                        <div class="row">
-                            <span class="k">Yield Duel (C1 vs C2)</span>
-                            <span class="v">Both pay half (rounded down)</span>
-                        </div>
-                    </div>
-
-                    <h3 id="swap"><span class="num">4</span>Swap Algorithm</h3>
-                    <ol class="steps">
-                        <li><strong>Winner</strong> takes the contested gift</li>
-                        <li>If winner had a gift, it goes to the <strong>Loser</strong></li>
-                        <li>If the loser also had a gift of their own, <strong>their original gift</strong> goes to the Misfit Pile (they keep the winner's old gift)</li>
-                        <li>That gift's Naughty Level <strong>resets to 0</strong></li>
-                        <li>Whoever's gift went to Misfits becomes the new <strong>Head Elf</strong> (table play only; the app draws for you)</li>
-                    </ol>
-
-                    <h3 id="bag"><span class="num">5</span>Bag Maintenance</h3>
-                    <ul>
-                        <li>Win a gift by challenging? Your name is <strong>removed</strong> from the bag</li>
-                        <li>End up giftless? Your name is <strong>added</strong> back to the bag</li>
-                    </ul>
-                </section>
-
-                <!-- Special Actions -->
-                <section class="card" id="special">
-                    <h2><img class="yd-icon" src="art/icons/zap.webp" alt=""> Special Actions</h2>
-
-                    <h3><img class="yd-icon" src="art/icons/gambit.webp" alt=""> Grump's Gambit</h3>
-                    <p class="quote">"Why settle when you can steal..."</p>
-                    <div class="note">
-                        <strong>When nobody bids on your opened gift:</strong><br>
-                        Pay the Minimum Cost to challenge <em>anyone</em> for their gift.<br>
-                        This is a direct challenge, so no pot is created.
-                    </div>
-
-                    <h3><img class="yd-icon" src="art/icons/reprisal.webp" alt=""> Reindeer Reprisal</h3>
-                    <p class="quote">"Because reindeer kick back..."</p>
-                    <div class="note warn">
-                        <strong>When you LOSE a Sealed Bid Duel (Challenger vs Opener):</strong><br>
-                        You may immediately challenge any gift (Misfits included) except the one you just lost and your own.<br>
-                        Picking a Misfit claims it outright (no duel); your current gift goes to the Misfit Pile.<br>
-                        Pay the Minimum Cost to the Bank.<br>
-                        <em>No Reprisal after a Grump's Gambit (for either player), a yield duel, a tie-break or an Endgame duel. A Reprisal can't trigger another Reprisal.</em>
-                    </div>
-                </section>
-
-                <!-- Endgame -->
-                <section class="card" id="endgame">
-                    <h2><img class="yd-icon" src="art/icons/teddy.webp" alt=""> <span><small>Phase 2</small>Misfit Lottery (Endgame)</span></h2>
-                    <p class="lede">Starts when all gifts are opened but names remain in the bag.</p>
-
-                    <p>Giftless players enter one-by-one. The Head Elf draws the <strong>oldest Misfit</strong> (FIFO) as the target.</p>
-
-                    <h3>Path A: The Steal</h3>
-                    <ul>
-                        <li>Challenge any player for their gift</li>
-                        <li>Pay the Minimum Cost</li>
-                        <li><strong>Win:</strong> Take their gift; they get the Misfit</li>
-                        <li><strong>Lose:</strong> You get the Misfit</li>
-                    </ul>
-
-                    <h3>Path B: The Auction</h3>
-                    <p>Open bidding on the Misfit to everyone.</p>
-
-                    <h4>No Bids?</h4>
-                    <ul>
-                        <li>Duel any player you choose</li>
-                        <li><strong>Win:</strong> Get Misfit for FREE</li>
-                        <li><strong>Lose:</strong> Get Misfit + pay 1 chip to that player</li>
-                    </ul>
-
-                    <h4>Bids Exist?</h4>
-                    <ul>
-                        <li>Duel the highest bidder</li>
-                        <li>Winner gets Misfit + pot (minus tax)</li>
-                        <li>If bidder wins and was giftless: Active player goes back in bag</li>
-                    </ul>
-
-                    <div class="note info">
-                        <strong>Note:</strong> No Loser's Dividend in any Endgame duel!
-                    </div>
-                </section>
-
-                <!-- Costs -->
-                <section class="card" id="costs">
-                    <h2><img class="yd-icon" src="art/icons/moneybag.webp" alt=""> Minimum Cost Reference</h2>
-                    <p>For Grump's Gambit, Reprisals, and Endgame Steals:</p>
-
-                    <div class="formula">Minimum Cost = 1 + Naughty Level</div>
-
-                    <div class="rows">
-                        <div class="row">
-                            <span class="k">Naughty Level 0</span>
-                            <span class="v"><img class="yd-icon" src="art/icons/chip.webp" alt=""> 1 chip</span>
-                        </div>
-                        <div class="row">
-                            <span class="k">Naughty Level 1</span>
-                            <span class="v"><img class="yd-icon" src="art/icons/chip.webp" alt=""> 2 chips</span>
-                        </div>
-                        <div class="row">
-                            <span class="k">Naughty Level 2</span>
-                            <span class="v"><img class="yd-icon" src="art/icons/chip.webp" alt=""> 3 chips</span>
-                        </div>
-                        <div class="row">
-                            <span class="k">Naughty Level 3</span>
-                            <span class="v"><img class="yd-icon" src="art/icons/chip.webp" alt=""> 4 chips</span>
-                        </div>
-                        <div class="row">
-                            <span class="k">Naughty Level 5</span>
-                            <span class="v"><img class="yd-icon" src="art/icons/chip.webp" alt=""> 6 chips</span>
-                        </div>
-                    </div>
-
-                    <div class="note">
-                        <strong>Remember:</strong>
-                        <ul>
-                            <li>Defending is always FREE</li>
-                            <li>First sealed-bid duel sets Naughty Level to the highest bid; +1 after every later duel</li>
-                            <li>When a gift goes to Misfit Pile, Naughty Level resets to 0</li>
+            <!-- A turn -->
+            <section class="sec" id="turn" aria-labelledby="turn-h">
+                <div class="sec-head"><img src="art/icons/gift.webp" alt=""><h2 id="turn-h">A turn, step by step</h2></div>
+                <p class="sec-lede">The room runs the turn. The host keeps an eye on it and can step in.</p>
+                <div class="who">
+                    <div class="room">
+                        <h3><img src="art/icons/wheel.webp" alt="">The room does</h3>
+                        <ul class="ticks">
+                            <li>draws the next name a moment after a turn ends</li>
+                            <li>reveals the bids a moment after the last one is in</li>
+                            <li>starts a duel when both duellists press Ready</li>
+                            <li>spins the wheel and starts a game on the phones</li>
+                            <li>begins the Misfit Lottery</li>
+                            <li>ends the night when everyone has a gift</li>
                         </ul>
                     </div>
-
-                    <div class="note info">
-                        <strong>House settings:</strong> these are the app's defaults. On the setup screen the host can change Santa Tax (max winner payout and threshold), Loser's Dividend, Reprisal chain depth, max bid, starting chips, base challenge cost and the tiebreaker method.
+                    <div class="host">
+                        <h3><img src="art/icons/crown.webp" alt="">The host does</h3>
+                        <ul class="ticks">
+                            <li>starts the night</li>
+                            <li>judges a duel played in the room: presses the winner</li>
+                            <li>can step in at any time: draw by hand, name a gift, reveal the bids early, start a duel now, close the calls, pause or cancel a game</li>
+                            <li>can press any button for a player without a phone</li>
+                        </ul>
                     </div>
-                </section>
-            </main>
-        </div>
-    </div>
+                </div>
+                <div class="card">
+                    <ol class="steps">
+                        <li><b>The draw</b>The room draws a name from everyone without a gift (the bag). That player is the <b>Opener</b>. They unwrap a gift and type what it is on their phone; the host can name it for them. The gift starts at Naughty 0. With "The host presses Draw" set, the host draws and names it.</li>
+                        <li><b>Sealed bids</b>Everyone but the Opener seals a bid on their phone: 0 (a pass) up to <b>4 chips</b>, never more than they have. A bid can be changed until the reveal. A phone that has dropped out is not waited for.</li>
+                        <li><b>No bids</b>The Opener keeps the gift, or plays <a href="#special">Grump's Gambit</a>.</li>
+                        <li><b>One top bid</b>A single bidder duels the Opener. With two or more bidders and one clear top bid, the Opener chooses:
+                            <ul class="ticks">
+                                <li><b>Fight</b>: the top bidder duels the Opener.</li>
+                                <li><b>Yield</b>: the Opener steps aside, and the top two bidders duel each other for the gift.</li>
+                            </ul>
+                        </li>
+                        <li><b>A tied top bid</b>The Opener still chooses Fight or Yield, and a party game the whole table plays settles who duels: Sketch-Off or Whack-an-Elf.
+                            <ul class="ticks">
+                                <li>Fight: the best-placed tied bidder duels the Opener.</li>
+                                <li>Yield, two tied: the two tied bidders duel each other.</li>
+                                <li>Yield, three or more tied: the best two of them in the party game duel each other.</li>
+                            </ul>
+                        </li>
+                        <li><b>The pot</b>Against the Opener, the challenger pays their whole bid into the pot. In a yield duel both challengers pay half their bid, rounded down (bid 5 pays 2, bid 4 pays 2). Santa Tax comes off, and the winner takes the pot.</li>
+                        <li><b>The swap</b>The winner takes the gift. If the winner already had a gift, it goes to the loser. If the loser also had a gift of their own (not the one fought over), that one goes to the Misfit pile. The loser never chooses: it is always their own gift that goes.</li>
+                        <li><b>The bag</b>Anyone without a gift is in the bag. Win a gift and you are out of it; lose your only gift and you are back in. An Opener who yields has no gift afterwards, so they go back in the bag and will open another later.</li>
+                        <li><b>Reprisal</b>The loser of a sealed-bid duel may strike back at once with a <a href="#special">Reindeer Reprisal</a>.</li>
+                    </ol>
+                </div>
+            </section>
 
-    <footer class="pg-foot">
-        <p><a href="quick-reference.html">Quick reference card</a> · <a href="privacy.html">Privacy</a></p>
-    </footer>
+            <!-- The duel -->
+            <section class="sec" id="duel" aria-labelledby="duel-h">
+                <div class="sec-head"><img src="art/icons/duel.webp" alt=""><h2 id="duel-h">The duel</h2></div>
+                <p class="sec-lede">Two players, one gift. The game can be played in the room or on the phones.</p>
+                <div class="split">
+                    <div class="card">
+                        <h3><img src="art/icons/wheel.webp" alt="">Who picks the game</h3>
+                        <ul class="ticks">
+                            <li>The <b>Defender</b> picks from the list on their phone, or lets the wheel pick.</li>
+                            <li>A yield duel has no real Defender: the wheel picks.</li>
+                            <li>A duellist <b>under 16</b> always picks (they tick "I'm under 16" when they join). Both under 16: the younger. Same age: the Defender.</li>
+                            <li>The host can make the wheel always pick, or switch picking off: then the duellists agree on a game themselves.</li>
+                        </ul>
+                    </div>
+                    <div class="card">
+                        <h3><img src="art/icons/target.webp" alt="">Room or phones</h3>
+                        <ul class="ticks">
+                            <li><b>Room duels</b>: the host's list, such as Rock, Paper, Scissors, Thumb War, Staring Contest, Odds &amp; Evens, Arm Wrestle and Rhyme Battle. The host presses the winner.</li>
+                            <li><b>Games on the phones</b>: by default the team games, once four or more are playing. The room starts it and the game decides.</li>
+                            <li>A game that cannot decide (a tie, a failed critic, a cancel) goes back to the host, who picks.</li>
+                        </ul>
+                    </div>
+                </div>
+                <div class="split">
+                    <div class="card">
+                        <h3><img src="art/icons/check.webp" alt="">Ready</h3>
+                        <ul class="ticks">
+                            <li>A duel starts when <b>both duellists press Ready</b> on their phones.</li>
+                            <li>A bot is always ready. A phone that has dropped out is not waited for.</li>
+                            <li>The host can start it straight away.</li>
+                        </ul>
+                    </div>
+                    <div class="card">
+                        <h3><img src="art/icons/vote.webp" alt="">The table's call</h3>
+                        <ul class="ticks">
+                            <li>Once the game is known, everyone else calls the winner on their phone.</li>
+                            <li>The duel waits for every connected caller, or 30 seconds. The host can close the calls early.</li>
+                            <li>A right call is worth <b>1 Party point</b>.</li>
+                        </ul>
+                    </div>
+                </div>
+                <p class="callout"><b>A bot in the duel?</b> A bot cannot arm-wrestle, so only the phone games are offered. If there are none, the room tosses a coin.</p>
+            </section>
+
+            <!-- The games -->
+            <section class="sec" id="games" aria-labelledby="games-h">
+                <div class="sec-head"><img src="art/icons/party.webp" alt=""><h2 id="games-h">The games</h2></div>
+                <p class="sec-lede">Nine games on the phones. Each one ends on the same card on every screen: who won, and the Party points they earned.</p>
+                <p class="legend"><span><span class="tag two">Just the two</span> the duellists play</span><span><span class="tag all">Everyone plays</span> each for themselves</span><span><span class="tag team">Teams</span> the duellists captain</span></p>
+                <div class="games">
+                    <article class="game all" id="game-gremlin">
+                        <div class="game-art"><img src="art/gremlin/calm.webp" alt="The Gremlin"></div>
+                        <div class="game-body">
+                            <h3>Pass the Gremlin</h3>
+                            <div class="tags"><span class="tag all">Everyone plays</span></div>
+                            <ul>
+                                <li>The Gremlin is passed round the table, phone to phone.</li>
+                                <li>Holding it? Do the task on your phone, then pass it on.</li>
+                                <li>It goes berserk at a secret moment: do not be the one holding it!</li>
+                            </ul>
+                            <p class="more">At a table of two, just the duellists. Tasks: quick math, symbols to repeat, or a marker to stop in the zone. A caught bystander is out; after two, the duellists finish in sudden death. A bystander never caught earns 1 Party point.</p>
+                        </div>
+                    </article>
+                    <article class="game all" id="game-ringtoss">
+                        <div class="game-art"><img src="art/ringtoss/reindeer.webp" alt="The reindeer"></div>
+                        <div class="game-body">
+                            <h3>Reindeer Ring Toss</h3>
+                            <div class="tags"><span class="tag all">Everyone plays</span><span class="tag tv">Shared screen</span></div>
+                            <ul>
+                                <li>Flick up on your phone to throw a ring at the reindeer on the shared screen.</li>
+                                <li>Each antler tip and the hat tip scores 1. Ring all five for a full set: 5 more.</li>
+                                <li>A few practice throws first, then throw as many as you can before time runs out.</li>
+                            </ul>
+                            <p class="more">At a table of two, just the duellists. Level duellists throw one more ring each, then the ring closest to the hat wins. Everyone else earns 3, 2 and 1 Party points for the best three scores.</p>
+                        </div>
+                    </article>
+                    <article class="game team" id="game-conveyor">
+                        <div class="game-art"><img src="art/icons/conveyor.webp" alt="A toy conveyor belt with a teddy bear and a raccoon"></div>
+                        <div class="game-body">
+                            <h3>The Great Gift Conveyor</h3>
+                            <div class="tags"><span class="tag team">Teams, 4 or more</span><span class="tag tv">Shared screen</span></div>
+                            <ul>
+                                <li>Two teams, two belts on the shared screen.</li>
+                                <li>Toys roll past your station: tap the piece each toy asks for before it has gone by.</li>
+                                <li>Finished toys land on the sleigh. The first team to fill it wins.</li>
+                                <li>Shoo off the raccoon before it takes a toy!</li>
+                            </ul>
+                            <p class="more">The better a team does, the faster its own belt runs. First to eight toys, or most at the bell. Everyone on the winning team earns 1 Party point.</p>
+                        </div>
+                    </article>
+                    <article class="game two" id="game-knockout">
+                        <div class="game-art"><img src="art/icons/knockout.webp" alt="A wind-up nutcracker robot in boxing gloves"></div>
+                        <div class="game-body">
+                            <h3>Nutcracker Knockout</h3>
+                            <div class="tags"><span class="tag two">Just the two</span><span class="tag tv">Shared screen</span></div>
+                            <ul>
+                                <li>Two wind-up robots, one phone each: Jab, Haymaker, Block, Dodge.</li>
+                                <li>A block stops a jab. A haymaker smashes through a block. A dodge makes anything miss.</li>
+                                <li>Knock the parts off one by one. Best of three rounds.</li>
+                            </ul>
+                            <p class="more">A punch into a wind-up counts extra, and a block held too long breaks. A round out of time goes to the robot in better shape.</p>
+                        </div>
+                    </article>
+                    <article class="game team" id="game-mecha">
+                        <div class="game-art"><img src="art/icons/mecha.webp" alt="A giant clockwork Santa robot"></div>
+                        <div class="game-body">
+                            <h3>Mecha Santa Mayhem</h3>
+                            <div class="tags"><span class="tag team">Teams, 4 or more</span><span class="tag tv">Shared screen</span></div>
+                            <ul>
+                                <li>Each team drives one giant wind-up Santa along the rooftops.</li>
+                                <li>Your phone is only your buttons: a leg, the balance or the arms. Nothing tells you when to press, so watch the shared screen and call it out!</li>
+                                <li>Legs: step in turn, left, right, left, right. The same leg twice, or a step before the last foot is down, and it trips.</li>
+                                <li>A gap: both legs JUMP together. A wall: the arms SMASH it. A rocket candle: the arms GRAB it. Balance: push it back before it tips over.</li>
+                                <li>A chimney stack: the arms GRAB, then the legs climb. A rope: the arms GRAB, then both legs JUMP to let go. The course is new every race.</li>
+                                <li>The first robot over the line wins.</li>
+                            </ul>
+                            <p class="more">Or the one further along at the bell. Everyone on the winning team earns 1 Party point.</p>
+                        </div>
+                    </article>
+                    <article class="game team" id="game-towers">
+                        <div class="game-art"><img src="art/towers/workshop-a.webp" alt="An elf workshop"></div>
+                        <div class="game-body">
+                            <h3>Elf Tower Wars</h3>
+                            <div class="tags"><span class="tag team">Teams, 4 or more</span><span class="tag tv">Shared screen</span></div>
+                            <ul>
+                                <li>Two workshops, three paths between them. Rounds of two halves, until a workshop falls.</li>
+                                <li>PLAN: everyone gets energy. On your phone pick a card, then tap where it goes: toys line up at a path, towers go on your spots. Talk it over, then press Done.</li>
+                                <li>MARCH: both armies walk out together. Watch the shared screen! Every toy that reaches the other workshop hurts it.</li>
+                                <li>Towers stop theirs: a snow tower for soldiers, a cannon for a pack of mice. Build one again to make it better.</li>
+                                <li>While they march you have a snowball, a shield, and an avalanche that needs two of you on the same path.</li>
+                                <li>Knock theirs down, or have the stronger one after the last round.</li>
+                            </ul>
+                            <p class="more">Eight rounds at most, and toys get sturdier each round. Everyone on the winning team earns 1 Party point.</p>
+                        </div>
+                    </article>
+                    <article class="game all" id="game-sketch">
+                        <div class="game-art"><img src="art/icons/pencil.webp" alt="A pencil"></div>
+                        <div class="game-body">
+                            <h3>Sketch-Off</h3>
+                            <div class="tags"><span class="tag all">Everyone plays</span></div>
+                            <ul>
+                                <li>Everyone draws the same prompt on their phone for 60 seconds. The shared screen shows the drawings as they grow, with no names.</li>
+                                <li>Then everyone votes for their favourite (never their own). Each vote is a point.</li>
+                                <li>The best-placed duellist wins the duel, or the best-placed tied bidder wins the tie.</li>
+                            </ul>
+                            <p class="more">The best three earn 3, 2 and 1 Party points. The best finisher outside the duel or the tie gets the Elf Bonus: 1 chip from the Fund.</p>
+                        </div>
+                    </article>
+                    <article class="game all" id="game-whack">
+                        <div class="game-art"><img src="art/whack/elf.webp" alt="An elf"></div>
+                        <div class="game-body">
+                            <h3>Whack-an-Elf</h3>
+                            <div class="tags"><span class="tag all">Everyone plays</span></div>
+                            <ul>
+                                <li>Elves pop up on your phone for 20 seconds. Tap them: the faster, the more it scores (1 to 3).</li>
+                                <li>A golden elf scores double. Three hits in a row is a roll: every hit scores 1 more until an elf gets away.</li>
+                                <li>Tapping the Grump costs 3.</li>
+                            </ul>
+                            <p class="more">The same prizes as Sketch-Off: 3, 2 and 1 Party points, and the Elf Bonus chip.</p>
+                        </div>
+                    </article>
+                    <article class="game two" id="game-drawoff">
+                        <div class="game-art"><img src="art/icons/critic.webp" alt="The art critic"></div>
+                        <div class="game-body">
+                            <h3>AI Draw Off</h3>
+                            <div class="tags"><span class="tag two">Just the two</span></div>
+                            <ul>
+                                <li>The two duellists draw the same prompt on their phones for 90 seconds. Nobody sees the other drawing until the end.</li>
+                                <li>An AI art critic scores both and gives its verdict. The higher score wins.</li>
+                                <li>If the critic cannot decide, the host picks.</li>
+                                <li>With a company's AI as the critic, each duellist is asked on their phone first, as their drawing goes to that company (their name does not). If one says no, the wheel picks another duel, and nobody wins or loses anything for it.</li>
+                            </ul>
+                            <p class="more">The host brings the critic: their own key for Claude (Anthropic), OpenAI, Google Gemini, OpenRouter, Groq, Together AI or Mistral AI, kept in the server's memory for that game only; one the game's server provides; or a free local critic.</p>
+                        </div>
+                    </article>
+                </div>
+
+                <div class="before">
+                    <div class="split">
+                        <div class="card">
+                            <h3><img src="art/icons/check.webp" alt="">Before a game</h3>
+                            <p>How to play comes up on the shared screen and every phone. Nobody starts until every player has pressed Ready, then 3, 2, 1. The host can start without waiting, or switch this off.</p>
+                        </div>
+                        <div class="card">
+                            <h3><img src="art/icons/idea.webp" alt="">The practice round</h3>
+                            <p>The first time a game comes up in a night, it opens with a practice of about 25 seconds, marked Practice. It decides nothing; then the game starts for real. Ring Toss has practice throws instead. The host can cut it short, or switch it off.</p>
+                        </div>
+                    </div>
+                    <div class="split">
+                        <div class="card">
+                            <h3><img src="art/icons/wait.webp" alt="">Relaxed pace</h3>
+                            <p>The host can set the pace to Relaxed: slower machines, longer clocks, longer to draw and to vote. Good with small children or anyone new to phone games.</p>
+                        </div>
+                        <div class="card">
+                            <h3><img src="art/icons/shield.webp" alt="">A dropped phone</h3>
+                            <p>In a team game, if a player's phone drops out, the room plays their part until they are back, so a team is never a pair of hands short.</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Party Score -->
+            <section class="sec" id="score" aria-labelledby="score-h">
+                <div class="sec-head"><img src="art/icons/trophy.webp" alt=""><h2 id="score-h">Party Score and the standings</h2></div>
+                <p class="sec-lede">The night is won on Party Score, not on chips.</p>
+                <div class="card">
+                    <p class="formula">Party Score = <span>game points</span> + <span>1 per duel fought</span> + <span>1 per right call</span></p>
+                    <ul class="ticks">
+                        <li><b>Game points</b>: the Party points the games pay (above).</li>
+                        <li><b>Duels fought</b>: 1 for every duel you are in, win or lose.</li>
+                        <li><b>Right calls</b>: 1 for every duel you called right as a spectator.</li>
+                        <li>The standings go in Party Score order. Players on the same score share a place (1, 2, 2, 4). The top score is the <b>Party MVP</b>.</li>
+                        <li>Chips left at the end are worth nothing. Spend them.</li>
+                    </ul>
+                </div>
+            </section>
+
+            <!-- Special actions -->
+            <section class="sec" id="special" aria-labelledby="special-h">
+                <div class="sec-head"><img src="art/icons/gambit.webp" alt=""><h2 id="special-h">Grump's Gambit and Reindeer Reprisal</h2></div>
+                <p class="sec-lede">Two ways to go after someone else's gift. Both cost the <a href="#costs">Minimum Cost</a>, paid to the Fund, with no pot.</p>
+                <div class="split">
+                    <div class="card">
+                        <h3><img src="art/icons/gambit.webp" alt="">Grump's Gambit</h3>
+                        <p class="quip">Why settle when you can steal?</p>
+                        <ul class="ticks">
+                            <li>Only when <b>nobody bids</b> on the gift you just opened.</li>
+                            <li>Keep it, or pay the cost of another player's gift and duel them for it. A Misfit cannot be targeted.</li>
+                            <li>Win: you take their gift and they get the one you opened. Lose: nothing changes, and the chips are gone.</li>
+                            <li>No Reprisal after a Gambit, for either player. That is the risk.</li>
+                        </ul>
+                    </div>
+                    <div class="card">
+                        <h3><img src="art/icons/reprisal.webp" alt="">Reindeer Reprisal</h3>
+                        <p class="quip">Because reindeer kick back.</p>
+                        <ul class="ticks">
+                            <li>After a sealed-bid duel, the <b>loser</b> (Opener or challenger) may strike at once.</li>
+                            <li>Target any gift except the one just fought over and your own. Misfits too.</li>
+                            <li>A player's gift: duel them for it; the usual swap applies. A Misfit: you claim it outright, and your own gift goes to the Misfit pile.</li>
+                            <li>No Reprisal after a yield duel, a Gambit or any Misfit Lottery duel, or if you cannot afford a target.</li>
+                            <li>A Reprisal cannot set off another, unless the host lets them chain (2 or 3 deep) or switches them off.</li>
+                        </ul>
+                    </div>
+                </div>
+            </section>
+
+            <!-- The Misfit Lottery -->
+            <section class="sec" id="endgame" aria-labelledby="endgame-h">
+                <div class="sec-head"><img src="art/icons/teddy.webp" alt=""><h2 id="endgame-h">The Misfit Lottery</h2></div>
+                <p class="sec-lede">Every gift is open and someone still has none. Time for the Misfit pile.</p>
+                <div class="card">
+                    <ul class="ticks">
+                        <li><b>When</b>: every gift is open, some players have no gift, and there is a gift on the Misfit pile. If everyone has a gift, it is skipped. If the pile is empty there is nothing to win, and the night ends.</li>
+                        <li><b>Each turn</b>: the room draws a player from the bag at random. They face the <b>oldest Misfit</b> (first in, first out) and choose a path.</li>
+                    </ul>
+                </div>
+                <div class="split">
+                    <div class="card">
+                        <h3><img src="art/icons/target.webp" alt="">Path A: the Steal</h3>
+                        <ul class="ticks">
+                            <li>Pay the Minimum Cost of any player's gift and duel them.</li>
+                            <li>Win: you take their gift, they take the Misfit.</li>
+                            <li>Lose: you take the Misfit.</li>
+                        </ul>
+                    </div>
+                    <div class="card">
+                        <h3><img src="art/icons/bid.webp" alt="">Path B: the Auction</h3>
+                        <ul class="ticks">
+                            <li>Everyone else may seal a bid on the Misfit, others in the bag included (up to 4, never more than they have).</li>
+                            <li><b>No bids</b>: pick anyone to duel. Win: the Misfit is yours, free. Lose: it is still yours, but you pay that player 1 chip, the Misfit Toll (if you have one).</li>
+                            <li><b>Bids</b>: the highest bidder pays their bid into the pot (Santa Tax applies) and duels you. You win: the Misfit and the pot. They win: the Misfit and the pot are theirs; if they had a gift it comes to you, and if they had none you go back in the bag.</li>
+                        </ul>
+                    </div>
+                </div>
+                <p class="callout"><b>No Loser's Dividend and no Reprisal</b> in the Misfit Lottery. It goes on until everyone has a gift or the pile is empty. The last player in the bag plays it the same way: there is no free gift.</p>
+            </section>
+
+            <!-- Minimum cost -->
+            <section class="sec" id="costs" aria-labelledby="costs-h">
+                <div class="sec-head"><img src="art/icons/moneybag.webp" alt=""><h2 id="costs-h">Minimum cost</h2></div>
+                <p class="sec-lede">Grump's Gambit, Reindeer Reprisals and Steals cost a Minimum Cost, paid to the Fund. It makes no pot, and only the challenger pays.</p>
+                <div class="card">
+                    <p class="formula">Cost = <span>1</span> + the target gift's Naughty Level</p>
+                    <div class="table-box cost">
+                        <table>
+                            <thead><tr><th scope="col">Naughty Level</th><th scope="col" class="num">Cost in chips</th></tr></thead>
+                            <tbody>
+                                <tr data-naughty="0" data-cost="1"><th scope="row">0</th><td class="num"><span>1</span></td></tr>
+                                <tr data-naughty="1" data-cost="2"><th scope="row">1</th><td class="num"><span>2</span></td></tr>
+                                <tr data-naughty="2" data-cost="3"><th scope="row">2</th><td class="num"><span>3</span></td></tr>
+                                <tr data-naughty="3" data-cost="4"><th scope="row">3</th><td class="num"><span>4</span></td></tr>
+                                <tr data-naughty="4" data-cost="5"><th scope="row">4</th><td class="num"><span>5</span></td></tr>
+                                <tr data-naughty="5+" data-cost="6+"><th scope="row">5 and up</th><td class="num"><span>6+</span></td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <p class="before">The host can make the 1 a 0, 2 or 3. The target gift still goes up 1 Naughty Level after the duel.</p>
+                </div>
+            </section>
+
+            <!-- Spectator bets -->
+            <section class="sec" id="bets" aria-labelledby="bets-h">
+                <div class="sec-head"><img src="art/icons/dice.webp" alt=""><h2 id="bets-h">Spectator bets</h2></div>
+                <p class="sec-lede">An experiment, off unless the host switches it on. Calls then stake chips into a pool.</p>
+                <div class="card">
+                    <ul class="ticks">
+                        <li>Each call stakes <b>1 chip</b> into the duel's pool, if you have one.</li>
+                        <li>The North Pole Fund adds <b>1 chip</b>, laid at a line from the two duellists' records tonight. The pool also gets that duel's Santa Tax.</li>
+                        <li>The winner's backers share the pool, at most <b>3 chips back</b> for each chip staked. Whatever is left waits for the next duel's pool.</li>
+                        <li>If nobody backed the winner, every stake goes back.</li>
+                        <li>With fewer than 4 spectators, or in a game the spectators play themselves (a team game, or one everyone plays), calls are free.</li>
+                        <li>A right call earns its Party point either way.</li>
+                    </ul>
+                </div>
+            </section>
+
+            <!-- Host settings -->
+            <section class="sec" id="settings" aria-labelledby="settings-h">
+                <div class="sec-head"><img src="art/icons/scales.webp" alt=""><h2 id="settings-h">Host settings</h2></div>
+                <p class="sec-lede">The host sets these in Setup before the room is made. The defaults are the rules on this page.</p>
+                <div class="table-box">
+                    <table class="settings">
+                        <thead><tr><th scope="col">In Setup</th><th scope="col">Default</th><th scope="col">Options</th><th scope="col">What it changes</th></tr></thead>
+                        <tbody>
+                            <tr data-setting="startingChips"><td><span class="lbl">Starting chips</span><span class="key">startingChips</span></td><td data-label="Default" class="def">By table size</td><td data-label="Options">8, 10, 12, 15 or 20</td><td>A fixed number for everyone instead of 10 or 12.</td></tr>
+                            <tr data-setting="maxBid"><td><span class="lbl">Highest bid</span><span class="key">maxBid</span></td><td data-label="Default" class="def">4 chips</td><td data-label="Options">3, 4, 5, unlimited</td><td>The most one sealed bid can be.</td></tr>
+                            <tr data-setting="baseCost"><td><span class="lbl">Cost of a challenge</span><span class="key">baseCost</span></td><td data-label="Default" class="def">1 + Naughty</td><td data-label="Options">0, 1, 2 or 3 + Naughty</td><td>The Minimum Cost.</td></tr>
+                            <tr data-setting="autoDraw"><td><span class="lbl">Each turn</span><span class="key">autoDraw</span></td><td data-label="Default" class="def">The room draws</td><td data-label="Options">The room draws, or the host presses Draw</td><td>Who draws the next name and names the gift, and who ends the night.</td></tr>
+                            <tr data-setting="publicChips"><td><span class="lbl">Show everyone's chip counts</span><span class="key">publicChips</span></td><td data-label="Default" class="def">Off</td><td data-label="Options">On, off</td><td>Every phone and the shared screen show all chip counts.</td></tr>
+                            <tr data-setting="duelPick"><td><span class="lbl">Who picks the duel</span><span class="key">duelPick</span></td><td data-label="Default" class="def">The defender</td><td data-label="Options">The defender (or a spin), always the wheel, off</td><td>Off: the duellists agree on a game; no list, no wheel, no phone games.</td></tr>
+                            <tr data-setting="voteWindow"><td><span class="lbl">Calling the winner</span><span class="key">voteWindow</span></td><td data-label="Default" class="def">Up to 30 s</td><td data-label="Options">30 s, 60 s, don't wait</td><td>How long a duel waits for the table's calls.</td></tr>
+                            <tr data-setting="maxReprisalDepth"><td><span class="lbl">Reprisals</span><span class="key">maxReprisalDepth</span></td><td data-label="Default" class="def">One</td><td data-label="Options">None, one, chain to 2, chain to 3</td><td>How many Reprisals can follow each other.</td></tr>
+                            <tr data-setting="spectatorBets"><td><span class="lbl">Spectator bets</span><span class="key">spectatorBets</span></td><td data-label="Default" class="def">Off</td><td data-label="Options">Off, on</td><td>Calls stake a chip into <a href="#bets">the pool</a>.</td></tr>
+                            <tr data-setting="duelGames"><td><span class="lbl">Duels you'll play in the room</span><span class="key">duelGames</span></td><td data-label="Default" class="def">Six classics</td><td data-label="Options">Any list, one per line</td><td>The room duels on the list and the wheel.</td></tr>
+                            <tr data-setting="maxWinnerPayout"><td><span class="lbl">Most a duel winner is paid</span><span class="key">maxWinnerPayout</span></td><td data-label="Default" class="def">2 chips</td><td data-label="Options">1, 2, 3, no tax</td><td>The Santa Tax cap.</td></tr>
+                            <tr data-setting="taxThreshold"><td><span class="lbl">Santa Tax threshold</span><span class="key">taxThreshold</span></td><td data-label="Default" class="def">2+ chips</td><td data-label="Options">2, 3, 4, never</td><td>The pot at which Santa Tax starts.</td></tr>
+                            <tr data-setting="loserDividendRule"><td><span class="lbl">Loser Dividend</span><span class="key">loserDividendRule</span></td><td data-label="Default" class="def">Defenders only</td><td data-label="Options">Everyone who loses, defenders only, nobody</td><td>Who gets the chip for losing.</td></tr>
+                            <tr data-setting="loserDividend"><td><span class="lbl">(fixed)</span><span class="key">loserDividend</span></td><td data-label="Default" class="def">1 chip</td><td data-label="Options">Not a choice</td><td>The size of the Loser's Dividend.</td></tr>
+                            <tr data-setting="duelTableGames"><td><span class="lbl">Games on phones as duels</span><span class="key">duelTableGames</span></td><td data-label="Default" class="def">Team games</td><td data-label="Options">Team games, every game the whole table plays, only the ones I tick</td><td>Which phone games come up as duels. A team game waits for four players.</td></tr>
+                            <tr data-setting="duelAppGames"><td><span class="lbl">The tick beside each game</span><span class="key">duelAppGames</span></td><td data-label="Default" class="def">The team games</td><td data-label="Options">Any of the nine games</td><td>The exact list of phone games for duels. Nutcracker Knockout and AI Draw Off come up only when ticked.</td></tr>
+                            <tr data-setting="duelAppsGiven"><td><span class="lbl">(set by the ticks)</span><span class="key">duelAppsGiven</span></td><td data-label="Default" class="def">Off</td><td data-label="Options">Not a choice</td><td>Says the ticks are the list. Setup always sends them.</td></tr>
+                            <tr data-setting="gremlinChallenges"><td><span class="lbl">The Gremlin's challenges</span><span class="key">gremlinChallenges</span></td><td data-label="Default" class="def">A mix</td><td data-label="Options">Math, memory, timing, or the mix</td><td>What the Gremlin's holder must do.</td></tr>
+                            <tr data-setting="readyCheck"><td><span class="lbl">Before a mini-game</span><span class="key">readyCheck</span></td><td data-label="Default" class="def">Everyone ready</td><td data-label="Options">Instructions then Ready, or start straight away</td><td>The how-to-play screen with Ready.</td></tr>
+                            <tr data-setting="practiceRound"><td><span class="lbl">The first time a game comes up</span><span class="key">practiceRound</span></td><td data-label="Default" class="def">Practice first</td><td data-label="Options">A practice round first, or straight in</td><td>The 25-second practice.</td></tr>
+                            <tr data-setting="pace"><td><span class="lbl">Pace</span><span class="key">pace</span></td><td data-label="Default" class="def">Normal</td><td data-label="Options">Normal, relaxed</td><td>More time in every game.</td></tr>
+                            <tr data-setting="tiebreakerMethod"><td><span class="lbl">A tied top bid is settled by</span><span class="key">tiebreakerMethod</span></td><td data-label="Default" class="def">Mix it up</td><td data-label="Options">A random party game, Whack-an-Elf, Sketch-Off</td><td>Which party game settles a tie.</td></tr>
+                            <tr data-setting="partyPrize"><td><span class="lbl">Party game prizes</span><span class="key">partyPrize</span></td><td data-label="Default" class="def">Points + Elf Bonus</td><td data-label="Options">Points and the Elf Bonus chip, points only, no prizes</td><td>What the party games pay.</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <p class="callout"><b>AI Draw Off's critic.</b> With AI Draw Off ticked, Setup also asks for the critic: Claude (Anthropic), OpenAI or Google Gemini, or under More services OpenRouter, Groq, Together AI or Mistral AI, each with the host's own key (kept in the server's memory for that game only, never saved); or the local critic on the PC running the game; or, when the server's operator has set one up, the server's own AI. Setup says where the drawings go: with a company, the two drawings and the prompt are sent to that company only (OpenRouter passes them on to the model's maker), never the players' names.</p>
+            </section>
+
+            <!-- Bots, Game Lab, play again -->
+            <section class="sec" id="solo" aria-labelledby="solo-h">
+                <div class="sec-head"><img src="art/icons/tent.webp" alt=""><h2 id="solo-h">Bots, the Game Lab and Play again</h2></div>
+                <p class="sec-lede">Short of guests, or want a go first? All three are in the lobby.</p>
+                <div class="card">
+                    <dl class="terms">
+                        <div><dt><img src="art/icons/masks.webp" alt="">Bots</dt><dd>The host can add up to <b>8 bots</b>. They stay for the whole night: they bid, choose, call duels and play the games like a so-so guest. A table needs one real person and two seats. A duel with a bot only offers the phone games, or a coin toss.</dd></div>
+                        <div><dt><img src="art/icons/tent.webp" alt="">The Game Lab</dt><dd>The host can try any of the games with chosen players, mode and duellists. It is practice: nothing is won, and the result stays up until the host plays again or goes back.</dd></div>
+                        <div><dt><img src="art/icons/swap.webp" alt="">Play again</dt><dd>When the night is over the host can send everyone back to the lobby. Seats and avatars are kept; gifts, chips and scores start again.</dd></div>
+                    </dl>
+                </div>
+            </section>
+
+            <!-- Playing apart -->
+            <section class="sec" id="apart" aria-labelledby="apart-h">
+                <div class="sec-head"><img src="art/icons/party.webp" alt=""><h2 id="apart-h">Playing apart</h2></div>
+                <p class="sec-lede">Family and friends in other homes? Play on a video call.</p>
+                <div class="card">
+                    <ul class="ticks">
+                        <li>Any number of shared screens can watch one game. Best: each home opens the shared screen's link on its own screen, and the call carries faces and voices.</li>
+                        <li>Or the host shares the shared screen on the call. It arrives a little late, so in Setup turn on <b>We're playing on a video call</b>: it keeps to the games played on the phones and the duels that work on camera, and sets a relaxed pace.</li>
+                        <li>A QR code does not scan through video: read out the room code instead.</li>
+                    </ul>
+                    <p class="before"><a href="play-anywhere.html">The Play anywhere guide</a>: casting and screen mirroring, which games play well apart, and gifts when you are apart.</p>
+                </div>
+            </section>
+
+            <!-- FAQ -->
+            <section class="sec" id="faq" aria-labelledby="faq-h">
+                <div class="sec-head"><img src="art/icons/idea.webp" alt=""><h2 id="faq-h">Questions</h2></div>
+                <div class="card faq">
+                    <details><summary>Do I ever pay chips to defend my gift?</summary><p>No. Defending is always free. Only the attacker pays.</p></details>
+                    <details><summary>What if I run out of chips?</summary><p>You can't bid or challenge, but you can still defend. Lose as the Defender and you get the Loser's Dividend.</p></details>
+                    <details><summary>Can I refuse a gift?</summary><p>No. If you win it, or get stuck with it, it is yours.</p></details>
+                    <details><summary>Does Naughty Level ever go down?</summary><p>No. It only goes up, except that a gift sent to the Misfit pile goes back to 0.</p></details>
+                    <details><summary>Who picks the duel?</summary><p>The Defender, unless a duellist is under 16: then they pick (both under 16: the younger). A yield duel spins the wheel. The host can make the wheel always pick.</p></details>
+                    <details><summary>In a yield duel, what happens to the Opener?</summary><p>They give up the gift and step out. The two challengers duel for it. The Opener has no gift, so they go back in the bag and will open another later.</p></details>
+                    <details><summary>Can I use a Reindeer Reprisal with 0 chips?</summary><p>No, you must pay the Minimum Cost. But a losing Defender gets the Loser's Dividend first, which may be just enough for a Naughty 0 gift.</p></details>
+                    <details><summary>I won, my old gift went to the loser, and they already had one. Do they choose which to keep?</summary><p>No. The loser always keeps your old gift, and their own gift goes to the Misfit pile.</p></details>
+                    <details><summary>In the Misfit Lottery Auction, do I pay anything if I win the Misfit?</summary><p>No bids: win the duel and it is free; lose and you pay the player you chose 1 chip. With bids, you pay nothing and win the pot as well.</p></details>
+                    <details><summary>Does the Misfit Toll go to the Defender?</summary><p>Yes. The chip goes to the player you chose to duel.</p></details>
+                    <details><summary>A player with no gift outbid me for the Misfit and won. What do I get?</summary><p>Nothing this time. Your name goes back in the bag and you will be drawn again.</p></details>
+                    <details><summary>What if a game on the phones ends in a tie?</summary><p>Nobody wins by default: the host picks the winner.</p></details>
+                    <details><summary>Someone's phone died. Are they out?</summary><p>No. Bids, Ready and calls don't wait for a dropped phone. In a team game the room plays their part until they are back, and the host can press any of their buttons for them.</p></details>
+                </div>
+            </section>
+
+        </main>
+    </div>
+</div>
+
+<footer class="pg-foot">
+    <div class="pg-foot-in">
+        <img src="ydmark.png" alt="" width="28" height="28">
+        <span>YuleDuel, a party game for gift exchanges.</span>
+        <nav aria-label="More">
+            <a href="/">Home</a>
+            <a href="/join">Join a game</a>
+            <a href="quick-reference.html">Quick card</a>
+            <a href="play-anywhere.html">Play anywhere</a>
+            <a href="privacy.html">Privacy</a>
+            <a href="terms.html">Terms</a>
+        </nav>
+    </div>
+</footer>
 </body>
 </html>

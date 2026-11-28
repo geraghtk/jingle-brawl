@@ -2,7 +2,7 @@
 // Regression tests for bugs found in the 2026-10 full code review.
 //
 // Each test drives a real host + phones on the room server and asserts the
-// behaviour the rules (Jingle Brawl V2.md) or the UI promise. They were written
+// behaviour the rules (docs/RULES.md) or the UI promise. They were written
 // to FAIL against the pre-fix code, then the fixes were made.
 const { test, expect } = require('@playwright/test');
 const H = require('./helpers');
@@ -18,8 +18,9 @@ const MASCOT_LINES = (() => {
   new Function('module', 'exports', 'location', code)(module, module.exports, { search: '' });
   return module.exports.lines;
 })();
+// (a line is data with {name} / {chips} in it: fill them in, then match any line of the pool)
 const saysOneOf = (moment, x) => new RegExp(MASCOT_LINES[moment]
-  .map((l) => (typeof l === 'function' ? l(x) : l).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|'));
+  .map((l) => l.replace(/\{name\}/g, x ?? '').replace(/\{chips\}/g, `${x} chip${x === 1 ? '' : 's'}`).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|'));
 
 async function setup(browser, settings = {}, names = NAMES) {
   return H.setupGame(browser, settings, names);
@@ -318,8 +319,11 @@ test.describe('Regressions (2026-10 review)', () => {
       await H.waitForTurnPhase(roomCode, 'duel');
       await H.declareWinner(host, bidder); // opener (defender) loses, gets +1 dividend
       const loserModal = pages[opener].locator('#duel-result-content');
-      await expect(loserModal).toContainText('Ouch.', { timeout: 10000 });
-      await expect(pages[bidder].locator('#duel-result-content')).toContainText('Spoils!', { timeout: 10000 });
+      // (the headline rotates: ui/quips/screenPools.ts verdictLose / verdictWin; the verdict's side is its class)
+      await expect(loserModal).toHaveClass(/loser/, { timeout: 10000 });
+      await expect(loserModal.getByTestId('verdict-title')).toHaveText(/\S/);
+      await expect(pages[bidder].locator('#duel-result-content')).toHaveClass(/winner/, { timeout: 10000 });
+      await expect(pages[bidder].getByTestId('verdict-title')).toHaveText(/\S/);
       assertNoPageErrors();
     } finally {
       await cleanup();
@@ -425,7 +429,7 @@ test.describe('Regressions (2026-10 review)', () => {
       await H.waitForGame(roomCode, (g) => g.currentTurn?.bids, { label: 'Bob bid' });
       await expect(pages.Alice.locator('#bid-amount-display')).toHaveText('2');
       await expect(host.locator('.sealed-count')).toContainText('of 2'); // Charlie doesn't bid
-      await alicePanel.getByRole('button', { name: /Seal it/ }).click();
+      await alicePanel.getByTestId('seal-bid').click();
 
       await host.getByRole('button', { name: /Reveal Bids/ }).click();
       await host.getByTestId('auction-duel').click();

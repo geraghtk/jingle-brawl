@@ -186,6 +186,117 @@ test('the TV is one picture that never scrolls: lobby, sealed bids, reveal, duel
   }
 });
 
+// The shared screen is often a tablet (1024x768, 4:3): the 16:9 picture is sized by --tvu = min(1vh, .5625vw), so it
+// fills the width and sits centred with bars above and below. It still never scrolls and nothing leaves it.
+test('the shared screen on a 1024x768 tablet: lobby and bidding fit the picture, no scroll', async ({ browser }) => {
+  test.setTimeout(90000);
+  const names = ['Alice', 'Bob', 'Bartholomew-Alexander', 'Charlotte'];
+  const { host, hostCtx, roomCode, errors } = await H.createGame(browser);
+  const tvCtx = await browser.newContext({ viewport: { width: 1024, height: 768 } });
+  const tvErrors = [];
+  try {
+    const tv = await tvCtx.newPage();
+    tv.on('pageerror', (e) => tvErrors.push(e.message));
+    await tv.goto(`${H.BASE}/tv.html?room=${roomCode}`);
+    const fits = async (label) => {
+      await tv.waitForTimeout(700);
+      const m = await tv.evaluate(() => {
+        const pic = document.querySelector('#tv-stage .tvs-pic').getBoundingClientRect();
+        const out = [];
+        document.querySelectorAll('#tv-stage .tvs-pic *').forEach((e) => { const r = e.getBoundingClientRect(); if (r.width > 0 && (r.right > pic.right + 1 || r.bottom > pic.bottom + 1 || r.left < pic.left - 1 || r.top < pic.top - 1)) out.push(String(e.className)); });
+        document.querySelectorAll('#tv-stage .tvs-fit').forEach((e) => { if (e.scrollWidth > e.clientWidth + 2 || e.scrollHeight > e.clientHeight + 3) out.push(`fit: ${e.textContent}`); });
+        return { scrollH: document.documentElement.scrollHeight, scrollW: document.documentElement.scrollWidth, h: innerHeight, w: innerWidth, pic: [Math.round(pic.width), Math.round(pic.height)], out };
+      });
+      expect(m.scrollH, `${label}: no vertical scroll`).toBeLessThanOrEqual(m.h);
+      expect(m.scrollW, `${label}: no horizontal scroll`).toBeLessThanOrEqual(m.w);
+      expect(m.pic, `${label}: the picture is as wide as the tablet, 16:9`).toEqual([1024, 576]);
+      expect(m.out, `${label}: nothing leaves the picture`).toEqual([]);
+      await expect(tv.locator('#tv-stage button:not([data-testid=music-toggle])'), `${label}: no controls`).toHaveCount(0);
+    };
+    await expect(tv.getByTestId('tv-stage')).toHaveAttribute('data-scene', 'lobby');
+    const { pages, contexts } = await H.joinPlayers(browser, roomCode, names);
+    try {
+      await expect(tv.locator('#lobby-roster-list .roster-row')).toHaveCount(4);
+      await fits('lobby');
+      await H.startGame(host, roomCode);
+      const turn = await H.drawGift(host, roomCode, 'An Enormous Inflatable Reindeer Lawn');
+      const opener = H.openerNameOf(turn, await H.playersByName(roomCode));
+      const bidder = names.find((n) => n !== opener);
+      await expect(tv.getByTestId('tv-stage')).toHaveAttribute('data-scene', 'bidding');
+      await H.submitBid(pages[bidder], 3);
+      await fits('sealed bids');
+      expect([...errors, ...tvErrors]).toEqual([]);
+    } finally {
+      for (const c of contexts) await c.close();
+    }
+  } finally {
+    await tvCtx.close();
+    await hostCtx.close();
+  }
+});
+
+// A shared screen seen through a video call (?big=1, the console's "Link for a video call"): a QR code cannot be
+// scanned through video, so the lobby shows the code and the short address to type large, the QR small, and it
+// still fits the picture at every size the project checks.
+test('the shared screen for a video call: the code and the address to type, large, inside the picture', async ({ browser }) => {
+  test.setTimeout(90000);
+  const { host, hostCtx, roomCode, errors } = await H.createGame(browser);
+  const tvCtx = await browser.newContext({ viewport: { width: 1920, height: 1080 } });
+  const tvErrors = [];
+  try {
+    // the console hands out both links, and the call's one carries big=1
+    await hostCtx.grantPermissions(['clipboard-read', 'clipboard-write']);
+    await host.getByTestId('tv-copy-call').click();
+    await expect(host.getByTestId('tv-copy-call')).toHaveText('Copied');
+    expect(await host.evaluate(() => navigator.clipboard.readText())).toMatch(new RegExp(`/tv\\.html\\?room=${roomCode}&big=1$`));
+    await host.getByTestId('tv-copy').click();
+    expect(await host.evaluate(() => navigator.clipboard.readText())).toMatch(new RegExp(`/tv\\.html\\?room=${roomCode}$`));
+    await expect(host.getByTestId('tv-guide')).toHaveAttribute('href', 'play-anywhere.html');
+    await expect(host.getByTestId('lobby-open-screen')).toHaveAttribute('href', `/tv.html?room=${roomCode}`);
+
+    const tv = await tvCtx.newPage();
+    tv.on('pageerror', (e) => tvErrors.push(e.message));
+    await tv.goto(`${H.BASE}/tv.html?room=${roomCode}&big=1`);
+    await expect(tv.getByTestId('tv-big-join')).toBeVisible();
+    await expect(tv.locator('#room-code-display')).toHaveText(roomCode);
+    await expect(tv.getByTestId('tv-typed-address')).toHaveText(/\/join$/);
+    const { pages, contexts } = await H.joinPlayers(browser, roomCode, ['Alice', 'Bob', 'Bartholomew-Alexander']);
+    try {
+      await expect(tv.locator('#lobby-roster-list .roster-row')).toHaveCount(3);
+      for (const [width, height] of [[1920, 1080], [1366, 650], [1024, 768]]) {
+        await tv.setViewportSize({ width, height });
+        await tv.waitForTimeout(900);                                 // (the title lands with a slam: measure it at rest)
+        const m = await tv.evaluate(() => {
+          const pic = document.querySelector('#tv-stage .tvs-pic').getBoundingClientRect();
+          const out = [];
+          document.querySelectorAll('#tv-stage .tvs-pic *').forEach((e) => { const r = e.getBoundingClientRect(); if (r.width > 0 && (r.right > pic.right + 1 || r.bottom > pic.bottom + 1 || r.left < pic.left - 1 || r.top < pic.top - 1)) out.push(String(e.className)); });
+          document.querySelectorAll('#tv-stage .tvs-fit').forEach((e) => { if (e.scrollWidth > e.clientWidth + 2 || e.scrollHeight > e.clientHeight + 3) out.push(`fit: ${e.textContent}`); });
+          const code = document.querySelector('#room-code-display').getBoundingClientRect(), qr = document.querySelector('#qr-code').getBoundingClientRect();
+          return { scrollH: document.documentElement.scrollHeight, scrollW: document.documentElement.scrollWidth, h: innerHeight, w: innerWidth, out,
+            codeShare: code.height / pic.height, qrShare: qr.height / pic.height };
+        });
+        const label = `${width}x${height}`;
+        expect(m.scrollH, `${label}: no vertical scroll`).toBeLessThanOrEqual(m.h);
+        expect(m.scrollW, `${label}: no horizontal scroll`).toBeLessThanOrEqual(m.w);
+        expect(m.out, `${label}: nothing leaves the picture`).toEqual([]);
+        expect(m.codeShare, `${label}: the code is large`).toBeGreaterThan(0.2);
+        expect(m.qrShare, `${label}: the QR is small`).toBeLessThan(0.2);
+        await expect(tv.locator('#tv-stage button:not([data-testid=music-toggle])'), `${label}: no controls`).toHaveCount(0);
+      }
+      // without it, the lobby is the usual one: a big QR to scan in the room
+      await tv.goto(`${H.BASE}/tv.html?room=${roomCode}`);
+      await expect(tv.locator('#qr-code svg')).toBeVisible();
+      await expect(tv.getByTestId('tv-big-join')).toHaveCount(0);
+      expect([...errors, ...tvErrors]).toEqual([]);
+    } finally {
+      for (const c of contexts) await c.close();
+    }
+  } finally {
+    await tvCtx.close();
+    await hostCtx.close();
+  }
+});
+
 test('the TV without a room code asks for one', async ({ page }) => {
   await page.goto(`${H.BASE}/tv.html`);
   await expect(page.getByTestId('tv-room-form')).toBeVisible();

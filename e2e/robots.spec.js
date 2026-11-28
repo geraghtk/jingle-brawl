@@ -1,7 +1,7 @@
 // @ts-check
 // Nutcracker Knockout on real pages, from the Game Lab: the two duelists' phones are controllers
 // (a jab, a haymaker, hold to block, tap to dodge), the TV draws the ring, and the room decides every
-// blow. A part takes two blows (a haymaker is both); the last part is the head, and that is the round.
+// blow. A part takes three blows (a haymaker is a whole part); the last part is the head, and that is the round.
 const { test, expect } = require('@playwright/test');
 const H = require('./helpers');
 
@@ -62,7 +62,7 @@ test('Nutcracker Knockout: phones are controllers, the room lands the punches, p
     await expect(A.getByTestId('robot-punch-jab')).toBeDisabled();
     await expect(A.getByTestId('robot-dodge')).toBeDisabled();
     const watcher = NAMES.find((n) => p[n].id !== first && p[n].id !== second);
-    if (watcher) { await expect(pages[watcher].getByTestId('robot-card')).toContainText('Watch the TV'); await expect(pages[watcher].getByTestId('robot-card')).toHaveClass(/(^| )ap( |$)/); if (process.env.NK_SHOTS) await pages[watcher].screenshot({ path: `${process.env.NK_SHOTS}/watcher.png` }); }   // the same full-screen frame as the players
+    if (watcher) { await expect(pages[watcher].getByTestId('robot-card')).toContainText('Watch the shared screen'); await expect(pages[watcher].getByTestId('robot-card')).toHaveClass(/(^| )ap( |$)/); if (process.env.NK_SHOTS) await pages[watcher].screenshot({ path: `${process.env.NK_SHOTS}/watcher.png` }); }   // the same full-screen frame as the players
     await tv.waitForTimeout(1200);                                  // the 3D scene has loaded and drawn
     await shot(tv, 'intro');
 

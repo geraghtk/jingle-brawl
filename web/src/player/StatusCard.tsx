@@ -13,10 +13,12 @@ import { FitName } from '../ui/FittedName';
 import { theGift } from '../ui/notes';
 import { dividendNote, reprisalNote, spectatorLoserNote, voteStakeNote } from '../ui/notes';
 import { voteStatus } from '../core/voting';
-import { betsOpen, duelAppInfo, duelGameStep, duelOptions, duelPicker, SPIN_MS, WHO_PLAYS, whoPlays } from '../core/duelgame';
+import { betsOpen, duelAppInfo, duelGameStep, duelOptions, duelPicker, SPIN_MS, WHEEL_HOLD_MS, WHO_PLAYS, whoPlays } from '../core/duelgame';
 import type { DuelApp } from '../core/duelgame';
-import { DuelWheel } from '../ui/DuelWheel';
+import { DuelWheel, iconMissing, useWheelPhase } from '../ui/DuelWheel';
+import { wheelIcon } from '../ui/wheelLayout';
 import { useServerOffset } from '../net/hooks';
+import { exclaim, screenLine } from '../ui/quips/pick';
 import { useSecondsLeft } from '../ui/PartyResults';
 import { usePlayer } from './PlayerContext';
 import { awaitedDuelists, pendingDuel } from '../core/duelready';
@@ -65,19 +67,19 @@ export function StatusCard() {
     case 'endgame_nobids': return <NoBids t={t} />;
     case 'endgame_bidding': case 'endgame_reveal': return <EndgameAuction t={t} />;
     case 'tiebreaker_pending': return <Simple icon="⚖️" title="Tiebreaker Pending" desc="Waiting for tiebreaker to start..." />;
-    default: return <Simple icon="⏳" title="Waiting..." desc="Watch the main screen." />;
+    default: return <Simple icon="⏳" title="Waiting..." desc="Watch the shared screen." />;
   }
 }
 
 /** You were drawn from the sack: say what you unwrapped, and the bidding opens (it used to be the host who typed it). */
 function NameYourGift() {
-  const { send } = usePlayer();
+  const { send, game, me } = usePlayer();
   const [name, setName] = useState('');
   const go = () => { if (name.trim()) void send({ type: 'name_gift', name: name.trim() }); };
   return (
     <Card tone="your-turn">
       <div className="status-icon"><Glyphs>🎁</Glyphs></div>
-      <div className="status-title">You were drawn!</div>
+      <div className="status-title" data-testid="drawn-title">{screenLine('youWereDrawn', game, me)}</div>
       <div className="status-desc">Pick a gift from the pile, unwrap it, and tell everyone what it is.</div>
       <form style={{ display: 'grid', gap: '.6rem', marginTop: '1rem' }} onSubmit={(e) => { e.preventDefault(); go(); }}>
         <input className="ph-field" style={{ marginBottom: 0 }} data-testid="name-gift-input" maxLength={40} placeholder="What did you unwrap?" value={name} onChange={(e) => setName(e.target.value)} autoFocus />
@@ -111,7 +113,7 @@ function DuelReady({ t }: { t: Turn }) {
       {!ready ? (
         <button className="btn btn-primary" style={{ width: '100%', marginTop: '1rem' }} data-testid="duel-ready" onClick={() => send({ type: 'duel_ready' })}><Icon name="duel" /> I'm ready</button>
       ) : (
-        <div className="status-desc" data-testid="duel-ready-wait" style={{ marginTop: '1rem' }}>{waiting.length ? `Ready! Waiting for ${nm(game, rival)}...` : 'Here we go!'}</div>
+        <div className="status-desc" data-testid="duel-ready-wait" style={{ marginTop: '1rem' }}>{waiting.length ? `Ready! Waiting for ${nm(game, rival)}...` : screenLine('duelStart', game, me)}</div>
       )}
     </Card>
     </>
@@ -125,34 +127,35 @@ function Lobby() {
     <Card>
       <div className="f6-cap">Room {room} · you're in</div>
       <div className="lobby-title f6-disp fz-riso">Yule<span className="lobby-accent">Duel</span></div>
-      <div className="lobby-tag">High stakes. Low blows. Questionable gifts.</div>
+      <div className="lobby-tag" data-testid="lobby-tag">{screenLine('lobbyTagline', game)}</div>
       <div className="final-stats">
         <div className="fstat"><div className="fstat-v f6-disp f6-num"><span className="f6-coin" /> {player.chips}</div><div className="fstat-k">your chips</div></div>
         <div className="fstat accent"><div className="fstat-v f6-disp f6-num">{entries.length}</div><div className="fstat-k">in the lobby</div></div>
       </div>
       <div className="f6-cap lineup-label">Lineup</div>
       <div className="lineup">
-        {entries.length ? entries.map(([id, p]) => (
+        {/* (the lineup always holds this phone's own player, so there is no "just you" line to show) */}
+        {entries.map(([id, p]) => (
           <div className="lineup-row" key={id}>
             <Avatar name={p.name} avatar={p.avatar} />
             <span className="lineup-nm">{p.name}</span>
             <span className={`f6-chip lineup-chip${id === me ? ' you' : ''}`}>{id === me ? 'You' : 'Ready'}</span>
           </div>
-        )) : <div className="lineup-empty">Just you so far…</div>}
+        ))}
       </div>
-      <div className="status-desc" style={{ marginTop: 12 }}>Waiting for the host to start…</div>
+      <div className="status-desc" style={{ marginTop: 12 }} data-testid="lobby-waiting-host">{screenLine('lobbyWaitingHost', game)}</div>
     </Card>
   );
 }
 
 function Idle() {
-  const { player, cfg } = usePlayer();
+  const { game, me, player, cfg } = usePlayer();
   if (player.giftId) {
     return (
       <Card>
         <div className="status-icon"><Icon name="check" /></div>
-        <div className="status-title">You have a gift!</div>
-        <div className="status-desc">Watch the main screen - someone might challenge you!</div>
+        <div className="status-title" data-testid="have-gift-title">{screenLine('haveGift', game, me)}</div>
+        <div className="status-desc">{screenLine('haveGiftSub', game, me)}</div>
         <div className="help-box success">
           <div className="help-title"><Icon name="shield" /> Defending is FREE</div>
           <div className="help-content">
@@ -166,8 +169,8 @@ function Idle() {
   return (
     <Card tone="active">
       <div className="status-icon"><Icon name="santa" /></div>
-      <div className="status-title">You're in the bag!</div>
-      <div className="status-desc">Waiting to be drawn to open a gift...</div>
+      <div className="status-title" data-testid="in-the-bag-title">{screenLine('inTheBag', game, me)}</div>
+      <div className="status-desc">{screenLine('inTheBagSub', game, me)}</div>
       <div className="help-box">
         <div className="help-title"><Icon name="idea" /> What happens next?</div>
         <div className="help-content">
@@ -219,18 +222,18 @@ function Final() {
         <div className="fstat accent"><div className="fstat-v f6-disp f6-num">{gift ? <><Icon name="naughty" /> {gift.naughtyLevel ?? 0}</> : 'none'}</div><div className="fstat-k">gift naughty</div></div>
         {score > 0 && <div className="fstat"><div className="fstat-v f6-disp f6-num"><Icon name="medal" /> {score}</div><div className="fstat-k">party score</div></div>}
       </div>
-      <div className="status-desc" style={{ marginTop: 10 }}>Thanks for playing YuleDuel!</div>
+      <div className="status-desc" style={{ marginTop: 10 }}>{exclaim(screenLine('thanks', game))}</div>
     </Card>
   );
 }
 
 function OpenerWaiting({ t }: { t: Turn }) {
-  const { game } = usePlayer();
+  const { game, me } = usePlayer();
   return (
     <Card tone="your-turn">
       <div className="status-icon"><Icon name="gift" /></div>
       <div className="status-title">You opened "{giftOnTable(game, t).name}"!</div>
-      <div className="status-desc">Waiting for others to bid...</div>
+      <div className="status-desc" data-testid="opener-waiting">{screenLine('waitingForBids', game, me)}</div>
       <div className="help-box warning">
         <div className="help-title"><Icon name="wait" /> What's happening?</div>
         <div className="help-content">
@@ -415,16 +418,17 @@ function Duel({ t }: { t: Turn }) {
   const mine = t.challengerId === me || t.defenderId === me;
   const step = duelGameStep(game);
   const spunAt = typeof t.wheel?.spunAt === 'number' ? t.wheel.spunAt : null;
-  const spinLeft = useSecondsLeft(spunAt != null ? spunAt + SPIN_MS : undefined, offset);
-  const spinning = spunAt != null && spinLeft > 0;
-  const picking = !!step || spinning;
+  const wheel = useWheelPhase(spunAt, offset);                 // spinning, then held where it landed, then the duel's name
+  const wheelUp = wheel === 'spinning' || wheel === 'landed';
+  const justLanded = spunAt != null && Date.now() + offset < spunAt + SPIN_MS + WHEEL_HOLD_MS + 1200;
+  const picking = !!step || wheelUp;
   const picker = duelPicker(game);
   const tableSize = Object.keys(game.players || {}).length;
   const appName = (o: { kind: string; app?: DuelApp; name: string }) => (o.kind === 'app' && o.app ? `${duelAppInfo(o.app)?.emoji} ${o.name}` : o.name);
-  const duelGameLine = t.wheel && spinning
-    ? <DuelWheel spin={t.wheel} offset={offset} size={230} />
+  const duelGameLine = t.wheel && wheelUp
+    ? <DuelWheel spin={t.wheel} offset={offset} size={230} minPx={7} iconsOnly={t.wheel.options.length > 8} sound={mine ? 'soft' : 'off'} />
     : t.duelGame
-      ? <div className="duel-game-line" data-testid="phone-duel-game"><span>The duel</span><strong><Glyphs>{appName(t.duelGame)}</Glyphs></strong>{t.duelGame.kind === 'app' && <small data-testid="phone-duel-who">{t.duelGame.app === 'draw_off' ? 'the duellists draw · the AI judges' : `on your phone · ${WHO_PLAYS[whoPlays(t.duelGame.app, tableSize) ?? 'everyone']}`}</small>}</div>
+      ? <div className={`duel-game-line${justLanded ? ' mo-slam' : ''}`} data-testid="phone-duel-game"><span>The duel</span><strong><img className="yd-icon" src={wheelIcon(t.duelGame)} alt="" draggable={false} onError={iconMissing} /> {t.duelGame.name}</strong>{t.duelGame.kind === 'app' && <small data-testid="phone-duel-who">{t.duelGame.app === 'draw_off' ? 'the duellists draw · the AI judges' : `on your phone · ${WHO_PLAYS[whoPlays(t.duelGame.app, tableSize) ?? 'everyone']}`}</small>}</div>
       : step === 'picker' && picker !== me ? <div className="duel-game-line pending"><Icon name="target" /> {nm(game, picker)} is picking the duel…</div>
       : step === 'wheel' ? <div className="duel-game-line pending"><Icon name="wheel" /> Spinning the wheel…</div> : null;
 
@@ -536,7 +540,7 @@ function Duel({ t }: { t: Turn }) {
           {myVote ? <><Icon name="check" /> You voted for <strong>{nm(game, myVote)}</strong></>
             : picking ? <>Voting opens once the duel is picked.</>
             : canVote ? <>Tap a corner to back them. {voteStakeNote(cfg, player.chips, betsOpen(game))}</>
-            : <>Voting closed. Watch the TV.</>}
+            : <>Voting closed. Watch the shared screen.</>}
         </div>
       )}
       {!t.isTiebreak && tally}

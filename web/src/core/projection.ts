@@ -1,6 +1,5 @@
 // What each screen may know. The room server sends every viewer its own projection of the game,
-// so a secret never reaches a screen that shouldn't show it (today any phone could read the
-// whole game). A projection has the same shape as the game, so the screens don't change; what a
+// so a secret never reaches a screen that shouldn't show it. A projection has the same shape as the game, so the screens don't change; what a
 // viewer may not see is missing or sealed:
 //   - sealed bids: until the reveal, others' bids are { amount: 0, sealed: true } (the host too:
 //     the host often plays; after the console's Peek, logged for the table, the host sees them)

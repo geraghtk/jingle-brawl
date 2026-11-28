@@ -6,6 +6,7 @@ import { useVoteGate } from './VoteGate';
 import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import type { DrawOff } from '../core/drawoff';
+import { consentLine, criticPlace } from '../core/drawoff';
 import { arenaBadge, drawOffDone, partyBadge, partyInfo, tiebreakLabel } from '../core/labels';
 import type { PartyGame } from '../core/party';
 import { barUpAt, revealChart, revealedBids, revealOutcome } from '../core/reveal';
@@ -15,7 +16,7 @@ import { minCost } from '../core/settings';
 import { partyMvps, partyScore } from '../core/scoring';
 import type { Game, Turn } from '../core/types';
 import { chipWord, nameOf } from '../core/names';
-import { useJoinUrl } from '../net/lan';
+import { sharedScreenUrl, useJoinUrl } from '../net/lan';
 import { useQrSvg } from '../ui/qr';
 import { overheardFor } from '../ui/overheard';
 import { GiftBox, NaughtyDots, naughtyOf } from '../ui/GiftBox';
@@ -29,12 +30,13 @@ import { useArenaFull } from './ArenaFull';
 import '../ui/motion.css';
 import { duelAppInfo } from '../core/duelgame';
 import { OptionList, useModal } from './Modal';
-import { ConfirmDialog, NoticeDialog, useDrawGift } from './Dialogs';
+import { ConfirmDialog, NoticeDialog, useDeleteRoom, useDrawGift } from './Dialogs';
 import { awaitedDuelists, pendingDuel } from '../core/duelready';
 import type { ConfirmOptions } from './Dialogs';
 import { PartyPanel } from './PartyPanel';
 import { Glyphs, Icon } from '../ui/icons';
 import { StakesLines } from '../ui/Stakes';
+import { exclaim, screenLine } from '../ui/quips/pick';
 
 const nm = (game: Game, id?: string | null) => nameOf(game, id, 'Someone');
 
@@ -85,7 +87,7 @@ function LobbyHero() {
         <span className="f6-chip tint2">● Live lobby</span>
         <div className="f6-cap lobby-kicker">Join the room</div>
         <h1 className="lobby-hero-title f6-disp fz-riso">Scan,<br />join,<br /><span className="hero-accent">duel.</span></h1>
-        <div className="lobby-hero-tag">High stakes. Low blows. Questionable gifts.</div>
+        <div className="lobby-hero-tag" data-testid="lobby-tag">{screenLine('lobbyTagline', game)}</div>
         <div className="lobby-join-card f6-card f6-rise">
           <span className="fz-sticker yel lobby-sticker">{cfg.startingChips ?? 10} CHIPS EACH</span>
           <div id="qr-code" style={{ display: 'block' }} dangerouslySetInnerHTML={{ __html: svg }} />
@@ -98,6 +100,14 @@ function LobbyHero() {
         </div>
         <div className="join-url" id="join-url">{url}</div>
         <p className="lobby-start-hint" id="lobby-start-hint">{!ready ? 'Need at least 2 players to start' : tv ? 'Everyone in? The host starts the game.' : 'Everyone in? Hit Start.'}</p>
+        {/* the room does not say whether a shared screen is watching, so this is always there in the lobby, small */}
+        {!tv && (
+          <p className="lobby-start-hint" data-testid="lobby-screen-hint" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '6px 10px', marginTop: 6 }}>
+            Put the shared screen where everyone can see it.
+            <a className="btn btn-secondary" href={sharedScreenUrl('', room)} target="_blank" rel="noreferrer" data-testid="lobby-open-screen"
+              style={{ padding: '5px 12px', fontSize: '.8rem', minHeight: 0, width: 'auto', textDecoration: 'none', border: '1px solid var(--line)', background: 'var(--surface)' }}>Open the shared screen</a>
+          </p>
+        )}
       </div>
       <div className="lobby-roster f6-card f6-rise">
         <div className="lobby-roster-head">
@@ -131,7 +141,7 @@ function LobbyHero() {
 
 function SealedBids({ t }: { t: Turn }) {
   const { game, cfg, tv } = useHost();
-  const { sitter, bidders: eligible, sealed: bidsIn } = bidProgress(game, t);
+  const { sitter, bidders: eligible, sealed: bidsIn, allIn } = bidProgress(game, t);
   const gift = giftOnTable(game, t);
   const naughty = naughtyOf(gift.naughty);
   const submitted = bidsIn.length;
@@ -146,11 +156,11 @@ function SealedBids({ t }: { t: Turn }) {
           <GiftBox color={avatarColor(gift.named || 'gift')} />
           <span className="fz-sticker ink naughty-sticker">NAUGHTY <NaughtyDots level={naughty} /></span>
         </div>
-        <div className="sealed-gift-help">Everyone but <strong>{nm(game, sitter) || 'the opener'}</strong> bids. Highest earns the right to throw hands.</div>
+        <div className="sealed-gift-help">Everyone but <strong>{nm(game, sitter) || 'the opener'}</strong> bids. {screenLine('bidHelp', game)}</div>
       </div>
       <div className="sealed-progress">
         <div className="sealed-progress-head">
-          <span className="sealed-heading f6-disp">Locking in…</span>
+          <span className="sealed-heading f6-disp" data-testid="sealed-heading">{screenLine(allIn ? 'allBidsIn' : 'lockingIn', game)}</span>
           <span className="sealed-count f6-disp fz-riso f6-num">{submitted}<span className="of">of {eligible.length}</span></span>
         </div>
         <div className="sealed-bar"><div className="sealed-bar-fill" style={{ width: `${pct}%` }} /></div>
@@ -281,6 +291,7 @@ function usePanel(host: ReturnType<typeof useHost>, setModal: ReturnType<typeof 
   const tell = (title: string, body?: string) => setModal(<NoticeDialog key={Date.now()} title={title} body={body} onClose={close} />);
   const arenaFull = useArenaFull();
   const drawGift = useDrawGift();
+  const deleteRoom = useDeleteRoom();
 
   if (!t) {
     if (game.phase === 'lobby') return { lobby: true };
@@ -288,7 +299,7 @@ function usePanel(host: ReturnType<typeof useHost>, setModal: ReturnType<typeof 
       const { next, bag, wrapped } = betweenTurns(game)!;
       if (next === 'draw') {
         return {
-          badge: 'READY', badgeClass: 'bidding', action: '🎅 Ready to draw!',
+          badge: 'READY', badgeClass: 'bidding', action: `🎅 ${screenLine('betweenTurns', game)}`,
           details: `${bag} player${bag > 1 ? 's' : ''} in the bag, ${wrapped} gift${wrapped > 1 ? 's' : ''} to open.`,
           // (the button that starts a turn, on the panel that says it is time for one: not only in the Controls card)
           buttons: <button className="btn btn-gold" data-testid="draw-here" onClick={drawGift}><Glyphs>🎅 Draw from Santa's Sack</Glyphs></button>,
@@ -297,7 +308,7 @@ function usePanel(host: ReturnType<typeof useHost>, setModal: ReturnType<typeof 
             <div className="unwrap-tease">
               <div className="sealed-gift-wrap">
                 <GiftBox color="var(--accent2)" />
-                <span className="fz-sticker unwrap-sticker f6-wiggle">UNWRAP ME</span>
+                <span className="fz-sticker unwrap-sticker f6-wiggle">{screenLine('unwrapSticker', game).toUpperCase()}</span>
               </div>
               <div className="overheard-bar"><span className="fz-sticker yel">OVERHEARD</span><em>{overheardFor(room, wrapped, bag)}</em></div>
             </div>
@@ -309,7 +320,8 @@ function usePanel(host: ReturnType<typeof useHost>, setModal: ReturnType<typeof 
       return { badge: 'READY', badgeClass: 'bidding', action: '✅ Everyone has a gift!', details: 'The game is complete, or you can continue with more rounds.' };
     }
     if (game.phase === 'endgame') return { badge: 'ENDGAME', badgeClass: 'duel', action: '🎰 Misfit Lottery', details: 'Giftless players compete for misfit gifts!' };
-    return { ...finalTally(game), buttons: <button className="btn btn-primary" data-testid="play-again" onClick={() => ask({ title: 'Play again with the same people?', body: 'Everyone goes back to the lobby in their seats. Gifts, chips and scores start again.', confirm: 'Play again', onConfirm: () => send({ type: 'admin_play_again' }) })}>🔁 Play again with the same people</button> };
+    return { ...finalTally(game), buttons: <><button className="btn btn-primary" data-testid="play-again" onClick={() => ask({ title: 'Play again with the same people?', body: 'Everyone goes back to the lobby in their seats. Gifts, chips and scores start again.', confirm: 'Play again', onConfirm: () => send({ type: 'admin_play_again' }) })}>🔁 Play again with the same people</button>
+      <button className="btn btn-secondary" data-testid="delete-room-final" onClick={deleteRoom}>Delete this room now</button></> };
   }
 
   switch (t.phase) {
@@ -323,7 +335,7 @@ function usePanel(host: ReturnType<typeof useHost>, setModal: ReturnType<typeof 
     case 'bidding':
       return {
         badge: '🎯 SEALED BIDS', badgeClass: 'bidding',
-        action: <><span className="f6-chip tint" style={{ verticalAlign: 'middle', marginRight: 10 }}>Drawn from the sack</span>{nm(game, t.activePlayerId)} opened a gift!</>,
+        action: <><span className="f6-chip tint" style={{ verticalAlign: 'middle', marginRight: 10 }}>{screenLine('drawnKicker', game)}</span>{nm(game, t.activePlayerId)} opened a gift!</>,
         area: <SealedBids t={t} />,
         buttons: <>
           <button className="btn btn-gold" data-testid="reveal-bids" onClick={() => send({ type: 'reveal' })}><Icon name="eye" /> Reveal All Bids</button>
@@ -334,9 +346,10 @@ function usePanel(host: ReturnType<typeof useHost>, setModal: ReturnType<typeof 
       };
 
     case 'reveal': {
+      const revealTitle = screenLine('revealTitle', game).split('|');
       const base: Panel = {
         badge: '✉ REVEAL', badgeClass: 'reveal',
-        action: <><span className="f6-chip tint" style={{ verticalAlign: 'middle', marginRight: 10 }}><Icon name="envelope" /> Envelope, please</span>The bids, <span style={{ color: 'var(--accent)' }}>revealed.</span></>,
+        action: <><span className="f6-chip tint" style={{ verticalAlign: 'middle', marginRight: 10 }}><Icon name="envelope" /> {screenLine('revealKicker', game)}</span>{revealTitle[0]} <span style={{ color: 'var(--accent)' }}>{revealTitle[1]}</span></>,
         area: <RevealChart t={t} />,
       };
       const o = revealOutcome(game);
@@ -346,7 +359,7 @@ function usePanel(host: ReturnType<typeof useHost>, setModal: ReturnType<typeof 
       if (o.kind === 'nobids') {
         return {
           ...base,
-          details: <>Nobody bid.</>,
+          details: <>{o.auction ? 'Nobody bid for the Misfit.' : screenLine('noBidsTitle', game)}</>,
           buttons: <Waiting who="Opener" what={`${opener} is choosing on their device`} override={<>
             <button className="btn btn-primary" data-testid="override-keep" onClick={() => send({ type: 'keep' })}><Icon name="check" /> Opener Keeps Gift</button>
             <button className="btn btn-gold" onClick={() => {
@@ -608,8 +621,8 @@ function finalTally(game: Game): Panel {
   const top = (p: { id: string }) => mvps.includes(p.id);
   return {
     badge: 'FINAL TALLY', badgeClass: '',
-    action: <><span className="fz-sticker" style={{ marginRight: 12, verticalAlign: 'middle' }}>FINAL VERDICT</span> Who got <span style={{ color: 'var(--accent)' }}>what.</span></>,
-    details: 'Thanks for playing YuleDuel!', areaTitle: 'Standings',
+    action: <><span className="fz-sticker" style={{ marginRight: 12, verticalAlign: 'middle' }}>{screenLine('finalKicker', game).toUpperCase()}</span> Who got <span style={{ color: 'var(--accent)' }}>what.</span></>,
+    details: exclaim(screenLine('thanks', game)), areaTitle: 'Standings',
     area: ranked.length ? <>
       {mvps.length > 0 && (
         <div className="party-mvp" style={{ gridColumn: '1 / -1', textAlign: 'center', fontWeight: 800, fontSize: '1.15rem', marginBottom: 8 }}>
@@ -646,6 +659,10 @@ function drawOffPanel(game: Game, send: ReturnType<typeof useHost>['send']): Pan
     </div>
   );
   switch (mg.phase) {
+    case 'consent':
+      return { badge: '🎨 DRAW OFF', badgeClass: 'reveal', action: <><span className="f6-chip critic-chip"><Icon name="critic" /> AI critic</span> <span data-testid="drawoff-consent-status">{consentLine(game, mg)}</span></>,
+        details: <div style={{ color: 'var(--muted)' }}>Their drawings would go to {criticPlace(mg)} to be judged, so each duellist is asked on their phone first. If one says no, the wheel picks another duel.</div>,
+        buttons: <button className="btn btn-secondary" data-testid="drawoff-go" onClick={() => send({ type: 'drawoff_go' })}>Start without waiting</button> };
     case 'prompt_reveal':
       return { badge: '📋 PROMPT', badgeClass: 'reveal', action: <><span className="f6-chip critic-chip"><Icon name="critic" /> AI critic</span> Draw-off!</>,
         details: <><div className="drawoff-prompt f6-disp">“{mg.prompt}”</div><div style={{ color: 'var(--muted)' }}>{mg.participants.map((p) => players[p]?.name).join(' vs ')}: drawing starts in a moment…</div></> };
@@ -661,7 +678,7 @@ function drawOffPanel(game: Game, send: ReturnType<typeof useHost>['send']): Pan
       };
     }
     case 'judging':
-      return { badge: '🤖 JUDGING', badgeClass: 'reveal', action: 'AI Art Critic is judging...',
+      return { badge: '🤖 JUDGING', badgeClass: 'reveal', action: screenLine('drawOffJudging', game),
         details: <><div style={{ fontSize: '1.1rem', color: 'var(--accent-gold)' }}>Draw: "{mg.prompt}"</div><div style={{ color: 'var(--text-secondary)', marginTop: '1rem' }}>AI is scoring each drawing. Please wait...</div></> };
     case 'results': {
       const winners = new Set(mg.winners || []);

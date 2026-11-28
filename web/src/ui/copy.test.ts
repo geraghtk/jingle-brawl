@@ -7,9 +7,10 @@ import { describe, expect, it } from 'vitest';
 const ROOT = resolve(__dirname, '../../..');
 
 const ORIGINAL_PAGES = [
-  'web/public/rules.html', 'web/public/quick-reference.html', 'web/public/privacy.html', 'web/public/pages.css',
-  'Jingle Brawl V2.md', 'ai_art_critic.py', 'server/src/critic/critic.ts',
+  'web/public/rules.html', 'web/public/quick-reference.html', 'web/public/privacy.html', 'web/public/play-anywhere.html', 'web/public/pages.css',
+  'docs/RULES.md', 'ai_art_critic.py', 'server/src/critic/critic.ts',
   'web/host.html', 'web/player.html', 'web/tv.html',
+  'web/index.html', 'web/public/terms.html', 'web/404.html', 'web/public/site.css', 'web/src/site/main.ts',
 ];
 
 /** The React app: everything under web/src except the simulator and tests. */
@@ -74,7 +75,7 @@ describe('the product is called YuleDuel everywhere a player looks', () => {
     expect(hits.map(([n, l]) => `${n}: ${l.slice(0, 120)}`)).toEqual([]);
   });
   it('the pages say the name', () => {
-    for (const page of ['web/host.html', 'web/player.html', 'web/tv.html', 'web/public/rules.html', 'web/public/quick-reference.html', 'web/public/privacy.html']) {
+    for (const page of ['web/host.html', 'web/player.html', 'web/tv.html', 'web/index.html', 'web/public/rules.html', 'web/public/quick-reference.html', 'web/public/privacy.html', 'web/public/terms.html', 'web/404.html', 'web/public/play-anywhere.html']) {
       expect(readFileSync(join(ROOT, page), 'utf8'), page).toMatch(/<title>YuleDuel\b/);
     }
   });
@@ -89,10 +90,44 @@ describe('the product is called YuleDuel everywhere a player looks', () => {
     }
   });
   it('the rule pages share one stylesheet and carry no styles or scripts of their own', () => {
-    for (const page of ['rules.html', 'quick-reference.html', 'privacy.html']) {
+    for (const page of ['rules.html', 'quick-reference.html', 'privacy.html', 'terms.html', 'play-anywhere.html']) {
       const html = readFileSync(join(ROOT, 'web/public', page), 'utf8');
       expect(html, page).toContain('<link rel="stylesheet" href="pages.css">');
       expect(html, page).not.toMatch(/<style|style="|<script(?![^>]*src=)|\son[a-z]+=/);
     }
+    // the front door and the 404 page are served at any depth (/, /no/such/page): the same sheet, root-absolute
+    for (const page of ['web/index.html', 'web/404.html']) {
+      const html = readFileSync(join(ROOT, page), 'utf8');
+      expect(html, page).toContain('<link rel="stylesheet" href="/pages.css">');
+      expect(html, page).not.toMatch(/<style|style="|<script(?![^>]*src=)|\son[a-z]+=/);
+      expect(html, page).not.toMatch(/(src|href)="(?!\/|#|https?:)/);   // nothing relative
+    }
+  });
+  it('a missing contact address or governing law is marked, never made up', () => {
+    for (const page of ['terms.html', 'privacy.html']) {
+      const html = readFileSync(join(ROOT, 'web/public', page), 'utf8');
+      expect(html, page).toMatch(/data-todo="contact"/);
+      expect(html, page).not.toMatch(/mailto:|@[a-z0-9-]+\.[a-z]{2,}/i);
+    }
+  });
+});
+
+// Players and hosts read "the shared screen" (the owner, 2026-11-28): it is often a laptop, a projector or a
+// tablet. "TV" is only the code's name for it (`tv.html`, kind 'tv', `--tvu`). "a TV" stays fine (a list of devices).
+const TV_AS_THE_SCREEN = /\b(?:the|The|on|to) TV\b|\bTV screen\b|>\s*TV\s*</;
+
+describe('the room-wide screen is "the shared screen", never "the TV", in shipped text', () => {
+  const files = [...ORIGINAL_PAGES, 'README.md', ...reactSources()].filter((f) => f !== 'web/src/ui/copy.test.ts');
+  it.each(files)('%s', (file) => {
+    const text = stripComments(readFileSync(join(ROOT, file), 'utf8'), file);
+    const hits = text.split(/\r?\n/).map((l, i) => [i + 1, l.trim()] as const).filter(([, l]) => TV_AS_THE_SCREEN.test(l));
+    expect(hits.map(([n, l]) => `${n}: ${l.slice(0, 120)}`)).toEqual([]);
+  });
+  it('scans the static pages and the rules doc', () => {
+    for (const f of ['web/index.html', 'web/public/rules.html', 'web/public/quick-reference.html', 'web/public/privacy.html', 'web/public/terms.html', 'web/404.html', 'web/public/play-anywhere.html', 'docs/RULES.md']) expect(files).toContain(f);
+  });
+  it('catches the old wording and lets the allowed one through', () => {
+    for (const bad of ['Watch the TV!', 'Type the code on the TV.', 'The TV screen', '<span class="tag tv">TV</span>', 'to TV']) expect(TV_AS_THE_SCREEN.test(bad), bad).toBe(true);
+    for (const ok of ['A TV, a laptop or a projector', "kind: 'tv'", 'tv.html', 'Watch the shared screen!', '--tvu']) expect(TV_AS_THE_SCREEN.test(ok), ok).toBe(false);
   });
 });

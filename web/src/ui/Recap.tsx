@@ -4,7 +4,8 @@
 // (your place first). Phones and the console can save it as a picture (ui/recapPicture.ts).
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
-import { ordinal, recapOf } from '../core/recap';
+import { ordinal } from '../core/recap';
+import { recapWithBlurbs } from './recapBlurbs';
 import type { Award, PodiumStep, Recap as RecapData, RecapLine } from '../core/recap';
 import type { Game, PlayerId } from '../core/types';
 import { Avatar } from './avatar';
@@ -28,7 +29,7 @@ type Where = 'tv' | 'console' | 'phone';
 
 export function Recap({ game, me, where }: { game: Game; me?: PlayerId; where: Where }) {
   const mvps = useMvps(game);
-  const recap = useMemo(() => recapOf(game), [game.players, game.gifts, game.minigame]); // eslint-disable-line react-hooks/exhaustive-deps
+  const recap = useMemo(() => recapWithBlurbs(game), [game.players, game.gifts, game.minigame, game.createdAt]); // eslint-disable-line react-hooks/exhaustive-deps
   const [beat, setBeat] = useState<'mvp' | 'recap' | 'closed'>('mvp');
   const wide = useWide();
   if (!mvps.length) return null;                 // nobody scored a point: no extra prize, no places (as before)

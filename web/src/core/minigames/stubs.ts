@@ -22,7 +22,7 @@ export type Preflight = { ok: true } | { ok: false; reasons: string[] };
 export function preflight(m: CompatibilityManifest, input: PreflightInput): Preflight {
   const reasons: string[] = [];
   if (!m.environments.includes(input.environment)) reasons.push(`not for ${input.environment} events`);
-  if (m.displayRole === 'required_shared_world' && !input.sharedDisplay) reasons.push('needs the TV screen');
+  if (m.displayRole === 'required_shared_world' && !input.sharedDisplay) reasons.push('needs the shared screen');
   if (input.players < m.players.min) reasons.push(`needs at least ${m.players.min} players`);
   if (input.players > m.players.max) reasons.push(`at most ${m.players.max} players`);
   if (!m.modes.includes(input.mode)) reasons.push(`can't be played as ${input.mode.replace(/_/g, ' ')}`);

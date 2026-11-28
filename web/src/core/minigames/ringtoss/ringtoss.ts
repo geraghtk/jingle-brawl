@@ -157,7 +157,7 @@ function advance(ctx: MatchCtx, s: RingState): Transition<RingState> {
 
 export const ringToss: GameDefinition<RingConfig, RingState, RingAction> = {
   id: 'reindeer_ring_toss', version: '1', label: 'Reindeer Ring Toss', emoji: '🦌',
-  rules: 'Swipe rings from your phone onto the reindeer on the TV: every antler tip and the hat tip is 1, a ring on all five is a full set, +5. Throw as many as you can before time runs out (a short reload every 5). A few practice throws first.',
+  rules: 'Swipe rings from your phone onto the reindeer on the shared screen: every antler tip and the hat tip is 1, a ring on all five is a full set, +5. Throw as many as you can before time runs out (a short reload every 5). A few practice throws first.',
   categories: ['real_time_action', 'physical_coordination', 'cross_device'],
   supportedModes: ['direct_duel', 'party_with_duelists', 'free_for_all'],
   compatibility: {

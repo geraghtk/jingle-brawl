@@ -1106,6 +1106,7 @@ button.callit-corner:focus-visible { outline: 3px solid var(--ink); outline-offs
 .duel-game-line small { flex-basis: 100%; font-size: 12px; color: var(--muted); }
 .duel-game-line.pending { font-weight: 700; color: var(--ink2); }
 .status-card .duel-wheel { margin: 6px auto 14px; }
+.status-card .duel-wheel .wheel-result { margin-top: 8px; padding: 5px 14px 5px 10px; font-size: 15px; }
 
 /* join: the optional under-16 question (only under-16s give an age) */
 .young-toggle { display: flex; align-items: flex-start; gap: 10px; text-align: left; cursor: pointer; font-weight: 700; padding: 4px 2px; }
@@ -1113,6 +1114,14 @@ button.callit-corner:focus-visible { outline: 3px solid var(--ink); outline-offs
 .young-toggle small { display: block; font-weight: 500; font-size: 13px; color: var(--muted); }
 .young-age { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-weight: 700; }
 .young-age select { min-height: 44px; padding: 0 12px; border-radius: 12px; border: 1px solid var(--line); font: 700 16px var(--f6-body); background: var(--surface); }
+.young-note { margin: -4px 2px 6px 32px; text-align: left; font-size: 13px; line-height: 1.4; color: var(--muted); }
+
+/* AI Draw Off: a duellist is asked before their drawing goes to the critic's company */
+.drawoff-ask { text-align: center; }
+.drawoff-ask-text { font-size: 17px; line-height: 1.45; color: var(--ink); margin: 4px 0 16px; }
+.drawoff-ask-actions { display: flex; flex-direction: column; gap: 10px; }
+.drawoff-ask-actions .btn { min-height: 48px; width: 100%; }
+.drawoff-ask-note { margin-top: 12px; font-size: 13px; line-height: 1.4; color: var(--muted); }
 
         /* Sticker icons (ui/icons.tsx): sized to the text they sit in */
         .yd-icon { display: inline-block; width: 1.25em; height: 1.25em; vertical-align: -0.28em; object-fit: contain; }

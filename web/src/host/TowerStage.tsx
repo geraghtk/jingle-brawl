@@ -65,10 +65,9 @@ export function TowerStage() {
   const planning = v.stage !== 'done' && v.phase === 'plan';
   const name = (id: string) => nameOf(game, id, 'Someone');
 
-  // out loud on the TV: each new thing once
+  // out loud on the TV: each new thing once (the start is ArenaStage's)
   useNewEvents([f.events], {
     on: tv,
-    onFirst: () => play('go'),
     onEach: (e) => {
       const pitch = e.side === 0 ? 1 : 0.84;
       if (e.kind === 'arrived') { play('thud', 0.7 * pitch); play('clank', 0.7 * pitch); }

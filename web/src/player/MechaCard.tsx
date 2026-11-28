@@ -39,7 +39,7 @@ export function MechaCard() {
 
   if (!team || !w || !other) {
     return (
-      <ArenaWatch testid="mecha-card" title="Mecha Santa Mayhem" line="Watch the TV: two teams, two giant wind-up Santas, one finish line." />
+      <ArenaWatch testid="mecha-card" title="Mecha Santa Mayhem" line="Watch the shared screen: two teams, two giant wind-up Santas, one finish line." />
     );
   }
 
@@ -93,7 +93,7 @@ export function MechaCard() {
         <span className="ap-pill" data-testid="mecha-my-team">Team {team.teamId} · {mine.map((k) => JOB_NAMES[JOBS[k]]).join(' + ')}</span>
         <span className={`ms-gap${ahead >= 0 ? ' ahead' : ''}`} data-testid="mecha-ahead">{Math.abs(ahead) < 0.5 ? 'Neck and neck' : ahead > 0 ? 'Ahead' : 'Behind'}</span>
       </div>
-      <div className={`ap-word ms-phone-word${outcome ? ` ${outcome.cls}` : ''}`} aria-live="polite" data-testid="mecha-word">{word || 'Watch the TV and call it out!'}</div>
+      <div className={`ap-word ms-phone-word${outcome ? ` ${outcome.cls}` : ''}`} aria-live="polite" data-testid="mecha-word">{word || 'Watch the shared screen and call it out!'}</div>
       {next && <div key={next.id} className={`ms-phone-next ${next.kind}`} role="status" data-testid="mecha-next"><b>{OBSTACLE_NAMES[next.kind]}</b><span>{OBSTACLE_RECIPE[next.kind]}</span></div>}
       <div className="ms-pads">
         {mine.map((k) => (k <= 1 ? leg(k as 0 | 1) : k === 2 ? balance() : arms()))}

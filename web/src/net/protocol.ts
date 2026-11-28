@@ -4,6 +4,8 @@ import type { Intent } from '../core/intents';
 import type { GameEvent, Game, PlayerId } from '../core/types';
 
 export const PROTOCOL = 2;
+/** What every screen on a room its host deleted is told (a fatal error: phones and the console forget the seat). */
+export const ROOM_DELETED = 'This room was deleted by its host. Thanks for playing!';
 export type ViewerKind = 'host' | 'tv' | 'phone';
 
 /** Screen → server. */
@@ -12,7 +14,8 @@ export type ClientMsg =
   | { t: 'intent'; id: string; intent: Intent }                      // id: unique per press (resends reuse it)
   | { t: 'ping'; c: number }                                         // c: the screen's clock
   | { t: 'critic_key'; key: string | null }                          // host only: AI Draw Off's key (null = forget it)
-  | { t: 'seat'; pid: PlayerId };                                    // host only: a fresh link for a player whose phone died
+  | { t: 'seat'; pid: PlayerId }                                     // host only: a fresh link for a player whose phone died
+  | { t: 'delete_room' };                                            // host only: delete the room and everything in it now
 
 /** Server → screen. */
 export type ServerMsg =

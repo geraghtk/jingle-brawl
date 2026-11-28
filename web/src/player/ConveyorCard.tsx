@@ -33,7 +33,7 @@ export function ConveyorCard() {
   useOnChange({ delivered: mine?.delivered ?? 0, stolen: mine?.stolen ?? 0 }, (n, was) => {
     if (n.stolen > was.stolen) { play('wrong'); buzz([80, 40, 80]); } else if (n.delivered > was.delivered) play('ding');
   }, [mine?.delivered, mine?.stolen]);
-  if (!mine || !theirs) return <ArenaWatch testid="conveyor-card" title="The Great Gift Conveyor" line="Watch the TV: the teams are racing!" />;
+  if (!mine || !theirs) return <ArenaWatch testid="conveyor-card" title="The Great Gift Conveyor" line="Watch the shared screen: the teams are racing!" />;
 
   const secs = secsLeft(v.endsAt, now);
   const stations = v.myStations || [];

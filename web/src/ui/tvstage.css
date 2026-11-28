@@ -96,6 +96,14 @@ html:has(.tv-screen), html:has(.tv-screen) body { overflow: hidden; height: 100%
 .tvs-code { margin-top: calc(var(--tvu) * 1); font-size: calc(var(--tvu) * 10.5); line-height: 1; font-weight: 700; letter-spacing: .02em; white-space: nowrap; color: var(--accent); margin-bottom: calc(var(--tvu) * 1.6); }
 .tvs-url { font-family: var(--f6-disp); font-weight: 700; }
 .tvs-lobby-hint { font: 700 calc(var(--tvu) * 2.8)/1.2 var(--f6-body); color: var(--muted); }
+/* ?big=1, a shared screen seen through a video call: the code and the address to type are what people read */
+.tvs-lobby.big .tvs-join-title { font-size: calc(var(--tvu) * 7.6); }
+.tvs-join-card.big { display: flex; flex-direction: column; align-items: stretch; gap: calc(var(--tvu) * .8); padding: calc(var(--tvu) * 3) calc(var(--tvu) * 3.4) calc(var(--tvu) * 3.2); }
+.tvs-code.big { margin: 0 0 calc(var(--tvu) * 1); font-size: calc(var(--tvu) * 24); line-height: 1.05; letter-spacing: .06em; }
+.tvs-big-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: calc(var(--tvu) * 3); padding-top: calc(var(--tvu) * 2); border-top: calc(var(--tvu) * .3) dashed var(--line); }
+.tvs-big-row .tvs-url { color: var(--ink); margin: calc(var(--tvu) * .4) 0; }
+.tvs-big-qr { display: flex; flex-direction: column; align-items: center; gap: calc(var(--tvu) * .6); }
+.tvs-qr.small { width: calc(var(--tvu) * 15); height: calc(var(--tvu) * 15); border-radius: calc(var(--tvu) * 1); }
 .tvs-roster { display: grid; grid-template-rows: auto minmax(0, 1fr); gap: calc(var(--tvu) * 1.6); padding: calc(var(--tvu) * 2.4) calc(var(--tvu) * 2.8) calc(var(--tvu) * 2.8); border-radius: calc(var(--tvu) * 3.6); background: var(--surface); border: calc(var(--tvu) * .15) solid var(--line); box-shadow: 0 calc(var(--tvu) * 1.4) calc(var(--tvu) * 4) rgba(15, 20, 35, .07); min-width: 0; }
 .tvs-roster-head { display: flex; align-items: center; justify-content: space-between; }
 .tvs-roster-title { font-size: calc(var(--tvu) * 4.6); }
@@ -207,8 +215,14 @@ html:has(.tv-screen), html:has(.tv-screen) body { overflow: hidden; height: 100%
 .tvs-versus-foot { font: 700 calc(var(--tvu) * 3.2)/1.2 var(--f6-body); text-align: center; max-width: calc(var(--tvu) * 160); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .tvs-versus-stage { width: 100%; display: grid; justify-items: center; }
 .tvs-versus-stage .duel-game-stage { border: 0; background: none; padding: 0; gap: calc(var(--tvu) * 1); }
-.tvs-versus-stage .duel-wheel { width: calc(var(--tvu) * 26) !important; }
-.tvs-versus-stage .duel-wheel svg { width: 100%; height: auto; }
+/* while the wheel is up it takes the VS's place, between the two corners (in a row of its own it squeezed them to slivers) */
+.tvs-versus.with-stage:has(> .tvs-versus-stage .duel-game-stage.wheel) > .tvs-versus-row { grid-row: 2; grid-column: 1; }
+.tvs-versus.with-stage:has(> .tvs-versus-stage .duel-game-stage.wheel) > .tvs-versus-stage { position: relative; grid-row: 2; grid-column: 1; z-index: 2; align-self: center; min-height: 0; pointer-events: none; }
+.tvs-versus.with-stage:has(> .tvs-versus-stage .duel-game-stage.wheel) .tvs-vs { visibility: hidden; }
+.tvs-versus-stage .duel-game-stage.wheel { background: none; padding: 0; }
+.tvs-versus-stage .duel-game-stage.wheel::before { display: none; }
+.tvs-versus-stage .duel-wheel { width: calc(var(--tvu) * 32) !important; }
+.tvs-versus-stage .wheel-result { margin-top: calc(var(--tvu) * 1); padding: calc(var(--tvu) * .5) calc(var(--tvu) * 2.2) calc(var(--tvu) * .5) calc(var(--tvu) * 1.6); font-size: calc(var(--tvu) * 2.6); box-shadow: calc(var(--tvu) * .35) calc(var(--tvu) * .35) 0 var(--accent); }
 
 /* AI Draw Off */
 .tvs-drawoff { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: calc(var(--tvu) * 1.8); justify-items: center; }
@@ -247,11 +261,10 @@ html:has(.tv-screen), html:has(.tv-screen) body { overflow: hidden; height: 100%
 .tv-screen ~ #duel-modal-overlay .duel-vs-strip { padding: 0 calc(var(--tvu) * 3); }
 .tv-screen ~ #duel-modal-overlay .duel-vs-text { font-size: min(calc(var(--tvu) * 13), 30cqh); }
 .tv-screen ~ #duel-modal-overlay .duel-game-stage { padding: calc(var(--tvu) * 1.6) calc(var(--tvu) * 3); gap: calc(var(--tvu) * 1.2); flex-shrink: 0; }
-.tv-screen ~ #duel-modal-overlay .duel-game-stage.wheel { padding: calc(var(--tvu) * 2.2) calc(var(--tvu) * 3) calc(var(--tvu) * 1.6); }
-.tv-screen ~ #duel-modal-overlay .duel-wheel { width: calc(var(--tvu) * 36) !important; }
-.tv-screen ~ #duel-modal-overlay .duel-wheel svg { width: 100%; height: auto; }
-.tv-screen ~ #duel-modal-overlay .wheel-pointer { top: calc(var(--tvu) * -.8); border-left-width: calc(var(--tvu) * 1.6); border-right-width: calc(var(--tvu) * 1.6); border-top-width: calc(var(--tvu) * 3); }
-.tv-screen ~ #duel-modal-overlay .wheel-result { margin-top: calc(var(--tvu) * 1.4); padding: calc(var(--tvu) * .7) calc(var(--tvu) * 2.4); font-size: calc(var(--tvu) * 3); }
+/* the wheel as large as the duel leaves room for (the corners keep their 20 units, the footer its row) */
+.tv-screen ~ #duel-modal-overlay .duel-game-stage.wheel { padding: calc(var(--tvu) * 1.6) calc(var(--tvu) * 3) calc(var(--tvu) * 1.4); }
+.tv-screen ~ #duel-modal-overlay .duel-wheel { width: calc(var(--tvu) * 48) !important; }
+.tv-screen ~ #duel-modal-overlay .wheel-result { margin-top: calc(var(--tvu) * 1); padding: calc(var(--tvu) * .6) calc(var(--tvu) * 2.6) calc(var(--tvu) * .6) calc(var(--tvu) * 1.8); font-size: calc(var(--tvu) * 3); box-shadow: calc(var(--tvu) * .4) calc(var(--tvu) * .4) 0 var(--accent); }
 .tv-screen ~ #duel-modal-overlay .dgs-title { font-size: calc(var(--tvu) * 3.4); }
 .tv-screen ~ #duel-modal-overlay .dgs-options { gap: calc(var(--tvu) * .8); }
 .tv-screen ~ #duel-modal-overlay .dgs-option { font-size: calc(var(--tvu) * 2.2); padding: calc(var(--tvu) * .5) calc(var(--tvu) * 1.6); }

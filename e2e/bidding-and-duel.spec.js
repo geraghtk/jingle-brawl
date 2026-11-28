@@ -71,21 +71,21 @@ test.describe('Bidding and Duel', () => {
     const bobBidPanel = bobPage.locator('#bid-panel');
     if (await bobBidPanel.isVisible()) {
       await bobBidPanel.getByRole('button', { name: '2' }).click();
-      await bobBidPanel.getByRole('button', { name: /Seal it|Lock In Bid|Lock/i }).click();
+      await bobBidPanel.getByTestId('seal-bid').click();
     }
 
     // Charlie passes (or bids 0)
     const charlieBidPanel = charliePage.locator('#bid-panel');
     if (await charlieBidPanel.isVisible()) {
       await charlieBidPanel.getByRole('button', { name: 'Pass' }).click();
-      await charlieBidPanel.getByRole('button', { name: /Seal it|Lock In Bid|Lock/i }).click();
+      await charlieBidPanel.getByTestId('seal-bid').click();
     }
 
     // If Alice has bid panel, she can pass too
     const aliceBidPanel = alicePage.locator('#bid-panel');
     if (await aliceBidPanel.isVisible()) {
       await aliceBidPanel.getByRole('button', { name: 'Pass' }).click();
-      await aliceBidPanel.getByRole('button', { name: /Seal it|Lock In Bid|Lock/i }).click();
+      await aliceBidPanel.getByTestId('seal-bid').click();
     }
 
     // Host reveals bids

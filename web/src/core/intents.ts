@@ -28,7 +28,7 @@ export type Intent = Offer | AdminIntent;
 
 // --- parsing ------------------------------------------------------------------------------------
 
-type Field = 'id' | 'id?' | 'idOrNull' | 'text' | 'text?' | 'int' | 'int?' | 'bool?' | 'drawing?' | 'path' | 'action' | 'ids' | 'ids?' | 'mode?';
+type Field = 'id' | 'id?' | 'idOrNull' | 'text' | 'text?' | 'int' | 'int?' | 'bool' | 'bool?' | 'drawing?' | 'path' | 'action' | 'ids' | 'ids?' | 'mode?';
 const INT: Record<string, [number, number]> = {
   amount: [0, 999], index: [0, 50], v: [0, 1e9], score: [-1000, 1000], chips: [0, 9999], naughtyLevel: [0, 20], seed: [-(2 ** 31), 2 ** 32],
 };
@@ -36,11 +36,11 @@ const SHAPES: Record<Intent['type'], Record<string, Field>> = {
   bid: { amount: 'int' }, keep: {}, gambit: { giftId: 'id' }, fight: {}, yield: {},
   pick_duel: { index: 'int', name: 'text?' }, spin: {}, call_duel: { pick: 'id' },
   reprisal: { giftId: 'id' }, skip_reprisal: {}, path: { path: 'path' }, steal: { giftId: 'id' }, cancel_steal: {},
-  nobids_defender: { playerId: 'id' }, duel_ready: {}, name_gift: { name: 'text?' }, whack: { score: 'int?', final: 'bool?' }, party_ready: {}, sketch: { drawing: 'drawing?' }, sketch_live: { drawing: 'drawing?' },
+  nobids_defender: { playerId: 'id' }, duel_ready: {}, name_gift: { name: 'text?' }, whack: { score: 'int?', final: 'bool?' }, party_ready: {}, sketch: { drawing: 'drawing?' }, drawoff_consent: { ok: 'bool' }, sketch_live: { drawing: 'drawing?' },
   vote_sketch: { pick: 'id' }, arena: { action: 'action', aid: 'id?', v: 'int?' },
   start: {}, draw: { giftName: 'text?', seed: 'int?' }, reveal: {}, skip_bidding: {}, start_duel: {}, start_yield_duel: {},
   host_spin: {}, close_voting: {}, start_duel_app: {}, duel_winner: { id: 'id' }, skip_party: {}, endgame: {},
-  reveal_auction: {}, skip_auction: {}, auction_duel: {}, complete_drawoff: {}, end: {},
+  reveal_auction: {}, skip_auction: {}, auction_duel: {}, complete_drawoff: {}, drawoff_go: {}, end: {},
   arena_pause: {}, arena_resume: {}, arena_cancel: {}, arena_no_contest: {}, arena_continue: {}, arena_ready: {}, arena_start_now: {}, arena_skip_practice: {},
   lab_start: { gameId: 'id', players: 'ids', mode: 'mode?', duelists: 'ids?' }, lab_end: {}, lab_add_bot: {}, lab_remove_bots: {},
   admin_set_chips: { pid: 'id', chips: 'int' }, admin_add_gift: { name: 'text', ownerId: 'id' },

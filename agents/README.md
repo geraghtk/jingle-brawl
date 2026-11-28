@@ -3,7 +3,9 @@
 Persona agents play **real** games: the real `host.html` and one real `player.html` per
 agent, in a browser, against the room server. Each agent reads only what its player
 could see, decides in character, and clicks the same buttons a person would. A referee
-drives the host (Draw, Reveal, Start, and declaring duel winners by fair coin flip).
+drives the host (Draw, Reveal, Start, and declaring duel winners by fair coin flip). It presses these
+buttons itself because the harness was written when the host did; the room now does several of them
+unprompted (see "Settings the harness needs").
 
 Use it to:
 - **Watch** a table of personalities play (`--watch`).
@@ -23,6 +25,36 @@ npm run test:agents                  # persona unit tests
 
 It starts the app and the room server (`npm run dev`) if they aren't running, and stops them
 afterwards. Options are documented at the top of `play.js`.
+
+## Settings the harness needs
+
+The harness changes only the vote window (`vote-window=0`, so the referee calls duels once the agents
+have voted) plus whatever `--set` and the preset give; everything else is the app's default
+(`DEFAULTS` in `web/src/core/settings.ts`). Several defaults now move the turn without the host:
+the room reveals the bids once the last one is in, a duel starts when both duellists press Ready,
+`autoDraw` draws the next name itself (the drawn player then types the gift, phase `naming`), and the
+Ready check and the practice round come before mini-games. The referee's Draw, Reveal and Start
+clicks are still there as overrides, but it does not press Ready or type a gift on a phone, and it has
+no step for the `naming` phase. For a clean run switch those off, as the Playwright kit does
+(`e2e/helpers.js` `createGame`):
+
+```bash
+npm run agents -- --set auto-draw=off,ready-check=off,practice-round=off,duel-pick=off,duel-table-games=off
+```
+
+The ids are the setup screen's `<select>` ids without `setting-`. The sweep presets in `presets.js`
+do not include them, so a `--sweep` with the defaults may report stalls that come from these
+settings, not from the rules (not re-run since the room took over the turn).
+
+## Which games the agents can play
+
+- **Can:** the main game (bids, fight or yield, Gambit, Reprisal, steals, the Misfit Lottery) and the
+  two party games that settle ties or serve as an in-app duel game: Whack-an-Elf and Sketch-Off.
+- **Cannot:** AI Draw Off (needs the AI critic), and every runtime mini-game (`core/minigames/`: Pass
+  the Gremlin, Reindeer Ring Toss, the Great Gift Conveyor, Nutcracker Knockout, Mecha Santa Mayhem,
+  Elf Tower Wars): a duel that picks one stalls the agents. Keep them out with `duel-table-games=off`
+  and unticked games, or test them with the Playwright specs, the Game Lab and `web/src/sim/` (bots
+  play them on the room server). The harness does not use bots.
 
 ## Playing with the agents (join mode)
 
@@ -67,7 +99,7 @@ and leader-hunting.
 With no `--lineup`, each game seats a random mix (`--players N`, default 6). The mix
 is seeded, so every preset in a sweep sees the same tables.
 
-**Gift value model:** each gift has a hidden quality (1–10), plus a personal taste offset of
+**Gift value model:** each gift has a hidden quality (1 to 10), plus a personal taste offset of
 about ±1.4 per player. The report's *gift value* is how much each player values what they
 took home.
 
@@ -84,6 +116,5 @@ took home.
 - Party tiebreakers are agent-driven: in Whack-an-Elf each agent taps on its own phone with its
   persona's reaction time (`reflexMs`) and Grump slip rate; in Sketch-Off agents scribble and
   vote at random (drawing quality isn't modelled). Presets `party-whack` / `party-sketch`.
-- AI Draw Off isn't agent-driven (it needs the AI critic).
 - Duels are coin flips, so skill is not modelled.
 - Agents don't see other players' chip counts, which matches the default `publicChips: false`.

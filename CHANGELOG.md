@@ -1,0 +1,280 @@
+# Changelog
+
+What was built and decided, newest first. This is the only place the project's history lives: the other
+docs describe the code as it is. Dates are when the work was done; "Kevin" is the owner and his calls are
+marked as such. The product was renamed YuleDuel on 2026-11-23 (the repo folder is still `jingle-brawl`).
+
+## 2026-11-28
+
+- AI Draw Off's critic can be Claude (Anthropic), or OpenRouter, Groq, Together AI or Mistral AI through one
+  OpenAI-compatible adapter, beside OpenAI, Gemini and the local critic; a self-hoster can add one OpenAI-compatible
+  address from the environment (`JB_CRITIC_COMPAT_*`), never from the site. One list of names in
+  `web/src/core/critics.ts`, fixed https addresses in `server/src/critic/providers.ts`; the consent step, Setup's
+  sentence and the rule, privacy and terms pages name the company chosen.
+- Everything to date merged into `main` and the review branch deleted (Kevin).
+- Hygiene pass, at Kevin's request ("docs should be the current state"): `CLAUDE.md` cut to a short working
+  guide; `docs/ARCHITECTURE.md`, `docs/MINIGAMES.md`, `docs/DESIGN.md` and a page per game under `docs/games/`
+  written from the code; `ROADMAP.md` reduced to open work; this changelog made the one home for history.
+  Deleted: the Firebase-era code review and audits, the 2025 Python simulator with its specs and configs, the
+  stale agent definitions, unused images, the unused `workflow.ts` engine. `web/src/ui/docs.test.ts` fails when a
+  doc names a missing file, uses a retired name or carries a date.
+- The rules rewritten for the app only (Kevin: no physical-chip play) and the rule pages redesigned on the app's
+  tokens: every setting, every game, the pool betting rule, bots, the Game Lab, an FAQ. Corrected against the
+  code: the loser's own gift goes to the Misfits; a two-way tie after a yield is a direct duel.
+  `web/src/ui/rulesPages.test.ts` ties the pages to the settings, the how-to-play lines and the cost formula.
+- A public site: a landing page at `/`, `/join`, terms, a styled 404, robots.txt, link previews, a real icon set,
+  an app manifest, compressed responses, and the fonts served from our own server (Google Fonts removed from the
+  pages and the CSP).
+- Sound: the 14 existing cues rebuilt as layered phrases (Kevin: "some of the sounds are rudimentary"; his
+  choice: richer synthesis, not samples), with stereo, a larger room, small variation per play and a voice cap.
+  Mecha Santa and Tower Wars made their start sound when the instructions appeared instead of at the start:
+  fixed. An audition page (`web/sound-check.html`) plays old against new.
+- The duel wheel rebuilt (Kevin: "more polished and match the theming"; "accommodate a different number of
+  games"): slices and labels drawn for any count from 1 to 16, a generated rim, centre cap and pointer, motion
+  from the room's clock, a held landing (it used to vanish as it stopped), labels upright at rest, a pill naming
+  the slice under the pointer, peg clicks and a landing sting, a sticker for each room duel.
+- "The shared screen" replaces "the TV" in everything players and hosts read (Kevin: it is often a laptop or a
+  tablet); the code keeps `tv`. A guard in `copy.test.ts`. The stage is checked at 1024x768.
+- Consent and privacy (Kevin: "prompt the user for any consent needed"; his choice: consent where needed plus a
+  notice): a one-time "no cookies, no tracking" notice; each duellist is asked before AI Draw Off sends a drawing
+  to an AI company and may decline; names are never sent; the host can delete the room at once; the privacy and
+  terms pages match the code; `compliance.test.ts` fails on a cookie, a third-party request or unlisted storage.
+- Rotating lines (Kevin: "a large set of fun quips"): about 1,300 lines in pools for the mascots, Overheard, and
+  the phone's and shared screen's fixed lines, picked so every screen in a room shows the same one and no pool
+  repeats until used up; more bot names, bot gifts and drawing prompts. The phone's verdict no longer promises a
+  Reprisal that cannot follow.
+- Play anywhere (Kevin: "instructions about zoom etc"): a guide to putting the shared screen up and playing across
+  homes, a "We're playing on a video call" switch in Setup, a rating of each game for play apart, copyable links,
+  and a large-code lobby (`?big=1`) for screens seen through a call.
+- The landing page redesigned over four rounds with Kevin: the tagline back, body text at regular weight with
+  tighter leading, "How a night works" built from the game's own pieces (his word for the first illustrations:
+  "too cutesy"), one logo at the top, "Settle it your way" giving bring-your-own room games equal billing with the
+  nine on the phones, "family and friends", "phone or tablet", one spacing scale.
+- Art sweep (Kevin: "some avatars have a sticker looking outline on one side"): the cause was the image model's
+  own offset border surviving the cut; every avatar and icon now gets one even white rim made by
+  `tools/art/normalize.py`, game art has none, `tools/art/audit.py --check` holds it. New stickers: the room
+  duels, a plain phone, four games; the Reprisal reindeer redrawn friendlier and the gingerbread avatar redrawn
+  (both at his request).
+
+## 2026-11-27
+
+- The room moves the turn on, not the host (Kevin: "starting a duel should be triggered by player
+  readiness"). The room reveals the bids a moment after the last is in, starts a duel when both duellists
+  press Ready on their phones (bots always ready, dropped phones not waited for), spins the wheel and
+  starts an in-app duel game itself, begins the Misfit Lottery, and ends the night when everyone has a gift.
+- `settings.autoDraw` (on by default; Setup's "Each turn"): the room draws the next name into phase
+  `naming`, and the drawn player types the gift on their phone (the host can still name it for them).
+- The host's tab dot now lights only for what is still the host's: Start, a room duel's winner, the Draw
+  Off. The console's buttons stay as overrides.
+- The small logo is a blank-tag version (`web/public/ydmark.png`, made by `tools/art/blank_tag.py`) beside
+  the word; the full logo stays big on Setup and the join screen.
+- Refactor sweep: a review listed 19 things that repeated, and they moved into shared modules (turn
+  facts, the reveal, names, labels, the gift box, QR and join link, the arena HUD, team colours, the 3D
+  stage hook, the phone-card pieces, the e2e journeys).
+- Bugs the sweep surfaced, each fixed with a test: a hook after an early return (Knockout's phone, the TV
+  rail), the console's Draw Off clock off the room's time, the host's steal override listing a departed
+  owner's gift, the words-screens calling every phone game the Gremlin, a duplicate Skip Phase button, a
+  night that could never end (every gift open, no Misfit left), and a lost CSS brace that blanked three
+  games' styles. The simulators now take the room's path through the Misfit Lottery.
+- Guard tests added for whole classes of mistakes: `hookOrder`, `serverClock`, `cssBraces`.
+
+## 2026-11-24
+
+- The core game's Draw button: on the host's phone the screen after Start said "Ready to draw!" with the
+  button far down the page. The turn panel now carries it (and "Start the Endgame"); a browser test checks
+  it is on screen at phone width.
+- Bots play the real game (Kevin: a full game with himself and bots). They stay at Start (one real person
+  and two seats make a table), bid, choose and call duels after a few seconds' thought (`core/botplay.ts`),
+  play the app's duel games, and a duel a bot cannot play in the room is a coin toss the room makes.
+- Tower Wars, reviewed against the genre and glitch-hunted from a whole battle captured at 400 ms: the
+  field jumped whenever the top bar changed height (now a fixed height), a hit workshop burnt out to white,
+  smoke hung beside the gate, and the middle lane's gate is gone (toys step out of the workshop's side).
+- "Impossible to kill a tank": a snowball and the avalanche now take a share of what the toy set out with,
+  and a snowball goes at the biggest toy in reach, so stopping a tank is a team shout of a path. Aiming chips
+  on the phone were built and removed the same day (they pulled eyes off the TV, Kevin's first complaint).
+- The toy study (`web/src/sim/towers-toys.ts`, `towers-toys-report.ts`): Kevin was right that tanks always
+  got through (69% arrived against 5% of soldiers and 3% of mice). Adopted after sweeping about 110
+  settings: snow and cannon 6 a second, tank 26 health (later 32 with the smarter bot, workshop 16), mice 3
+  energy. The all-round simulated bot now reads the queue, defends the lane a tank is on and keeps snowballs
+  back.
+- Knockout: a haymaker's wind-up is a show (the arm goes round, the glove swells, the key races), since it
+  is the only warning the other player gets.
+- The count before a mini-game gets a plain card of its own instead of standing over the instructions.
+- The TV audit (`tools/shots/tv-audit.mjs`): one real game through every TV scene at five window sizes
+  with a measured report. Fixed: the mascot's bubble lying on the phase badge and headline (it has its own
+  strip above the rail now), rows of names in mixed sizes (`fitRow`), the duel not filling the window,
+  a squeezed gift card. `e2e/tv-view.spec.js` checks 1366x650 too.
+
+## 2026-11-23
+
+- The ten-item polish pass, built by six agents in parallel after a three-reviewer sweep of every game and
+  the main flow, judged in motion:
+  1. The TV's main game is its own fixed 16:9 stage that never scrolls (`host/TvStage.tsx`,
+     `TvScenes.tsx`, `ui/tvstage.css`): a scene per phase and a rail of players.
+  2. One announcement per result: the ceremony carries what the duel was for (`core/stakes.ts`) and the
+     verdict stands down. Flying chips from the prize line to the winner came back (Kevin: "I kinda liked
+     the flying coins").
+  3. Long names: type fits the name (`ui/FittedName.tsx`); names are at most 24 letters.
+  4. No native prompt, confirm or alert anywhere: the app's own dialogs.
+  5. Setup is five closed groups with a summary line each and Create always in reach.
+  6. The rule pages share one stylesheet in the app's look; the old Google Docs export was deleted.
+  7. Mascots speak in a slot per screen; a line about a past turn is dropped.
+  8. Phones show the revealed bids; a reloaded phone goes straight back into the game.
+  9. Every runtime mini-game is full-bleed on the phone in one frame; the party games end on the same
+     ceremony card.
+  10. Per game fixes (the Gremlin's DUEL sash and pass trail, one Ring Toss call-out at a time, the
+     Conveyor's two stations at 320 px, team-coloured mice, a gate on every Tower Wars lane).
+- The name (Kevin: "the app name should be YuleDuel"): one word everywhere a player looks, enforced by
+  `ui/copy.test.ts`; the logo's tag re-lettered; "Scan, join, duel." and "Let the duels begin".
+- The polish plan built: a shared motion kit (`ui/motion.css`, `ui/motion.tsx`), one opening and one results
+  ceremony for all runtime games, phones kept awake in a mini-game (Wake Lock, https or localhost only),
+  per-game animation, the finale (MVP, podium, awards, a picture to share), Play again with the same
+  people, a relaxed pace, an error boundary on every page, original music loops (TV on by default, console
+  off), a practice round the first time a game comes up in a night, and the room playing a dropped
+  teammate's part in a team game.
+- Mecha Santa (Kevin's play-test): a robot left behind walked off the TV (the picture now splits in two); a
+  new course every race with climbs, rope swings and ice, the TV and phones saying what is coming but never
+  when. He then found a robot sinking through a stack it vaulted, a rope let-go snapping back, a climb that
+  looked like walking, and the old winner card under the new one: all fixed, and motion is now judged from
+  burst captures (`tools/shots/burst.mjs`, `sheet.py`), not stills.
+- Tower Wars became rounds of plan, then watch (Kevin: "the pacing is a bit too fast, like I'm always
+  looking at my phone screen"; his choice after Clash Royale's card pace and Legion TD's build and battle
+  phases), with six cards and three reactions. A march lasts until the last toy is home or down; the battle
+  goes on until a workshop falls (eight rounds at most). A health bar follows what a toy set out with.
+- A replay of Mecha Santa did not match the course on the TV: a game's TV stage is now keyed by its
+  instance, because a 3D scene builds its course once.
+- Knockout (Kevin: a round went by too quickly): 3 blows a part, a health bar per robot, a quiet arena at
+  dusk. His reaction to the first, brighter arena: "a bit too busy", so it was toned down the same hour.
+  The pads follow the robot's side of the ring and the robots change sides every round.
+
+## 2026-11-22
+
+- Tower Wars redrawn with Flux art (toys, towers, workshops, scenery, a snowy field) and Mecha Santa rebuilt
+  as a riveted clockwork robot, for one consistent look across the games (sticker avatars, flat Flux cartoon,
+  toon 3D on one palette).
+- Instructions and a Ready button before every mini-game (Kevin: "some games have instructions, but others
+  don't... it might also be good for everyone to hit a button when they're ready as opposed to a
+  countdown"), then a 3, 2, 1 once everyone has confirmed. Bots are always ready, a dropped phone is not
+  waited for, the host can start without waiting; `settings.readyCheck` switches it off.
+- Tower Wars after Kevin played it as the builder ("it wasn't that fun just waiting"): the three jobs went;
+  every player has the same hand of cards. Free spending made an all-out rush win, so each workshop throws
+  its own snowballs at toys that get close and toys toughen faster. A third toy (wind-up mice) and real
+  counters (cannon against a crowd, snow tower against one toy, a teddy tank shrugs off a cannon), towers
+  that level up, and an avalanche that needs two teammates on one path.
+- Mecha Santa after Kevin played it ("boring to play as you tell me when I need to press a button"): the
+  phone is plain pads that never light up or say when; every press does something, a wrong one trips,
+  bonks or lurches the robot; shared jobs no longer take turns.
+- A polish plan from a look at similar games (Gartic Phone, Kahoot, AirConsole, Clash Royale), proposed
+  here and built the next day. Deliberately not copied: accounts or sign-up (the commonest complaint about
+  gift-exchange apps), motion or camera controls (they shut out older phones).
+
+## 2026-11-18
+
+- Kevin tested and asked for three things. The Game Lab now lists Whack-an-Elf and Sketch-Off. Practice
+  bots (`core/bots.ts`): the host adds them in the lab's picker and the room server plays them through each
+  game's own `offers()`, so any game runs with one person or none. The Conveyor's host screen ("pretty
+  rudimentary") became a factory line.
+- Pass the Gremlin's TV screen became a table: everyone seated round it, the Gremlin hopping to the holder.
+  With the whole table playing along a caught bystander is out and the rest play on with a shorter fuse;
+  after two are out the duelists finish in sudden death. A bystander never caught earns 1 Party point
+  (Kevin fixed the first 0 / 1 / 2 split the same day: a bystander nearly always earned 2, twice what a
+  duelist gets for fighting). Ring Toss: everyone but the duelists earns 3 / 2 / 1 by their own score.
+- Ring Toss fixes: the grey smudge under the reindeer was a flight shadow (a ring has one only near the
+  ground), "a ring shows up below the antler" was a stack counting every earlier ringer, and the trail is two
+  faint copies ("too busy").
+- Two new team games at Kevin's request, from the spec in `agents/` (`yule_duel_priority_games_4_to_9_spec.md`:
+  Mecha Santa is its number 6, Elf Tower Wars its number 9; Pie Face, Sleigh Kart, QR Lineup and Claim the
+  Chimneys are not built). Mecha Santa Mayhem (3D toon robots; teams of 2 to 5 win about evenly after two
+  fixes: small teams stride further) and Elf Tower Wars (the armies march past each other, his choice).
+- Platform first: a finished game's ending stays up before the duel takes over (`RESULT_HOLD_MS`), jobs on a
+  team are a shared engine (`engines/roles.ts`), and Setup says what a game needs (the TV, four players).
+- New sounds: synthesized instruments through a small reverb, no bare square or sawtooth beeps.
+
+## 2026-11-16
+
+- Kevin played Nutcracker Knockout and liked it ("cool", "good to go"). His asks, built: rounds were over
+  too soon (a part takes more than one blow), a dodge replaced the timed parry (one timed defence is enough
+  for a phone you are not looking at), left and right became a quick jab and a slow haymaker that smashes a
+  block, a slow-motion knockout with the camera on the head, tin sounds. Not wanted yet (his call): anything
+  for the other players during a fight.
+- The Great Gift Conveyor rebuilt as a real belt (Kevin's design; it replaced the phone-to-phone line): each
+  team has a conveyor of unfinished toys rolling past one station per piece. His call on speed: no captain's
+  lever; each belt speeds up with its own team's deliveries, and (added, to confirm with him) both creep up as
+  the round goes on.
+- Paused mini-games really stand still (`shiftTime`).
+- Whack-an-Elf polished after a review he asked for: the TV's live bars never filled (fixed), full screen on
+  the TV and console with a live race, the phone's board fills the screen with sound, vibration and a
+  3, 2, 1, a roll (three hits in a row), and new flat 2D pop-ups from Flux replacing the Blender ones.
+- The Grump: the villain was renamed everywhere (Kevin's choice, a trademark concern); never reintroduce
+  the old name or another owned character.
+- Betting follow-ups: the phone only says a call stakes a chip when bets really are open on that duel; browser
+  tests for the pool and for a small table (a free vote).
+
+## 2026-11-13
+
+- Security review, plan approved. Fixed: the intent path can no longer write outside a player's own keys
+  (`core/tx.ts` `own()`, the unsafe-path guard, the `ID` regex), settings are sanitized and bounded
+  (`sanitizeSettings`, `LIMITS`), a malformed path cannot stop the server, the debug API is gated, failed
+  saves, late presses, oversized bodies and floods are handled, a gift saved to an unknown owner no longer
+  makes a phantom player (`'misfit'` means the pile). Still open then: drawings out of game state, and
+  locking the room with seat revocation.
+- Connection client: one socket per screen, every press answered, a room that came back older.
+- Duels: `duelTableGames` (teams by default, all, or off) and pickers that say who plays; an away duelist is
+  always a participant.
+- Economy review (`ECONOMICS.md`, `tools/economy-review/`) and its three changes: the final standings rank by
+  Party Score, a duel counts for its fighters, a flat team reward. Spectator betting was proposed as one pool
+  per duel with a house line and a cap, simulated with a learning bettor and fixed habits, and built in the
+  engine; it stays an optional setting. OpenSpiel 2.0.2 was installed for learning agents
+  (`tools/rl/README.md`); the bridge to the engine is not built.
+- Nutcracker Knockout started (Kevin chose the name and asked that parts come off hit by hit, the head
+  last): the fight engine, the phone controller, a three.js TV ring with toon shading and ink outlines.
+- That evening Kevin could not find the Game Lab to play Knockout (his room had already started, and the lab
+  is lobby-only) and took the greyed Endgame button for the way out. The lab and Exit Game were to be made
+  easier to find.
+
+## 2026-11-08
+
+- Production track, independent of where it is hosted (`DEPLOY.md`): per-address abuse limits, live-room and
+  50-player caps, security headers and a CSP, rooms deleted 2 hours after the end or 24 hours idle, tokens
+  bound to one room (`born`) so a reused code does not open for old tokens, JSON logs and `/metrics`, the
+  reconnect banner and dead-socket detection, the host's "A phone died?" seat link, `privacy.html`, a
+  Dockerfile and CI.
+- M3, Pass the Gremlin's challenges: memory_flash and perfect_timing (server-checked), the host picks one
+  kind or the mix, sticker art, sounds and a mute switch, accessibility labels.
+- M4, Reindeer Ring Toss, game number 2, with the TV as the arena, on theme-free throw engines that a second
+  game reuses (swipe to launch, deterministic flight, peg scoring).
+- M5, the Great Gift Conveyor, game number 3: captain-led teams, the first version a phone-to-phone line;
+  reward recommendations applied as Party points by the hand-off.
+- The Game Lab: from the lobby the host tries any registered mini-game on the real phones and TV, practice
+  only. No reduced-motion mode (the animations are the feedback; Kevin, 2026-11-12).
+
+## 2026-11-07
+
+- Firebase and the original vanilla pages were retired; the project is a React app plus its own Node room
+  server (WebSockets, SQLite, HMAC session tokens) that is the referee.
+- Buttons send intents, never plans: an offer plus a `perform` case per button, `dispatch` refuses anything
+  not on that person's screen; one commit path for plans (`core/commit.ts`).
+- Per-viewer projections: no phone or TV is ever sent a sealed bid; the host's Peek is audited.
+- The room server, the client transport, the Playwright suite on the server, `npm run dev`, and the Wi-Fi
+  join link.
+- AI Draw Off came back as an in-app duel game run by the server: the host's key is held in server memory
+  only, rate-limited, forgotten at the game's end; if the critic fails the host picks (marked as such).
+- The TV as its own screen, the host playing from their own phone as a second tab.
+- M1, the mini-game platform (`core/minigames/`), and M2, Pass the Gremlin as game number 1 (2 players: a
+  direct duel; 3 or more: everyone plays and the duelists are resolved).
+- Decision: hosting is later; the proposed target was Cloudflare's free tier with a Durable Objects adapter
+  for the same room actor, or one small machine with the Dockerfile.
+
+## 2026-10-18
+
+- The written rules were synced to the app (`CODE_REVIEW.md`, "Rules vs code"): when behaviour changes, the
+  three rule docs change with it.
+- The first economics analysis of the chip economy and an external game-theory review checked claim by claim
+  (`ECONOMICS.md`).
+
+## 2026-10 (the full code review)
+
+- A full review produced one regression test per bug fixed (`e2e/regressions.spec.js`): starting chips, duel
+  voting, Gambit cancel and Misfit targets, reprisals, yield rounding, verdicts, Sketch-Off and Whack-an-Elf
+  ties and points, Draw Off canvas wipe, three-way ties, the endgame auction, settings-driven help text.
+  The rule since: every bug fix or new code path ships with a test that fails without it.

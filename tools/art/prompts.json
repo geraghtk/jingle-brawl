@@ -1,5 +1,5 @@
 {
- "style": "A die-cut vinyl sticker of {subject}. Bold playful cartoon illustration, thick dark outline, flat bright colors (hot pink, mint green, sunny yellow, sky blue), simple risograph halftone shading, thick white sticker border all around. Single centered object, isolated on a plain solid flat medium grey background, no shadow, no text, no letters.",
+ "style": "A die-cut vinyl sticker of {subject}. Bold playful cartoon illustration, thick dark outline all the way round, flat bright colors (hot pink, mint green, sunny yellow, sky blue), simple risograph halftone shading. No white border, no backing, no rim, no shadow: just the outlined drawing (the white sticker rim is added afterwards by tools/art/normalize.py). Single centered object, whole and fully inside the picture, isolated on a plain solid flat medium grey background, no text, no letters.",
  "items": {
   "av-elf": "a cheerful elf face with pointy ears and a green pointed hat with a yellow bell",
   "av-reindeer": "a goofy reindeer face with big antlers and a shiny red nose",
@@ -19,7 +19,7 @@
   "check": "a big green checkmark",
   "gift": "a wrapped Christmas present with a big red bow",
   "trophy": "a shiny gold trophy cup with a holly sprig",
-  "reprisal": "an angry charging reindeer with lowered antlers",
+  "reprisal": "a playful cartoon reindeer charging forward at full gallop, antlers lowered, a cheeky determined competitive grin with closed mouth and one cocked eyebrow, big bright friendly eyes, a brown nose, warm brown fur, clearly fun and mischievous, not angry, not scary, side view",
   "santa": "a jolly Santa Claus face",
   "pencil": "a yellow pencil, diagonal, with a pink eraser",
   "medal": "a gold medal on a striped ribbon",
@@ -46,7 +46,7 @@
   "fire": "a cartoon flame",
   "tent": "a striped circus tent",
   "swap": "two curved arrows in a circle swapping",
-  "av-gingerbread": "a cheeky gingerbread man face with icing details",
+  "av-gingerbread": "a cute friendly gingerbread man face with a thick bold black outline like the other stickers, round warm golden brown cookie head with a confident cheeky smile, rosy cheeks, two shiny dark button eyes with white highlights, crisp clean white icing squiggles along the top and a little pink icing bow tie, simple clean shapes",
   "av-polarbear": "a cute polar bear face wearing earmuffs",
   "av-owl": "a sleepy owl face wearing a striped scarf",
   "av-fox": "a sly fox face wearing a bobble hat",
@@ -64,6 +64,11 @@
   "av-mrsclaus": "a cheerful grandma Mrs Claus face with glasses and a bun",
   "gremlin-calm": "a round fuzzy pom-pom shaped little holiday monster, bright teal fuzz, no ears, two short candy-striped horns, one huge round eye-pair with tiny pupils, a wide mouth with one snaggle tooth, little stick arms and feet, a jingle bell on a string around its middle, sitting still with a sly sleepy smirk",
   "gremlin-uneasy": "a round fuzzy pom-pom shaped little holiday monster, bright teal fuzz, no ears, two short candy-striped horns, one huge round eye-pair with tiny pupils, a wide mouth with one snaggle tooth, little stick arms and feet, a jingle bell on a string around its middle, twitchy and nervous, fuzz standing on end, a few small sparks, wide jittery grin",
-  "gremlin-unstable": "a round fuzzy pom-pom shaped little holiday monster, bright teal fuzz, no ears, two short candy-striped horns, one huge round eye-pair with tiny pupils, a wide mouth with one snaggle tooth, little stick arms and feet, a jingle bell on a string around its middle, going berserk: furious face with glowing red eyes, fuzz bristling, steam puffing from its horns, sparks flying"
+  "gremlin-unstable": "a round fuzzy pom-pom shaped little holiday monster, bright teal fuzz, no ears, two short candy-striped horns, one huge round eye-pair with tiny pupils, a wide mouth with one snaggle tooth, little stick arms and feet, a jingle bell on a string around its middle, going berserk: furious face with glowing red eyes, fuzz bristling, steam puffing from its horns, sparks flying",
+  "rps": "a cartoon hand making the scissors sign with two fingers, beside it a small grey rock and a flat sheet of white paper with a thick dark outline, the three side by side and touching",
+  "thumb": "two cartoon hands gripped together in a thumb war, both thumbs sticking up and facing each other, one hand in a red sleeve and one in a green sleeve",
+  "arm": "two cartoon arms locked in an arm wrestle on a little table, one arm in a red sleeve and one in a green sleeve, clasped hands in the middle",
+  "mic": "a chunky retro stage microphone with a round silver head and a bright pink handle, with two musical notes beside it",
+  "phone": "a plain modern smartphone seen from the front, slightly tilted, a dark rounded frame and a sky blue screen with one big round hot pink button glowing in the middle of the screen, an object with no face, no eyes, no mouth, no hands, no logo, no writing"
  }
 }

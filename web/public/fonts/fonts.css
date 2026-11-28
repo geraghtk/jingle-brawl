@@ -1,0 +1,14 @@
+/* Self-hosted fonts (latin subset, WOFF2). Urls are relative to this file, so any page can link it.
+   The folder name carries a version: change a font, make v2, and the long cache never serves stale ones. */
+@font-face { font-family: 'Space Grotesk'; font-style: normal; font-weight: 300 700; font-display: swap;
+  src: url(v1/space-grotesk-latin-wght-normal.woff2) format('woff2'); }
+@font-face { font-family: 'Manrope'; font-style: normal; font-weight: 200 800; font-display: swap;
+  src: url(v1/manrope-latin-wght-normal.woff2) format('woff2'); }
+@font-face { font-family: 'Bungee'; font-style: normal; font-weight: 400; font-display: swap;
+  src: url(v1/bungee-latin-400-normal.woff2) format('woff2'); }
+@font-face { font-family: 'Permanent Marker'; font-style: normal; font-weight: 400; font-display: swap;
+  src: url(v1/permanent-marker-latin-400-normal.woff2) format('woff2'); }
+@font-face { font-family: 'Space Mono'; font-style: normal; font-weight: 400; font-display: swap;
+  src: url(v1/space-mono-latin-400-normal.woff2) format('woff2'); }
+@font-face { font-family: 'Space Mono'; font-style: normal; font-weight: 700; font-display: swap;
+  src: url(v1/space-mono-latin-700-normal.woff2) format('woff2'); }

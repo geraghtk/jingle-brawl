@@ -5,6 +5,7 @@
 // gets a bot without writing one; in the main game it bids, chooses and calls duels (core/botplay.ts).
 import { joinPlayer, MAX_PLAYERS } from './actions';
 import { botChoices, botTurnMove } from './botplay';
+import { BOT_NAMES } from './botPools';
 import { doodle } from './doodle';
 import { arenaAct, arenaOf, arenaOffers } from './minigames/runtime';
 import { GAMES, whackBounds } from './party';
@@ -17,7 +18,6 @@ import type { Game, Plan, Player, PlayerId } from './types';
 /** How often the room server lets its bots look at the game. */
 export const BOT_TICK_MS = 150;
 export const MAX_BOTS = 8;
-const NAMES = ['Tinsel', 'Pepper', 'Nutmeg', 'Cocoa', 'Mittens', 'Sprinkle', 'Figgy', 'Holly'];
 
 /** The chance a bot acts on a tick when it has something to press (its reaction time), per game. */
 const PACE: Record<string, number> = { nutcracker_knockout: 0.5, gift_conveyor: 0.3, mecha_santa: 0.4, elf_tower_wars: 0.25, reindeer_ring_toss: 0.12, pass_the_gremlin: 0.12 };
@@ -47,9 +47,11 @@ export function addBot(game: Game, ctx: { now: number; rng: Rng }): Plan {
   if (bots.length >= MAX_BOTS) return refuse(`That is enough bots (${MAX_BOTS})`);
   if (Object.keys(game.players || {}).length >= MAX_PLAYERS) return refuse('The room is full');
   const taken = new Set(Object.values(game.players || {}).map((p) => p.name));
-  const name = NAMES.map((n) => `Bot ${n}`).find((n) => !taken.has(n)) ?? `Bot ${bots.length + 1}`;
   let id = '';
   do id = `bot_${Math.floor(ctx.rng() * 36 ** 6).toString(36).padStart(6, '0')}`; while (game.players?.[id]);
+  // the name follows from the id (no second draw from the room's rng), from a spot in the list on to the first one not taken
+  const start = parseInt(id.slice(4), 36) % BOT_NAMES.length;
+  const name = BOT_NAMES.map((_, i) => `Bot ${BOT_NAMES[(start + i) % BOT_NAMES.length]}`).find((n) => !taken.has(n)) ?? `Bot ${bots.length + 1}`;
   const joined = joinPlayer(game, { playerId: id, name, uid: null, now: ctx.now });
   if (joined.error) return joined;
   const player = { ...(joined.updates[`players/${id}`] as Player), isBot: true, connected: true };

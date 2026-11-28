@@ -3,6 +3,7 @@
 // nothing here has a control, and everything comes from the public view the TV is sent.
 import type { ReactNode } from 'react';
 import type { DrawOff } from '../core/drawoff';
+import { consentLine, judgedBy } from '../core/drawoff';
 import { drawOffDone } from '../core/labels';
 import { canStart } from '../core/botplay';
 import { revealChart, revealedBids, revealOutcome } from '../core/reveal';
@@ -11,7 +12,7 @@ import { betweenTurns, bidProgress, giftOnTable, sitterOf } from '../core/turn';
 import { partyStandings } from '../core/scoring';
 import { minCost } from '../core/settings';
 import type { PlayerId, Turn } from '../core/types';
-import { useJoinUrl } from '../net/lan';
+import { bigJoin, typedJoinAddress, useJoinOrigin, useJoinUrl } from '../net/lan';
 import { useQrSvg } from '../ui/qr';
 import { overheardFor } from '../ui/overheard';
 import { useServerNow } from '../net/hooks';
@@ -19,6 +20,7 @@ import { secsLeft } from '../ui/clock';
 import { Icon } from '../ui/icons';
 import { StakesLines } from '../ui/Stakes';
 import { bestGrid, fitText, PIC_W } from '../ui/tvLayout';
+import { screenLine } from '../ui/quips/pick';
 import { DuelGameStage, useDuelGame } from './DuelGameStage';
 import { useHost } from './HostContext';
 import { Av, chipWord, Fit, GiftBox, GiftTiles, Naughty, nameOf, u, usePicWidth, vars, Wait } from './TvParts';
@@ -30,10 +32,40 @@ export function LobbyScene() {
   const { game, room, cfg } = useHost();
   const players = Object.entries(game.players || {});
   const url = useJoinUrl(room);
+  const origin = useJoinOrigin();
   const svg = useQrSvg(url, { cellSize: 4, margin: 2 });   // the library's own drawing of the address: no user text in it
   const address = url.replace(/^https?:\/\//, '').replace(/\?.*$/, '');
   const extra = usePicWidth() - PIC_W;   // (a window wider than 16:9: the roster's card gets the room)
   const grid = bestGrid(players.length, 71 + extra, 66, { ratio: 1.08, gap: 1.6, maxTile: 21 });
+  // ?big=1: a shared screen seen through a video call, where a QR code cannot be scanned: the code and the
+  // short address to type are what people read, so they are large and the QR is small (the screen has no controls)
+  const big = bigJoin(location.search);
+  if (big) return (
+    <div className="tvs-lobby big" id="qr-container">
+      <section className="tvs-join">
+        <h1 className="tvs-join-title f6-disp fz-riso mo-slam">Type the code, <span>duel.</span></h1>
+        <div className="tvs-join-card big mo-up" data-testid="tv-big-join">
+          <span className="fz-sticker yel tvs-sticker tvs-join-sticker">{cfg.startingChips ?? 10} CHIPS EACH</span>
+          <div className="tvs-k">Room code</div>
+          <div className="tvs-code big f6-disp" id="room-code-display">{room}</div>
+          <div className="tvs-big-row">
+            <div className="tvs-join-how">
+              <div className="tvs-k">On your phone or tablet, go to</div>
+              <Fit text={typedJoinAddress(origin())} width={54} max={6.4} min={2.4} lines={2} className="tvs-url" testid="tv-typed-address" />
+              <div className="tvs-k">and type the code</div>
+            </div>
+            <div className="tvs-big-qr">
+              <div id="qr-code" className="tvs-qr small" dangerouslySetInnerHTML={{ __html: svg }} />
+              <div className="tvs-k">or scan</div>
+            </div>
+          </div>
+          <span id="join-url" hidden>{url}</span>
+        </div>
+        <p className="tvs-lobby-hint" id="lobby-start-hint">{!canStart(game) ? 'Need at least 2 players to start' : 'Everyone in? The host starts the game.'}</p>
+      </section>
+      <Roster players={players} grid={grid} />
+    </div>
+  );
   return (
     <div className="tvs-lobby" id="qr-container">
       <section className="tvs-join">
@@ -51,22 +83,31 @@ export function LobbyScene() {
         </div>
         <p className="tvs-lobby-hint" id="lobby-start-hint">{!canStart(game) ? 'Need at least 2 players to start' : 'Everyone in? The host starts the game.'}</p>
       </section>
-      <section className="tvs-roster">
-        <header className="tvs-roster-head">
-          <span className="tvs-roster-title f6-disp">Players</span>
-          <span className="tvs-pill mint" id="roster-count">{players.length} joined</span>
-        </header>
-        <div className="tvs-roster-grid" id="lobby-roster-list" style={vars({ '--cols': grid.cols, '--tile': u(grid.tile) })}>
-          {players.length === 0 ? <div className="tvs-roster-empty">Waiting for the first phone…</div> : players.map(([id, p]) => (
-            <div className="roster-row tvs-roster-tile mo-pop" key={id} data-player-id={id}>
-              <Av id={id} size={grid.tile * 0.58} />
-              <Fit text={p.name} row={players.map(([, x]) => x.name)} width={grid.tile - 1} max={Math.min(3.4, grid.tile * 0.17)} min={1.1} lines={1} boxH={grid.tile * 0.2} className="tvs-roster-name" />
-              {p.isBot && <div className="tvs-roster-sub">Bot</div>}
-            </div>
-          ))}
-        </div>
-      </section>
+      <Roster players={players} grid={grid} />
     </div>
+  );
+}
+
+/** Who has joined: a grid of tiles sized to fit them all. */
+function Roster({ players, grid }: { players: [string, { name: string; isBot?: boolean }][]; grid: { cols: number; tile: number } }) {
+  const { game } = useHost();
+  const waitingLine = screenLine('lobbyWaitingTv', game);
+  return (
+    <section className="tvs-roster">
+      <header className="tvs-roster-head">
+        <span className="tvs-roster-title f6-disp">Players</span>
+        <span className="tvs-pill mint" id="roster-count">{players.length} joined</span>
+      </header>
+      <div className="tvs-roster-grid" id="lobby-roster-list" style={vars({ '--cols': grid.cols, '--tile': u(grid.tile) })}>
+        {players.length === 0 ? <div className="tvs-roster-empty">{waitingLine}</div> : players.map(([id, p]) => (
+          <div className="roster-row tvs-roster-tile mo-pop" key={id} data-player-id={id}>
+            <Av id={id} size={grid.tile * 0.58} />
+            <Fit text={p.name} row={players.map(([, x]) => x.name)} width={grid.tile - 1} max={Math.min(3.4, grid.tile * 0.17)} min={1.1} lines={1} boxH={grid.tile * 0.2} className="tvs-roster-name" />
+            {p.isBot && <div className="tvs-roster-sub">Bot</div>}
+          </div>
+        ))}
+      </div>
+    </section>
   );
 }
 
@@ -97,7 +138,7 @@ export function BetweenScene() {
   const { game, room } = useHost();
   const { next, bag, wrapped } = betweenTurns(game) ?? { next: 'done' as const, bag: 0, wrapped: 0 };
   const draw = next === 'draw';
-  const [title, sub] = draw ? ['Ready to draw!', `${bag} player${bag > 1 ? 's' : ''} in the bag, ${wrapped} gift${wrapped > 1 ? 's' : ''} to open.`]
+  const [title, sub] = draw ? [screenLine('betweenTurns', game), `${bag} player${bag > 1 ? 's' : ''} in the bag, ${wrapped} gift${wrapped > 1 ? 's' : ''} to open.`]
     : next === 'endgame' ? ['All gifts opened!', `${bag} player${bag > 1 ? 's' : ''} still need a gift. The Misfit Lottery is next.`]
     : ['Everyone has a gift!', 'That is every gift opened and every player holding one.'];
   return (
@@ -106,7 +147,7 @@ export function BetweenScene() {
         {draw && (
           <div className="tvs-next-gift mo-pop">
             <GiftBox size={30} color="var(--accent2)" />
-            <span className="fz-sticker tvs-sticker big f6-wiggle tvs-unwrap">UNWRAP ME</span>
+            <span className="fz-sticker tvs-sticker big f6-wiggle tvs-unwrap">{screenLine('unwrapSticker', game).toUpperCase()}</span>
           </div>
         )}
         <div className="tvs-next-txt">
@@ -141,12 +182,13 @@ export function EndgameIdleScene() {
 }
 
 export function EndedScene() {
+  const { game } = useHost();
   return (
     <div className="tvs-spot">
       <div className="tvs-spot-txt wide center">
-        <span className="fz-sticker tvs-sticker big">FINAL VERDICT</span>
-        <h1 className="tvs-h1 f6-disp mo-slam">That's the night!</h1>
-        <p className="tvs-sub">Thanks for playing YuleDuel.</p>
+        <span className="fz-sticker tvs-sticker big">{screenLine('finalKicker', game).toUpperCase()}</span>
+        <h1 className="tvs-h1 f6-disp mo-slam">{screenLine('finalTitle', game)}</h1>
+        <p className="tvs-sub">{screenLine('thanks', game)}</p>
       </div>
     </div>
   );
@@ -191,12 +233,12 @@ export function BiddingScene({ t }: { t: Turn }) {
   return (
     <div className="tvs-bidding">
       <GiftCard t={t} help={auction ? <>Everyone can bid. <strong>{nameOf(game, sitter)}</strong> duels the highest bidder.</>
-        : <>Everyone but <strong>{nameOf(game, sitter)}</strong> bids. Highest earns the right to throw hands.</>} />
+        : <>Everyone but <strong>{nameOf(game, sitter)}</strong> bids. {screenLine('bidHelp', game)}</>} />
       <section className="tvs-sealed">
         <header className="tvs-sealed-head">
           <div>
             <span className="tvs-pill tint mo-down">Bid on your phone</span>
-            <h1 className="tvs-h2 f6-disp">{sealed.length === bidders.length && bidders.length ? 'All bids are in!' : 'Locking in…'}</h1>
+            <h1 className="tvs-h2 f6-disp">{screenLine(sealed.length === bidders.length && bidders.length ? 'allBidsIn' : 'lockingIn', game)}</h1>
           </div>
           <div className="tvs-sealed-count f6-disp fz-riso f6-num" data-testid="tv-sealed-count"><b key={sealed.length} className="mo-bump">{sealed.length}</b><span>of {bidders.length}</span></div>
         </header>
@@ -234,14 +276,15 @@ export function RevealScene({ t }: { t: Turn }) {
   const shown = useBarsUp(bars.length, `${t.giftId}|${t.misfitId}|${t.openerId}`);
   const done = shown >= bars.length;
   const top = r?.top ?? 0;
+  const revealTitle = screenLine('revealTitle', game).split('|');
   const colW = Math.min(24, (118 - 1.6 * Math.max(0, bars.length - 1)) / Math.max(1, bars.length));
   return (
     <div className="tvs-reveal">
       <GiftCard t={t} small />
       <section className="tvs-reveal-main">
         <header className="tvs-reveal-head">
-          <span className="tvs-pill tint mo-down"><Icon name="envelope" /> Envelope, please</span>
-          <h1 className="tvs-h2 f6-disp mo-up">The bids, <span className="tvs-accent">revealed.</span></h1>
+          <span className="tvs-pill tint mo-down"><Icon name="envelope" /> {screenLine('revealKicker', game)}</span>
+          <h1 className="tvs-h2 f6-disp mo-up">{revealTitle[0]} <span className="tvs-accent">{revealTitle[1]}</span></h1>
         </header>
         {bars.length ? (
           <div className="tvs-chart" data-testid="tv-reveal-chart" style={vars({ '--col': u(colW) })}>
@@ -284,7 +327,7 @@ function Outcome() {
   const top = o.top, c1 = o.challenger;
   if (o.kind === 'nobids') {
     return o.auction ? <><p className="tvs-outcome-line mo-up">Nobody bid for the Misfit.</p><Wait>{opener} picks someone to duel</Wait></>
-      : <><p className="tvs-outcome-line mo-up">Nobody bid.</p><Wait>{opener} chooses: keep it, or play Grump's Gambit</Wait></>;
+      : <><p className="tvs-outcome-line mo-up">{screenLine('noBidsTitle', game)}</p><Wait>{opener} chooses: keep it, or play Grump's Gambit</Wait></>;
   }
   if (o.kind === 'tie') {
     return <>
@@ -378,20 +421,22 @@ export function DrawOffScene() {
   const { game } = useHost();
   const now = useServerNow(250);
   const mg = game.minigame as DrawOff | undefined;
-  if (!mg || mg.type !== 'draw_off') return <SpotScene kicker="AI DRAW OFF" title="Sharpening the pencils…" />;
+  if (!mg || mg.type !== 'draw_off') return <SpotScene kicker="AI DRAW OFF" title={screenLine('drawOffSharpening', game)} />;
   const subs = mg.submissions || {};
   const winners = new Set(mg.winners || []);
   const results = mg.phase === 'results';
   const order = results ? (mg.rankings || mg.participants) : mg.participants;
-  const head = mg.phase === 'prompt_reveal' ? 'Drawing starts in a moment…'
+  const asking = mg.phase === 'consent';   // (each duellist says on their phone whether their drawing may go to the critic)
+  const head = asking ? consentLine(game, mg)
+    : mg.phase === 'prompt_reveal' ? 'Drawing starts in a moment…'
     : mg.phase === 'drawing' ? `${drawOffDone(mg).done} of ${drawOffDone(mg).total} done`
-    : mg.phase === 'judging' ? 'The AI Art Critic is judging…'
+    : mg.phase === 'judging' ? screenLine('drawOffJudging', game)
     : mg.winners?.length ? `${nameOf(game, mg.winners[0])} wins the Draw Off!` : 'The critic could not decide: the host picks';
   return (
     <div className={`tvs-drawoff ${mg.phase}`}>
       <header className="tvs-drawoff-head">
         <span className="tvs-pill ink"><Icon name="critic" /> AI critic</span>
-        <Fit text={`“${mg.prompt}”`} width={150} max={results ? 4.6 : 7} min={2.6} lines={2} className="tvs-drawoff-prompt f6-disp mo-slam" />
+        <Fit text={asking ? judgedBy(mg) : `“${mg.prompt}”`} width={150} max={results ? 4.6 : 7} min={2.6} lines={2} className="tvs-drawoff-prompt f6-disp mo-slam" />
         <div className="tvs-drawoff-status">
           <span data-testid="tv-drawoff-status">{head}</span>
           {mg.phase === 'drawing' && mg.drawingEndTime != null && <span className="tvs-clock f6-disp f6-num">{secsLeft(mg.drawingEndTime, now)}s</span>}
@@ -407,7 +452,7 @@ export function DrawOffScene() {
               <div className="tvs-drawcard-who"><Av id={pid} size={5.5} /><Fit text={nameOf(game, pid)} width={results ? 34 : 60} max={3.4} min={1.8} className="f6-disp" /></div>
               <div className="tvs-drawcard-well">
                 {img && img !== 'data:,' ? <img src={img} alt={`${nameOf(game, pid)}'s drawing`} />
-                  : <span className="tvs-drawcard-wait">{results ? 'No drawing' : mg.phase === 'judging' ? 'With the critic' : subs[pid] ? <><Icon name="check" /> Done! Hidden till judging</> : mg.phase === 'drawing' ? 'Drawing…' : 'Get ready'}</span>}
+                  : <span className="tvs-drawcard-wait">{results ? 'No drawing' : mg.phase === 'judging' ? 'With the critic' : subs[pid] ? <><Icon name="check" /> Done! Hidden till judging</> : mg.phase === 'drawing' ? 'Drawing…' : asking ? (mg.consent?.[pid] ? <><Icon name="check" /> Agreed</> : 'Deciding…') : 'Get ready'}</span>}
               </div>
               {results && (s || mg.failed) && (
                 <div className="tvs-drawcard-score">

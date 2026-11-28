@@ -1,7 +1,12 @@
 // The setup screen: house settings, then "Create New Game".
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { CRITIC_IDS, criticInfo, criticWhere } from '../core/critics';
+import type { CriticId, CustomCritic } from '../core/critics';
+import { serverInfo } from '../net/api';
 import type { ReactNode } from 'react';
-import { DEFAULT_DUEL_GAMES } from '../core/settings';
+import { DEFAULT_DUEL_GAMES, remotePreset } from '../core/settings';
+import { remoteFitness } from '../core/minigames/remote';
+import type { RemoteFitness } from '../core/minigames/remote';
 import { tableGames, TEAM_TABLE } from '../core/duelgame';
 import type { DuelApp } from '../core/duelgame';
 import { registered } from '../core/minigames/registry';
@@ -10,6 +15,7 @@ import type { DuelTableGames, Settings } from '../core/types';
 /** At setup nobody has joined yet: tick the games for a table of any size (a team game still waits for four). */
 const ANY_TABLE = 99;
 import { Glyphs, Icon } from '../ui/icons';
+import { Notice } from '../ui/Notice';
 import './setup.css';
 
 const PARTY = ['sketch_off', 'whack_elf'];
@@ -32,7 +38,7 @@ function Select({ id, label, hint, value, onChange, options }: {
 /** What a game needs from the room, said before it is picked (not found out mid-duel). */
 function needs(d: { supportedModes: string[]; compatibility: { displayRole: string } }): string[] {
   const out: string[] = [];
-  if (d.compatibility.displayRole === 'required_shared_world') out.push('TV');
+  if (d.compatibility.displayRole === 'required_shared_world') out.push('Shared screen');
   if (d.supportedModes.length === 1 && d.supportedModes[0] === 'captain_teams') out.push(`${TEAM_TABLE}+ players`);
   return out;
 }
@@ -71,15 +77,20 @@ function Group({ id, title, summary, open, onToggle, children }: {
 }
 
 /** A game the table can play on phones as a duel: a tick, its name, one line, what it needs. */
-function GameRow({ id, name, line, rules, tags, checked, onChange }: {
-  id: string; name: string; line: string; rules?: string; tags?: string[]; checked: boolean; onChange: () => void;
+/** While the host says they are on a call: how each game plays apart (core/minigames/remote.ts). */
+const REMOTE_TAG: Record<RemoteFitness, string> = { fine: 'Fine on a call', 'own-screen': 'Needs a shared screen in each home', room: 'Same room only' };
+
+function GameRow({ id, name, line, rules, tags, remote, checked, onChange }: {
+  id: string; name: string; line: string; rules?: string; tags?: string[]; remote?: RemoteFitness; checked: boolean; onChange: () => void;
 }) {
   return (
-    <label className="sg-game" title={rules}>
+    <label className={`sg-game${remote ? ' has-remote' : ''}`} title={rules}>
       <input type="checkbox" id={`setting-duel-app-${id}`} checked={checked} onChange={onChange} />
       <span className="sg-game-name"><Glyphs>{name}</Glyphs></span>
       <span className="sg-game-line">{line}</span>
       {!!tags?.length && <span className="sg-game-tags" data-testid={`duel-app-needs-${id}`} aria-label={`Needs ${tags.join(' and ')}`}>{tags.map((t) => <span key={t} className="sg-tag">{t}</span>)}</span>}
+      {remote && <span className="sg-break" aria-hidden="true" />}
+      {remote && <span className={`sg-tag sg-remote ${remote}`} data-testid={`duel-app-remote-${id}`} data-remote={remote}>{REMOTE_TAG[remote]}</span>}
     </label>
   );
 }
@@ -99,8 +110,32 @@ export function Setup({ onCreate, error }: { onCreate: (settings: Settings, crit
     setDuelApps((x) => [...tableGames(mode as DuelTableGames, ANY_TABLE), ...x.filter((a) => a === 'draw_off')]);
   };
   const toggleApp = (a: DuelApp) => setDuelApps((x) => (x.includes(a) ? x.filter((y) => y !== a) : [...x, a]));
+  // "We're playing on a video call": the preset is laid on the form, and what the host had is kept so that
+  // switching it off gives it back (nothing is stored in the room: the other screens need not know)
+  const [remote, setRemote] = useState<null | { before: { duelGames: string; duelApps: DuelApp[]; pace: string }; changes: string[] }>(null);
+  const toggleRemote = (on: boolean) => {
+    if (!on) {
+      if (remote) {
+        setDuelGames(remote.before.duelGames);
+        setDuelApps(remote.before.duelApps);
+        setS((x) => ({ ...x, pace: remote.before.pace }));
+      }
+      setRemote(null);
+      return;
+    }
+    const pace = s['pace'] === 'relaxed' ? 'relaxed' : 'normal';
+    const { settings, changes } = remotePreset({ duelGames: duelGames.split(NL).map((x) => x.trim()).filter(Boolean).join(NL), duelAppGames: duelApps, pace });
+    setRemote({ before: { duelGames, duelApps, pace: s['pace'] }, changes });
+    if (typeof settings.duelGames === 'string') setDuelGames(settings.duelGames);
+    if (settings.duelAppGames) setDuelApps(settings.duelAppGames);
+    setS((x) => ({ ...x, pace: settings.pace ?? x.pace }));
+  };
   // AI Draw Off's critic: the host's own key goes to the room server once (memory only), never into the game
-  const [critic, setCritic] = useState<{ backend: 'openai' | 'gemini' | 'local'; key: string }>({ backend: 'openai', key: '' });
+  const [critic, setCritic] = useState<{ backend: CriticId; key: string }>({ backend: 'openai', key: '' });
+  // the operator's own endpoint is offered only when this server says it is set up (it never takes an address from here)
+  const [custom, setCustom] = useState<CustomCritic | null>(null);
+  useEffect(() => { let on = true; serverInfo().then((i) => { if (on) setCustom(i.critics?.custom ?? null); }).catch(() => {}); return () => { on = false; }; }, []);
+  const criticTakesKey = criticInfo(critic.backend).takesKey;
   const set = (k: keyof typeof s) => (v: string) => setS((x) => ({ ...x, [k]: v }));
   const method = s['tiebreaker-method'];
 
@@ -129,7 +164,7 @@ export function Setup({ onCreate, error }: { onCreate: (settings: Settings, crit
       ...(duelApps.includes('draw_off') ? { aiCriticBackend: critic.backend } : {}),
       ...(s['starting-chips'] ? { startingChips: parseInt(s['starting-chips']) } : {}),
     };
-    onCreate(settings, duelApps.includes('draw_off') && critic.backend !== 'local' ? critic.key.trim() : '');
+    onCreate(settings, duelApps.includes('draw_off') && criticTakesKey ? critic.key.trim() : '');
   };
 
   // which groups are open: none to begin with (each row says what is chosen); opening one closes the others
@@ -197,6 +232,25 @@ export function Setup({ onCreate, error }: { onCreate: (settings: Settings, crit
           <button type="button" className="setup-all" data-testid="setup-open-all" aria-pressed={allOpen} onClick={() => setOpen(allOpen ? [] : GROUPS)}>{allOpen ? 'Close all' : 'Show all'}</button>
         </div>
 
+        <div className={`setup-remote${remote ? ' on' : ''}`}>
+          <label className="setup-remote-row" htmlFor="setting-remote">
+            <span className="setup-remote-text">
+              <span className="setup-remote-title">We're playing on a video call</span>
+              <span className="setup-remote-line">Keeps to the duels that work apart, and gives everyone a little more time.</span>
+            </span>
+            <input type="checkbox" role="switch" id="setting-remote" className="setup-switch" data-testid="remote-switch" checked={!!remote} onChange={(e) => toggleRemote(e.target.checked)} />
+          </label>
+          {remote && (
+            <div className="setup-remote-sum" data-testid="remote-summary">
+              <div className="setup-remote-k">What this changed</div>
+              {remote.changes.length ? (
+                <ul>{remote.changes.map((c) => <li key={c}>{c}</li>)}</ul>
+              ) : <p>Nothing: your house rules already suit a call.</p>}
+              <a href="play-anywhere.html" target="_blank" rel="noreferrer" data-testid="remote-guide">How to set up the shared screen in each home: the Play anywhere guide</a>
+            </div>
+          )}
+        </div>
+
         <Group id="chips" title="🪙 Chips and bids" summary={sum.chips} open={open.includes('chips')} onToggle={() => toggle('chips')}>
           <div className="sg-grid">
             <Select id="starting-chips" label="Starting chips" value={s['starting-chips']} onChange={set('starting-chips')}
@@ -224,7 +278,7 @@ export function Setup({ onCreate, error }: { onCreate: (settings: Settings, crit
               options={[['30', 'Wait for votes (up to 30s)'], ['60', 'Wait for votes (up to 60s)'], ['0', "Don't wait"]]} />
             <Select id="reprisal-depth" label="Reprisals" hint="How many times a reprisal can set off another" value={s['reprisal-depth']} onChange={set('reprisal-depth')}
               options={[['0', 'None'], ['1', 'One (no chaining)'], ['2', 'Chain once (2 max)'], ['3', 'Chain twice (3 max)']]} />
-            <Select id="spectator-bets" label="Spectator bets (experiment)" hint="Right callers split the wrong callers' chips. Correct calls always add to the Party Score." value={s['spectator-bets']} onChange={set('spectator-bets')}
+            <Select id="spectator-bets" label="Spectator bets (experiment)" hint="With four or more watching, each call stakes 1 chip into a pool (plus 1 from the North Pole Fund and the duel's Santa Tax). The winner's backers share it, up to 3 back per chip; nobody right, stakes go back. Correct calls always add to the Party Score." value={s['spectator-bets']} onChange={set('spectator-bets')}
               options={[['0', 'Off: voting is free'], ['1', 'On: a vote stakes 1 chip']]} />
           </div>
           {duelsOn && (
@@ -241,7 +295,7 @@ export function Setup({ onCreate, error }: { onCreate: (settings: Settings, crit
             <Select id="max-payout" label="Most a duel winner is paid" hint="Extra chips go to the North Pole Fund (the bank)" value={s['max-payout']} onChange={set('max-payout')}
               options={[['1', '1 chip (heavy tax)'], ['2', '2 chips (moderate)'], ['3', '3 chips (light tax)'], ['99', 'No tax (winner gets all)']]} />
             <Select id="tax-threshold" label="Santa Tax threshold" hint="Lower means more chips go to the bank" value={s['tax-threshold']} onChange={set('tax-threshold')}
-              options={[['2', '2+ chips (tight)'], ['3', '3+ chips (original rule)'], ['4', '4+ chips (loose)'], ['99', 'Never (no tax)']]} />
+              options={[['2', '2+ chips (standard)'], ['3', '3+ chips'], ['4', '4+ chips (loose)'], ['99', 'Never (no tax)']]} />
             <Select id="loser-dividend" label="Loser Dividend (+1 chip)" hint={'"Defenders only" makes attacking riskier'} value={s['loser-dividend']} onChange={set('loser-dividend')}
               options={[['everyone', 'Everyone who loses'], ['defenders', 'Defenders only'], ['nobody', 'Nobody (harsh!)']]} />
           </div>
@@ -256,13 +310,13 @@ export function Setup({ onCreate, error }: { onCreate: (settings: Settings, crit
               <div className="sg-games">
                 {(['whack_elf', 'sketch_off'] as DuelApp[]).map((a) => (
                   <GameRow key={a} id={a} name={a === 'whack_elf' ? '🔨 Whack-an-Elf' : '✏️ Sketch-Off'} line={GAME_LINE[a]}
-                    rules="On phones; everyone plays, the better-placed duellist wins." checked={duelApps.includes(a)} onChange={() => toggleApp(a)} />
+                    rules="On phones; everyone plays, the better-placed duellist wins." remote={remote ? remoteFitness(a) : undefined} checked={duelApps.includes(a)} onChange={() => toggleApp(a)} />
                 ))}
                 {registered().map((d) => (
                   <GameRow key={d.id} id={d.id} name={`${d.emoji} ${d.label}`} line={GAME_LINE[d.id] || firstSentence(d.rules)} rules={d.rules} tags={needs(d)}
-                    checked={duelApps.includes(d.id)} onChange={() => toggleApp(d.id)} />
+                    remote={remote ? remoteFitness(d.id) : undefined} checked={duelApps.includes(d.id)} onChange={() => toggleApp(d.id)} />
                 ))}
-                <GameRow id="draw_off" name="🎨 AI Draw Off" line={GAME_LINE.draw_off} checked={duelApps.includes('draw_off')} onChange={() => toggleApp('draw_off')} />
+                <GameRow id="draw_off" name="🎨 AI Draw Off" line={GAME_LINE.draw_off} remote={remote ? remoteFitness('draw_off') : undefined} checked={duelApps.includes('draw_off')} onChange={() => toggleApp('draw_off')} />
               </div>
               {(duelApps.includes('pass_the_gremlin') || duelApps.includes('draw_off')) && (
                 <div className="sg-grid sg-extras">
@@ -273,16 +327,22 @@ export function Setup({ onCreate, error }: { onCreate: (settings: Settings, crit
                   {duelApps.includes('draw_off') && (
                     <div id="ai-critic-setting" className="form-group ai-critic-setting">
                       <label className="label" htmlFor="setting-ai-critic-backend">AI Draw Off's critic</label>
-                      <select id="setting-ai-critic-backend" className="select" value={critic.backend} onChange={(e) => setCritic({ ...critic, backend: e.target.value as typeof critic.backend })}>
-                        <option value="openai">OpenAI (your API key)</option>
-                        <option value="gemini">Google Gemini (your API key)</option>
-                        <option value="local">The local critic on this PC (Ollama, free)</option>
+                      <select id="setting-ai-critic-backend" className="select" value={critic.backend} onChange={(e) => setCritic({ ...critic, backend: e.target.value as CriticId })}>
+                        {CRITIC_IDS.filter((id) => !criticInfo(id).more && id !== 'local' && id !== 'custom').map((id) => <option key={id} value={id}>{criticInfo(id).label}, your API key</option>)}
+                        <optgroup label="More services">
+                          {CRITIC_IDS.filter((id) => criticInfo(id).more).map((id) => <option key={id} value={id}>{criticInfo(id).label}, your API key</option>)}
+                        </optgroup>
+                        <option value="local">{criticInfo('local').label}</option>
+                        {custom && <option value="custom">{custom.name.charAt(0).toUpperCase() + custom.name.slice(1)} (set up on this server)</option>}
                       </select>
-                      {critic.backend !== 'local' ? <>
-                        <input type="password" id="setting-ai-critic-key" className="input" autoComplete="off" placeholder={critic.backend === 'openai' ? 'sk-...' : 'Gemini API key'}
-                          value={critic.key} onChange={(e) => setCritic({ ...critic, key: e.target.value })} />
-                        <div className="hint">Your key is kept in the game server's memory for this game only: never saved, never shown on any screen, forgotten when the game ends or sits idle. Calls are billed to your account.</div>
-                      </> : <div className="hint">Run <code>ollama pull llava</code> and <code>python ai_art_critic.py</code> on the PC running the game.</div>}
+                      {criticTakesKey ? <>
+                        <input type="password" id="setting-ai-critic-key" className="input" autoComplete="off" placeholder={criticInfo(critic.backend).keyPlaceholder}
+                          aria-label={`${criticInfo(critic.backend).company} API key`} value={critic.key} onChange={(e) => setCritic({ ...critic, key: e.target.value })} />
+                        <div className="hint" data-testid="ai-critic-key-where">{criticInfo(critic.backend).keyWhere} Your key is kept in the game server's memory for this game only: never saved, never shown on any screen, forgotten when the game ends or sits idle. Calls are billed to your account.</div>
+                      </> : critic.backend === 'local'
+                        ? <div className="hint">Run <code>ollama pull llava</code> and <code>python ai_art_critic.py</code> on the PC running the game.</div>
+                        : <div className="hint">No key needed: whoever runs this server set it up.</div>}
+                      <p className="hint ai-critic-where" data-testid="ai-critic-where">{criticWhere(critic.backend, custom)}</p>
                     </div>
                   )}
                 </div>
@@ -316,6 +376,7 @@ export function Setup({ onCreate, error }: { onCreate: (settings: Settings, crit
           </div>
         </Group>
       </div>
+      <Notice side="left" />
     </div>
   );
 }

@@ -27,7 +27,9 @@ export interface PodiumStep { place: 1 | 2 | 3; players: RecapLine[] }
 export type AwardId = 'duel_champ' | 'crystal_ball' | 'party_star' | 'naughty_list' | 'brawler' | 'big_spender' | 'good_sport' | 'silent_night' | 'deep_pockets';
 
 /** An award someone clearly earned. `icon` is a sticker's name (ui/icons.tsx). */
-export interface Award { id: AwardId; title: string; icon: string; winner: PlayerId; name: string; detail: string }
+export interface Award { id: AwardId; title: string; icon: string; winner: PlayerId; name: string; detail: string;
+  /** The number the award is about (duels won, chips left ...), for a screen that words it its own way; none when it has no number. */
+  n?: number }
 
 /** A Sketch-Off drawing still in the view when the game ended (a data URL). */
 export interface RecapDrawing { id: PlayerId; name: string; img: string }
@@ -58,22 +60,22 @@ function soleTop(lines: RecapLine[], value: (l: RecapLine) => number, min: numbe
 }
 
 /** The awards in the order they are considered: [id, title, icon, who earned it and what the card says]. */
-const RULES: [AwardId, string, string, (lines: RecapLine[], game: Game) => { who: RecapLine; detail: string } | null][] = [
+const RULES: [AwardId, string, string, (lines: RecapLine[], game: Game) => { who: RecapLine; detail: string; n?: number } | null][] = [
   // most duels won, alone at the top, at least one
   ['duel_champ', 'Duel Champion', 'duel', (lines, game) => {
     const wins = (l: RecapLine) => game.players?.[l.id]?.duelWins || 0;
     const who = soleTop(lines, wins, 1);
-    return who && { who, detail: `Won ${plural(wins(who), 'duel')}` };
+    return who && { who, detail: `Won ${plural(wins(who), 'duel')}`, n: wins(who) };
   }],
   // most duels called right, alone at the top, at least two
   ['crystal_ball', 'Crystal Ball', 'eye', (lines) => {
     const who = soleTop(lines, (l) => l.calls, 2);
-    return who && { who, detail: `Called ${plural(who.calls, 'duel')} right` };
+    return who && { who, detail: `Called ${plural(who.calls, 'duel')} right`, n: who.calls };
   }],
   // most Party points from the mini-games, alone at the top, at least one
   ['party_star', 'Life of the Party', 'party', (lines) => {
     const who = soleTop(lines, (l) => l.points, 1);
-    return who && { who, detail: `${plural(who.points, 'point')} from the party games` };
+    return who && { who, detail: `${plural(who.points, 'point')} from the party games`, n: who.points };
   }],
   // holds the gift with the highest naughty level, alone at the top, level one or more
   ['naughty_list', 'Top of the Naughty List', 'naughty', (lines) => {
@@ -83,7 +85,7 @@ const RULES: [AwardId, string, string, (lines: RecapLine[], game: Game) => { who
   // most duels fought, alone at the top, at least two
   ['brawler', 'Yule Dueller', 'fire', (lines) => {
     const who = soleTop(lines, (l) => l.duels, 2);
-    return who && { who, detail: `Fought ${plural(who.duels, 'duel')}` };
+    return who && { who, detail: `Fought ${plural(who.duels, 'duel')}`, n: who.duels };
   }],
   // fewest chips left, alone at the bottom
   ['big_spender', 'Big Spender', 'chip', (lines) => {
@@ -95,7 +97,7 @@ const RULES: [AwardId, string, string, (lines: RecapLine[], game: Game) => { who
   ['good_sport', 'Good Sport', 'shield', (lines, game) => {
     const losses = (l: RecapLine) => game.players?.[l.id]?.duelLosses || 0;
     const who = soleTop(lines, losses, 2);
-    return who && { who, detail: `Lost ${plural(losses(who), 'duel')} and kept on smiling` };
+    return who && { who, detail: `Lost ${plural(losses(who), 'duel')} and kept on smiling`, n: losses(who) };
   }],
   // the only one at a table of three or more who fought no duel
   ['silent_night', 'Silent Night', 'tree', (lines) => {
@@ -105,7 +107,7 @@ const RULES: [AwardId, string, string, (lines: RecapLine[], game: Game) => { who
   // most chips left, alone at the top, at least one
   ['deep_pockets', 'Deep Pockets', 'moneybag', (lines) => {
     const who = soleTop(lines, (l) => l.chips, 1);
-    return who && { who, detail: `${plural(who.chips, 'chip')} still in the stocking` };
+    return who && { who, detail: `${plural(who.chips, 'chip')} still in the stocking`, n: who.chips };
   }],
 ];
 
@@ -114,7 +116,7 @@ export function awardsOf(game: Game, lines: RecapLine[]): Award[] {
   const earned: Award[] = [];
   for (const [id, title, icon, rule] of RULES) {
     const hit = rule(lines, game);
-    if (hit) earned.push({ id, title, icon, winner: hit.who.id, name: hit.who.name, detail: hit.detail });
+    if (hit) earned.push({ id, title, icon, winner: hit.who.id, name: hit.who.name, detail: hit.detail, ...(hit.n != null ? { n: hit.n } : {}) });
   }
   const has = (given: Award[], who: PlayerId) => given.filter((a) => a.winner === who).length;
   const given: Award[] = [];

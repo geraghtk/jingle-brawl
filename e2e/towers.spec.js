@@ -78,7 +78,7 @@ test('Elf Tower Wars: plan (a tower goes up, toys line up at the door), then the
     for (const n of NAMES) await tap(pages[n], 'tower-done');
     const sent = await H.waitForGame(r.roomCode, (g) => (g.arena.state.phase === 'march' && (g.arena.state.field.units || []).length === 1 ? g : false), { label: 'the march', timeout: 10000 });
     await expect(tv.getByTestId('tower-phase')).toHaveText('March!');
-    await expect(one.getByTestId('tower-word')).toHaveText('Watch the TV!');
+    await expect(one.getByTestId('tower-word')).toHaveText('Watch the shared screen!');
     // the phone is quiet now: three reactions, no cards to plan with
     for (const card of ['zap', 'shield', 'combo']) await expect(one.getByTestId(`tower-card-${card}`)).toBeVisible();
     await expect(one.getByTestId('tower-card-soldier')).toHaveCount(0);

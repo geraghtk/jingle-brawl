@@ -1,0 +1,23 @@
+/* The sound check (a dev page): one row per cue, Old beside New. Frost's tokens come from ui/frost.css. */
+body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--f6-body); }
+.sc { max-width: 760px; margin: 0 auto; padding: 24px 16px 48px; }
+.sc h1 { font-family: var(--f6-disp); font-size: 1.6rem; margin: 0 0 4px; }
+.sc-lede { color: var(--muted); margin: 0 0 16px; line-height: 1.45; }
+.sc-bar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; margin-bottom: 14px; }
+.sc-bar label { display: flex; gap: 8px; align-items: center; font-weight: 600; }
+.sc-bar input[type='range'] { width: 180px; }
+.sc-pitch { font-variant-numeric: tabular-nums; min-width: 3.5em; }
+.sc-warn { color: var(--accent); font-weight: 600; }
+.sc-rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.sc-row { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: center; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; }
+.sc-name { font-family: var(--f6-disp); font-weight: 700; font-size: 1.05rem; }
+.sc-what { display: block; color: var(--muted); font-size: 0.85rem; margin-top: 2px; }
+.sc-buttons { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.sc button { font: inherit; font-weight: 700; border-radius: 999px; border: 1px solid var(--line); background: var(--bg2); color: var(--ink); padding: 8px 14px; cursor: pointer; }
+.sc button:hover { border-color: var(--ink2); }
+.sc button.sc-new { background: var(--accent2); border-color: var(--accent2); color: #fff; }
+.sc button.sc-old { background: var(--surface); }
+@media (max-width: 520px) {
+  .sc-row { grid-template-columns: 1fr; }
+  .sc-buttons { justify-content: flex-start; }
+}

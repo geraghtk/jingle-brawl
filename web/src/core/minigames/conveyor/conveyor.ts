@@ -190,7 +190,7 @@ function settle(ctx: MatchCtx, s: ConveyorState): { state: ConveyorState; over?:
 
 export const conveyor: GameDefinition<ConveyorConfig, ConveyorState, ConveyorAction> = {
   id: 'gift_conveyor', version: '2', label: 'The Great Gift Conveyor', emoji: '🎁',
-  rules: 'The duellists captain two teams, each with a conveyor on the TV. Unfinished toys roll past your station: fit the piece each one asks for before it has gone by. Finished toys go on the sleigh; first team to fill it wins. The better you do, the faster your belt runs. Shoo off any raccoon!',
+  rules: 'The duellists captain two teams, each with a conveyor on the shared screen. Unfinished toys roll past your station: fit the piece each one asks for before it has gone by. Finished toys go on the sleigh; first team to fill it wins. The better you do, the faster your belt runs. Shoo off any raccoon!',
   categories: ['team_based', 'cross_device', 'real_time_action'],
   supportedModes: ['captain_teams'],
   compatibility: {

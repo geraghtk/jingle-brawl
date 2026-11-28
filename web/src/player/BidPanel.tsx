@@ -6,6 +6,7 @@ import { GiftBox, NaughtyDots, naughtyOf } from '../ui/GiftBox';
 import { dividendNote, taxNote } from '../ui/notes';
 import { usePlayer } from './PlayerContext';
 import { Glyphs, Icon } from '../ui/icons';
+import { screenLine } from '../ui/quips/pick';
 
 export function BidPanel() {
   const { game, me, player, cfg, send } = usePlayer();
@@ -32,7 +33,7 @@ export function BidPanel() {
   return (
     <div className="card bid-panel" id="bid-panel" data-testid="bid-panel">
       <div className="bid-kicker f6-cap">Sealed bid</div>
-      <div className="bid-title f6-disp">Bid it. Mean it.</div>
+      <div className="bid-title f6-disp" data-testid="bid-title">{screenLine('bidTitle', game)}</div>
       <div className="gift-being-bid">
         <GiftBox mini hidden id="bid-gift-tile" color={avatarColor(giftName)} />
         <div className="gift-lines">
@@ -63,7 +64,7 @@ export function BidPanel() {
       </div>
 
       <button className="btn btn-primary seal-btn" id="submit-bid-btn" data-testid="seal-bid" disabled={sealed} onClick={seal}>
-        <Glyphs>{sealed ? '✅ Bid Submitted' : 'Seal it, no takebacks 🔒'}</Glyphs>
+        <Glyphs>{sealed ? '✅ Bid Submitted' : `${screenLine('bidSeal', game)} 🔒`}</Glyphs>
       </button>
 
       {sealed && (
@@ -71,8 +72,8 @@ export function BidPanel() {
           <div className="sealed-state">
             <div className="sealed-title f6-disp">{locked!.amount > 0 ? <>Locked at <span style={{ color: 'var(--accent)' }}>{locked!.amount}</span>.</> : 'Passed.'}</div>
             <div className="sealed-disc"><span className="sealed-emoji"><Icon name="envelope" /></span><span className="fz-sticker mint sealed-sticker">SEALED</span></div>
-            <div className="sealed-flinch f6-disp">Don't flinch.</div>
-            <div className="sealed-sub">Everyone else is still sweating. Good.</div>
+            <div className="sealed-flinch f6-disp" data-testid="sealed-flinch">{screenLine(locked!.amount > 0 ? 'bidLocked' : 'bidPassed', game, me)}</div>
+            <div className="sealed-sub" data-testid="sealed-sub">{screenLine('bidLockedSub', game, me)}</div>
             <div className="final-stats" style={{ width: '100%', marginTop: 12 }}>
               <div className="fstat"><div className="fstat-v f6-disp f6-num" id="sealed-bids-in">{bidsIn}/{eligible}</div><div className="fstat-k">bids in</div></div>
               <div className="fstat"><div className="fstat-v f6-disp f6-num">{Math.max(0, player.chips - locked!.amount)} <span className="f6-coin" /></div><div className="fstat-k">chips left</div></div>

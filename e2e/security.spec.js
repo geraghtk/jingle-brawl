@@ -54,6 +54,16 @@ test('every page runs under the CSP without a violation', async ({ browser }) =>
     await privacy.goto(`${H.BASE}/privacy.html`);
     await expect(privacy.locator('.pg-brand')).toHaveText('YuleDuel');
     expect(await violations(privacy)).toEqual([]);
+    // the Play anywhere guide: the same family, its diagrams drawn in the page, nothing from another site
+    const guide = await ctx.newPage();
+    expect((await guide.goto(`${H.BASE}/play-anywhere.html`)).status()).toBe(200);
+    await expect(guide).toHaveTitle(/^YuleDuel/);
+    await expect(guide.locator('.pg-brand')).toHaveText('YuleDuel');
+    await expect(guide.locator('tr[data-game]')).toHaveCount(9);
+    expect(await guide.evaluate(() => [...document.images].every((i) => i.complete && i.naturalWidth > 0))).toBe(true);
+    await guide.locator('.toc a[href="#games"]').click();
+    await expect(guide.locator('#games')).toBeInViewport();
+    expect(await violations(guide)).toEqual([]);
     expect((await ctx.request.get(`${H.BASE}/JingleBrawlV2.html`)).status()).toBe(404);   // the old export is retired
 
     const card = await ctx.newPage();
@@ -72,5 +82,65 @@ test('every page runs under the CSP without a violation', async ({ browser }) =>
     await expect.poll(count).toBe(before + 1);
   } finally {
     await Promise.all([ctx.close(), tvCtx.close(), hostCtx.close()]);
+  }
+});
+
+test('the front door, the terms and the 404 page: clean under the CSP, and the ways in work', async ({ browser }) => {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  try {
+    await watchCsp(ctx);
+    const home = await ctx.newPage();
+    const failed = [];
+    home.on('requestfailed', (r) => failed.push(r.url()));
+    home.on('response', (r) => { if (r.status() >= 400) failed.push(`${r.status()} ${r.url()}`); });
+    const res = await home.goto(`${H.BASE}/`);
+    expect(res.status()).toBe(200);
+    await expect(home).toHaveTitle(/^YuleDuel/);
+    await expect(home.locator('.pg-brand')).toHaveText('YuleDuel');
+    await expect(home.locator('meta[property="og:image"]')).toHaveAttribute('content', '/og.png');
+    // every picture loads (the lazy ones too), and nothing on the page is wider than a phone
+    await home.evaluate(() => { for (const i of document.images) i.loading = 'eager'; });
+    await expect.poll(() => home.evaluate(() => [...document.images].every((i) => i.complete && i.naturalWidth > 0))).toBe(true);
+    expect(await home.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+    expect((await ctx.request.get(`${H.BASE}/og.png`)).status()).toBe(200);
+    expect(failed).toEqual([]);
+    expect(await violations(home)).toEqual([]);
+
+    // a short code is answered on the page; a whole one (typed any way) goes to the join page
+    await home.locator('#join-code').fill('ab');
+    await home.locator('#join-form button[type=submit]').click();
+    await expect(home.locator('#join-note')).toContainText('four characters');
+    await expect(home).toHaveURL(`${H.BASE}/`);
+    await home.locator('#join-code').fill('w3-x y9z');   // a code has digits too (the box once dropped them, so AB3D could not be joined)
+    await expect(home.locator('#join-code')).toHaveValue('W3XY');
+    await home.locator('#join-form button[type=submit]').click();
+    await home.waitForURL(/\/join\?room=W3XY$/);
+    expect(await violations(home)).toEqual([]);
+
+    await home.goto(`${H.BASE}/`);
+    await home.locator('.hm-hero').getByRole('link', { name: 'Host a game' }).click();
+    await home.waitForURL(/\/host\.html$/);
+
+    const terms = await ctx.newPage();
+    expect((await terms.goto(`${H.BASE}/terms.html`)).status()).toBe(200);
+    await expect(terms).toHaveTitle(/^YuleDuel/);
+    await expect(terms.locator('[data-todo="contact"]')).toBeVisible();
+    expect(await terms.evaluate(() => [...document.images].every((i) => i.complete && i.naturalWidth > 0))).toBe(true);
+    expect(await violations(terms)).toEqual([]);
+
+    // an unknown page, however deep, is the 404 page (its pictures and styles from the root) with status 404
+    const lost = await ctx.newPage();
+    const miss = await lost.goto(`${H.BASE}/no/such/page`);
+    expect(miss.status()).toBe(404);
+    await expect(lost.getByRole('heading', { level: 1 })).toHaveText(H.quipPattern('notFound'));
+    expect(await lost.evaluate(() => [...document.images].every((i) => i.complete && i.naturalWidth > 0))).toBe(true);
+    expect(await lost.evaluate(() => getComputedStyle(document.querySelector('.card')).borderRadius)).not.toBe('0px');
+    expect(await violations(lost)).toEqual([]);
+
+    const robots = await ctx.request.get(`${H.BASE}/robots.txt`);
+    expect(robots.status()).toBe(200);
+    expect(await robots.text()).toContain('User-agent');
+  } finally {
+    await ctx.close();
   }
 });

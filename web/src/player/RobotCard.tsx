@@ -72,7 +72,7 @@ export function RobotCard() {
     const [a, b] = v.order;
     return (
       <ArenaWatch testid="robot-card" title={`${name(a)} vs ${name(b)}`} score={`${v.wins[a] || 0} : ${v.wins[b] || 0}`}
-        line={`Watch the TV: their robots are boxing. First to ${v.roundsToWin} rounds takes it.`} />
+        line={`Watch the shared screen: their robots are boxing. First to ${v.roundsToWin} rounds takes it.`} />
     );
   }
 

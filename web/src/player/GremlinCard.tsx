@@ -60,7 +60,7 @@ export function GremlinCard() {
   const winner = v.doomed && duelists.includes(v.doomed) ? duelists.find((d) => d !== v.doomed) : null;
   const myOut = out.indexOf(me);
   const mineSoFar = myOut >= 0 ? outPoints(myOut, survive) : 0;
-  const outLine = !pays ? "You're out. Watch the TV!" : mineSoFar ? `You're out, with ${points(mineSoFar)} for lasting. Watch the TV!` : "You're out: no points this time. Watch the TV!";
+  const outLine = !pays ? "You're out. Watch the shared screen!" : mineSoFar ? `You're out, with ${points(mineSoFar)} for lasting. Watch the shared screen!` : "You're out: no points this time. Watch the shared screen!";
   const cls = `ap grem grem-phone${mine ? ' mine' : ''} danger-${v.danger}`;
   const muteBtn = (
     <button type="button" className="grem-mute" aria-pressed={quiet} aria-label={quiet ? 'Sound off' : 'Sound on'} data-testid="gremlin-mute"
@@ -144,7 +144,7 @@ export function GremlinCard() {
       {!mine && <p className="grem-sub" data-testid="gremlin-watch">{inPool ? `Be ready: it could jump to you! (${name(v.holder)} is doing ${v.challengeLabel || 'a challenge'})`
         : myOut >= 0 ? outLine
         : pays && survive ? `You were never caught: ${points(survive)}! Now it's just the duellists.`
-        : "Just the duellists now. Watch the TV!"}</p>}
+        : "Just the duellists now. Watch the shared screen!"}</p>}
       {pays && inPool && survive > 0 && <p className="grem-sub grem-stake" data-testid="gremlin-stake">Caught and you're out. Last to the end for {points(survive)}.</p>}
       {!!v.trail.length && <div className="grem-trail">{v.trail.slice(-5).map((p, i) => <span key={i}>{name(p.from)} → {name(p.to)}{p.random ? ' 🎲' : ''}</span>)}</div>}
       </div>

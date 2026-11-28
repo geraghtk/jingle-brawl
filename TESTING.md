@@ -70,10 +70,34 @@ npx playwright test -g "Draw Off"   # one test by name
 
 | Spec | Covers |
 |------|--------|
-| `lobby-and-join.spec.js` | create → 3 join → start |
-| `bidding-and-duel.spec.js` | draw → bid → reveal → duel (smoke) |
-| `game-flows.spec.js` | every main-phase fork: no bids, single bidder win/loss, two bids fight/yield, ties fight/yield, reprisal offered, full game → final tally |
-| `regressions.spec.js` | one test per bug fixed in the 2026-10 review: starting-chips setting, duel voting, Gambit cancel + Misfit targets, clean reprisal duels, host reprisal override, own-gift reprisal, yield rounding, win/loss verdict, admin Misfit, Sketch-Off + Whack-an-Elf (tie, points, Elf Bonus), Draw Off canvas wipe, 3-way ties, Draw Off yield loop, endgame auction, settings-driven help text, apostrophe rejoin |
+| `lobby-and-join.spec.js` | create, three join, start |
+| `bidding-and-duel.spec.js` | draw, bid, reveal, duel (smoke) |
+| `game-flows.spec.js` | every main-phase fork: no bids, single bidder win/loss, two bids fight/yield, ties fight/yield, reprisal offered, full game to the final tally |
+| `regressions.spec.js` | one test per bug fixed (the 2026-10 review and later): settings, duel voting, Gambit and Misfit targets, reprisals, verdicts, endgame auction, party-game ties and points, Draw Off, help text, rejoin |
+| `auto-host.spec.js` | the room moves the turn on: bids reveal themselves, a duel starts when both duellists press Ready; the console's buttons stay as overrides |
+| `avatars.spec.js` | picking an avatar on join, a free one when none is picked, taken ones greyed out, the TV shows them |
+| `console-dialogs.spec.js` | the console's own dialogs (never a native prompt, confirm or alert); Setup's closed groups and the Create button always in reach |
+| `phones.spec.js` | the phone's revealed bids (nothing before the reveal), a reload that lands back in the game, the Leave sheet, long names that fit |
+| `reconnect.spec.js` | a cut or silent WebSocket: the phone says it is reconnecting and returns to its seat; the host's "A phone died?" link |
+| `server-authority.spec.js` | the room server is the referee: a phone cannot do what is not on its screen, sealed bids are never sent, a restart is survived, a token rejoins |
+| `security.spec.js` | the pages work under the Content-Security-Policy (no violations); the quick reference still prints |
+| `tv-view.spec.js` | the TV page: no controls, no secrets, a scene per phase, never scrolls, nothing leaves the picture (also at 1366x650) |
+| `duel-game.spec.js` | which duel is played: the defender's pick or the wheel; an in-app game settles the duel |
+| `ready.spec.js` | the Ready check before a mini-game (instructions, every phone's Ready, then 3, 2, 1; host can start without waiting) |
+| `polish.spec.js` | what every mini-game shares: the practice round, the results ceremony, Play again with the same people |
+| `lab.spec.js` | the Game Lab: a mini-game with no gift or chips at stake, the result stays up, back to the lobby and the real game |
+| `bots.spec.js` | practice bots and bots in the real game; the party games in the Game Lab |
+| `gremlin.spec.js` | Pass the Gremlin as the duel game: keypad, TV follows, the doom settles the duel |
+| `ringtoss.spec.js` | Reindeer Ring Toss: swipes and charge buttons, the TV draws each ring, the room scores from the swipe |
+| `conveyor.spec.js` | the Great Gift Conveyor: two teams' belts, stations, sleigh and bin, the team with more toys wins |
+| `robots.spec.js` | Nutcracker Knockout: four pads, blows decided by the room, a robot's parts, the head last |
+| `mecha.spec.js` | Mecha Santa Mayhem: jobs' pads, steps, stumbles, a team crossing the line |
+| `towers.spec.js` | Elf Tower Wars: a hand of cards, a tower built and a toy sent, a workshop falling |
+| `whack.spec.js` | Whack-an-Elf's show: full-screen board, live race, 3, 2, 1, the roll |
+| `table-live.spec.js` | the live table: simulated guests (`web/src/sim/live-check.ts`) play a whole game on the real pages |
+| `agents-join.spec.js` | the persona harness's join mode: agents play only their own seats and leave the host and the person alone |
+
+`e2e/helpers.js` holds the shared journeys: `createGame` / `joinPlayers`, `setupTable` (host, TV and phones), `bidIntoDuel`, `toDuel`, `toArena` (the whole way to a running in-app duel game), `labStart` (a Game Lab game), `openTv`, `dueNow` (the room's pending deadlines fall due now), `arenaState`, `shotter`, and `dbGet` / `dbPut` / `dbPatch`. Its `createGame` switches off the settings that would move the turn without the test: `autoDraw` (the room drawing the next name), `readyCheck` (the briefing before a mini-game) and `practiceRound` (the first-time practice), plus the vote window, the duel pick and the table games. The simulated table (`web/src/sim/table.ts`) switches off only `autoDraw` (its scripted host draws); its guests go through the briefing and the practice round like a real room.
 
 Tests assert **invariants** (`invariantErrors()` in `e2e/helpers.js`: chips never
 negative, gift ↔ owner consistent both ways, no player holds 2 gifts, zero page errors)
@@ -86,8 +110,19 @@ reach quickly (e.g. an endgame with a Misfit pile).
 ### Other test suites
 
 ```bash
+npm run test:unit                             # vitest: the rules engine, the room server, the mini-games, economics (web/src, server/src)
 python -m unittest discover -s tests          # ai_art_critic.py parsing (needs its requirements)
 ```
+
+Guard tests inside `npm run test:unit` that fail on a whole class of mistakes:
+
+| Test | What it stops |
+|------|---------------|
+| `web/src/core/boundary.test.ts` | a screen importing a rules action (screens send intents only); `host/` and `player/` importing each other |
+| `web/src/ui/hookOrder.test.ts` | a React hook called after an early return |
+| `web/src/ui/serverClock.test.ts` | a countdown on the device's clock instead of the room's |
+| `web/src/ui/cssBraces.test.ts` | an unbalanced brace in a stylesheet (the CSS is one bundle: one lost brace blanks the games after it) |
+| `web/src/ui/copy.test.ts` | an em dash or an old product name in anything a player sees |
 
 ### Agent play-testing (playability & balance)
 
@@ -113,7 +148,7 @@ For logic-only runs without browsers, `web/src/sim/` plays whole games through t
 2. **TV:** on the casting/TV device open the console's TV link (`tv.html?room=CODE`): no buttons, the join QR.
 3. **Players:** scan the TV's QR on 2+ more phones; pick avatars; join.
 4. **A round:** draw, bid (change a bid once), check the TV shows bids only as "in", the host's 👀 Peek shows amounts on the console only, reveal, duel, verdict.
-**Trying one mini-game on its own: the Game Lab.** In the lobby, the console's Controls card has **🧪 Game Lab: try a mini-game**: pick the game, who plays (one player can practise alone: a free-for-all), how (head to head, everyone with two duelists, two captains' teams) and the duelists or captains, then **Start practice**. It runs on the real phones and the TV with nothing at stake (no gift, bids, chips or Party points); the result stays up until **Play again** or **Back to the lobby**, and the real game can't start until then. **On your own:** in the lab's picker, **Add a practice bot** (up to 8): bots play like a so-so guest on the room server's clock, so one person (or nobody: just watch the TV) can run any game, the team ones included. Whack-an-Elf and Sketch-Off are on the lab's list too. Bots leave when the real game starts (which still needs two people). The quickest way to tune a game: the host on the PC (also "Join as a player too" for a second seat, or untick everyone else), your phone as a player. (`core/minigames/lab.ts`, `e2e/lab.spec.js`.)
+**Trying one mini-game on its own: the Game Lab.** In the lobby, the console's Controls card has **🧪 Game Lab: try a mini-game**: pick the game, who plays (one player can practise alone: a free-for-all), how (head to head, everyone with two duelists, two captains' teams) and the duelists or captains, then **Start practice**. It runs on the real phones and the TV with nothing at stake (no gift, bids, chips or Party points); the result stays up until **Play again** or **Back to the lobby**, and the real game can't start until then. **On your own:** in the lab's picker, **Add a practice bot** (up to 8): bots play like a so-so guest on the room server's clock, so one person (or nobody: just watch the TV) can run any game, the team ones included. Whack-an-Elf and Sketch-Off are on the lab's list too. Bots stay when the real game starts and play it (one real person and two seats make a table: `canStart` in `core/bots.ts`). The quickest way to tune a game: the host on the PC (also "Join as a player too" for a second seat, or untick everyone else), your phone as a player. (`core/minigames/lab.ts`, `e2e/lab.spec.js`.)
 
 5. **Pass the Gremlin** (tick it at setup; Duel pick: wheel, no room duels; or the Game Lab): the holder's phone buzzes (Android; iPhone has no vibration API), the keypad is big enough, a wrong answer waits briefly, Random and named passes work, the TV never shows the answer; Pause / Resume on the console. With the challenge mix: the memory row is readable in the time it shows; the timing marker moves smoothly (no stutter on an older phone) and a tap that looks in the zone counts (if good taps miss, the phone's clock offset or touch latency needs a look); the sound switch works and is remembered; sounds play after the first tap (iPhone's silent switch mutes them).
 6. **AI Draw Off** (tick it, enter your key): both duellists draw; the TV hides drawings until judging; the critic decides; try a wrong key → the console says so without showing it.

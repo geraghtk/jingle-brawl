@@ -13,7 +13,7 @@ export function Crashed({ where, onReload }: { where: 'phone' | 'host' | 'tv'; o
       <div className="crashed-card">
         <div className="crashed-face" aria-hidden>:(</div>
         <h1>This screen tripped over.</h1>
-        <p>{where === 'tv' ? 'The game is safe. Reload this page and the TV picks up where it was.'
+        <p>{where === 'tv' ? 'The game is safe. Reload this page and the shared screen picks up where it was.'
           : where === 'host' ? 'The game is safe on the server. Reload and your console picks up where it was.'
           : 'The game is safe and your seat is kept. Reload and you are straight back in.'}</p>
         <button type="button" className="crashed-btn" data-testid="crashed-reload" onClick={onReload}>Reload</button>

@@ -1,12 +1,12 @@
-// What the host does by itself, as data: each step is due at a time (0 = now) and builds a
-// plan. The host page arms a timer per step (useHostAutomation); the simulated table runs
-// the same steps on its virtual clock, so both wait for the table by the same rules.
+// What the room does by itself, as data: each step is due at a time (0 = now) and builds a
+// plan. The room server arms a timer for the earliest (RoomActor.schedule); the simulated table
+// runs the same steps on its virtual clock, so both wait for the table by the same rules.
 // A step's key changes when the state it waits on changes, so a timer is re-armed rather
 // than fired twice; every plan is claimed, so a step racing a button can't apply twice.
 import { arenaBegin, arenaCountdown, arenaDeadline, arenaForReal, arenaOf, awaited, handoff, PRACTICE_END_MS, RESULT_HOLD_MS } from './minigames/runtime';
-import { completeDrawOff, DRAW_GRACE_MS, everyoneDrew, isDrawOff, startDrawing, startJudging } from './drawoff';
+import { completeDrawOff, consentAwaited, DRAW_GRACE_MS, drawOffGo, everyoneDrew, isDrawOff, startDrawing, startJudging } from './drawoff';
 import * as A from './actions';
-import { botDuel, duelAppWinner, duelGameStep, SPIN_MS, spinDuelGame, startDuelApp } from './duelgame';
+import { botDuel, duelAppWinner, duelGameStep, SPIN_MS, spinDuelGame, startDuelApp, WHEEL_HOLD_MS } from './duelgame';
 import { checkEndgameContinue, resolveDuel, revealAuction, startEndgame } from './duel';
 import { duelGoAt, pendingDuel } from './duelready';
 import { config } from './settings';
@@ -22,7 +22,7 @@ import type { Game, Plan } from './types';
 import { openVoting } from './voting';
 /** The last bid in, the bids are revealed this long after (time to see the last "Sealed", or to change a bid). */
 export const REVEAL_BEAT_MS = 2500;
-/** An in-app duel game starts this long after the wheel stops on it. */
+/** An in-app duel game starts this long after the wheel has landed and given way to the game's name. */
 export const APP_BEAT_MS = 2000;
 /** (the verdict of the last duel has this long on the screens before the Misfit Lottery begins; ui/clock.ts re-exports it) */
 export const VERDICT_FIRST_MS = 7000;
@@ -36,9 +36,11 @@ export interface AutoStep {
 
 /** Last Whack-an-Elf scores land a moment after the clock runs out. */
 export const WHACK_GRACE_MS = 1500;
-/** A coin toss for a bot's duel waits this long after the wheel stops (when there is no voting to wait for). */
+/** A coin toss for a bot's duel waits this long after the wheel's hold ends (when there is no voting to wait for). */
 export const TOSS_BEAT_MS = 2500;
 const GRACE_MS = 250;
+/** The wheel is done on every screen: stopped, and held landed long enough to be seen (nothing may cover it before). */
+const wheelDone = (spunAt: number) => spunAt + SPIN_MS + WHEEL_HOLD_MS;
 
 export function hostAuto(game: Game): AutoStep[] {
   const out: AutoStep[] = [];
@@ -58,12 +60,12 @@ export function hostAuto(game: Game): AutoStep[] {
       run: (g, ctx) => advanceParty(g, from, ctx.now) });
   }
 
-  // duel voting opens once the table knows which duel it is (after the wheel stops)
+  // duel voting opens once the table knows which duel it is (after the wheel has stopped and been seen)
   const step = duelGameStep(game);
   const duelKey = t?.phase === 'duel' ? `${t.challengerId}|${t.defenderId}|${t.giftId}|${!!t.isTiebreak}` : null;
   const spunAt = typeof t?.wheel?.spunAt === 'number' ? t.wheel.spunAt : null;
   if (duelKey && !t!.isTiebreak && t!.voteEndsAt == null && !step) {
-    out.push({ key: `vote|${duelKey}|${spunAt}`, at: spunAt == null ? 0 : spunAt + SPIN_MS, quiet: true,
+    out.push({ key: `vote|${duelKey}|${spunAt}`, at: spunAt == null ? 0 : wheelDone(spunAt), quiet: true,
       run: (g, ctx) => openVoting(g, ctx.now) });
   }
 
@@ -76,7 +78,7 @@ export function hostAuto(game: Game): AutoStep[] {
   // once the table has had its time to call it (or a beat after the wheel stops)
   if (duelKey && !step && botDuel(game) && t!.duelGame?.kind !== 'app' && !duelAppWinner(t) && t!.challengerId && t!.defenderId) {
     const c = t!.challengerId, d = t!.defenderId, tie = !!t!.isTiebreak;
-    out.push({ key: `toss|${duelKey}`, at: typeof t!.voteEndsAt === 'number' ? t!.voteEndsAt : spunAt == null ? 0 : spunAt + SPIN_MS + TOSS_BEAT_MS, quiet: true,
+    out.push({ key: `toss|${duelKey}`, at: typeof t!.voteEndsAt === 'number' ? t!.voteEndsAt : spunAt == null ? 0 : wheelDone(spunAt) + TOSS_BEAT_MS, quiet: true,
       run: (g, ctx) => {
         const winner = ctx.rng() < 0.5 ? c : d;
         const plan = tie ? A.recordTiebreakWinner(g, winner) : resolveDuel(g, winner, ctx.now);
@@ -85,8 +87,7 @@ export function hostAuto(game: Game): AutoStep[] {
       } });
   }
 
-  // Steps that used to wait for the host's button (Kevin, 2026-11-27: "check all host touch points and eval whether
-  // they're needed"); the buttons stay on the console as overrides.
+  // Steps the room takes so the table never waits on the host; their buttons stay on the console as overrides.
   // - a duel starts when both duelists have said they are ready
   const go = duelGoAt(game);
   if (go != null && t) {
@@ -98,9 +99,10 @@ export function hostAuto(game: Game): AutoStep[] {
     const votes = voteStatus(game, 0);
     const calling = !t!.voteClosed && votes.eligible.length > 0 && config(game.settings).voteWindow > 0;
     if (!calling || t!.voteEndsAt != null) {
-      // (not before the wheel has stopped on every screen and the table has seen what it landed on)
-      const shown = spunAt != null ? spunAt + SPIN_MS + APP_BEAT_MS : typeof t!.duelGameAt === 'number' ? t!.duelGameAt + APP_BEAT_MS : 0;
-      out.push({ key: `appgo|${duelKey}|${votes.waiting.length}`, at: Math.max(shown, calling && votes.waiting.length ? t!.voteEndsAt! : 0), quiet: true, run: (g, ctx) => startDuelApp(g, ctx) });
+      // (not before the wheel has stopped on every screen, held where it landed, and the game's name has been up a beat)
+      const shown = spunAt != null ? wheelDone(spunAt) + APP_BEAT_MS : typeof t!.duelGameAt === 'number' ? t!.duelGameAt + APP_BEAT_MS : 0;
+      // (the key names the game and the spin: after a declined AI Draw Off the wheel spins again for this duel)
+      out.push({ key: `appgo|${duelKey}|${t!.duelGame.app}|${spunAt ?? t!.duelGameAt}|${votes.waiting.length}`, at: Math.max(shown, calling && votes.waiting.length ? t!.voteEndsAt! : 0), quiet: true, run: (g, ctx) => startDuelApp(g, ctx) });
     }
   }
   // - the bids are revealed a moment after the last one is in (a bid can still be changed until then)
@@ -135,6 +137,8 @@ export function hostAuto(game: Game): AutoStep[] {
   const dOff = game.minigame;
   if (isDrawOff(dOff)) {
     const s = dOff.startedAt;
+    // asked before a drawing goes to another company: nobody left to wait for (a phone dropped after the other said yes)
+    if (dOff.phase === 'consent' && !consentAwaited(game, dOff).length) out.push({ key: `draw|${s}|asked`, at: 0, quiet: true, run: (g, ctx) => drawOffGo(g, ctx.now) });
     if (dOff.phase === 'prompt_reveal') out.push({ key: `draw|${s}|reveal`, at: dOff.promptRevealEndTime, quiet: true, run: (g, ctx) => startDrawing(g, ctx.now) });
     if (dOff.phase === 'drawing') {
       const done = everyoneDrew(dOff);

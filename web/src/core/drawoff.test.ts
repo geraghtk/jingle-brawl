@@ -7,20 +7,32 @@ import { hostAuto } from './hostauto';
 import { projectGame, HIDDEN_DRAWING } from './projection';
 import { rng } from './rng';
 import { HOST, offers, perform } from './table';
+import { parseIntent } from './intents';
 import { apply, NOW, table } from './testkit';
-import type { Game } from './types';
+import type { Game, Settings } from './types';
+import { chipsOf } from './testkit';
 
 const ctx = (now = NOW, seed = 3) => ({ now, rng: rng(seed) });
 
-function drawOffDuel(): Game {
-  const g = table(4, { duelPick: 'wheel', duelGames: [], duelAppGames: ['draw_off'], voteWindow: 0, aiCriticBackend: 'openai' });
+/** A duel the wheel turned into AI Draw Off (the only game on, unless `settings` adds others); the duellists not yet asked. */
+function startedDrawOff(settings: Settings = {}, tweak: (g: Game) => void = () => {}): Game {
+  const g = table(4, { duelPick: 'wheel', duelGames: [], duelAppGames: ['draw_off'], voteWindow: 0, aiCriticBackend: 'openai', ...settings });
   g.gifts = { gA: { name: 'Gift A', ownerId: 'p1', naughtyLevel: 0 } };
   g.players!.p1.giftId = 'gA';
   g.currentTurn = { phase: 'duel', challengerId: 'p2', defenderId: 'p1', giftId: 'gA', pot: 2 };
-  let x = apply(g, G.spinDuelGame(g, ctx()));
-  expect(x.currentTurn?.duelGame?.app).toBe('draw_off');
+  tweak(g);
+  let x = g;
+  for (let seed = 3; x.currentTurn?.duelGame?.app !== 'draw_off'; seed++) x = apply(g, G.spinDuelGame(g, ctx(NOW, seed)));   // (a seed the wheel lands on it with)
   x = apply(x, G.startDuelApp(x, ctx()));
   return x;
+}
+/** Both duellists have said yes to the critic's company: the prompt is up. */
+function drawOffDuel(): Game {
+  let g = startedDrawOff();
+  expect(mgOf(g).phase).toBe('consent');
+  for (const p of ['p2', 'p1']) g = apply(g, perform(g, p, { type: 'drawoff_consent', ok: true }, ctx()));
+  expect(mgOf(g).phase).toBe('prompt_reveal');
+  return g;
 }
 /** Run the automatic step due now (as the server would). */
 const step = (g: Game, now: number) => { const s = hostAuto(g).find((x) => (x.at || now) <= now); return s ? apply(g, s.run(g, ctx(now))) : g; };
@@ -83,5 +95,185 @@ describe('AI Draw Off as a duel game', () => {
     g = step(g, mgOf(g).promptRevealEndTime);
     g = step(g, mgOf(g).drawingEndTime! + DO.DRAW_GRACE_MS);
     expect(mgOf(g).phase).toBe('judging');
+  });
+});
+
+describe('AI Draw Off asks each duellist before a drawing goes to another company', () => {
+  const yes = { type: 'drawoff_consent', ok: true } as const;
+  const no = { type: 'drawoff_consent', ok: false } as const;
+  const types = (g: Game, who: string, now = NOW) => offers(g, who, now).map((o) => o.type);
+
+  it('both agree: no prompt and no clock until both have answered, then the prompt, then the drawing', () => {
+    let g = startedDrawOff();
+    expect(mgOf(g)).toMatchObject({ phase: 'consent', sentTo: 'openai', promptRevealEndTime: 0 });
+    expect(hostAuto(g).some((s) => s.key.startsWith('draw|'))).toBe(false);       // nothing runs on a clock while they read
+    expect(offers(g, 'p2', NOW)).toEqual([yes, no]);
+    expect(types(g, 'p3')).toEqual([]);                                             // only the duellists are asked
+    expect(DO.consentLine(g, mgOf(g))).toBe('Waiting for P2 and P1 to agree');
+    const later = NOW + 60_000;                                                     // (reading takes as long as it takes)
+    g = apply(g, perform(g, 'p2', yes, ctx(later)));
+    expect(mgOf(g).phase).toBe('consent');
+    expect(DO.consentLine(g, mgOf(g))).toBe('Waiting for P1 to agree');
+    g = apply(g, perform(g, 'p1', yes, ctx(later)));
+    expect(mgOf(g)).toMatchObject({ phase: 'prompt_reveal', promptRevealEndTime: later + DO.PROMPT_REVEAL_MS, consent: { p1: true, p2: true } });
+    g = step(g, later + DO.PROMPT_REVEAL_MS);
+    expect(mgOf(g)).toMatchObject({ phase: 'drawing', drawingEndTime: later + DO.PROMPT_REVEAL_MS + DO.DRAW_OFF_MS });
+    expect(types(g, 'p1')).toEqual(['sketch']);
+  });
+
+  it('one says no: it is called off with no winner, nothing moves, and the wheel picks again from the other duels', () => {
+    let g = startedDrawOff({ duelGames: ['Thumb War', 'Arm Wrestle'] });
+    const [chips, gifts] = [chipsOf(g), JSON.stringify(g.gifts)];
+    g = apply(g, perform(g, 'p2', yes, ctx()));
+    g = apply(g, perform(g, 'p1', no, ctx()));
+    expect(g.minigame).toBeUndefined();
+    expect(g.currentTurn).toMatchObject({ phase: 'duel', drawOffDeclined: 'p1', duelGame: { kind: 'table', via: 'wheel' } });
+    expect(g.currentTurn?.duelAppStartedAt).toBeUndefined();
+    expect(g.currentTurn?.wheel?.options.map((o) => o.name)).toEqual(['Thumb War', 'Arm Wrestle']);   // AI Draw Off is not on it again
+    expect([chipsOf(g), JSON.stringify(g.gifts), g.lastDuel ?? null]).toEqual([chips, gifts, null]);
+    expect(types(g, 'p2')).not.toContain('drawoff_consent');
+    // a duel in the room: once the wheel has stopped, the host calls it as usual
+    expect(types(g, HOST, NOW + 60_000)).toEqual(['duel_winner', 'duel_winner']);
+  });
+
+  it('one says no and the wheel lands on another game played in the app: that game is what the duel is now', () => {
+    let g = startedDrawOff({ duelAppGames: ['draw_off', 'whack_elf'] });
+    g = apply(g, perform(g, 'p2', no, ctx()));
+    expect(g.currentTurn?.duelGame).toMatchObject({ kind: 'app', app: 'whack_elf' });
+    expect(g.currentTurn?.wheel?.options.map((o) => o.app)).toEqual(['whack_elf']);
+    expect(g.currentTurn?.duelGameOutcome ?? null).toBeNull();
+  });
+
+  // The appgo step's key names the game and the spin: the room's timer runs a key once, so with the old key the game
+  // picked after a no never started by itself, and the host had to press Start.
+  it('after a no, an app game the wheel picks again starts by itself: a step the room has not run before', () => {
+    const before = startedDrawOff({ duelAppGames: ['draw_off', 'whack_elf'] });
+    const pre: Game = { ...before, minigame: undefined, currentTurn: { ...before.currentTurn!, phase: 'duel', duelAppStartedAt: undefined } };
+    const firstKey = hostAuto(pre).find((s) => s.key.startsWith('appgo|'))?.key;
+    const g = apply(before, perform(before, 'p2', no, ctx()));
+    const again = hostAuto(g).find((s) => s.key.startsWith('appgo|'));
+    expect(again).toBeDefined();
+    expect(again!.key).not.toBe(firstKey);
+  });
+
+  it('one says yes and the other phone drops: nobody is left to wait for, so the room brings the prompt up', () => {
+    let g = startedDrawOff();
+    expect(hostAuto(g).some((x) => x.key.endsWith('|asked'))).toBe(false);
+    g = apply(g, perform(g, 'p2', yes, ctx()));
+    expect(hostAuto(g).some((x) => x.key.endsWith('|asked'))).toBe(false);          // still waiting for p1
+    g = { ...g, players: { ...g.players, p1: { ...g.players!.p1, connected: false } } };
+    const go = hostAuto(g).find((x) => x.key.startsWith('draw|') && x.key.endsWith('|asked'));
+    expect(go?.at).toBe(0);
+    g = apply(g, go!.run(g, ctx(NOW + 5000)));
+    expect(mgOf(g).phase).toBe('prompt_reveal');
+  });
+
+  it('only AI Draw Off was on: after a no the host picks the winner, marked as their decision', () => {
+    let g = startedDrawOff();
+    g = apply(g, perform(g, 'p1', no, ctx()));
+    expect(g.currentTurn).toMatchObject({ phase: 'duel', duelGame: { app: 'draw_off' }, duelGameOutcome: { status: 'no_contest' } });
+    const later = NOW + 5 * 60_000;
+    expect(types(g, HOST, later)).toEqual(['duel_winner', 'duel_winner']);
+    const plan = perform(g, HOST, { type: 'duel_winner', id: 'p2' }, ctx(later));
+    expect(plan.events[0].text).toMatch(/Host decision/);
+  });
+
+  it("a bot always agrees; with nothing else on, a bot's duel after a no is a coin toss", () => {
+    let g = startedDrawOff({}, (x) => { x.players!.p2.isBot = true; });
+    expect(mgOf(g)).toMatchObject({ phase: 'consent', consent: { p2: true } });
+    expect(types(g, 'p2')).toEqual([]);
+    expect(DO.consentLine(g, mgOf(g))).toBe('Waiting for P1 to agree');
+    g = apply(g, perform(g, 'p1', no, ctx()));
+    expect(g.currentTurn?.duelGame?.name).toBe(G.COIN_TOSS);
+    expect(hostAuto(g).some((s) => s.key.startsWith('toss|'))).toBe(true);
+    // two bots: nobody to ask, straight to the prompt
+    const bots = startedDrawOff({}, (x) => { x.players!.p1.isBot = true; x.players!.p2.isBot = true; });
+    expect(mgOf(bots).phase).toBe('prompt_reveal');
+  });
+
+  it('a dropped phone is not waited for, but its duellist is asked when they come back and cannot draw before', () => {
+    let g = startedDrawOff({}, (x) => { x.players!.p1.connected = false; });
+    expect(mgOf(g).phase).toBe('consent');
+    g = apply(g, perform(g, 'p2', yes, ctx()));
+    expect(mgOf(g).phase).toBe('prompt_reveal');                                 // p1 is away: not waited for
+    g = step(g, mgOf(g).promptRevealEndTime);
+    expect(types(g, 'p1')).toEqual(['drawoff_consent', 'drawoff_consent']);       // back: asked, no pad yet
+    expect(perform(g, 'p1', { type: 'sketch', drawing: 'data:image/jpeg;base64,AA' }, ctx()).error).toBeTruthy();
+    g = apply(g, perform(g, 'p1', yes, ctx()));
+    expect(types(g, 'p1')).toEqual(['sketch']);
+    // both away from the start: nobody to ask yet, the prompt comes up
+    expect(mgOf(startedDrawOff({}, (x) => { x.players!.p1.connected = false; x.players!.p2.connected = false; })).phase).toBe('prompt_reveal');
+  });
+
+  it('the host can start without waiting; whoever has not answered still has to say yes before they can draw', () => {
+    let g = startedDrawOff();
+    g = apply(g, perform(g, 'p2', yes, ctx()));
+    expect(types(g, HOST)).toEqual(['drawoff_go']);
+    g = apply(g, perform(g, HOST, { type: 'drawoff_go' }, ctx()));
+    expect(mgOf(g).phase).toBe('prompt_reveal');
+    expect(perform(g, HOST, yes, ctx()).error).toBeTruthy();                       // nobody answers for a duellist
+    g = step(g, mgOf(g).promptRevealEndTime);
+    expect(types(g, 'p2')).toEqual(['sketch']);
+    expect(types(g, 'p1')).toEqual(['drawoff_consent', 'drawoff_consent']);
+    expect(DO.mayBeJudged(mgOf(g), 'p1')).toBe(false);
+  });
+
+  it('the local critic: nothing leaves the server, so nobody is asked', () => {
+    const g = startedDrawOff({ aiCriticBackend: 'local' });
+    expect(mgOf(g).phase).toBe('prompt_reveal');
+    expect(mgOf(g).sentTo).toBeUndefined();
+    expect(types(g, 'p1')).toEqual([]);
+    expect(DO.criticPlace(mgOf(g))).toBe('this computer');
+    expect(DO.mayBeJudged(mgOf(g), 'p1')).toBe(true);
+  });
+
+  it("a phone's view names the company the drawing would go to (OpenAI or Google), and nothing else about the critic", () => {
+    for (const [backend, label] of [['openai', 'OpenAI'], ['gemini', 'Google']] as const) {
+      const g = startedDrawOff({ aiCriticBackend: backend });
+      const view = projectGame(g, { kind: 'phone', pid: 'p1' }).minigame as DO.DrawOff;
+      expect(view.sentTo).toBe(backend);
+      expect(DO.criticPlace(view)).toBe(label);
+    }
+  });
+
+  it('every company critic asks first and names its company; a router says it passes the drawing on', () => {
+    const cases = [['anthropic', 'Anthropic'], ['openrouter', 'OpenRouter'], ['groq', 'Groq'], ['together', 'Together AI'], ['mistral', 'Mistral AI']] as const;
+    for (const [backend, label] of cases) {
+      const g = startedDrawOff({ aiCriticBackend: backend });
+      const view = projectGame(g, { kind: 'phone', pid: 'p1' }).minigame as DO.DrawOff;
+      expect(view).toMatchObject({ phase: 'consent', sentTo: backend });
+      expect(DO.criticPlace(view)).toBe(label);
+    }
+    expect(DO.consentAsk(mgOf(startedDrawOff({ aiCriticBackend: 'openai' })))).toBe('An AI at OpenAI will look at your drawing to judge this duel.');
+    expect(DO.consentAsk(mgOf(startedDrawOff({ aiCriticBackend: 'anthropic' })))).toBe('An AI at Anthropic will look at your drawing to judge this duel.');
+    expect(DO.consentAsk(mgOf(startedDrawOff({ aiCriticBackend: 'openrouter' })))).toMatch(/through OpenRouter .*passes it to the model's maker/);
+    // the shared screen names the judge the same three ways (it used to say "an AI at this server's AI")
+    expect(DO.judgedBy(mgOf(startedDrawOff({ aiCriticBackend: 'anthropic' })))).toBe('Judged by an AI at Anthropic');
+    expect(DO.judgedBy(mgOf(startedDrawOff({ aiCriticBackend: 'openrouter' })))).toBe('Judged by an AI reached through OpenRouter');
+    expect(DO.judgedBy({ sentTo: 'custom', sentToName: "this server's AI" })).toBe("Judged by this server's AI");
+  });
+
+  it("the operator's own endpoint: asked first, by its name, unless the server said it is this machine", () => {
+    const away = startedDrawOff({ aiCriticBackend: 'custom', aiCriticCustom: { name: 'the club gateway', local: false } });
+    expect(mgOf(away)).toMatchObject({ phase: 'consent', sentTo: 'custom', sentToName: 'the club gateway' });
+    expect(DO.criticPlace(mgOf(away))).toBe('the club gateway');
+    expect(DO.consentAsk(mgOf(away))).toBe('The club gateway will look at your drawing to judge this duel.');
+    // not described by the server (a stranger's request named it): treated as leaving, under the default name
+    const unknown = startedDrawOff({ aiCriticBackend: 'custom' });
+    expect(mgOf(unknown)).toMatchObject({ phase: 'consent', sentTo: 'custom' });
+    expect(DO.criticPlace(mgOf(unknown))).toBe("this server's AI");
+    const here = startedDrawOff({ aiCriticBackend: 'custom', aiCriticCustom: { name: 'Ollama', local: true } });
+    expect(mgOf(here).phase).toBe('prompt_reveal');
+    expect(mgOf(here).sentTo).toBeUndefined();
+    expect(DO.criticCompany(here.settings)).toBeNull();
+    expect(DO.mayBeJudged(mgOf(here), 'p1')).toBe(true);
+  });
+
+  it('the answer is a yes or a no on the wire, and only a duellist gives it', () => {
+    expect(parseIntent({ type: 'drawoff_consent', ok: true })).toEqual({ type: 'drawoff_consent', ok: true });
+    expect('error' in parseIntent({ type: 'drawoff_consent' })).toBe(true);
+    expect('error' in parseIntent({ type: 'drawoff_consent', ok: 'yes' })).toBe(true);
+    const g = startedDrawOff();
+    expect(perform(g, 'p3', yes, ctx()).error).toBeTruthy();
   });
 });

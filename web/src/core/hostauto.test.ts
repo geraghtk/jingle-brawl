@@ -1,9 +1,9 @@
 // The host's automatic steps, as the host page and the simulated table both run them.
 import { describe, expect, it } from 'vitest';
 import * as A from './actions';
-import { hostAuto, WHACK_GRACE_MS } from './hostauto';
+import { APP_BEAT_MS, hostAuto, TOSS_BEAT_MS, WHACK_GRACE_MS } from './hostauto';
 import type { PartyGame } from './party';
-import { SPIN_MS } from './duelgame';
+import { SPIN_MS, WHEEL_HOLD_MS } from './duelgame';
 import { apply, ctx, NOW, table } from './testkit';
 import type { Game } from './types';
 
@@ -41,7 +41,7 @@ describe('hostAuto', () => {
     expect(after.at).toBe(0);
   });
 
-  it('the duel vote opens once the wheel has stopped, not while it spins', () => {
+  it('the duel vote opens once the wheel has stopped and been seen where it landed, not while it spins', () => {
     let g = table(3, { duelPick: 'wheel', voteWindow: 20, duelGames: 'Thumb War\nArm Wrestle' });
     g = apply(g, A.drawGift(g, 'Gift', 'g1', ctx(1)));
     const opener = g.currentTurn!.openerId!;
@@ -53,7 +53,25 @@ describe('hostAuto', () => {
     expect(hostAuto(g).some((s) => s.key.startsWith('vote|'))).toBe(false);
     g = apply(g, spin.run(g, ctx(4)));
     const vote = hostAuto(g).find((s) => s.key.startsWith('vote|'))!;
-    expect(vote.at).toBe(NOW + SPIN_MS);
+    expect(vote.at).toBe(NOW + SPIN_MS + WHEEL_HOLD_MS);
+  });
+
+  it('nothing takes over from a landed wheel: an in-app game it picked, or the coin toss for a bot, waits for the hold to end', () => {
+    const spun = (settings: object, bot = false) => {
+      let g = table(3, { duelPick: 'wheel', voteWindow: 0, ...settings });
+      g = apply(g, A.drawGift(g, 'Gift', 'g1', ctx(1)));
+      const opener = g.currentTurn!.openerId!;
+      const challenger = ['p1', 'p2', 'p3'].find((x) => x !== opener)!;
+      if (bot) g = { ...g, players: { ...g.players, [challenger]: { ...g.players![challenger], isBot: true } } };
+      g = apply(g, A.submitBid(g, challenger, 1, NOW));
+      g = apply(g, A.revealBids(g));
+      g = apply(g, A.startDuel(g, challenger, opener));
+      return apply(g, hostAuto(g).find((s) => s.key.startsWith('spin|'))!.run(g, ctx(4)));
+    };
+    const app = hostAuto(spun({ duelGames: [], duelAppGames: ['whack_elf'] })).find((s) => s.key.startsWith('appgo|'))!;
+    expect(app.at).toBe(NOW + SPIN_MS + WHEEL_HOLD_MS + APP_BEAT_MS);
+    const toss = hostAuto(spun({ duelGames: [], duelAppGames: [] }, true)).find((s) => s.key.startsWith('toss|'))!;
+    expect(toss.at).toBe(NOW + SPIN_MS + WHEEL_HOLD_MS + TOSS_BEAT_MS);
   });
 
   describe('the Misfit Lottery', () => {

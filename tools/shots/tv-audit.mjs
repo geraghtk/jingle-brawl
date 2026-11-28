@@ -1,5 +1,5 @@
 // A layout audit of the TV screen: plays one real game against `npm run dev` and, at each scene, photographs
-// the TV at five window sizes and measures overlaps, clipped text, things off the stage, the phase badge's
+// the TV at six window sizes and measures overlaps, clipped text, things off the stage, the phase badge's
 // offset and the font sizes of the name rows.
 //   node tools/shots/tv-audit.mjs <outDir> [--players 7] [--chips] [--lab full|brief|none]
 // Writes <outDir>/<scene>-<W>x<H>.png and <outDir>/report.json (one record per scene and size).
@@ -14,7 +14,7 @@ const N = Number(opt('players', 7));
 const CHIPS = args.includes('--chips');
 const LAB = opt('lab', 'full');
 const BASE = opt('base', 'http://localhost:5173'), DEBUG = opt('debug', 'http://127.0.0.1:8787');
-const VPS = [[1366, 650], [1536, 730], [1920, 940], [1280, 720], [1920, 1080]];
+const VPS = [[1366, 650], [1536, 730], [1920, 940], [1280, 720], [1920, 1080], [1024, 768]];
 const ALL = ['Alice', 'Bob', 'Bartholomew-Alexander', 'Christopher', 'Dee', 'Eli', 'Fay', 'Gus', 'Hana', 'Ivo', 'Jo', 'Kai', 'Lu', 'Max', 'Nia'];
 const NAMES = ALL.slice(0, N);
 const LONG_GIFT = 'An Enormous Inflatable Reindeer Lawn Orn';   // 40 characters
@@ -282,7 +282,7 @@ async function bid(page, amount) {
   await panel.waitFor({ state: 'visible', timeout: 10000 });
   if (amount === 0) await panel.getByRole('button', { name: 'Pass', exact: true }).click();
   else await panel.getByRole('button', { name: String(amount), exact: true }).click();
-  await panel.getByRole('button', { name: /Seal it|Lock In Bid/i }).click();
+  await panel.getByTestId('seal-bid').click();
 }
 // The room reveals by itself a moment after the last bid (2026-11-27); press Reveal only if it has not yet.
 async function revealNow(host) {
@@ -394,7 +394,9 @@ async function runMain() {
     await tv.waitForTimeout(400);
     await cap('duel-votes', { note: 'the table calling it, about half the votes in' });
   } else skipped.push('duel-votes (the vote panel never showed)');
-  await host.getByTestId('close-voting').click({ timeout: 4000 }).catch(() => {});
+  // close the table's call: the console's button when it is there, else straight in the room (the button is only up
+  // once the vote has opened, a moment after the wheel has landed and held)
+  await host.getByTestId('close-voting').click({ timeout: 9000 }).catch(() => dpatch(room, { 'currentTurn/voteClosed': true }));
   await tv.waitForTimeout(600);
   await cap('duel-called', { note: 'voting closed' });
   await host.getByTestId(`modal-winner-${winnerId}`).click({ timeout: 8000 });
