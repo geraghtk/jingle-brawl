@@ -5,10 +5,9 @@
 // the verdict for the room). No controls: the host runs the night from their own device.
 import { useEffect } from 'react';
 import type { ReactNode } from 'react';
-import { duelAppInfo } from '../core/duelgame';
-import { GAMES } from '../core/party';
-import type { PartyGame } from '../core/party';
+import { arenaBadge, arenaInfo, partyBadge, partyInfo, tiebreakLabel } from '../core/labels';
 import { reprisalTargets, stealTargets, wrappedGifts } from '../core/rules';
+import { giftOnTable } from '../core/turn';
 import type { Game, PlayerId } from '../core/types';
 import { Glyphs } from '../ui/icons';
 import { fitText } from '../ui/tvLayout';
@@ -30,9 +29,16 @@ function sceneOf(game: Game, tiebreakLabel: string): Scene {
     if (game.phase === 'endgame') return { key: 'endgame', badge: '🎰 MISFIT LOTTERY', body: <EndgameIdleScene /> };
     return { key: 'ended', badge: 'GAME OVER', body: <EndedScene /> };
   }
-  const gift = t.giftId ? game.gifts?.[t.giftId]?.name : undefined;
+  const onTable = giftOnTable(game, t);
+  const gift = onTable.misfit ? undefined : onTable.named;   // (a duel over the Misfit says so on its own card)
   const fightingFor = gift ? <>Fighting for <strong>{gift}</strong></> : undefined;
   switch (t.phase) {
+    case 'naming':
+      return {
+        key: `naming|${t.openerId}`, badge: '🎁 UNWRAPPING', focus: [t.openerId],
+        body: <SpotScene who={t.openerId} kicker="DRAWN FROM THE SACK" title={`${nm(t.openerId)} is unwrapping a gift`}
+          sub="What is it? They type it on their phone, then the bidding opens." wait={<>{nm(t.openerId)} is naming it on their phone</>} />,
+      };
     case 'bidding':
       return { key: `bidding|${t.giftId}`, badge: '🎯 SEALED BIDS', body: <BiddingScene t={t} />, focus: [t.openerId] };
     case 'endgame_bidding':
@@ -102,18 +108,16 @@ function sceneOf(game: Game, tiebreakLabel: string): Scene {
       return { key: 'draw_off', badge: '🎨 AI DRAW OFF', body: <DrawOffScene />, focus: [t.challengerId, t.defenderId] };
     case 'minigame_party': {
       // the party game itself fills the screen (host/WhackStage.tsx PartyFull); this is what is behind it
-      const mg = game.minigame as PartyGame | undefined;
-      const g = (mg && GAMES[mg.type]) || { emoji: '🎉', label: 'Party game' };
+      const g = partyInfo(game);
       return {
-        key: 'party', badge: t.lab ? `🧪 GAME LAB: ${g.label.toUpperCase()}` : `${g.emoji} ${g.label.toUpperCase()}`,
+        key: 'party', badge: partyBadge(game),
         body: <SpotScene kicker={t.lab ? 'GAME LAB' : 'PARTY GAME'} title={g.label} sub={t.lab ? 'Practice: nothing is won or lost.' : 'Everyone plays!'} />,
       };
     }
     case 'minigame_arena': {
-      const info = duelAppInfo(game.arenaView?.gameId);
-      const label = info?.label ?? 'Mini-game';
+      const { label } = arenaInfo(game);
       return {
-        key: 'arena', badge: t.lab ? `🧪 GAME LAB: ${label.toUpperCase()}` : `${info?.emoji ?? '🎮'} ${label.toUpperCase()}`, focus: [t.challengerId, t.defenderId],
+        key: 'arena', badge: arenaBadge(game), focus: [t.challengerId, t.defenderId],
         body: <SpotScene kicker={t.lab ? 'GAME LAB' : 'MINI-GAME'} title={label} sub={t.lab ? 'Practice: nothing is won or lost.' : `${nm(t.challengerId)} vs ${nm(t.defenderId)}`} />,
       };
     }
@@ -138,9 +142,8 @@ function useOverlayNames(game: Game) {
 }
 
 export function TvStage() {
-  const { game, room, cfg } = useHost();
-  const method = cfg.tiebreakerMethod;
-  const scene = sceneOf(game, method === 'party_mix' || !(method in GAMES) ? 'a party game' : GAMES[method as keyof typeof GAMES].label);
+  const { game, room } = useHost();
+  const scene = sceneOf(game, tiebreakLabel(game));
   useOverlayNames(game);
   const lobby = game.phase === 'lobby';
   const focus = new Set((scene.focus || []).filter((id): id is PlayerId => !!id));
@@ -149,7 +152,7 @@ export function TvStage() {
     <div id="tv-stage" className="tvs" data-testid="tv-stage" data-scene={scene.key.split('|')[0]}>
       <div className={`tvs-pic${lobby ? ' lobby' : ''}`}>
         <header className="tvs-top">
-          <div className="tvs-brand"><img src="ydlogo3.png" alt="" /><span className="f6-disp">YuleDuel</span></div>
+          <div className="tvs-brand"><img src="ydmark.png" alt="" /><span className="f6-disp">YuleDuel</span></div>
           <span key={scene.badge} className="tvs-badge mo-down" id="phase-badge"><Glyphs>{scene.badge}</Glyphs></span>
           <div className="tvs-top-cells">
             {!lobby && <div className="tvs-cell"><span className="k">Gifts to open</span><span className="v f6-num" id="strip-gifts">{wrappedGifts(game)}</span></div>}
@@ -159,6 +162,9 @@ export function TvStage() {
           </div>
         </header>
         <main className="tvs-hero" id="turn-panel" key={scene.key}>{scene.body}</main>
+        {/* where a mascot speaks: a strip of its own, always there, so a bubble never lies on the badge, the brand or a
+            headline (in a wide, short browser window it used to cover all three: Kevin, 2026-11-24) */}
+        <div className="tvs-says"><div data-mascot-slot /></div>
         {!lobby && <Rail focus={focus} />}
       </div>
     </div>

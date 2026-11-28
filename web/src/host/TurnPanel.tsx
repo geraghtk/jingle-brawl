@@ -1,17 +1,26 @@
 // The TV's turn panel: what's happening now, the bids/party/Draw Off area, and the host's buttons.
-import qrcode from 'qrcode-generator';
+import { MAX_BOTS } from '../core/bots';
+import { canStart } from '../core/botplay';
 import { DuelGameStage, useDuelGame } from './DuelGameStage';
 import { useVoteGate } from './VoteGate';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import type { DrawOff } from '../core/drawoff';
-import { GAMES } from '../core/party';
+import { arenaBadge, drawOffDone, partyBadge, partyInfo, tiebreakLabel } from '../core/labels';
 import type { PartyGame } from '../core/party';
-import { gambitTargets, giftless, rankedBids, reprisalTargets, topTiedBidders, wrappedGifts } from '../core/rules';
+import { barUpAt, revealChart, revealedBids, revealOutcome } from '../core/reveal';
+import { gambitTargets, reprisalTargets, stealTargets } from '../core/rules';
+import { betweenTurns, bidProgress, giftOnTable, MYSTERY_GIFT } from '../core/turn';
 import { minCost } from '../core/settings';
 import { partyMvps, partyScore } from '../core/scoring';
 import type { Game, Turn } from '../core/types';
-import { useJoinOrigin } from '../net/lan';
+import { chipWord, nameOf } from '../core/names';
+import { useJoinUrl } from '../net/lan';
+import { useQrSvg } from '../ui/qr';
+import { overheardFor } from '../ui/overheard';
+import { GiftBox, NaughtyDots, naughtyOf } from '../ui/GiftBox';
+import { useServerNow } from '../net/hooks';
+import { secsLeft } from '../ui/clock';
 import { Avatar, avatarColor } from '../ui/avatar';
 import { FitName } from '../ui/FittedName';
 import { useHost } from './HostContext';
@@ -20,16 +29,14 @@ import { useArenaFull } from './ArenaFull';
 import '../ui/motion.css';
 import { duelAppInfo } from '../core/duelgame';
 import { OptionList, useModal } from './Modal';
-import { ConfirmDialog, NoticeDialog } from './Dialogs';
+import { ConfirmDialog, NoticeDialog, useDrawGift } from './Dialogs';
+import { awaitedDuelists, pendingDuel } from '../core/duelready';
 import type { ConfirmOptions } from './Dialogs';
 import { PartyPanel } from './PartyPanel';
 import { Glyphs, Icon } from '../ui/icons';
 import { StakesLines } from '../ui/Stakes';
 
-const nm = (game: Game, id?: string | null) => (id && game.players?.[id]?.name) || 'Someone';
-
-/** The join page's path, from whichever page this is (the console's host.html or the TV's tv.html). */
-export const joinPath = (pathname: string) => pathname.replace(/[^/]*$/, 'player.html');
+const nm = (game: Game, id?: string | null) => nameOf(game, id, 'Someone');
 
 export interface Panel {
   badge?: string; badgeClass?: string; action?: ReactNode; details?: ReactNode;
@@ -67,16 +74,11 @@ export function PanelButtons() {
 
 function LobbyHero() {
   const { game, room, send, cfg, tv } = useHost();
-  const joinOrigin = useJoinOrigin();
   const players = Object.entries(game.players || {});
-  const real = players.filter(([, p]) => !p.isBot).length;   // practice bots don't count: they leave at Start
-  const url = `${joinOrigin()}${joinPath(location.pathname)}?room=${room}`;
-  const svg = useMemo(() => {
-    const qr = qrcode(0, 'M');
-    qr.addData(url);
-    qr.make();
-    return qr.createSvgTag({ cellSize: 4, margin: 4, scalable: true });
-  }, [url]);
+  const real = players.filter(([, p]) => !p.isBot).length, bots = players.length - real;
+  const ready = canStart(game);                               // one real person and a table of two (bots are seats now: they play the game)
+  const url = useJoinUrl(room);
+  const svg = useQrSvg(url, { cellSize: 4, margin: 4 });
   return (
     <div id="qr-container" className="lobby-hero">
       <div className="lobby-hero-left">
@@ -91,11 +93,11 @@ function LobbyHero() {
             <div className="f6-cap">Room code</div>
             <div className="room-code" id="room-code-display">{room}</div>
           </div>
-          {!tv && <button className="btn btn-primary lobby-start-btn" id="btn-start-game" aria-label="Start Game" disabled={real < 2}
+          {!tv && <button className="btn btn-primary lobby-start-btn" id="btn-start-game" aria-label="Start Game" disabled={!ready}
             onClick={() => send({ type: 'start' })}>Start →</button>}
         </div>
         <div className="join-url" id="join-url">{url}</div>
-        <p className="lobby-start-hint" id="lobby-start-hint">{real < 2 ? 'Need at least 2 players to start' : tv ? 'Everyone in? The host starts the game.' : 'Everyone in? Hit Start.'}</p>
+        <p className="lobby-start-hint" id="lobby-start-hint">{!ready ? 'Need at least 2 players to start' : tv ? 'Everyone in? The host starts the game.' : 'Everyone in? Hit Start.'}</p>
       </div>
       <div className="lobby-roster f6-card f6-rise">
         <div className="lobby-roster-head">
@@ -106,12 +108,20 @@ function LobbyHero() {
           {players.length === 0 ? <div className="roster-empty">Waiting for players to join…</div> : players.map(([id, p]) => (
             <div className="roster-row" key={id}>
               <Avatar name={p.name} avatar={p.avatar} size={32} />
-              <div className="who"><div className="nm">{p.name}</div><div className="sub">{p.isBot ? 'Practice bot' : 'Player'}</div></div>
+              <div className="who"><div className="nm">{p.name}</div><div className="sub">{p.isBot ? 'Bot' : 'Player'}</div></div>
               {cfg.publicChips && <span className="roster-chips"><span className="f6-coin" /> {p.chips}</span>}
               <span className="roster-ready">✓</span>
             </div>
           ))}
         </div>
+        {/* seats for a table that is short of people, or a whole game on your own (the Game Lab has the same button) */}
+        {!tv && (
+          <div className="lobby-bots">
+            <button type="button" className="btn btn-secondary" data-testid="lobby-add-bot" disabled={!!game.currentTurn || bots >= MAX_BOTS} onClick={() => send({ type: 'lab_add_bot' })}><Glyphs>🤖 Add a bot</Glyphs></button>
+            {bots > 0 && <button type="button" className="btn btn-secondary" data-testid="lobby-remove-bots" disabled={!!game.currentTurn} onClick={() => send({ type: 'lab_remove_bots' })}>Remove the bots</button>}
+            <p className="lobby-bots-hint">{bots > 0 ? 'Bots play the whole game: they bid, call duels and duel. Remove them for a real party.' : 'Short of people, or trying it alone? A bot takes a seat and plays.'}</p>
+          </div>
+        )}
       </div>
     </div>
   );
@@ -121,23 +131,20 @@ function LobbyHero() {
 
 function SealedBids({ t }: { t: Turn }) {
   const { game, cfg, tv } = useHost();
-  const sitter = t.openerId || t.activePlayerId;
-  const gift = t.giftId ? game.gifts?.[t.giftId] : undefined;
-  const naughty = Math.max(0, Math.min(5, gift?.naughtyLevel ?? 0));
-  const eligible = Object.keys(game.players || {}).filter((id) => id !== sitter);
-  const submitted = Object.keys(t.bids || {}).length;
+  const { sitter, bidders: eligible, sealed: bidsIn } = bidProgress(game, t);
+  const gift = giftOnTable(game, t);
+  const naughty = naughtyOf(gift.naughty);
+  const submitted = bidsIn.length;
   const pct = eligible.length ? Math.round((submitted / eligible.length) * 100) : 0;
   return (
     <div className="sealed-grid">
       <div className="sealed-gift-card">
         <div className="fz-halftone sealed-halftone" />
         <span className="f6-chip tint sealed-chip">Contested</span>
-        <div key={t.giftId || t.misfitId} className="sealed-gift-title f6-disp mo-slam">{gift?.name || t.misfitName || 'Mystery gift'}</div>
+        <div key={t.giftId || t.misfitId} className="sealed-gift-title f6-disp mo-slam">{gift.name}</div>
         <div className="sealed-gift-wrap">
-          <div className="f6-gift" style={{ ['--gift-color' as string]: avatarColor(gift?.name || 'gift') }}>
-            <span className="ribbon-v" /><span className="ribbon-h" /><span className="bow" />
-          </div>
-          <span className="fz-sticker ink naughty-sticker">NAUGHTY {'●'.repeat(naughty) + '○'.repeat(5 - naughty)}</span>
+          <GiftBox color={avatarColor(gift.named || 'gift')} />
+          <span className="fz-sticker ink naughty-sticker">NAUGHTY <NaughtyDots level={naughty} /></span>
         </div>
         <div className="sealed-gift-help">Everyone but <strong>{nm(game, sitter) || 'the opener'}</strong> bids. Highest earns the right to throw hands.</div>
       </div>
@@ -149,7 +156,7 @@ function SealedBids({ t }: { t: Turn }) {
         <div className="sealed-bar"><div className="sealed-bar-fill" style={{ width: `${pct}%` }} /></div>
         <div className="sealed-tiles">
           {Object.entries(game.players || {}).map(([id, p]) => {
-            const sealed = !!t.bids?.[id];
+            const sealed = bidsIn.includes(id);
             return (
               <div key={id} className={`sealed-tile${sealed ? ' is-sealed' : ''}`}>
                 <Avatar name={p.name} avatar={p.avatar} size={28} />
@@ -166,46 +173,93 @@ function SealedBids({ t }: { t: Turn }) {
   );
 }
 
-/** Bars rise one at a time; the outcome text waits for them. */
-function RevealChart({ t }: { t: Turn }) {
-  const { game } = useHost();
-  const entries = Object.entries(t.bids || {}).sort(([, a], [, b]) => b.amount - a.amount);
+/** How many of a reveal's `count` bars are up: they rise one at a time (core/reveal.ts `barUpAt`), from the
+ *  start again when `key` (the turn) changes. The console's chart and the TV's (host/TvScenes.tsx) both count with it. */
+export function useBarsUp(count: number, key: string): number {
   const [shown, setShown] = useState(0);
-  const key = `${t.giftId}|${t.openerId}|${entries.length}`;
   useEffect(() => {
     setShown(0);
-    const timers = entries.map((_, i) => setTimeout(() => setShown(i + 1), 400 + i * 600));
+    const timers = Array.from({ length: count }, (_, i) => setTimeout(() => setShown(i + 1), barUpAt(i)));
     return () => timers.forEach(clearTimeout);
-  }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
-  if (!entries.length) return <div style={{ gridColumn: '1 / -1', color: 'var(--text-muted)' }}>No bids received</div>;
-  const top = entries[0][1].amount;
-  const max = Math.max(1, top);
+  }, [key, count]);
+  return shown;
+}
+
+/** Bars rise one at a time; the outcome text waits for them. What is listed, who is top, tied or second: core/reveal.ts. */
+function RevealChart({ t }: { t: Turn }) {
+  const { game } = useHost();
+  const r = revealedBids(game);
+  const { bars: bids, rest: passed } = revealChart(r);
+  const shown = useBarsUp(bids.length + passed.length, `${t.giftId}|${t.misfitId}|${t.openerId}`);
+  if (!bids.length && !passed.length) return <div style={{ gridColumn: '1 / -1', color: 'var(--text-muted)' }}>No bids received</div>;
+  const max = Math.max(1, r?.top ?? 0);
+  // (as the TV says it: TOP BID, or TIED for every top bid when there is more than one, and SECOND; a pass is not a bar
+  // but a name in the row underneath. It used to call one of a tie "CHALLENGER 1" while a party game was still to
+  // settle it, and stood each pass as a dark slab with a dash.)
+  const tiedTop = !!r?.tie;
   return (
+    <>
     <div className="reveal-chart">
-      {entries.map(([pid, bid], i) => {
-        const isTop = bid.amount > 0 && bid.amount === top;
-        const runner = !isTop && i === 1 && bid.amount > 0;
+      {bids.map((bid, i) => {
+        const pid = bid.id, isTop = bid.top, runner = !!bid.runner;
         return (
           <div key={pid} className={`reveal-col${i < shown ? ' shown' : ''}`} style={{ ['--h' as string]: `${((bid.amount / max) * 70 + 14).toFixed(1)}%` }}>
-            {isTop && i === 0 ? <span className="fz-sticker reveal-sticker"><Icon name="crown" /> CHALLENGER 1</span>
-              : isTop ? <span className="fz-sticker reveal-sticker"><Icon name="crown" /> TIED</span>
-              : runner ? <span className="fz-sticker yel reveal-sticker">CHALLENGER 2</span>
+            {isTop ? <span className="fz-sticker reveal-sticker"><Icon name="crown" /> {tiedTop ? 'TIED' : 'TOP BID'}</span>
+              : runner ? <span className="fz-sticker yel reveal-sticker">SECOND</span>
               : <span className="reveal-sticker-spacer" />}
-            <div className={`reveal-bar ${isTop ? 'winner' : runner ? 'runner' : ''}`}><span className="reveal-amount f6-disp f6-num">{bid.amount > 0 ? bid.amount : '–'}</span></div>
+            <div className={`reveal-bar ${isTop ? 'winner' : runner ? 'runner' : ''}`}><span className="reveal-amount f6-disp f6-num">{bid.amount}</span></div>
             <div className="reveal-meta">
               <Avatar name={nm(game, pid)} avatar={game.players?.[pid]?.avatar} />
               <div className="reveal-name">{nm(game, pid)}</div>
-              <div className="reveal-sub f6-cap"><span className="when-sealed">sealed</span><span className="when-shown">{bid.amount > 0 ? `${bid.amount} chip${bid.amount > 1 ? 's' : ''}` : 'pass'}</span></div>
+              <div className="reveal-sub f6-cap"><span className="when-sealed">sealed</span><span className="when-shown">{`${bid.amount} chip${bid.amount > 1 ? 's' : ''}`}</span></div>
             </div>
           </div>
         );
       })}
     </div>
+    {passed.length > 0 && (
+      <div className={`reveal-passes${passed.length <= shown - bids.length ? ' shown' : ''}`} data-testid="reveal-passes">
+        <span className="f6-cap">{bids.length ? 'Passed' : 'Everyone passed'}</span>
+        {passed.map(({ id: pid }) => <span key={pid} className="reveal-pass"><Avatar name={nm(game, pid)} avatar={game.players?.[pid]?.avatar} size={22} />{nm(game, pid)}</span>)}
+      </div>
+    )}
+    </>
+  );
+}
+
+/** The host names the drawn player's gift for them (someone without their phone). */
+function NameForThem() {
+  const { send } = useHost();
+  const [name, setName] = useState('');
+  const go = () => { if (name.trim()) void send({ type: 'name_gift', name: name.trim() }); };
+  return (
+    <form style={{ display: 'flex', gap: '.5rem' }} onSubmit={(e) => { e.preventDefault(); go(); }}>
+      <input className="input" data-testid="host-name-gift" maxLength={40} placeholder="The gift's name" value={name} onChange={(e) => setName(e.target.value)} style={{ flex: 1 }} />
+      <button className="btn btn-primary" data-testid="host-name-gift-submit" disabled={!name.trim()} type="submit">Name it</button>
+    </form>
+  );
+}
+
+/** A duel about to start: it waits for its two duelists' Ready on their phones (core/duelready.ts), not for this console;
+ *  the button beside it starts it now (a duelist who cannot use their phone). */
+function DuelReadyLine({ children }: { children: ReactNode }) {
+  const { game } = useHost();
+  const pd = pendingDuel(game);
+  if (!pd) return <>{children}</>;
+  const waiting = awaitedDuelists(game, pd);
+  return (
+    <div className="waiting-block" data-testid="duel-ready-line">
+      <div style={{ textAlign: 'center', color: 'var(--text-muted)', padding: '1rem', background: 'var(--bg-card-hover)', borderRadius: 8, marginBottom: '0.75rem' }}>
+        <div style={{ fontSize: '1.1rem', marginBottom: '0.35rem' }}>{waiting.length ? <>📱 Waiting for {waiting.map((id) => nm(game, id)).join(' and ')} to press Ready</> : 'Both ready: here comes the duel'}</div>
+        <div style={{ fontSize: '0.85rem' }}>The duel starts when both duelists are ready on their phones.</div>
+      </div>
+      {waiting.length > 0 && children}
+    </div>
   );
 }
 
 const Waiting = ({ who, what, override }: { who: string; what: string; override: ReactNode }) => (
-  <>
+  <div className="waiting-block">
     <div style={{ textAlign: 'center', color: 'var(--text-muted)', padding: '1rem', background: 'var(--bg-card-hover)', borderRadius: 8, marginBottom: '0.75rem' }}>
       <div style={{ fontSize: '1.2rem', marginBottom: '0.5rem' }}>📱 Waiting for {who === 'Opener' ? 'Opener' : 'Player'}...</div>
       <div style={{ fontSize: '0.85rem' }}>{what}</div>
@@ -214,34 +268,8 @@ const Waiting = ({ who, what, override }: { who: string; what: string; override:
       <summary style={{ cursor: 'pointer', color: 'var(--text-muted)', fontSize: '0.85rem' }}>🔧 Manual Override (if {who === 'Opener' ? 'opener' : 'player'} can't use phone)</summary>
       <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', marginTop: '0.75rem' }}>{override}</div>
     </details>
-  </>
+  </div>
 );
-
-// Overheard at the gift pile while the next gift waits (the room code picks where the list starts)
-export const OVERHEARD = [
-  '“Oh no. A scented candle. Again.”',
-  '“I can hear it ticking. That\'s normal, right?”',
-  '“Whoever wrapped this used an entire roll of tape.”',
-  '“It\'s either socks or a lawsuit.”',
-  '“Re-gifted? That\'s MY handwriting on the tag.”',
-  '“It\'s soft. Please don\'t be socks. Please be socks.”',
-  '“Why is it heavy? Why is it sloshing?”',
-  '“That\'s a mug. I can spot a mug through three layers of paper.”',
-  '“The tag just says \'To: Whoever\'. Very personal.”',
-  '“Somebody wrapped a shoebox. The question is what\'s IN the shoebox.”',
-  '“I spent exactly the limit. To the cent. Did anyone else?”',
-  '“That bow is doing a LOT of heavy lifting.”',
-  '“It\'s shaped like a book. It\'s always shaped like a book.”',
-  '“A gift bag with one sad tissue. Somebody gave up.”',
-  '“I wrapped mine in the comics section. It\'s called style.”',
-  '“If it\'s another bath set, I\'m moving to the North Pole.”',
-  '“Is that a fruitcake? Nobody has ever eaten a fruitcake.”',
-  '“I\'m bidding three chips and pretending I don\'t want it.”',
-  '“If it beeps, I\'m out.”',
-  '“There\'s a gift receipt taped to the outside. Subtle.”',
-  '“I brought the candle. Please act surprised.”',
-];
-export const roomSeed = (room: string) => [...room].reduce((sum, c) => sum + c.charCodeAt(0), 0);
 
 // --- which panel for which moment -------------------------------------------------------------
 
@@ -252,29 +280,32 @@ function usePanel(host: ReturnType<typeof useHost>, setModal: ReturnType<typeof 
   const ask = (o: ConfirmOptions) => setModal(<ConfirmDialog key={Date.now()} {...o} onClose={close} />);
   const tell = (title: string, body?: string) => setModal(<NoticeDialog key={Date.now()} title={title} body={body} onClose={close} />);
   const arenaFull = useArenaFull();
+  const drawGift = useDrawGift();
 
   if (!t) {
     if (game.phase === 'lobby') return { lobby: true };
     if (game.phase === 'main') {
-      const wrapped = wrappedGifts(game);
-      const bag = giftless(game).length;
-      if (wrapped > 0 && bag > 0) {
+      const { next, bag, wrapped } = betweenTurns(game)!;
+      if (next === 'draw') {
         return {
           badge: 'READY', badgeClass: 'bidding', action: '🎅 Ready to draw!',
           details: `${bag} player${bag > 1 ? 's' : ''} in the bag, ${wrapped} gift${wrapped > 1 ? 's' : ''} to open.`,
+          // (the button that starts a turn, on the panel that says it is time for one: not only in the Controls card)
+          buttons: <button className="btn btn-gold" data-testid="draw-here" onClick={drawGift}><Glyphs>🎅 Draw from Santa's Sack</Glyphs></button>,
           areaTitle: 'Next up',
           area: (
             <div className="unwrap-tease">
               <div className="sealed-gift-wrap">
-                <div className="f6-gift" style={{ ['--gift-color' as string]: 'var(--accent2)' }}><span className="ribbon-v" /><span className="ribbon-h" /><span className="bow" /></div>
+                <GiftBox color="var(--accent2)" />
                 <span className="fz-sticker unwrap-sticker f6-wiggle">UNWRAP ME</span>
               </div>
-              <div className="overheard-bar"><span className="fz-sticker yel">OVERHEARD</span><em>{OVERHEARD[(roomSeed(room) + wrapped + bag) % OVERHEARD.length]}</em></div>
+              <div className="overheard-bar"><span className="fz-sticker yel">OVERHEARD</span><em>{overheardFor(room, wrapped, bag)}</em></div>
             </div>
           ),
         };
       }
-      if (wrapped === 0 && bag > 0) return { badge: 'READY', badgeClass: 'bidding', action: '🎰 All gifts opened!', details: `${bag} player${bag > 1 ? 's' : ''} still need gifts. Start the Endgame!` };
+      if (next === 'endgame') return { badge: 'READY', badgeClass: 'bidding', action: '🎰 All gifts opened!', details: `${bag} player${bag > 1 ? 's' : ''} still need gifts. Start the Endgame!`,
+        buttons: <button className="btn btn-gold" data-testid="endgame-here" onClick={() => send({ type: 'endgame' })}><Glyphs>🎰 Start the Endgame</Glyphs></button> };
       return { badge: 'READY', badgeClass: 'bidding', action: '✅ Everyone has a gift!', details: 'The game is complete, or you can continue with more rounds.' };
     }
     if (game.phase === 'endgame') return { badge: 'ENDGAME', badgeClass: 'duel', action: '🎰 Misfit Lottery', details: 'Giftless players compete for misfit gifts!' };
@@ -282,6 +313,13 @@ function usePanel(host: ReturnType<typeof useHost>, setModal: ReturnType<typeof 
   }
 
   switch (t.phase) {
+    case 'naming':
+      return {
+        badge: '🎁 UNWRAPPING', badgeClass: 'bidding',
+        action: <>{nm(game, t.openerId)} was drawn from the sack</>,
+        details: <>They name the gift they unwrapped on their phone, then the bidding opens.</>,
+        buttons: <Waiting who="Player" what={`${nm(game, t.openerId)} is naming the gift on their device`} override={<NameForThem />} />,
+      };
     case 'bidding':
       return {
         badge: '🎯 SEALED BIDS', badgeClass: 'bidding',
@@ -301,12 +339,14 @@ function usePanel(host: ReturnType<typeof useHost>, setModal: ReturnType<typeof 
         action: <><span className="f6-chip tint" style={{ verticalAlign: 'middle', marginRight: 10 }}><Icon name="envelope" /> Envelope, please</span>The bids, <span style={{ color: 'var(--accent)' }}>revealed.</span></>,
         area: <RevealChart t={t} />,
       };
-      const bids = rankedBids(t);
+      const o = revealOutcome(game);
       const opener = nm(game, t.openerId);
-      if (!bids.length) {
+      if (!o) return base;
+      const c1 = o.challenger, top = o.top;
+      if (o.kind === 'nobids') {
         return {
           ...base,
-          details: <>No bids!<br /><span style={{ color: 'var(--accent-green)' }}><Icon name="wait" /> Waiting for {opener} to choose: Keep or Gambit?</span></>,
+          details: <>Nobody bid.</>,
           buttons: <Waiting who="Opener" what={`${opener} is choosing on their device`} override={<>
             <button className="btn btn-primary" data-testid="override-keep" onClick={() => send({ type: 'keep' })}><Icon name="check" /> Opener Keeps Gift</button>
             <button className="btn btn-gold" onClick={() => {
@@ -321,30 +361,25 @@ function usePanel(host: ReturnType<typeof useHost>, setModal: ReturnType<typeof 
           </>} />,
         };
       }
-      const tied = topTiedBidders(t);
-      const [[c1, top], second] = bids;
-      if (tied.length >= 2) {
-        // a party game settles it, so the tied names stay hidden until it does
-        const hidden = `${tied.length === 2 ? '2' : tied.length} players (hidden until the party game settles it)`;
+      if (o.kind === 'tie') {
         return {
           ...base,
           details: <>
-            <strong style={{ color: 'var(--accent-gold)' }}>{tied.length === 2 ? 'TIE!' : `${tied.length}-WAY TIE`}</strong>{' '}
-            {tied.length === 2 ? <>{hidden} both bid {top}.</> : <>at {top} chips: {hidden}</>}<br />
-            <span style={{ color: 'var(--accent-green)' }}><Icon name="wait" /> Waiting for {opener} to choose: Fight or Yield?</span>
+            <strong style={{ color: 'var(--accent-gold)' }}>{o.n === 2 ? 'A tie!' : `A ${o.n}-way tie!`}</strong>{' '}
+            {o.n} players bid {chipWord(top)}. A party game settles it.
           </>,
           buttons: <Waiting who="Opener" what={`${opener} is choosing on their device`} override={<>
             <button className="btn btn-primary" data-testid="override-fight" onClick={() => send({ type: 'fight' })}><Icon name="duel" /> Opener Fights → Party Game picks 1</button>
-            {tied.length === 2
+            {o.n === 2
               ? <button className="btn btn-gold" data-testid="override-yield" onClick={() => send({ type: 'yield' })}><Icon name="run" /> Opener Yields → the 2 fight</button>
               : <button className="btn btn-gold" data-testid="override-yield" onClick={() => send({ type: 'yield' })}><Icon name="run" /> Opener Yields → Party Game picks 2</button>}
           </>} />,
         };
       }
-      if (second) {
+      if (o.kind === 'second') {
         return {
           ...base,
-          details: <>Highest bid: <strong>{nm(game, c1)}</strong> ({top} {top === 1 ? 'chip' : 'chips'}). Second: {nm(game, second[0])}<br /><span style={{ color: 'var(--accent-green)' }}><Icon name="wait" /> Waiting for {opener} to choose: Fight or Yield?</span></>,
+          details: <>Highest bid: <strong>{nm(game, c1)}</strong> ({chipWord(top)}). Second: {nm(game, o.second)}.</>,
           buttons: <Waiting who="Opener" what={`${opener} is choosing on their device`} override={<>
             <button className="btn btn-primary" data-testid="override-fight" onClick={() => send({ type: 'fight' })}><Icon name="duel" /> Duel: {nm(game, c1)} vs Opener</button>
             <button className="btn btn-secondary" data-testid="override-yield" onClick={() => send({ type: 'yield' })}><Icon name="run" /> Opener Yields</button>
@@ -352,8 +387,8 @@ function usePanel(host: ReturnType<typeof useHost>, setModal: ReturnType<typeof 
         };
       }
       return {
-        ...base, details: `Highest bid: ${nm(game, c1)} (${top} ${top === 1 ? 'chip' : 'chips'})`,
-        buttons: <button className="btn btn-primary" data-testid="start-duel" onClick={() => send({ type: 'start_duel' })}><Icon name="duel" /> Start Duel</button>,
+        ...base, details: `Highest bid: ${nm(game, c1)} (${chipWord(top)})`,
+        buttons: <DuelReadyLine><button className="btn btn-secondary" data-testid="start-duel" onClick={() => send({ type: 'start_duel' })}><Icon name="duel" /> Start now</button></DuelReadyLine>,
       };
     }
 
@@ -380,30 +415,29 @@ function usePanel(host: ReturnType<typeof useHost>, setModal: ReturnType<typeof 
           <span className="dp-side f6-disp" style={{ color: 'var(--accent2)' }}><FitName name={nm(game, t.openerId)} chars={11.5} lines={2} upper /></span>
           <Avatar name={nm(game, t.openerId)} avatar={game.players?.[t.openerId!]?.avatar} size={52} />
         </div>,
-        buttons: <button className="btn btn-primary" data-testid="start-duel" onClick={() => send({ type: 'start_duel' })}><Icon name="duel" /> Start Duel!</button>,
+        buttons: <DuelReadyLine><button className="btn btn-secondary" data-testid="start-duel" onClick={() => send({ type: 'start_duel' })}><Icon name="duel" /> Start now</button></DuelReadyLine>,
       };
 
     case 'yield_pending':
       return {
         badge: '🏃 YIELD', badgeClass: 'reveal', action: `${nm(game, t.openerId)} chose to YIELD!`,
-        details: <>{nm(game, t.yieldC1)} vs {nm(game, t.yieldC2)} will fight for the gift directly.<br /><span style={{ color: 'var(--text-muted)' }}>Click to start the yield duel (both pay half bids).</span></>,
-        buttons: <button className="btn btn-gold" data-testid="start-yield-duel" onClick={() => send({ type: 'start_yield_duel' })}><Icon name="run" /> Start Yield Duel!</button>,
+        details: <>{nm(game, t.yieldC1)} vs {nm(game, t.yieldC2)} will fight for the gift directly (both pay half their bids).</>,
+        buttons: <DuelReadyLine><button className="btn btn-secondary" data-testid="start-yield-duel" onClick={() => send({ type: 'start_yield_duel' })}><Icon name="run" /> Start now</button></DuelReadyLine>,
       };
 
     case 'tiebreaker_pending': {
       // Ties are whole-table party games; they start themselves (useHostAutomation)
-      const method = cfg.tiebreakerMethod;
-      const label = method === 'party_mix' ? 'a party game' : GAMES[method].label;
+      const label = tiebreakLabel(game);
       return { badge: '⚖️ TIEBREAKER', badgeClass: 'duel', action: `🎉 Starting ${label}…`, details: 'Everyone plays, and the best-placed tied bidder wins the tie.' };
     }
 
     case 'duel': {
-      const gift = t.giftId ? game.gifts?.[t.giftId] : undefined;
+      const gift = giftOnTable(game, t);
       return {
         badge: t.isTiebreak ? '⚖️ TIEBREAK' : '⚔️ DUEL', badgeClass: 'duel',
         action: `${nm(game, t.challengerId)} vs ${nm(game, t.defenderId)}`,
         details: <>
-          {t.isTiebreak ? <span style={{ color: 'var(--accent-gold)' }}>Winner becomes the Challenger!</span> : <>Fighting for: "<strong>{gift?.name}</strong>"</>}
+          {t.isTiebreak ? <span style={{ color: 'var(--accent-gold)' }}>Winner becomes the Challenger!</span> : <>Fighting for: "<strong>{gift.name}</strong>"</>}
           {t.isTiebreak && <DuelGameStage compact />}
         </>,
         buttons: <DuelWinnerButtons t={t} />,
@@ -432,7 +466,7 @@ function usePanel(host: ReturnType<typeof useHost>, setModal: ReturnType<typeof 
         badge: '🎰 ENDGAME', badgeClass: 'duel', action: `${who}'s Misfit Lottery Turn`,
         details: <>Target: "{t.misfitName}"<br /><span style={{ color: 'var(--accent-green)' }}><Icon name="wait" /> Waiting for {who} to choose path...</span></>,
         buttons: <Waiting who="Player" what={`${who} is choosing on their device`} override={<>
-          <button className="btn btn-primary" onClick={() => stealModal()}><Icon name="target" /> Path A: Steal a Gift</button>
+          <button className="btn btn-primary" data-testid="override-steal" onClick={() => stealModal()}><Icon name="target" /> Path A: Steal a Gift</button>
           <button className="btn btn-gold" data-testid="override-auction" onClick={() => send({ type: 'path', path: 'auction' })}><Icon name="bid" /> Path B: Auction for Misfit</button>
         </>} />,
       };
@@ -463,19 +497,20 @@ function usePanel(host: ReturnType<typeof useHost>, setModal: ReturnType<typeof 
         </>,
       };
     case 'endgame_reveal': {
-      const bids = rankedBids(t);
+      const o = revealOutcome(game);
+      const bid = !!o && o.kind !== 'nobids';
       return {
         badge: '👁️ REVEAL', badgeClass: 'reveal', action: 'Auction Bids Revealed!', area: <RevealChart t={t} />,
-        details: bids.length ? `Highest: ${nm(game, bids[0][0])} (${bids[0][1]} ${bids[0][1] === 1 ? 'chip' : 'chips'})` : 'No bids! Active player chooses a defender.',
-        buttons: bids.length
-          ? <button className="btn btn-primary" data-testid="auction-duel" onClick={() => send({ type: 'auction_duel' })}><Icon name="duel" /> Duel Highest Bidder</button>
+        details: bid ? `Highest: ${nm(game, o.challenger)} (${chipWord(o.top)})` : 'No bids! Active player chooses a defender.',
+        buttons: bid
+          ? <DuelReadyLine><button className="btn btn-secondary" data-testid="auction-duel" onClick={() => send({ type: 'auction_duel' })}><Icon name="duel" /> Start now</button></DuelReadyLine>
           : <button className="btn btn-primary" onClick={() => defenderModal()}><Icon name="target" /> Choose Defender</button>,
       };
     }
 
     case 'minigame_party': {
       const mg = game.minigame as PartyGame | undefined;
-      const g = (mg && GAMES[mg.type]) || { emoji: '🎉', label: 'Party game' };
+      const g = partyInfo(game);
       const partyArea = !mg ? null : arenaFull.full ? <p className="arena-full-note">Showing full screen</p> : (
         <>
           <PartyPanel mg={mg} />
@@ -486,7 +521,7 @@ function usePanel(host: ReturnType<typeof useHost>, setModal: ReturnType<typeof 
         // the Game Lab (lobby): practice; the results stay until the host plays again or leaves
         const lab = t.lab, over = mg?.phase === 'results';
         return {
-          badge: `🧪 GAME LAB: ${g.label.toUpperCase()}`, badgeClass: 'duel',
+          badge: partyBadge(game), badgeClass: 'duel',
           action: over ? 'Practice over' : `${lab.players.map((id) => nm(game, id)).join(', ')} ${lab.players.length === 1 ? 'is' : 'are'} practising: nothing is won or lost`,
           areaTitle: 'Party game', area: partyArea,
           buttons: <>
@@ -497,7 +532,7 @@ function usePanel(host: ReturnType<typeof useHost>, setModal: ReturnType<typeof 
         };
       }
       return {
-        badge: `${g.emoji} ${g.label.toUpperCase()}`, badgeClass: 'reveal', action: `${g.emoji} ${g.label}: everyone plays!`,
+        badge: partyBadge(game), badgeClass: 'reveal', action: `${g.emoji} ${g.label}: everyone plays!`,
         details: 'Tied bidders play for the tie; everyone else for party points.',
         // a party game is full screen by default (host/WhackStage.tsx PartyFull): one copy of it at a time
         areaTitle: 'Party game', area: partyArea,
@@ -517,7 +552,7 @@ function usePanel(host: ReturnType<typeof useHost>, setModal: ReturnType<typeof 
         // the Game Lab (lobby): practice; the result stays until the host plays again or leaves
         const lab = t.lab;
         return {
-          badge: `🧪 GAME LAB: ${(info?.label ?? 'Mini-game').toUpperCase()}`, badgeClass: 'duel',
+          badge: arenaBadge(game), badgeClass: 'duel',
           action: over ? `Practice over: ${av?.result?.reason || 'done'}` : `${lab.players.map((id) => nm(game, id)).join(', ')} ${lab.players.length === 1 ? 'is' : 'are'} practising: nothing is won or lost`,
           details: arenaFull.full ? <p className="arena-full-note">Showing full screen</p> : <ArenaStage />,
           buttons: <>
@@ -531,7 +566,7 @@ function usePanel(host: ReturnType<typeof useHost>, setModal: ReturnType<typeof 
         };
       }
       return {
-        badge: `${info?.emoji ?? '🎮'} ${(info?.label ?? 'Mini-game').toUpperCase()}`, badgeClass: 'duel',
+        badge: arenaBadge(game), badgeClass: 'duel',
         action: `${nm(game, t.challengerId)} vs ${nm(game, t.defenderId)}: ${info?.label ?? 'a mini-game'} decides it`,
         details: arenaFull.full ? <p className="arena-full-note">Showing full screen</p> : <ArenaStage />,
         buttons: over && av?.practice ? <button className="btn btn-primary" data-testid="arena-skip-practice" onClick={() => send({ type: 'arena_skip_practice' })}>⏭️ Now for real</button>
@@ -550,12 +585,12 @@ function usePanel(host: ReturnType<typeof useHost>, setModal: ReturnType<typeof 
   }
 
   function stealModal() {
-    const targets = Object.entries(game.gifts || {}).filter(([, g]) => g.ownerId !== 'misfit' && g.ownerId !== t!.activePlayerId);
+    const targets = stealTargets(game, t!.activePlayerId!);   // (the rule the phone and the engine use: not a gift whose owner has left)
     if (!targets.length) return tell('No player gifts to steal', 'Nobody else holds a gift yet. Use Path B, the auction.');
     setModal(<OptionList title="🎯 Path A: Steal a Gift" intro={`${nm(game, t!.activePlayerId)} challenges a player. Loser takes the misfit.`} onCancel={close}
       options={targets.map(([id, g]) => {
         const cost = minCost(cfg, g.naughtyLevel);
-        return { key: id, title: g.name, desc: `Owner: ${nm(game, g.ownerId)} • Cost: ${cost} chip${cost > 1 ? 's' : ''}`, onPick: () => { close(); send({ type: 'steal', giftId: id }); } };
+        return { key: id, testid: `override-steal-${id}`, title: g.name, desc: `Owner: ${nm(game, g.ownerId)} • Cost: ${cost} chip${cost > 1 ? 's' : ''}`, onPick: () => { close(); send({ type: 'steal', giftId: id }); } };
       })} />);
   }
   function defenderModal() {
@@ -567,7 +602,7 @@ function usePanel(host: ReturnType<typeof useHost>, setModal: ReturnType<typeof 
 
 function finalTally(game: Game): Panel {
   const ranked = Object.entries(game.players || {})
-    .map(([id, p]) => ({ id, name: p.name, chips: p.chips || 0, score: partyScore(p), gift: p.giftId ? game.gifts?.[p.giftId]?.name || 'Mystery gift' : 'No gift' }))
+    .map(([id, p]) => ({ id, name: p.name, chips: p.chips || 0, score: partyScore(p), gift: p.giftId ? game.gifts?.[p.giftId]?.name || MYSTERY_GIFT : 'No gift' }))
     .sort((a, b) => b.score - a.score || a.name.localeCompare(b.name));   // by Party Score: leftover chips are worth nothing
   const mvps = partyMvps(game.players);
   const top = (p: { id: string }) => mvps.includes(p.id);
@@ -620,7 +655,7 @@ function drawOffPanel(game: Game, send: ReturnType<typeof useHost>['send']): Pan
         badge: '✏️ DRAWING', badgeClass: 'reveal', action: <><span className="f6-chip critic-chip"><Icon name="critic" /> AI critic</span> <DrawOffTimer endsAt={mg.drawingEndTime} /></>,
         details: <>
           <div className="drawoff-prompt f6-disp">“{mg.prompt}”</div>
-          <div style={{ color: 'var(--muted)', marginBottom: '1rem' }}>The duellists are drawing on their phones · {Object.keys(subs).length} / {mg.participants.length} done</div>
+          <div style={{ color: 'var(--muted)', marginBottom: '1rem' }}>The duellists are drawing on their phones · {drawOffDone(mg).done} / {drawOffDone(mg).total} done</div>
           <div className="drawoff-grid">{mg.participants.map((pid) => card(pid, <div className="drawoff-well"><span className="drawoff-waiting">{subs[pid] ? <><Icon name="check" /> Done! (hidden till judging)</> : 'Drawing…'}</span></div>))}</div>
         </>,
       };
@@ -656,10 +691,10 @@ function drawOffPanel(game: Game, send: ReturnType<typeof useHost>['send']): Pan
   }
 }
 
+/** The Draw Off's clock on the console: the room's time, as the TV's (it used to read this computer's own clock). */
 function DrawOffTimer({ endsAt }: { endsAt?: number }) {
-  const [, tick] = useState(0);
-  useEffect(() => { const id = setInterval(() => tick((n) => n + 1), 500); return () => clearInterval(id); }, []);
-  return <span className="drawoff-timer f6-disp f6-num">{Math.max(0, Math.ceil(((endsAt || 0) - Date.now()) / 1000))}s</span>;
+  const now = useServerNow(500);
+  return <span className="drawoff-timer f6-disp f6-num">{secsLeft(endsAt || 0, now)}s</span>;
 }
 
 /** "X Wins" in the turn panel (tiebreaks have no modal). A component, so the wheel's and the

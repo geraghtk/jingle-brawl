@@ -29,28 +29,12 @@ async function swipe(page, angle, power) {
   }), [angle, power]);
 }
 
-async function toRingToss(browser) {
-  const r = await H.createGame(browser, { 'vote-window': '0', 'duel-pick': 'wheel', 'duel-games': '', 'duel-app-reindeer_ring_toss': 'on' });
-  const { pages, contexts, errors: phoneErrors } = await H.joinPlayers(browser, r.roomCode, NAMES);
-  const tvCtx = await browser.newContext({ viewport: { width: 1600, height: 900 } });
-  const tv = await tvCtx.newPage();
-  await tv.goto(`${H.BASE}/tv.html?room=${r.roomCode}`);
-  await H.startGame(r.host, r.roomCode);
-  const turn = await H.drawGift(r.host, r.roomCode, 'Ring Gift');
-  const p = await H.playersByName(r.roomCode);
-  const opener = H.openerNameOf(turn, p);
-  const [bidder] = NAMES.filter((n) => n !== opener);
-  await H.allBid(pages, opener, { [bidder]: 1 });
-  await H.revealBids(r.host);
-  await H.clickStartDuel(r.host);
-  await expect(r.host.getByTestId('duel-game-name')).toContainText('Ring Toss', { timeout: 10000 });
-  await r.host.getByTestId('start-duel-app').click();
-  await H.waitForTurnPhase(r.roomCode, 'minigame_arena');
-  const close = async () => { await tvCtx.close(); await r.hostCtx.close(); for (const c of contexts) await c.close(); };
-  return { ...r, pages, phoneErrors, tv, p, opener, bidder, close };
-}
-const stateOf = async (room) => (await H.dbGet(room, 'arena')).state;
-const endStage = (room) => H.dbPut(room, 'arena/deadlines', [{ id: 'stage', at: Date.now() }]);
+const toRingToss = (browser) => H.toArena(browser, {
+  names: NAMES, gift: 'Ring Gift', gameName: 'Ring Toss',
+  settings: { 'vote-window': '0', 'duel-pick': 'wheel', 'duel-games': '', 'duel-app-reindeer_ring_toss': 'on' },
+});
+const stateOf = H.arenaState;
+const endStage = H.endStage;
 
 test('Ring Toss: practice, swipes and buttons, rings on the TV, the duel to the better duelist', async ({ browser }) => {
   test.setTimeout(150000);
@@ -160,7 +144,7 @@ test('Ring Toss: unlimited rings, five at a time with a reload; a full set shows
 test('Ring Toss: the show: Go!, whose ringer and their run, the leader, one to go, the last seconds', async ({ browser }) => {
   test.setTimeout(120000);
   const t = await toRingToss(browser);
-  const shot = async (page, name) => { if (process.env.RT_SHOTS) await page.screenshot({ path: `${process.env.RT_SHOTS}/${name}.png` }); };
+  const shot = H.shotter('RT_SHOTS');
   try {
     await endStage(t.roomCode);                                        // practice over: the scored round starts with a word
     await expect(t.tv.getByTestId('ringtoss-splash')).toHaveText('Go!');

@@ -54,7 +54,7 @@ function intoDrawOff(t: ReturnType<typeof setup>) {
   t.room.debugWrite({ currentTurn: { phase: 'duel', challengerId: t.pids[0], defenderId: t.pids[1], pot: 2 } });
   t.clock.advance(10_000);                                          // the wheel spins and stops
   expect(t.game().currentTurn?.duelGame?.app).toBe('draw_off');
-  expect(t.press(HOST, { type: 'start_duel_app' })).toEqual({ ok: true });
+  expect(t.game().currentTurn?.duelAppStartedAt).toBeDefined();          // (it starts by itself once the duel is known)
   const mg = () => t.game().minigame as DrawOff;
   t.clock.advance(mg().promptRevealEndTime - t.clock.now());
   expect(mg().phase).toBe('drawing');

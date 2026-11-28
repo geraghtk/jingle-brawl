@@ -2,8 +2,7 @@
 // the critic rated them; everyone else watches the TV.
 import { useEffect, useRef, useState } from 'react';
 import type { DrawOff } from '../core/drawoff';
-import { useServerOffset } from '../net/hooks';
-import { useSecondsLeft } from '../ui/PartyResults';
+import { useSecondsLeft } from '../net/hooks';
 import { usePlayer } from './PlayerContext';
 import { Icon } from '../ui/icons';
 import { StakesLines } from '../ui/Stakes';
@@ -13,8 +12,7 @@ type Seg = { color: string; size: number; from: [number, number]; to: [number, n
 export function DrawOffCard() {
   const { game, me, send, toast } = usePlayer();
   const mg = game.minigame as DrawOff | undefined;
-  const offset = useServerOffset();
-  const secs = useSecondsLeft(mg?.drawingEndTime, offset);
+  const secs = useSecondsLeft(mg?.drawingEndTime);
   const canvas = useRef<HTMLCanvasElement>(null);
   const strokes = useRef<Seg[]>([]);
   const [count, setCount] = useState(0);

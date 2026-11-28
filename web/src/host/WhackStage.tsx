@@ -3,18 +3,19 @@
 // beside a live race of everyone's score; then the results. The TV plays the start, the last five
 // seconds and the finish out loud (each phone plays its own bonks).
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { nameOf } from '../core/names';
 import { GAMES, rank, whackScores, whackSequence } from '../core/party';
 import type { PartyGame } from '../core/party';
-import { useServerNow, useServerOffset } from '../net/hooks';
+import { useServerNow, useSecondsLeft } from '../net/hooks';
 import { Avatar } from '../ui/avatar';
 import { Glyphs } from '../ui/icons';
 import { PartyReady } from '../ui/PartyReady';
 import { PartyCeremony } from '../ui/Ceremony';
-import { useSecondsLeft } from '../ui/PartyResults';
 import { play } from '../ui/sound';
 import { WhackHole, WhackLegend, preloadWhackArt } from '../ui/whack';
 import type { HoleState } from '../ui/whack';
 import '../ui/arena.css';
+import '../ui/motion.css';
 import '../ui/party.css';
 import { FullCtx } from './ArenaFull';
 import { useHost } from './HostContext';
@@ -60,11 +61,10 @@ export function PartyFull() {
 
 export function WhackStage({ mg }: { mg: PartyGame }) {
   const { game, tv, cfg } = useHost();
-  const offset = useServerOffset();
   const now = useServerNow(60);
-  const secs = useSecondsLeft(mg.phaseEndsAt, offset);
+  const secs = useSecondsLeft(mg.phaseEndsAt);
   const g = GAMES[mg.type];
-  const name = (id: string) => game.players?.[id]?.name || '?';
+  const name = (id: string) => nameOf(game, id, '?');
   const ids = mg.participants || [];
   const tied = mg.tiedBidders || [];
   const items = useMemo(() => whackSequence(mg.seed), [mg.seed]);
@@ -116,7 +116,7 @@ export function WhackStage({ mg }: { mg: PartyGame }) {
       </div>
       <div className="wh-side">
         <div className="wh-side-head">
-          <div className={`wh-clock${secs <= 5 ? ' hurry' : ''}`} data-testid="whack-clock">{secs}</div>
+          <div className={`wh-clock${secs <= 5 ? ' mo-hurry' : ''}`} data-testid="whack-clock">{secs}</div>
           <p className="wh-side-word">Tap the elves,<br />not the Grump!</p>
         </div>
       <ol className="wh-race pg-bars" aria-label="Scores so far">

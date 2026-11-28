@@ -1,5 +1,6 @@
 // @ts-check
 const { test, expect } = require('@playwright/test');
+const H = require('./helpers');
 
 /**
  * Full turn: Host draws player, players bid, host reveals, duel.
@@ -40,10 +41,12 @@ test.describe('Bidding and Duel', () => {
     // Host starts game
     await hostPage.getByRole('button', { name: /Start Game/i }).click();
 
-    // Host: Draw next player (the console asks for the gift's name in its own dialog)
-    await hostPage.getByRole('button', { name: /Draw.*Santa|Santa.*Sack/i }).click();
-    await hostPage.getByTestId('gift-name').fill(GIFT_NAME);
-    await hostPage.getByTestId('gift-submit').click();
+    // The room draws a name by itself (the house default); the person drawn names the gift on their phone
+    const naming = await H.waitForTurnPhase(roomCode, 'naming');
+    const ids = await H.playersByName(roomCode);
+    const drawn = playerPages.find((x) => ids[x.name].id === naming.openerId).page;
+    await drawn.getByTestId('name-gift-input').fill(GIFT_NAME);
+    await drawn.getByTestId('name-gift-submit').click();
 
     // Wait for bidding phase
     await expect(hostPage.locator('#turn-panel')).toContainText(/BIDDING|Bidding/i, {
@@ -86,7 +89,7 @@ test.describe('Bidding and Duel', () => {
     }
 
     // Host reveals bids
-    await hostPage.getByRole('button', { name: /Reveal All Bids/i }).click();
+    await H.revealBids(hostPage);
 
     // Wait for reveal/duel phase
     await expect(hostPage.locator('#turn-panel')).toContainText(

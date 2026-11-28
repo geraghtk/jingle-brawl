@@ -1,0 +1,117 @@
+/* Frost: the tokens and rules the host/TV console and the phone share, identical in both.
+   Loaded before host.css / player.css; a page sheet keeps anything that differs. */
+:root {
+            --accent: #ff3366;
+            --accent2: #18b88a;
+            --bg: #eceef2;
+            --bg2: #f5f6f9;
+            --surface: #ffffff;
+            --ink: #0d1018;
+            --ink2: #2a2f3c;
+            --muted: #6a7180;
+            --line: #e4e7ee;
+            --f6-disp: 'Space Grotesk', system-ui, sans-serif;
+            --f6-body: 'Manrope', system-ui, sans-serif;
+            --f6-zine: 'Bungee', system-ui, sans-serif;
+            --f6-mark: 'Permanent Marker', cursive;
+            --bg-primary: #eceef2;
+            --bg-secondary: #f5f6f9;
+            --bg-card: #ffffff;
+            --bg-card-hover: #f5f6f9;
+            --bg-elevated: #ffffff;
+            --accent-red: #ff3366;
+            --accent-green: #18b88a;
+            --accent-gold: #ffc53d;
+            --accent-blue: #38b6e6;
+            --success: var(--accent-green);
+            --warning: var(--accent-gold);
+            --error: var(--accent-red);
+            --text-primary: #0d1018;
+            --text-secondary: #2a2f3c;
+            --text-muted: #6a7180;
+            --border: #e4e7ee;
+            --space-xs: 4px;
+            --space-sm: 8px;
+            --space-md: 12px;
+            --space-lg: 16px;
+            --space-xl: 24px;
+            --space-2xl: 32px;
+            --text-xs: 0.75rem;
+            --text-sm: 0.875rem;
+            --text-base: 1rem;
+            --text-lg: 1.125rem;
+            --text-xl: 1.25rem;
+            --leading-tight: 1.25;
+            --leading-normal: 1.5;
+            --radius-sm: 12px;
+            --radius-md: 16px;
+            --radius-lg: 22px;
+            --shadow-card: 0 8px 28px rgba(15,20,35,0.06);
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+.btn:hover:not(:disabled) {
+    transform: translateY(-1px);
+    box-shadow: 0 12px 26px rgba(13,16,24,0.28);
+}
+
+.btn:active:not(:disabled) {
+    transform: translateY(0);
+}
+
+.btn-primary:hover:not(:disabled) {
+    background: var(--accent);
+    transform: translateY(-1px);
+    box-shadow: 0 12px 26px color-mix(in srgb, var(--accent) 42%, transparent);
+}
+
+.btn-gold:hover:not(:disabled) {
+    background: var(--accent-gold);
+    transform: translateY(-1px);
+    box-shadow: 0 12px 26px rgba(255,197,61,0.4);
+}
+
+.f6-num  { font-variant-numeric: tabular-nums; }
+
+.f6-soft { box-shadow: 0 2px 10px rgba(15,20,35,0.05); }
+
+.fz-marker { font-family: var(--f6-mark); }
+
+.fz-halftone {
+    background-image: radial-gradient(var(--ink) 1.3px, transparent 1.5px);
+    background-size: 9px 9px;
+}
+
+.fz-tape {
+    position: absolute; width: 84px; height: 26px;
+    background: rgba(255,210,80,0.6);
+    border-left: 1px dashed rgba(0,0,0,0.14); border-right: 1px dashed rgba(0,0,0,0.14);
+    box-shadow: 0 1px 3px rgba(0,0,0,0.18);
+}
+
+[data-zine="off"] .fz-sticker,
+[data-zine="off"] .fz-tape,
+[data-zine="off"] .fz-halftone { display: none !important; }
+
+[data-zine="off"] .fz-riso { text-shadow: none !important; }
+
+[data-zine="subtle"] .fz-riso { text-shadow: 2px 2px 0 color-mix(in srgb, var(--accent) 55%, transparent); }
+
+[data-zine="subtle"] .fz-tape { opacity: 0.5; }
+
+[data-zine="loud"] .fz-riso { text-shadow: 3px 3px 0 var(--accent), -2px -1.5px 0 var(--accent2); }
+
+@keyframes f6Rise { from { opacity:0; transform: translateY(10px);} to { opacity:1; transform:none;} }
+
+@keyframes f6Pop  { 0%{ transform: scale(0.8) rotate(-6deg);} 60%{ transform: scale(1.08) rotate(2deg);} 100%{ transform: scale(1) rotate(-4deg);} }
+
+@keyframes f6Wiggle { 0%,100%{ transform: rotate(-4deg);} 50%{ transform: rotate(2deg);} }
+
+[data-motion="lively"] .fz-sticker { animation: f6Pop 0.5s cubic-bezier(.3,1.4,.5,1) both; }
+
+[data-motion="lively"] .f6-rise { animation: f6Rise 0.45s ease both; }
+
+[data-motion="lively"] .f6-wiggle { animation: f6Wiggle 0.8s ease-in-out infinite; }
+
+.status-icon .yd-icon, .final-gift-tile .yd-icon { width: 1.2em; height: 1.2em; vertical-align: middle; }

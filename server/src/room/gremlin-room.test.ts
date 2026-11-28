@@ -27,7 +27,7 @@ function setup(names = ['Ada', 'Bo']) {
   room.debugWrite({ currentTurn: { phase: 'duel', challengerId: pids[0], defenderId: pids[1], pot: 2 } });
   clock.advance(10_000);                                             // the wheel picks the Gremlin
   expect(room.state.game.currentTurn?.duelGame?.app).toBe('pass_the_gremlin');
-  expect(press(HOST, { type: 'start_duel_app' })).toEqual({ ok: true });
+  expect(room.state.game.currentTurn?.duelAppStartedAt).toBeDefined();     // (it starts by itself once the duel is known)
   return { store, clock, deps, room, pids, phones, press, st: () => arenaOf(room.state.game)!.state as GremlinState };
 }
 

@@ -88,7 +88,7 @@ export function Setup({ onCreate, error }: { onCreate: (settings: Settings, crit
   const [s, setS] = useState({
     'reprisal-depth': '1', 'max-bid': '4', 'max-payout': '2', 'starting-chips': '', 'loser-dividend': 'defenders',
     'spectator-bets': '0', 'vote-window': '30', 'duel-pick': 'defender', 'tax-threshold': '2', 'base-cost': '1', 'tiebreaker-method': 'party_mix', 'party-prize': 'points_chips',
-    'gremlin-challenges': 'mixed', 'duel-table-games': 'teams', 'ready-check': 'on', 'practice-round': 'on', 'pace': 'normal',
+    'gremlin-challenges': 'mixed', 'duel-table-games': 'teams', 'ready-check': 'on', 'practice-round': 'on', 'auto-draw': 'on', 'pace': 'normal',
   });
   const [publicChips, setPublicChips] = useState(false);
   const [duelGames, setDuelGames] = useState(DEFAULT_DUEL_GAMES.join(NL));
@@ -114,6 +114,7 @@ export function Setup({ onCreate, error }: { onCreate: (settings: Settings, crit
       spectatorBets: parseInt(s['spectator-bets']),
       voteWindow: parseInt(s['vote-window']),
       readyCheck: s['ready-check'] !== 'off',
+      autoDraw: s['auto-draw'] !== 'off',
       practiceRound: s['practice-round'] !== 'off',
       pace: s['pace'] === 'relaxed' ? 'relaxed' : 'normal',
       duelPick: s['duel-pick'] as Settings['duelPick'],
@@ -143,6 +144,7 @@ export function Setup({ onCreate, error }: { onCreate: (settings: Settings, crit
       s['max-bid'] === '99' ? 'any bid' : `bids up to ${s['max-bid']}`,
       `a challenge costs ${s['base-cost']} + Naughty`,
       ...(publicChips ? ['chip counts shown'] : []),
+      s['auto-draw'] === 'off' ? 'the host draws' : 'the room draws',
     ].join(' · '),
     duels: [
       s['duel-pick'] === 'defender' ? 'The defender picks' : s['duel-pick'] === 'wheel' ? 'The wheel picks' : 'The duellists agree',
@@ -202,6 +204,8 @@ export function Setup({ onCreate, error }: { onCreate: (settings: Settings, crit
             <Select id="max-bid" label="Highest bid" value={s['max-bid']} onChange={set('max-bid')} options={[['3', '3 chips'], ['4', '4 chips'], ['5', '5 chips'], ['99', 'Unlimited']]} />
             <Select id="base-cost" label="Cost of a challenge" hint="Gambits, Reprisals and Endgame steals" value={s['base-cost']} onChange={set('base-cost')}
               options={[['0', '0 + Naughty (free start)'], ['1', '1 + Naughty (standard)'], ['2', '2 + Naughty (expensive)'], ['3', '3 + Naughty (very expensive)']]} />
+            <Select id="auto-draw" label="Each turn" hint="The next name is drawn when a turn is over, and they type the gift they unwrapped on their phone; the night ends when everyone has a gift" value={s['auto-draw']} onChange={set('auto-draw')}
+              options={[['on', 'The room draws the next name'], ['off', 'The host presses Draw']]} />
             <div className="form-group sg-check">
               <label className="label">
                 <input type="checkbox" id="setting-public-chips" checked={publicChips} onChange={(e) => setPublicChips(e.target.checked)} />

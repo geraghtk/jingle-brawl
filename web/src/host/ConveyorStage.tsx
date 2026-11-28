@@ -3,6 +3,7 @@
 // rolling along, built up piece by piece), its sleigh filling up and its reject bin. The belt's speed
 // is on show: it goes up as the team delivers. Sounds on the TV only.
 import { useEffect, useRef } from 'react';
+import { nameOf } from '../core/names';
 import { conveyorView } from '../core/minigames/conveyor/view';
 import { useFrameNow } from '../net/hooks';
 import { Avatar } from '../ui/avatar';
@@ -53,7 +54,7 @@ export function ConveyorStage() {
 /** One team's factory: who is on it, how fast its belt runs, the line, the sleigh and the bin. */
 function Lane({ v, t, now }: { v: ConveyorView; t: ConveyorTeamView; now: number }) {
   const { game } = useHost();
-  const who = (id: string) => ({ name: game.players?.[id]?.name || 'Someone', avatar: game.players?.[id]?.avatar });
+  const who = (id: string) => ({ name: nameOf(game, id, 'Someone'), avatar: game.players?.[id]?.avatar });
   const end = useEndFx(t);
   const lost = v.stage === 'done' && !!v.winner && v.winner !== t.teamId;
   return (

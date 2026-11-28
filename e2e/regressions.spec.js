@@ -22,18 +22,7 @@ const saysOneOf = (moment, x) => new RegExp(MASCOT_LINES[moment]
   .map((l) => (typeof l === 'function' ? l(x) : l).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|'));
 
 async function setup(browser, settings = {}, names = NAMES) {
-  const { host, hostCtx, roomCode, errors: hostErrors } = await H.createGame(browser, settings);
-  const { pages, contexts, errors: playerErrors } = await H.joinPlayers(browser, roomCode, names);
-  await H.startGame(host, roomCode);
-  const cleanup = async () => {
-    await hostCtx.close();
-    for (const c of contexts) await c.close();
-  };
-  const assertNoPageErrors = () => {
-    const all = [...hostErrors, ...playerErrors];
-    expect(all, `page errors:\n${all.join('\n')}`).toEqual([]);
-  };
-  return { host, roomCode, pages, cleanup, assertNoPageErrors };
+  return H.setupGame(browser, settings, names);
 }
 
 /** Round where the opener keeps (no bids). Returns the opener's name. */
@@ -424,7 +413,7 @@ test.describe('Regressions (2026-10 review)', () => {
       });
       // injected state can lag on the host under suite load — wait until it shows
       await expect(host.locator('#stat-wrapped')).toHaveText('0', { timeout: 15000 });
-      await host.locator('#btn-endgame').click();
+      await host.locator('#btn-endgame').click({ timeout: 2000 }).catch(() => {});   // (or the room starts it by itself: every gift is open)
       const choice = await H.waitForTurnPhase(roomCode, 'endgame_choice');
       expect(choice.activePlayerId).toBe(p.Charlie.id);
 
@@ -439,7 +428,7 @@ test.describe('Regressions (2026-10 review)', () => {
       await alicePanel.getByRole('button', { name: /Seal it/ }).click();
 
       await host.getByRole('button', { name: /Reveal Bids/ }).click();
-      await host.getByRole('button', { name: /Duel Highest Bidder/ }).click();
+      await host.getByTestId('auction-duel').click();
       await H.waitForTurnPhase(roomCode, 'duel');
       await H.declareWinner(host, 'Charlie');
       const ended = await H.waitForGame(roomCode, (g) => (g.phase === 'ended' ? g : false), { label: 'game ended' });
@@ -466,7 +455,7 @@ test.describe('Regressions (2026-10 review)', () => {
         [`players/${p.Bob.id}/giftId`]: 'g_b',
       });
       await expect(host.locator('#stat-wrapped')).toHaveText('0', { timeout: 15000 });
-      await host.locator('#btn-endgame').click();
+      await host.locator('#btn-endgame').click({ timeout: 2000 }).catch(() => {});   // (or the room starts it by itself)
       await H.waitForTurnPhase(roomCode, 'endgame_choice');
       await pages.Charlie.getByRole('button', { name: /Path B/ }).click();
       await H.waitForTurnPhase(roomCode, 'endgame_bidding');
@@ -567,7 +556,7 @@ test.describe('Regressions (2026-10 review)', () => {
       const [bidder] = NAMES.filter((n) => n !== opener);
       await H.allBid(pages, opener, { [bidder]: 3 });
       await H.revealBids(host);
-      await host.getByRole('button', { name: /Start Duel$|Start Duel!/i }).first().dblclick();
+      await host.getByTestId('start-duel').dblclick();
       await H.waitForTurnPhase(roomCode, 'duel');
       await host.waitForTimeout(1500);
       expect((await H.playersByName(roomCode))[bidder].chips, 'bid of 3 paid once').toBe(7);
@@ -587,7 +576,7 @@ test.describe('Regressions (2026-10 review)', () => {
       await H.revealBids(host);
       await H.openerYields(pages[opener]);
       await H.waitForTurnPhase(roomCode, 'yield_pending');
-      await host.getByRole('button', { name: /Start Yield Duel/i }).dblclick();
+      await host.getByTestId('start-yield-duel').dblclick();
       await H.waitForTurnPhase(roomCode, 'duel');
       await host.waitForTimeout(1500);
       const p = await H.playersByName(roomCode);
@@ -1027,4 +1016,25 @@ test.describe('Regressions (2026-10 review)', () => {
       for (const c of contexts) await c.close();
     }
   });
+});
+
+test("the host's steal override lists only gifts the phone could steal: not one whose owner has left (2026-11-27 sweep)", async ({ browser }) => {
+  const s = await setup(browser);
+  try {
+    const p = await H.playersByName(s.roomCode);
+    // Bob holds a gift; another gift's owner has left the room; Alice is on her Misfit Lottery turn
+    await H.dbPatch(s.roomCode, {
+      phase: 'endgame',
+      'gifts/gBob': { name: 'Bob Gift', ownerId: p.Bob.id, naughtyLevel: 0 },
+      'gifts/gGone': { name: 'Orphan Gift', ownerId: 'p_left_the_room', naughtyLevel: 0 },
+      'gifts/gMis': { name: 'Odd Sock', ownerId: 'misfit', naughtyLevel: 0, misfitOrder: 1 },
+      currentTurn: { phase: 'endgame_choice', activePlayerId: p.Alice.id, misfitId: 'gMis', misfitName: 'Odd Sock' },
+    });
+    await s.host.getByText('Manual Override').click();
+    await s.host.getByTestId('override-steal').click();
+    await expect(s.host.getByTestId('override-steal-gBob')).toBeVisible();
+    await expect(s.host.getByTestId('override-steal-gGone')).toHaveCount(0);
+  } finally {
+    await s.cleanup();
+  }
 });

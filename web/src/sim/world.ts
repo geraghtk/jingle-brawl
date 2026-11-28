@@ -199,3 +199,29 @@ export function situation(game: Game, me: PlayerId | null, person: string | null
   const values = Object.fromEntries(Object.entries(gifts).filter(([, g]) => g.value != null).map(([id, g]) => [id, g.value!]));
   return { you: p ? { chips: p.chips, giftId: p.giftId ?? null } : null, focus: t?.giftId ?? t?.misfitId ?? null, roles, gifts, values };
 }
+
+// --- what Table (engine) and LiveTable (real pages) both do the same way ------------------------
+
+/** The scripted host's options from a table's `autoHost` (true = the defaults, falsy = no scripted host). */
+export const autoHostOptions = (a: boolean | HostOptions | undefined): HostOptions | null => (a === true ? {} : a || null);
+
+/** The gift name a person gives the next gift when their offer leaves it open. */
+export const defaultGiftName = (game: Game): string => GIFTS[Object.keys(game.gifts || {}).length % GIFTS.length];
+
+/** Count one press: `did[who][type]`. */
+export function countDid(did: Record<string, Record<string, number>>, who: string, type: string): void {
+  (did[who] ||= {})[type] = (did[who][type] || 0) + 1;
+}
+
+/** One log line (sequence number and the time since the party began; a private line is a sealed bid). */
+export function logLine(log: readonly unknown[], t: number, text: string, who?: string, kind: 'event' | 'act' = 'event', priv = false) {
+  return { seq: log.length + 1, t, text, who, kind, ...(priv ? { private: true } : {}) };
+}
+
+/** A seat's line in a table's result (the game's player may be missing on the real app). */
+export function seatResult(p: Person, pl: NonNullable<Game['players']>[string] | undefined,
+  game: Game, physics: Physics, did: Record<string, Record<string, number>>) {
+  const gift = pl?.giftId ? game.gifts?.[pl.giftId] : undefined;
+  return { id: p.id, name: p.name, chips: pl?.chips ?? 0, gift: gift?.name ?? null, value: gift ? physics.value(p.id, gift.name) : 0,
+    partyPoints: pl?.partyPoints || 0, did: did[p.id] || {} };
+}

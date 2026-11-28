@@ -3,6 +3,7 @@
 // game's sticker art. Everything they do is read from the room's view each frame (a punch from its
 // start and landing times, a guard, a flinch): the scene decides nothing. A part the view says is
 // lost is knocked off and flies; the head goes last and furthest.
+import { armOut, keySpeed, reachAt, SHOULDER_PER_REACH, windmill, windUp } from './fx';
 import { buildArena } from './arena3d';
 import * as THREE from 'three';
 import type { Part } from '../../core/minigames/robots/robots';
@@ -10,7 +11,7 @@ import type { RobotFighterView, RobotView } from '../../core/minigames/robots/vi
 
 import { at, ball, box, cyl, ease, GLOVE, GOLD, INK, piece, SNOW, STEEL, barrel } from '../toon3d';
 
-interface Arm { shoulder: THREE.Group; elbow: THREE.Group }
+interface Arm { shoulder: THREE.Group; elbow: THREE.Group; glove: THREE.Object3D }
 interface Robot {
   root: THREE.Group;        // stands on the floor, faces +x
   body: THREE.Group;        // everything above the hips (leans, flinches)
@@ -24,6 +25,8 @@ interface Robot {
   rest: Map<Part, THREE.Euler>;
   /** Smoothed poses. */
   lean: number; guardAmt: number; reach: { L: number; R: number };
+  /** The key's turn so far (it races while a haymaker is wound), the body's twist, the winding glove's swell. */
+  keyTurn: number; twist: number; swell: number;
 }
 
 /** One robot, about 1.9 units tall, in its duelist's colour. Built facing +x. */
@@ -93,19 +96,20 @@ function buildRobot(color: number): Robot {
     shoulder.add(at(cyl(0.075, 0.075, 0.3, STEEL, 10), 0, -0.15, 0));
     const elbow = at(new THREE.Group(), 0, -0.3, 0);
     elbow.add(at(cyl(0.065, 0.065, 0.26, STEEL, 10), 0, -0.13, 0));
-    elbow.add(at(ball(0.17, GLOVE), 0, -0.34, 0));
+    const glove = at(ball(0.17, GLOVE), 0, -0.34, 0);
+    elbow.add(glove);
     elbow.add(at(cyl(0.12, 0.12, 0.08, 0xffffff, 14), 0, -0.2, 0));
     shoulder.add(elbow);
     body.add(shoulder);
     const plate = at(ball(0.16, GOLD), 0, 0.76, z + Math.sign(z) * 0.03);
     plate.scale.set(1, 0.7, 1);
     body.add(plate);
-    return { arm: { shoulder, elbow }, plate };
+    return { arm: { shoulder, elbow, glove }, plate };
   };
   const L = arm(-0.45), R = arm(0.45);
   const parts: Record<Part, THREE.Object3D> = { hat, left_shoulder: L.plate, right_shoulder: R.plate, chest_door: chestDoor, key, head };
   const rest = new Map(Object.entries(parts).map(([k, o]) => [k as Part, o.rotation.clone()]));
-  return { root, body, head, key, arms: { L: L.arm, R: R.arm }, parts, rest, gone: new Set(), lean: 0, guardAmt: 0, reach: { L: 0, R: 0 } };
+  return { root, body, head, key, arms: { L: L.arm, R: R.arm }, parts, rest, gone: new Set(), lean: 0, guardAmt: 0, reach: { L: 0, R: 0 }, keyTurn: 0, twist: 0, swell: 1 };
 }
 
 interface Loose { obj: THREE.Object3D; v: THREE.Vector3; spin: THREE.Vector3; born: number; rest: boolean }
@@ -222,18 +226,25 @@ export function createRobotScene(canvas: HTMLCanvasElement): RobotScene {
   function reachOf(f: RobotFighterView, hand: 'L' | 'R', now: number): number {
     const p = f.punch;
     if (!p || (p.kind === 'heavy' ? 'R' : 'L') !== hand) return 0;
-    const u = Math.max(0, Math.min(1, (now - p.at) / Math.max(1, p.lands - p.at)));
-    const back = p.kind === 'heavy' ? 1.05 : 0.45, hold = p.kind === 'heavy' ? 0.72 : 0.5;
-    return u < hold ? -back * Math.sin((u / hold) * Math.PI / 2) : -back + (1 + back) * ((u - hold) / (1 - hold)) ** 2;
+    return reachAt(p, now);
   }
 
   function pose(r: Robot, f: RobotFighterView, i: 0 | 1, side: 0 | 1, now: number, dt: number, t: number, stage: RobotView['stage'], won: boolean) {
     const busy = f.busy && f.busyUntil > now ? f.busy : undefined;
     const down = f.health <= 0;
     const dodging = !!f.dodge && now < f.dodge.until;
+    // a haymaker being wound up: the whole toy shows it (it is the only warning the other player gets): it rocks back
+    // and turns its shoulder away, the arm goes once round like a windmill, the glove swells, the key in its back races
+    const { wind, thrown } = windUp(f.punch, now);
+    const sm = wind * wind * (3 - 2 * wind);                                  // (eased at both ends: nothing starts or stops with a jerk)
+    r.twist = ease(r.twist, f.punch?.kind === 'heavy' ? (thrown ? -0.3 : 0.5 * sm) : 0, dt, thrown ? 18 : 16);
+    r.body.rotation.y = r.twist;
+    r.swell = ease(r.swell, f.punch?.kind === 'heavy' ? 1 + 0.55 * sm : 1, dt, 14);
+    r.arms.R.glove.scale.setScalar(r.swell);
+    r.keyTurn += dt * keySpeed(wind, down);
     // lean: back when hit, right back for a dodge, forward into a punch and stumbling after a miss, flat when the head is gone
     const wantLean = down ? -1.15 : dodging ? -0.62 : busy === 'flinch' ? -0.38 : busy === 'whiff' ? 0.5 : busy === 'guard_break' ? 0.3
-      : f.punch ? (f.punch.kind === 'heavy' ? 0.26 : 0.16) : f.guard ? -0.08 : 0;
+      : f.punch ? (f.punch.kind === 'heavy' ? (thrown ? 0.34 : -0.2 * sm) : 0.16) : f.guard ? -0.08 : 0;
     r.lean = ease(r.lean, wantLean, dt, busy === 'flinch' || dodging ? 26 : 12);
     r.body.rotation.z = -r.lean;
     r.body.position.y = 0.52 + (down ? -0.02 : Math.sin(t * 3.2 + i * 1.7) * 0.018);
@@ -257,7 +268,7 @@ export function createRobotScene(canvas: HTMLCanvasElement): RobotScene {
     for (const [part, obj] of Object.entries(r.parts) as [Part, THREE.Object3D][]) {
       const base = r.rest.get(part)!;
       const rattle = f.loose === part ? 1 : 0;
-      if (part === 'key') { obj.rotation.set(t * (down ? 0 : 3), base.y, base.z + rattle * Math.sin(t * 31) * 0.22); continue; }
+      if (part === 'key') { obj.rotation.set(r.keyTurn, base.y, base.z + rattle * Math.sin(t * 31) * 0.22); continue; }
       obj.rotation.set(base.x + rattle * Math.sin(t * 27 + 1) * 0.12, base.y + rattle * Math.sin(t * 19) * 0.1, base.z + rattle * Math.sin(t * 33) * 0.16);
     }
     r.guardAmt = ease(r.guardAmt, f.guard ? 1 : 0, dt, 22);
@@ -267,14 +278,16 @@ export function createRobotScene(canvas: HTMLCanvasElement): RobotScene {
       const target = reachOf(f, hand, now);
       // snap out on the way in, ease back afterwards
       r.reach[hand] = target > r.reach[hand] ? ease(r.reach[hand], target, dt, 40) : ease(r.reach[hand], target, dt, f.punch ? 30 : 9);
+      if (hand === 'R' && f.punch?.kind === 'heavy' && !thrown) r.reach[hand] = target;      // (wound by the clock: no lag behind the turn)
       const reach = r.reach[hand];
       const drop = busy === 'guard_break' || down || (busy === 'whiff' && !f.punch) ? 1 : 0;
       // shoulder swings forward (towards +x is a rotation about z); the elbow straightens as the punch goes out
       const ready = 0.55;                                                               // fists up, the fighting stance
-      let sh = ready + reach * 1.42, el = 1.55 - Math.max(0, reach) * 1.5 + Math.max(0, -reach) * 0.5;
+      let sh = ready + reach * SHOULDER_PER_REACH, el = 1.55 - Math.max(0, reach) * 1.5 + Math.max(0, -reach) * 0.5;
       sh = sh * (1 - r.guardAmt) + 1.35 * r.guardAmt;
       el = el * (1 - r.guardAmt) + 2.25 * r.guardAmt;
       sh = sh * (1 - drop) + 0.05 * drop; el = el * (1 - drop) + 0.15 * drop;
+      if (hand === 'R' && !thrown && wind > 0) { const out = armOut(wind); sh += windmill(wind); el = el * (1 - out) + 0.55 * out; }   // round it goes, the arm nearly straight at the top
       if (cheer) { sh = 2.9 + Math.sin(t * 8 + (hand === 'L' ? 0 : 1.6)) * 0.12; el = 0.3; }
       a.shoulder.rotation.z = sh;
       a.elbow.rotation.z = el;

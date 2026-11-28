@@ -2,9 +2,10 @@
 // phone never loads the 3D scene).
 import type { Part } from '../../core/minigames/robots/robots';
 import type { Busy } from '../../core/minigames/engines/fight';
+import { SIDE_COLORS } from '../teamColors';
 
 /** The two robots' coats: fighter 0 (left of the TV) and fighter 1. */
-export const ROBOT_COLORS: [string, string] = ['#ff3366', '#18b88a'];
+export const ROBOT_COLORS = SIDE_COLORS;
 
 export const PART_NAMES: Record<Part, string> = {
   hat: 'hat', left_shoulder: 'left shoulder plate', right_shoulder: 'right shoulder plate', chest_door: 'chest door', key: 'wind-up key', head: 'head',

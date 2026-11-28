@@ -36,9 +36,8 @@ test('join mode: agents sit at a person\'s table, bid for themselves, and leave 
       await H.submitBid(pages.Kevin, 1);
       await H.waitForGame(roomCode, (x) => x.currentTurn?.bids?.[kevin], { label: 'Kevin bid' });
     }
-    // All bids are in: revealing is the host's job, and the host is the person
-    await host.waitForTimeout(2500);
-    expect((await H.dbGet(roomCode)).currentTurn.phase).toBe('bidding');
+    // All bids are in: the room reveals them by itself (Kevin, 2026-11-27), not an agent
+    await H.waitForTurnPhase(roomCode, 'reveal');
 
     arena.stop();
     const result = await run;

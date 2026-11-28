@@ -5,17 +5,26 @@
 // text instead.)
 import { projectGame } from './projection';
 import { duelGameStep, duelPicker, SPIN_MS } from './duelgame';
+import { getDef } from './minigames/registry';
 import { GAMES } from './party';
 import type { PartyGame } from './party';
-import { rankedBids, topTiedBidders } from './rules';
+import { revealOutcome } from './reveal';
+import { rankedBids } from './rules';
+import { bidProgress, giftOnTable, sitterOf } from './turn';
 import { config } from './settings';
-import type { Game, PlayerId } from './types';
+import { nameOf } from './names';
+import type { Game, PlayerId, Turn } from './types';
 import { voteStatus } from './voting';
 
 export interface Screen { title: string; lines: string[] }
 
-const nm = (game: Game, id?: PlayerId | null) => (id && game.players?.[id]?.name) || 'someone';
+/** The running phone game's name (it used to call every one of them Pass the Gremlin). */
+const arenaTitle = (game: Game) => getDef(game.arenaView?.gameId)?.label ?? 'Mini-game';
+
+const nm = (game: Game, id?: PlayerId | null) => nameOf(game, id, 'someone');
 const giftName = (game: Game, id?: string | null) => (id && game.gifts?.[id]?.name) || 'a gift';
+/** The gift this turn is about, in a sentence. */
+const tableGift = (game: Game, t: Turn) => giftOnTable(game, t).named || 'the gift';
 
 /** The TV: the whole table sees it. */
 export function tvScreen(full: Game, now: number): Screen {
@@ -34,23 +43,21 @@ export function tvScreen(full: Game, now: number): Screen {
   const mg = game.minigame as PartyGame | undefined;
   switch (t.phase) {
     case 'bidding': {
-      const bidders = Object.keys(game.players || {}).filter((id) => id !== t.openerId);
-      const sealed = bidders.filter((id) => t.bids?.[id]);
-      return { title: `${nm(game, t.openerId)} opened ${giftName(game, t.giftId)}`, lines: [...lines, `Sealed bids: ${sealed.length} of ${bidders.length} in`, ...holdings] };
+      const { sitter, bidders, sealed } = bidProgress(game, t);
+      return { title: `${nm(game, sitter)} opened ${tableGift(game, t)}`, lines: [...lines, `Sealed bids: ${sealed.length} of ${bidders.length} in`, ...holdings] };
     }
     case 'reveal': case 'yield_choice': case 'duel_pending': case 'yield_pending': case 'tiebreaker_pending': {
-      const bids = rankedBids(t).filter(([, a]) => a > 0);
-      const tied = topTiedBidders(t);
-      lines.push(bids.length ? (tied.length >= 2 ? `A ${tied.length}-way tie at ${bids[0][1]} chips` : `Top bid: ${nm(game, bids[0][0])}, ${bids[0][1]} chips`) : 'No bids');
+      const o = revealOutcome(game);
+      lines.push(!o || o.kind === 'nobids' ? 'No bids' : o.kind === 'tie' ? `A ${o.n}-way tie at ${o.top} chips` : `Top bid: ${nm(game, o.leaders[0])}, ${o.top} chips`);
       if (t.phase === 'yield_pending') lines.push(`${nm(game, t.openerId)} yields: ${nm(game, t.yieldC1)} vs ${nm(game, t.yieldC2)}`);
       if (t.phase === 'duel_pending') lines.push(`${nm(game, t.openerId)} fights ${nm(game, t.challengerId)}`);
-      return { title: `Bids revealed for ${giftName(game, t.giftId)}`, lines };
+      return { title: `Bids revealed for ${tableGift(game, t)}`, lines };
     }
     case 'duel': {
       const step = duelGameStep(game);
       const at = t.wheel?.spunAt;
       const turning = typeof at === 'number' && now < at + SPIN_MS;
-      lines.push(`${nm(game, t.challengerId)} (red) vs ${nm(game, t.defenderId)} (green)${t.giftId ? ` for ${giftName(game, t.giftId)}` : ''}${t.pot ? `, ${t.pot} chips to the winner` : ''}`);
+      lines.push(`${nm(game, t.challengerId)} (red) vs ${nm(game, t.defenderId)} (green)${t.giftId ? ` for ${tableGift(game, t)}` : ''}${t.pot ? `, ${t.pot} chips to the winner` : ''}`);
       if (step === 'picker') lines.push(`${nm(game, duelPicker(game))} is picking the duel`);
       else if (step === 'wheel' || turning) lines.push('The wheel is spinning');
       else if (t.duelGame) lines.push(`The duel: ${t.duelGame.name}`);
@@ -74,6 +81,7 @@ export function tvScreen(full: Game, now: number): Screen {
     case 'minigame_arena': {
       const v = game.arenaView?.view as { holder?: string; danger?: string; round?: string; doomed?: string | null; out?: string[] } | undefined;
       if (!v) return { title: 'Mini-game', lines };
+      if (game.arenaView!.gameId !== 'pass_the_gremlin') return { title: arenaTitle(game), lines };   // (only the Gremlin is told in words)
       lines.push(v.doomed ? `The Gremlin went berserk on ${nm(game, v.doomed)}` : `${nm(game, v.holder)} has the Gremlin (it looks ${v.danger})`);
       if (v.out?.length) lines.push(`Out: ${v.out.map((id) => nm(game, id)).join(', ')}`);
       if (v.round === 'sudden_death') lines.push('Sudden death: just the duellists');
@@ -100,16 +108,15 @@ export function phoneScreen(full: Game, me: PlayerId, now: number): Screen {
   const bid = t.bids?.[me]?.amount;
   switch (t.phase) {
     case 'bidding': case 'endgame_bidding':
-      if (me === (t.phase === 'bidding' ? t.openerId : t.activePlayerId)) return { title: 'Your gift is up for grabs', lines: [...lines, 'Waiting for the bids'] };
-      return { title: bid == null ? `Bid on ${t.phase === 'bidding' ? giftName(game, t.giftId) : t.misfitName || 'the Misfit'}` : `Bid sealed: ${bid}`, lines };
+      if (me === sitterOf(t)) return { title: 'Your gift is up for grabs', lines: [...lines, 'Waiting for the bids'] };
+      return { title: bid == null ? `Bid on ${giftOnTable(game, t).named || (t.phase === 'bidding' ? 'the gift' : 'the Misfit')}` : `Bid sealed: ${bid}`, lines };
     case 'reveal': case 'yield_choice': {
       const mine = t.openerId === me;
-      const bids = rankedBids(t).filter(([, a]) => a > 0);
-      if (mine && !bids.length) return { title: 'No challengers', lines: [...lines, "Keep your gift, or play Grump's Gambit on someone else's"] };
-      if (mine && bids.length >= 2) {
-        const tied = topTiedBidders(t);
-        return { title: 'Fight or yield?', lines: [...lines, tied.length >= 2 ? `${tied.length} tied at ${bids[0][1]}: fight and a party game picks who duels you; yield and they fight each other`
-          : `${nm(game, bids[0][0])} bid ${bids[0][1]}; second ${nm(game, bids[1][0])}. Fight ${nm(game, bids[0][0])}, or yield and they fight each other`] };
+      const o = revealOutcome(game);
+      if (mine && o?.kind === 'nobids') return { title: 'No challengers', lines: [...lines, "Keep your gift, or play Grump's Gambit on someone else's"] };
+      if (mine && (o?.kind === 'tie' || o?.kind === 'second')) {
+        return { title: 'Fight or yield?', lines: [...lines, o.kind === 'tie' ? `${o.n} tied at ${o.top}: fight and a party game picks who duels you; yield and they fight each other`
+          : `${nm(game, o.challenger)} bid ${o.top}; second ${nm(game, o.second)}. Fight ${nm(game, o.challenger)}, or yield and they fight each other`] };
       }
       return { title: 'Bids revealed', lines: [...lines, bid ? `Your bid: ${bid}` : 'You passed'] };
     }
@@ -135,6 +142,7 @@ export function phoneScreen(full: Game, me: PlayerId, now: number): Screen {
     case 'minigame_arena': {
       const v = game.arenaView?.view as { holder?: string; prompt?: string; stage?: string; danger?: string } | undefined;
       if (!v) return { title: 'Mini-game', lines };
+      if (game.arenaView!.gameId !== 'pass_the_gremlin') return { title: arenaTitle(game), lines };
       if (v.holder !== me) return { title: 'Pass the Gremlin', lines: [...lines, `${nm(game, v.holder)} has the Gremlin (it looks ${v.danger})`] };
       return { title: 'You have the Gremlin!', lines: [...lines, v.stage === 'pass_ready' ? 'Solved: pass it on!' : `Solve: ${v.prompt} = ?`] };
     }

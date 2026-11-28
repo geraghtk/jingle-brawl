@@ -1,9 +1,9 @@
 // What the duellists play, on the TV: the defender picking (with a host override), the wheel
 // spinning, then the duel itself. The winner buttons wait until it's known.
 import { duelAppInfo, duelGameStep, duelOptions, duelPicker, SPIN_MS, UNDER, whoPlays } from '../core/duelgame';
-import { useServerOffset } from '../net/hooks';
+import { nameOf } from '../core/names';
+import { useSecondsLeft, useServerOffset } from '../net/hooks';
 import { DuelWheel } from '../ui/DuelWheel';
-import { useSecondsLeft } from '../ui/PartyResults';
 import { useHost } from './HostContext';
 import { Glyphs, Icon } from '../ui/icons';
 
@@ -13,7 +13,7 @@ export function useDuelGame() {
   const t = game.currentTurn;
   const step = duelGameStep(game);
   const spunAt = typeof t?.wheel?.spunAt === 'number' ? t.wheel.spunAt : undefined;
-  const spinLeft = useSecondsLeft(spunAt != null ? spunAt + SPIN_MS : undefined, offset); // re-render at the stop
+  const spinLeft = useSecondsLeft(spunAt != null ? spunAt + SPIN_MS : undefined); // re-render at the stop
   const spinning = spunAt != null && spinLeft > 0;
   return { step, choice: t?.duelGame, spinning, ready: !step && !spinning, offset };
 }
@@ -22,7 +22,7 @@ export function DuelGameStage({ compact = false }: { compact?: boolean }) {
   const { game, send, tv } = useHost();
   const t = game.currentTurn;
   const { step, choice, spinning, offset } = useDuelGame();
-  const name = (id?: string) => (id && game.players?.[id]?.name) || 'Someone';
+  const name = (id?: string) => nameOf(game, id, 'Someone');
   if (!t || (!step && !choice)) return null; // duel picking is off
 
   const picker = duelPicker(game);

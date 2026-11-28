@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bestGrid, breakable, fitText, linesAt, PIC_W, railShape } from './tvLayout';
+import { bestGrid, breakable, fitText, linesAt, PIC_W, railShape, railWidths } from './tvLayout';
 
 describe('the TV stage: names that fit', () => {
   it('a line breaks at spaces and after a hyphen, never inside a word', () => {
@@ -75,5 +75,49 @@ describe('the TV stage: grids', () => {
       expect(r.cols * r.rows).toBeGreaterThanOrEqual(n);
       expect(r.cols * r.tileW + (r.cols - 1) * 1.2).toBeLessThanOrEqual(PIC_W - 6 + 1e-6);
     }
+  });
+});
+
+describe('one size for a row of names', () => {
+  it('a row is set at what its longest ordinary name needs; a very long name alone is smaller', async () => {
+    const { fitRow, fitText, LONG_NAME } = await import('./tvLayout');
+    const o = { width: 18, max: 2.6, min: 1.1, maxLines: 1 };
+    expect(fitRow(['Al', 'Bo'], o)).toBe(o.max);
+    expect(fitRow([], o)).toBe(o.max);
+    const row = ['Kevin', 'Bot Tinsel', 'Bot Sprinkle', 'Bot Mittens'];
+    const size = fitRow(row, o);
+    expect(size).toBe(Math.min(...row.map((n) => fitText(n, o).size)));   // "Bot Sprinkle" sets it: everyone alike
+    expect(fitRow([...row, 'Bartholomew-Alexander'], o)).toBe(size);       // the long name does not drag the row down
+    expect('Bartholomew-Alexander'.length).toBeGreaterThan(LONG_NAME);
+    expect(fitText('Bartholomew-Alexander', o).size).toBeLessThan(size);    // it alone is smaller
+  });
+});
+
+describe('railWidths', () => {
+  it("a long name's tile grows into the spare room so it is set at the row's size; the others keep theirs", () => {
+    const w = railWidths(['Alice', 'Bartholomew-Alexander', 'Charlotte'], { width: 170, tileW: 30, chrome: 12, size: 2.6, gap: 1.2 });
+    expect(w[0]).toBe(30);
+    expect(w[2]).toBe(30);
+    expect(w[1]).toBeGreaterThan(30);
+    expect(linesAt('Bartholomew-Alexander', w[1] - 12, 2.6)).toBe(1);
+  });
+  it('with no room to spare, the long tiles share what there is and the rail never grows past its width', () => {
+    const names = ['Bartholomew-Alexander', 'Maximiliana-Josephine', 'Al', 'Bo', 'Cy'];
+    const w = railWidths(names, { width: 100, tileW: 18, chrome: 8, size: 2.6, gap: 1.2 });
+    expect(w.reduce((a, x) => a + x, 0) + 1.2 * 4).toBeLessThanOrEqual(100 + 1e-6);
+    expect(w[2]).toBeGreaterThanOrEqual(18 * 0.75);   // (a short name gives up room, never below three quarters)
+  });
+});
+
+describe('railWidths on a full rail', () => {
+  it('with no spare room, short names give up some of their tile so the long one fits; the rail keeps its width', () => {
+    const names = ['Alice', 'Bob', 'Bartholomew-Alexander', 'Christopher', 'Fay', 'Dee', 'Eli'];
+    const tileW = 23.5, gap = 1.2, width = tileW * 7 + gap * 6;
+    const w = railWidths(names, { width, tileW, chrome: 11, size: 1.9, gap });
+    expect(w.reduce((a, x) => a + x, 0) + gap * 6).toBeLessThanOrEqual(width + 1e-6);
+    expect(w[2]).toBeGreaterThan(tileW);
+    expect(w[0]).toBeLessThan(tileW);
+    expect(w[0]).toBeGreaterThanOrEqual(tileW * 0.75);
+    expect(linesAt('Alice', w[0] - 11, 1.9)).toBe(1);
   });
 });

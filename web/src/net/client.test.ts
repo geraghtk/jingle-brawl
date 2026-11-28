@@ -37,7 +37,7 @@ const until = async (cond: () => boolean, ms = 3000) => {
 describe('RoomClient', () => {
   it('rejoins after a dropped connection; a press made while it was down applies exactly once', async () => {
     const { rooms, url } = await boot();
-    const { code, token } = rooms.create({});
+    const { code, token } = rooms.create({ autoDraw: false });
     for (const name of ['Ada', 'Bo']) rooms.get(code)!.join({ name });
     const host = new RoomClient(code, token, url).start();
     stop.push(() => host.stop());
@@ -56,7 +56,7 @@ describe('RoomClient', () => {
 
   it('a message that never arrived: the screen notices at the next one and catches up with the room', async () => {
     const { rooms, url } = await boot();
-    const { code, token } = rooms.create({});
+    const { code, token } = rooms.create({ autoDraw: false });
     const room = rooms.get(code)!;
     const host = new RoomClient(code, token, url).start();
     stop.push(() => host.stop());
@@ -83,7 +83,7 @@ describe('RoomClient', () => {
 
   it('what the room did while the connection was down is on the screen when it is back', async () => {
     const { rooms, url } = await boot();
-    const { code, token } = rooms.create({});
+    const { code, token } = rooms.create({ autoDraw: false });
     const room = rooms.get(code)!;
     room.join({ name: 'Ada' });
     const host = new RoomClient(code, token, url).start();
@@ -103,7 +103,7 @@ describe('RoomClient', () => {
 
   it("connects after start, stop, start (React's development mode mounts every screen twice)", async () => {
     const { rooms, url } = await boot();
-    const { code, token } = rooms.create({});
+    const { code, token } = rooms.create({ autoDraw: false });
     const host = new RoomClient(code, token, url).start();
     host.stop();                                                        // the first mount goes away at once
     host.start();                                                       // the real one
@@ -118,7 +118,7 @@ describe('RoomClient', () => {
 
   it("learns the server's clock (the offset to this device's)", async () => {
     const { rooms, url } = await boot();
-    const { code } = rooms.create({});
+    const { code } = rooms.create({ autoDraw: false });
     const tv = new RoomClient(code, undefined, url).start();
     stop.push(() => tv.stop());
     await until(() => tv.offset !== 0);
@@ -127,8 +127,8 @@ describe('RoomClient', () => {
 
   it('a token the room refuses stops the screen trying, with the reason', async () => {
     const { rooms, url } = await boot();
-    const { code } = rooms.create({});
-    const other = rooms.create({});
+    const { code } = rooms.create({ autoDraw: false });
+    const other = rooms.create({ autoDraw: false });
     const c = new RoomClient(code, other.token, url).start();
     stop.push(() => c.stop());
     await until(() => !!c.fatal);

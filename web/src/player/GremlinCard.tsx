@@ -3,6 +3,7 @@
 // Otherwise: who has it, how jumpy it is, and where it has been. Sound and buzz when it jumps to you,
 // on a right or wrong answer and at the doom (mute on the card, remembered on this phone).
 import { useEffect, useRef, useState } from 'react';
+import { nameOf } from '../core/names';
 import { SYMBOLS, markerAt } from '../core/minigames/gremlin/challenges';
 import type { TimingParams } from '../core/minigames/gremlin/challenges';
 import { outPoints } from '../core/minigames/gremlin/view';
@@ -10,6 +11,7 @@ import type { GremlinView } from '../core/minigames/gremlin/view';
 import { useServerNow, useServerOffset } from '../net/hooks';
 import { GremlinFace } from '../ui/gremlin';
 import { glyphs } from '../ui/icons';
+import { arenaPress } from '../ui/arenaPhone';
 import { buzz, muted, play, setMuted } from '../ui/sound';
 import { usePlayer } from './PlayerContext';
 import '../ui/arena.css';
@@ -23,7 +25,7 @@ export function GremlinCard() {
   const offset = useServerOffset();
   const av = game.arenaView;
   const v = av?.view as GremlinView | undefined;
-  const name = (id?: string | null) => (id && game.players?.[id]?.name) || 'Someone';
+  const name = (id?: string | null) => nameOf(game, id, 'Someone');
   const [error, setError] = useState('');
   const [quiet, setQuiet] = useState(muted);
   const now = useServerNow();
@@ -44,9 +46,7 @@ export function GremlinCard() {
   if (!av || !v) return null;
   const act: Act = async (action) => {
     setError('');
-    const ok = await send({ type: 'arena', action });
-    if (!ok) setError('Not now');
-    return !!ok;
+    return arenaPress(send, action, { quiet: false, onRefused: () => setError('Not now') });
   };
   const inPool = v.pool.includes(me);
   // the table playing along with a duel: a caught bystander is out; lasting earns Party points (not in practice)

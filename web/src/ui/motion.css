@@ -51,3 +51,10 @@
   85% { opacity: 1; }
   100% { transform: translate3d(var(--sway, 40px), 115vh, 0) rotate(var(--spin, 540deg)) rotateX(900deg); opacity: 0; }
 }
+
+/* a clock running out: red (the pill's own shape and size stay with the screen's own class). Written as
+   `:root .mo-hurry` so it wins over the clock's own background wherever the sheets load. */
+:root .mo-hurry { background: #e0143c; }
+/* ... and pulsing (Ring Toss's banner and pill) */
+:root .mo-hurry-pulse { background: #e0143c; animation: mo-hurry-pulse .5s ease-in-out infinite alternate; }
+@keyframes mo-hurry-pulse { from { box-shadow: 0 0 0 0 rgba(224, 20, 60, .5); } to { box-shadow: 0 0 0 9px rgba(224, 20, 60, 0); } }

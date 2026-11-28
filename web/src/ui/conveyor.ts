@@ -1,7 +1,8 @@
 // The Great Gift Conveyor: the names and colours its phone card and its TV stage share.
 import type { PartKind } from '../core/minigames/conveyor/conveyor';
+import { SIDE_COLORS } from './teamColors';
 
-export const TEAM_COLORS: Record<string, string> = { A: '#ff3366', B: '#18b88a' };
+export const TEAM_COLORS: Record<string, string> = { A: SIDE_COLORS[0], B: SIDE_COLORS[1] };
 /** A station's sign. */
 export const PART_NAMES: Record<PartKind, string> = { wheels: 'Wheels', lights: 'Lights', paint: 'Paint', bow: 'Bow' };
 /** The kinds of each piece: a name and a colour (and a mark, so colour is never the only clue). */

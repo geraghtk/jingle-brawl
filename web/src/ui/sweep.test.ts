@@ -6,7 +6,7 @@ import { Tx } from '../core/tx';
 import type { Game } from '../core/types';
 import type { GremlinState } from '../core/minigames/gremlin/gremlin';
 import { arenaOf, arenaPause, arenaResume, startArena } from '../core/minigames/runtime';
-import { joinPath } from '../host/TurnPanel';
+import { joinPath } from '../net/lan';
 import { splashFor } from '../host/RobotStage';
 import type { RobotView } from '../core/minigames/robots/view';
 import { theGift } from './notes';
@@ -47,5 +47,19 @@ describe('polish sweep fixes', () => {
     expect(after.doomAt).toBe(before.doomAt + 30_000);
     expect(after.challenge.issuedAt).toBe(before.challenge.issuedAt + 30_000);
     expect(arenaOf(game)!.deadlines.find((d) => d.id === 'doom')!.at).toBe(after.doomAt);   // the deadline and the state agree
+  });
+});
+
+describe('Tower Wars on the TV (2026-11-24)', () => {
+  it('a toy on the middle path walks from one workshop to the other without a stop: never under a building, never standing at the wall', async () => {
+    const { gateAt, shownAt, MID_GATE_AT, GATE_AT } = await import('../host/TowerStage');
+    expect(gateAt(1, 3)).toBe(0);                                      // seen as soon as it sets out
+    expect(gateAt(0, 3)).toBe(GATE_AT);
+    expect(shownAt(0, 1, 3)).toBeCloseTo(MID_GATE_AT);                 // at its own workshop's wall
+    expect(shownAt(1, 1, 3)).toBeCloseTo(1 - MID_GATE_AT);             // at the other one's, exactly as it arrives
+    expect(shownAt(0.5, 1, 3)).toBe(0.5);                              // true in the middle, where the towers are
+    let last = -1;
+    for (let pos = 0; pos <= 1.0001; pos += 0.01) { const x = shownAt(pos, 1, 3); expect(x).toBeGreaterThan(last); last = x; }   // it never stands still
+    expect(shownAt(0.99, 0, 3)).toBe(0.99);                            // the top path runs to its gate
   });
 });

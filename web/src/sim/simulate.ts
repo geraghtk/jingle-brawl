@@ -2,6 +2,7 @@
 // pluggable strategies, so economic claims can be measured instead of argued: chip flows, who
 // ends up with what, whether a strategy is a best response. Duels are fair coin flips (real duels
 // are rock-paper-scissors, thumb wars…). Thousands of games run in seconds.
+import { hostAuto } from '../core/hostauto';
 import * as A from '../core/actions';
 import * as D from '../core/duel';
 import type { PartyGame } from '../core/party';
@@ -121,6 +122,7 @@ export function* steps(o: StepOptions): Generator<Decision, GameResult, unknown>
   };
   const spent: Record<PlayerId, number> = Object.fromEntries(ids.map((id) => [id, 0]));
   let opened = 0;
+  const lotteryDone = new Set<string>();                     // each host step once while it stands, as the room does
 
   const view = (id: PlayerId): View => {
     const me = g.players![id];
@@ -133,8 +135,6 @@ export function* steps(o: StepOptions): Generator<Decision, GameResult, unknown>
   };
   const run = (plan: Plan) => {
     g = apply(g, plan);
-    if (plan.then === 'drawEndgamePlayer') g = apply(g, D.drawEndgamePlayer(g, r));
-    if (plan.then === 'checkEndgameContinue') g = apply(g, D.checkEndgameContinue(g, r));
   };
   const coin = (a: PlayerId, b: PlayerId) => (r() < 0.5 ? a : b);
   const resolve = (winner: PlayerId, kind: string, bid: number) => {
@@ -166,7 +166,12 @@ export function* steps(o: StepOptions): Generator<Decision, GameResult, unknown>
         if (inBag.length && misfitPile(g).length) { run(D.startEndgame(g)); continue; }
         run(A.endGame(g)); continue;
       }
-      if (g.phase === 'endgame') { run(A.endGame(g)); continue; } // no misfits left for the giftless
+      if (g.phase === 'endgame') {
+        // the Misfit Lottery between two turns is the room's `lottery|` host step (core/hostauto.ts), read from the state
+        const lot = hostAuto(g).find((s) => s.key.startsWith('lottery|'));
+        if (lot && !lotteryDone.has(lot.key)) { lotteryDone.add(lot.key); run(lot.run(g, ctx())); continue; }
+        run(A.endGame(g)); continue;                                  // no misfits left for the giftless
+      }
       break;
     }
 

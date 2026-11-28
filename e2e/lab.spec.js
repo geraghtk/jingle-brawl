@@ -6,14 +6,14 @@ const { test, expect } = require('@playwright/test');
 const H = require('./helpers');
 
 const NAMES = ['Alice', 'Bob'];
-const endStage = (room) => H.dbPut(room, 'arena/deadlines', [{ id: 'stage', at: Date.now() }]);
+const endStage = H.endStage;
 
 /** Run the clock out: every pending deadline of the lab game falls due now, until it's over. */
 async function runOut(room, page) {
   for (let i = 0; i < 80; i++) {
     const a = await H.dbGet(room, 'arena');
     if (!a || a.lifecycle === 'completed' || a.lifecycle === 'cancelled') return a;
-    if ((a.deadlines || []).length) await H.dbPut(room, 'arena/deadlines', a.deadlines.map((d) => ({ ...d, at: Date.now() })));
+    await H.dueNow(room, a);
     await page.waitForTimeout(250);
   }
   throw new Error('the lab game never finished');
@@ -33,17 +33,12 @@ test('the Game Lab: a mini-game from the lobby, practice only, play again, back 
   test.setTimeout(120000);
   const r = await H.createGame(browser, {});
   const { pages, contexts, errors: phoneErrors } = await H.joinPlayers(browser, r.roomCode, NAMES);
-  const tvCtx = await browser.newContext({ viewport: { width: 1600, height: 900 } });
+  const { ctx: tvCtx, tv } = await H.openTv(browser, r.roomCode);
   try {
-    const tv = await tvCtx.newPage();
-    await tv.goto(`${H.BASE}/tv.html?room=${r.roomCode}`);
     const chipsBefore = Object.fromEntries(Object.entries(await H.dbGet(r.roomCode, 'players')).map(([id, p]) => [id, p.chips]));
 
     // the host picks the game; two players: head to head by default
-    await r.host.getByTestId('lab-open').click();
-    await r.host.getByTestId('lab-game').selectOption('reindeer_ring_toss');
-    await expect(r.host.getByTestId('lab-mode')).toHaveValue('direct_duel');
-    await r.host.getByTestId('lab-start').click();
+    await H.labStart(r.host, 'reindeer_ring_toss', { mode: 'direct_duel' });
     await expect(r.host.getByTestId('lab-modal')).toBeHidden();
 
     // the phones and the TV play it; the room is still in the lobby
@@ -119,23 +114,15 @@ test('the Game Lab: every game runs to its result on the TV, the console and the
   const names = ['Alice', 'Bob', 'Charlie', 'Dana'];
   const r = await H.createGame(browser, {});
   const { pages, contexts, errors: phoneErrors } = await H.joinPlayers(browser, r.roomCode, names);
-  const tvCtx = await browser.newContext({ viewport: { width: 1600, height: 900 } });
-  const tvErrors = [];
+  const { ctx: tvCtx, tv, errors: tvErrors } = await H.openTv(browser, r.roomCode);
   try {
-    const tv = await tvCtx.newPage();
-    tv.on('pageerror', (e) => tvErrors.push(String(e)));
-    await tv.goto(`${H.BASE}/tv.html?room=${r.roomCode}`);
     const runs = [
       { game: 'pass_the_gremlin', mode: 'party_with_duelists', card: 'gremlin-card' },
       { game: 'gift_conveyor', mode: 'captain_teams', card: 'conveyor-card' },
       { game: 'reindeer_ring_toss', mode: 'free_for_all', card: 'ringtoss-card', only: 'Charlie' },
     ];
     for (const run of runs) {
-      await r.host.getByTestId('lab-open').click();
-      await r.host.getByTestId('lab-game').selectOption(run.game);
-      if (run.only) for (const n of names.filter((x) => x !== run.only)) await r.host.getByTestId(`lab-player-${n}`).uncheck();
-      await expect(r.host.getByTestId('lab-mode')).toHaveValue(run.mode);
-      await r.host.getByTestId('lab-start').click();
+      await H.labStart(r.host, run.game, { mode: run.mode, without: run.only ? names.filter((x) => x !== run.only) : [] });
       const playing = run.only ? [run.only] : names;
       for (const n of playing) await expect(pages[n].getByTestId(run.card)).toBeVisible();
       const a = await runOut(r.roomCode, r.host);
@@ -163,13 +150,9 @@ test('Ring Toss feedback plays even with the OS reduced-motion setting on (the g
   test.setTimeout(90000);
   const r = await H.createGame(browser, {});
   const { contexts, errors: phoneErrors } = await H.joinPlayers(browser, r.roomCode, ['Alice']);
-  const tvCtx = await browser.newContext({ viewport: { width: 1600, height: 900 }, reducedMotion: 'reduce' });
+  const { ctx: tvCtx, tv } = await H.openTv(browser, r.roomCode, { reducedMotion: 'reduce' });
   try {
-    const tv = await tvCtx.newPage();
-    await tv.goto(`${H.BASE}/tv.html?room=${r.roomCode}`);
-    await r.host.getByTestId('lab-open').click();
-    await r.host.getByTestId('lab-game').selectOption('reindeer_ring_toss');
-    await r.host.getByTestId('lab-start').click();
+    await H.labStart(r.host, 'reindeer_ring_toss');
     await expect(tv.getByTestId('ringtoss-scene')).toBeVisible();
     // two rings thrown just now (as the room records them): a ringer on the right far prong, a long miss
     const a = await H.dbGet(r.roomCode, 'arena');

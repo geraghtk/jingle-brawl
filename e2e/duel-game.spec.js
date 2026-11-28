@@ -8,14 +8,7 @@ const NAMES = ['Alice', 'Bob', 'Charlie'];
 async function setup(browser, settings) {
   const { host, hostCtx, roomCode, errors } = await H.createGame(browser, { 'vote-window': '0', ...settings });
   const { pages, contexts, errors: phoneErrors } = await H.joinPlayers(browser, roomCode, NAMES);
-  await H.startGame(host, roomCode);
-  const turn = await H.drawGift(host, roomCode, 'Duel Gift');
-  const p = await H.playersByName(roomCode);
-  const opener = H.openerNameOf(turn, p);
-  const [bidder, spectator] = NAMES.filter((n) => n !== opener);
-  await H.allBid(pages, opener, { [bidder]: 1 });
-  await H.revealBids(host);
-  await H.clickStartDuel(host);
+  const { p, opener, bidder, spectator } = await H.bidIntoDuel(host, roomCode, pages, NAMES, 'Duel Gift');
   await H.waitForTurnPhase(roomCode, 'duel');
   return {
     host, roomCode, pages, p, opener, bidder, spectator,
@@ -112,7 +105,7 @@ test('an in-app duel game settles it: everyone plays Whack-an-Elf, the better-pl
     const { host, roomCode, pages, p, opener, bidder } = s;
     await expect(host.getByTestId('duel-game-name')).toContainText('Whack-an-Elf', { timeout: 8000 });
     await expect(host.getByTestId(`modal-winner-${p[opener].id}`)).toHaveCount(0, { timeout: 10000 }); // the game decides (after the 4.8 s spin)
-    await host.getByTestId('start-duel-app').click();
+    await H.startDuelApp(host);
     await H.waitForTurnPhase(roomCode, 'minigame_party');
     for (const n of NAMES) await expect(pages[n].locator('#party-card')).toContainText('Whack-an-Elf');
     const skip = () => host.getByTestId('skip-party-phase').click();
@@ -168,7 +161,7 @@ test('AI Draw Off settles the duel: the two duellists draw, the critic, with the
     await expect(host.getByTestId('duel-game-name')).toContainText('AI Draw Off', { timeout: 8000 });
     await expect(host.getByTestId('critic-status')).toContainText('Ready');
     await expect(host.locator('body')).not.toContainText('sk-e2e-secret-key');
-    await host.getByTestId('start-duel-app').click();
+    await H.startDuelApp(host);
     await H.waitForTurnPhase(roomCode, 'minigame_draw_off');
     await H.waitForGame(roomCode, (g) => (g.minigame?.phase === 'drawing' ? g : false), { label: 'drawing', timeout: 15000 });
     await expect(pages[spectator].getByTestId('drawoff-card')).toContainText('Watch the TV');
@@ -222,7 +215,7 @@ test('team games come up for a regular duel by default: the picker says who play
     await def.getByTestId('duel-game-1').click();
     await expect(host.getByTestId('duel-game-name')).toContainText('Gift Conveyor');
     await expect(pages[bidder].getByTestId('phone-duel-who')).toHaveText('on your phone · in teams: everyone plays');
-    await host.getByTestId('start-duel-app').click();
+    await H.startDuelApp(host);
     await H.waitForTurnPhase(roomCode, 'minigame_arena');
     const a = await H.dbGet(roomCode, 'arena');
     expect(a.mode).toBe('captain_teams');

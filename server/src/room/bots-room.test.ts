@@ -1,12 +1,14 @@
 // Practice bots in a real room on a fake clock: the host adds them in the lobby, the room plays them,
 // every Game Lab game (the runtime's and the two party games) runs to its end with nobody else at the
-// table, and nothing of them is left when the real game starts.
+// table, and since 2026-11-24 they stay for the real game and play it (core/botplay.ts).
 import { describe, expect, it } from 'vitest';
 import { BOT_TICK_MS, botIds } from '../../../web/src/core/bots';
 import { arenaOf } from '../../../web/src/core/minigames/runtime';
 import type { PartyGame } from '../../../web/src/core/party';
 import { whackBounds } from '../../../web/src/core/party';
-import { HOST } from '../../../web/src/core/table';
+import { HOST, offers } from '../../../web/src/core/table';
+import { COIN_TOSS, duelOptions } from '../../../web/src/core/duelgame';
+import { hostAuto } from '../../../web/src/core/hostauto';
 import { MemoryStore } from '../store/store';
 import { FakeClock } from '../testing/fakeClock';
 import { RoomActor } from './actor';
@@ -38,15 +40,91 @@ describe('practice bots', () => {
     expect(t.press(HOST, { type: 'lab_add_bot' })).toMatchObject({ ok: false });           // enough
   });
 
-  it('bots are not players of the real game: two people are still needed, and Start sends the bots home', () => {
+  it('bots are seats in the real game: Start needs one real person and two at the table, and the bots stay (they used to be sent home)', () => {
+    const alone = room(3);
+    expect(alone.press(HOST, { type: 'start' })).toMatchObject({ ok: false });           // nobody real
+    const solo = room(0, 1);
+    expect(solo.press(HOST, { type: 'start' })).toMatchObject({ ok: false });            // one person, no table
     const t = room(3, 1);
-    expect(t.press(HOST, { type: 'start' })).toMatchObject({ ok: false });
-    const more = t.r.join({ name: 'Second' });
-    expect('pid' in more).toBe(true);
     expect(t.press(HOST, { type: 'start' })).toEqual({ ok: true });
-    expect(t.bots()).toHaveLength(0);
-    expect(Object.keys(t.game().players!)).toHaveLength(2);
+    expect(t.bots()).toHaveLength(3);
+    expect(Object.keys(t.game().players!)).toHaveLength(4);
+    expect(new Set(Object.values(t.game().players!).map((p) => p.chips)).size).toBe(1);  // everyone starts with the same chips, bots too
     expect(t.press(HOST, { type: 'lab_add_bot' })).toMatchObject({ ok: false });           // the lobby only
+  });
+
+  it('one person and three bots play a whole game to the end: the bots bid, choose, call duels and duel; nothing waits on a bot', () => {
+    const t = room(3, 1, 7);
+    const me = t.pids[0];
+    expect(t.press(HOST, { type: 'start' })).toEqual({ ok: true });
+    const seen = { botBids: 0, botCalls: 0, turns: 0, tosses: 0, apps: 0 };
+    let gifts = 0, waitedOnHost = 0;
+    const now = () => t.clock.now();
+    // the host, patiently: only the steps that are the host's own; the person: the first thing on their phone
+    const HOSTS = ['draw', 'reveal', 'start_duel', 'start_yield_duel', 'start_duel_app', 'reveal_auction', 'auction_duel', 'endgame', 'complete_drawoff'];
+    for (let step = 0; step < 40_000 && t.game().phase !== 'ended'; step++) {
+      t.clock.advance(250);
+      const g = t.game(), turn = g.currentTurn;
+      if (turn?.phase === 'bidding' || turn?.phase === 'reveal') seen.botBids = Math.max(seen.botBids, t.bots().filter((b) => turn.bids?.[b] != null).length);   // (the room reveals by itself now)
+      if (turn?.phase === 'duel') seen.botCalls = Math.max(seen.botCalls, t.bots().filter((x) => turn.duelVotes?.[x]).length);
+      const mine = offers(g, me, now()).filter((o) => o.type !== 'sketch_live');
+      if (mine.length) {
+        const o = mine.find((x) => x.type === 'bid' && x.amount === 1) || mine.find((x) => ['keep', 'fight', 'skip_reprisal', 'call_duel', 'party_ready', 'arena_ready', 'spin', 'nobids_defender', 'steal'].includes(x.type))
+          || mine.find((x) => x.type === 'path' && x.path === 'auction') || mine[Math.floor((step * 7) % mine.length)];
+        if (o.type === 'name_gift') { gifts += 1; seen.turns += 1; t.press(me, { ...o, name: `Gift ${gifts}` }); continue; }
+        const sent = o.type === 'whack' ? { ...o, score: 4, final: now() >= ((g.minigame as PartyGame)?.phaseEndsAt ?? 0) } : o.type === 'sketch' ? { ...o, drawing: 'data:image/png;base64,iVBORw0KGgo=' } : o;
+        t.press(me, sent);
+        continue;
+      }
+      const host = offers(g, HOST, now());
+      const next = host.find((o) => HOSTS.includes(o.type));
+      if (next) {
+        // (reveal only once every bidder is in: the bots must not need the host to hurry them)
+        if (next.type === 'reveal' || next.type === 'reveal_auction') {
+          const sitter = turn!.openerId || turn!.activePlayerId;
+          const bidders = Object.keys(g.players!).filter((id) => id !== sitter);
+          if (bidders.some((id) => turn!.bids?.[id] == null)) { waitedOnHost += 1; expect(waitedOnHost).toBeLessThan(400); continue; }   // 100 s: a bot never bid
+          seen.botBids += t.bots().filter((b) => turn!.bids?.[b] != null).length;
+          waitedOnHost = 0;
+        }
+        if (next.type === 'draw') { gifts += 1; seen.turns += 1; t.press(HOST, { ...next, giftName: `Gift ${gifts}` }); } else t.press(HOST, next);
+        if (next.type === 'start_duel_app') seen.apps += 1;
+        continue;
+      }
+      // a duel nobody can settle but the host (an app game that could not decide): the host picks
+      if (host.length === 1 && host[0].type === 'end') { t.press(HOST, host[0]); continue; }      // everyone has a gift: the host ends the night
+      const pick = host.find((o) => o.type === 'duel_winner');
+      if (pick && turn?.duelGameOutcome) t.press(HOST, pick);
+    }
+    const g = t.game();
+    expect(g.phase).toBe('ended');
+    expect(Object.keys(g.gifts || {}).length).toBeGreaterThanOrEqual(4);   // (a gift opened every turn: the bots named theirs themselves)
+    expect(seen.botBids).toBeGreaterThan(0);
+    expect(seen.botCalls).toBeGreaterThan(0);
+    // the table is whole: nobody below nothing, every gift somewhere, nobody holding two
+    const players = Object.entries(g.players!);
+    for (const [, p] of players) expect(p.chips).toBeGreaterThanOrEqual(0);
+    const held = players.map(([, p]) => p.giftId).filter(Boolean);
+    expect(new Set(held).size).toBe(held.length);
+    for (const [, gift] of Object.entries(g.gifts || {})) expect(gift.ownerId).toBeTruthy();
+    expect(t.bots()).toHaveLength(3);                                                    // and they are still here for the finale
+  });
+
+  it('a duel with a bot in it is never a room duel: the app\'s games, or a coin toss the room makes', () => {
+    const t = room(1, 2, 3);
+    expect(t.press(HOST, { type: 'start' })).toEqual({ ok: true });
+    const bot = t.bots()[0], [a] = t.pids;
+    // a duel between a person and the bot, by hand: tie-break duels have no app games, so it must be the coin
+    const g0 = t.game();
+    const withTurn = (turn: Record<string, unknown>) => ({ ...g0, currentTurn: turn }) as unknown as typeof g0;
+    const duel = { phase: 'duel', challengerId: a, defenderId: bot, giftId: 'g1', pot: 2, isTiebreak: true };
+    expect(duelOptions(withTurn(duel)).map((o) => o.name)).toEqual([COIN_TOSS]);
+    expect(duelOptions(withTurn({ ...duel, isTiebreak: false })).filter((o) => o.kind === 'table').map((o) => o.name)).toEqual([COIN_TOSS]);   // (three at the table: no team games, so the coin again; never thumb war)
+    expect(duelOptions(withTurn({ ...duel, defenderId: t.pids[1] })).some((o) => o.kind === 'table')).toBe(true);   // two people: the room's duels are back
+    // and the room tosses it once, by itself
+    const toss = hostAuto(withTurn({ ...duel, duelGame: { name: COIN_TOSS, kind: 'table' } })).filter((s) => s.key.startsWith('toss|'));
+    expect(toss).toHaveLength(1);
+    expect(hostAuto(withTurn({ ...duel, defenderId: t.pids[1], duelGame: { name: 'Thumb war', kind: 'table' } })).filter((s) => s.key.startsWith('toss|'))).toHaveLength(0);
   });
 
   for (const [gameId, n] of [['nutcracker_knockout', 2], ['gift_conveyor', 4], ['mecha_santa', 4], ['elf_tower_wars', 4], ['reindeer_ring_toss', 3], ['pass_the_gremlin', 3]] as const) {

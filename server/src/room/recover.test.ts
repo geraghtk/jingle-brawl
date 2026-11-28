@@ -18,7 +18,7 @@ function server(store = new MemoryStore(), at?: number) {
 
 /** A room with four players at a tied bid: its party game is about to start by itself. */
 function tied(rooms: Rooms) {
-  const { code } = rooms.create({ duelPick: 'off', tiebreakerMethod: 'whack_elf' });
+  const { code } = rooms.create({ duelPick: 'off', tiebreakerMethod: 'whack_elf', autoDraw: false });
   const room = rooms.get(code)!;
   const pids = ['Ada', 'Bo', 'Cy', 'Di'].map((name) => (room.join({ name }) as { pid: string }).pid);
   let n = 0;
@@ -65,7 +65,8 @@ describe('recovering rooms after a restart', () => {
       gifts: { g1: { name: 'Socks', ownerId: x, naughtyLevel: 0 }, g2: { name: 'Mug', ownerId: y, naughtyLevel: 0 }, g3: { name: 'Candle', ownerId: 'misfit', naughtyLevel: 0, misfitOrder: 1 } },
       [`players/${x}/giftId`]: 'g1', [`players/${y}/giftId`]: 'g2',
     });
-    expect(room.handle(HOST, 'e', { type: 'endgame' })).toEqual({ ok: true });
+    room.debugWrite({ phase: 'endgame' });                                   // (between two Lottery turns: the room itself starts it and draws at once)
+    expect(room.state.game.phase).toBe('endgame');
     expect(room.state.game.currentTurn ?? null).toBeNull();
     const b = server(a.store, a.clock.now() + 60_000);
     expect(b.rooms.recover()).toBe(1);

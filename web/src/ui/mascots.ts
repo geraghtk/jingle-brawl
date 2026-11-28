@@ -9,7 +9,7 @@
 // place: see `place`), one at a time, never about a turn that has passed (ui/mascotQueue.ts), and
 // `?mascots=0` turns them off.
 // @ts-nocheck — a straight port of mascots.js (DOM-only, no React); typed at its edges.
-import { emptyStage, offer, step, tvGap } from './mascotQueue';
+import { emptyStage, offer, step } from './mascotQueue';
 const OFF = new URLSearchParams(location.search).get('mascots') === '0';
 
 // --- the cast (flat vector, 120×120) ---------------------------------------------
@@ -93,11 +93,7 @@ function mount() {
 function place() {
   const slot = document.querySelector('[data-mascot-slot]');
   if (slot) return { slot };
-  const bar = document.querySelector('.tvs-top');
-  if (!bar) return null;
-  const rect = (sel) => bar.querySelector(sel)?.getBoundingClientRect();
-  const tv = tvGap(rect('.tvs-brand'), rect('.tvs-badge'), bar.getBoundingClientRect());
-  return tv ? { tv } : null;
+  return null;
 }
 
 function clear() { if (shown) { shown.remove(); shown = null; } }
@@ -135,18 +131,12 @@ function show({ who, text, opts }) {
   mount();
   clear();
   const el = document.createElement('div');
-  el.className = `mascot${opts.hop ? ' hop' : ''}${at.tv ? ' tv' : ''}`;
+  el.className = `mascot${opts.hop ? ' hop' : ''}`;
   el.dataset.mascot = who;
   el.setAttribute('role', 'status');
   el.innerHTML = `${SVG[who]}<div class="bubble"><b>${NAMES[who]}</b></div>`;
   el.querySelector('.bubble').append(text); // text node: names are user input
-  if (at.tv) {
-    const { left, top, width, height } = at.tv;
-    Object.assign(el.style, { left: `${left}px`, top: `${top}px`, width: `${width}px`, height: `${height}px` });
-    el.style.setProperty('--mascot-size', `${height * 0.86}px`);
-    el.style.setProperty('--mascot-font', `${Math.max(12, height * 0.215)}px`);
-    document.body.appendChild(el);
-  } else at.slot.appendChild(el);
+  at.slot.appendChild(el);
   shown = el;
   requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('up')));
   if (opts.kick instanceof Element) {

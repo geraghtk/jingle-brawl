@@ -22,6 +22,7 @@ import { TurnPanel } from './TurnPanel';
 import { TvStage } from './TvStage';
 import { useHostAutomation } from './useHostAutomation';
 import { Icon } from '../ui/icons';
+import { GiftBox, NaughtyDots, naughtyOf } from '../ui/GiftBox';
 import { MusicToggle } from './Music';
 
 /** The night's finale, once the last duel's verdict has had its moment. */
@@ -89,7 +90,7 @@ function Strip() {
   const inDuel = (game.currentTurn?.phase || '').includes('duel');
   return (
     <div className="f6-strip host-strip">
-      <div className="cell brand-cell"><img src="ydlogo3.png" alt="YuleDuel" /><span className="brand-name f6-disp">YuleDuel</span></div>
+      <div className="cell brand-cell"><img src="ydmark.png" alt="" /><span className="brand-name f6-disp">YuleDuel</span></div>
       <div className="cell"><span className="k">Phase</span><span className="v f6-num" id="strip-phase">{PHASE_WORDS[raw.toLowerCase().replace(/ /g, '_')] || raw.charAt(0).toUpperCase() + raw.slice(1).toLowerCase()}</span></div>
       <div className="cell minor"><span className="k">Players</span><span className="v f6-num"><span id="connected-count">{Object.keys(game.players || {}).length}</span></span></div>
       <div className="cell minor"><span className="k">Gifts left</span><span className="v f6-num" id="strip-gifts">{wrappedGifts(game)}</span></div>
@@ -139,16 +140,16 @@ function GiftsCard() {
       <div className="gifts-grid" id="gifts-grid">
         {gifts.map(([id, g]) => {
           const misfit = g.ownerId === 'misfit';
-          const lvl = Math.max(0, Math.min(5, g.naughtyLevel ?? 0));
+          const lvl = naughtyOf(g.naughtyLevel);
           const cost = minCost(cfg, g.naughtyLevel);
           return (
             <div key={id} className={`gift-card ${misfit ? 'misfit' : ''} ${game.currentTurn?.giftId === id ? 'contested' : ''}`}>
-              <div className="f6-gift mini" style={{ ['--gift-color' as string]: avatarColor(g.name) }}><span className="ribbon-v" /><span className="ribbon-h" /><span className="bow" /></div>
+              <GiftBox mini color={avatarColor(g.name)} />
               <div className="gift-lines">
                 <div className="gift-name">{g.name}</div>
                 <div className="gift-owner">{misfit ? <><Icon name="teddy" /> Misfit pile</> : game.players?.[g.ownerId]?.name || 'Unknown'} · min {cost} chip{cost > 1 ? 's' : ''}</div>
               </div>
-              <span className="f6-chip naughty-meter" title={`Naughty ${lvl}`}>{'●'.repeat(lvl)}{'○'.repeat(5 - lvl)}</span>
+              <span className="f6-chip naughty-meter" title={`Naughty ${lvl}`}><NaughtyDots level={lvl} /></span>
             </div>
           );
         })}

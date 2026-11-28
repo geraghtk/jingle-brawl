@@ -59,7 +59,38 @@ export function bestGrid(n: number, w: number, h: number, o: { ratio?: number; g
   return { ...best, tile: Math.floor(tile * 100) / 100 };
 }
 
+/** The rail's tiles, one width each (one row): a tile whose name would not fit at the row's size grows into the room the
+ *  rail has spare, so "Bartholomew-Alexander" is set like everyone else instead of tiny (Kevin's TV review, 2026-11-27).
+ *  `chrome` is a tile's width less its name's box; when there is not room enough, the long tiles share what there is. */
+export function railWidths(names: string[], o: { width: number; tileW: number; chrome: number; size: number; gap: number }): number[] {
+  const want = names.map((n) => n.length * EM * o.size + o.chrome + 0.5);
+  const room = o.width - o.gap * (names.length - 1);
+  // what each tile can give up: a short name's tile down to what its name needs (never under three quarters of a tile)
+  const floor = want.map((w) => Math.min(o.tileW, Math.max(w, o.tileW * 0.75)));
+  const grow = want.map((w) => Math.max(0, w - o.tileW));
+  const need = grow.reduce((a, x) => a + x, 0);
+  if (!need) return names.map(() => o.tileW);
+  const spare = Math.max(0, room - o.tileW * names.length);
+  const give = floor.reduce((a, f) => a + (o.tileW - f), 0);
+  const fromSpare = Math.min(need, spare), fromShort = Math.min(need - fromSpare, give);
+  const k = (fromSpare + fromShort) / need, take = give ? fromShort / give : 0;
+  return names.map((_, i) => Math.floor((grow[i] ? o.tileW + grow[i] * k : o.tileW - (o.tileW - floor[i]) * take) * 100) / 100);
+}
+
 /** The players' rail along the bottom: one row while the tiles stay readable, then two rows of smaller ones. */
+/** One size for a row of texts (the players along the rail, the names in the lobby, the sealed bids, under the reveal's
+ *  bars): the size the longest ordinary name in it needs, so "Bot Sprinkle" and "Kevin" are set alike. A name longer than
+ *  `LONG_NAME` letters does not set the row (it alone is smaller, by its own fit), so one "Bartholomew-Alexander" cannot
+ *  make everybody tiny; nor can anything take the row below `ROW_FLOOR` of the most. (Kevin's TV review, 2026-11-24: each
+ *  name at its own size read as a mistake, and so did a whole row shrunk for one name.) */
+export const LONG_NAME = 14, ROW_FLOOR = 0.6;
+export function fitRow(texts: string[], o: { width: number; max: number; min: number; maxLines?: number; upper?: boolean }): number {
+  const ordinary = texts.filter((t) => t.length <= LONG_NAME);
+  const setBy = ordinary.length ? ordinary : texts;
+  const hardest = setBy.reduce((size, t) => Math.min(size, fitText(o.upper ? t.toUpperCase() : t, o).size), o.max);
+  return Math.max(hardest, o.max * ROW_FLOOR);
+}
+
 export function railShape(n: number, width = PIC_W - 6): { rows: 1 | 2; cols: number; compact: boolean; tileW: number } {
   const gap = 1.2, count = Math.max(1, n);
   const one = (width - gap * (count - 1)) / count;

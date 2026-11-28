@@ -28,6 +28,9 @@ export interface Config {
   pace: 'normal' | 'relaxed';
   /** A short practice the first time a mini-game comes up in a night. */
   practiceRound: boolean;
+  /** The room draws the next name when a turn is over (the drawn player names their gift on their phone) and ends the
+   *  night when everyone has a gift (Kevin, 2026-11-27). Off: the host presses Draw and End Game. */
+  autoDraw: boolean;
 }
 
 export const DEFAULT_DUEL_GAMES = ['Rock, Paper, Scissors', 'Thumb War', 'Staring Contest', 'Odds & Evens', 'Arm Wrestle', 'Rhyme Battle'];
@@ -55,6 +58,7 @@ export const DEFAULTS: Config = {
   readyCheck: true,
   pace: 'normal',
   practiceRound: true,
+  autoDraw: true,
 };
 
 /** How far each number may go (the setup screen offers far less; 99 is its "unlimited" / "never"). A
@@ -97,6 +101,7 @@ export function sanitizeSettings(raw: unknown): Settings {
   if (grem) out.gremlinChallenges = grem;
   if (typeof r.readyCheck === 'boolean') out.readyCheck = r.readyCheck;
   if (typeof r.practiceRound === 'boolean') out.practiceRound = r.practiceRound;
+  if (typeof r.autoDraw === 'boolean') out.autoDraw = r.autoDraw;
   const pace = oneOf(r.pace, ['normal', 'relaxed'] as const);
   if (pace) out.pace = pace;
   const critic = oneOf(r.aiCriticBackend, ['openai', 'gemini', 'local', 'ollama'] as const);
@@ -147,6 +152,7 @@ export function config(settings: Settings | undefined): Config {
     readyCheck: s.readyCheck ?? DEFAULTS.readyCheck,
     pace: s.pace === 'relaxed' ? 'relaxed' : DEFAULTS.pace,
     practiceRound: s.practiceRound ?? DEFAULTS.practiceRound,
+    autoDraw: s.autoDraw ?? DEFAULTS.autoDraw,
   };
 }
 

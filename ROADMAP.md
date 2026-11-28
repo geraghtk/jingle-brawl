@@ -622,3 +622,115 @@ Wording that went with it: "Scan, join, duel.", "Let the duels begin", the award
 - **Flying chips** are back, in the ceremony; **someone watching** a game has the players' full-screen frame.
 **Open:** the two-and-a-half-minute Tower Wars battle and the 18-blow Knockout round are simulation and arithmetic,
 not yet his verdict; uneven Tower Wars teams still swing in simulation (2 v 3 and 3 v 4 rows).
+
+**2026-11-24: Tower Wars reviewed (Kevin: graphical glitches, "impossible to kill a tank", what to do in the action
+phase, compare with the best tower-defence games).** A whole battle was captured at 400 ms and read frame by frame.
+Fixed: the whole field jumped up and down whenever the top bar changed height (the clock grows in the plan, a row of
+players wrapped): the bar is a fixed height now; a hit workshop burnt out to white (the flash is gone: the shake and
+the star say it); a new tower dropped in from above the top bar; smoke hung in the air beside the gate; a snowman
+stood under the clock; the phone's map moved between plan and march. **The tank:** toys get sturdier each round but a
+snowball stayed 4 and the avalanche 30, so by round 4 nothing a player threw mattered (and simulation shows the
+sturdiness cannot simply go: without it no workshop ever falls). Now a snowball takes a fifth of what the toy set out
+with and the avalanche half, and the phone aims: the toys in reach on a path are chips to tap. Simulation after it:
+even teams, rush and turtle against a mixed team all about level, every battle ends with a workshop down.
+**Against the genre (recommendations, not built):**
+1. A reason to send what you send: show a "next wave" preview of the other team's queue larger on the TV during the
+   plan (Legion TD's whole game is reading the other side's send), and name the counter on the card ("mice coming:
+   cannon").
+2. One offensive thing to press in the march (every reaction now is a defence): a "sugar rush" that speeds your own
+   toys on one path for a few seconds, paid for in energy. Clash Royale's spells cut both ways for the same reason.
+3. An answer that is a tower, not a throw: a tower whose hurt grows the longer it holds one target (the inferno-tower
+   idea), so a tank has a planned counter as well as a reactive one. Could replace the frost lamp's second level.
+4. Sell or move a tower in the plan for part of its cost (Bloons, Kingdom Rush): six spots fill by round 3 and after
+   that the plan is only upgrades.
+5. A comeback: the team whose workshop is lower gets a little more energy (Legion TD's income for the side that leaked).
+6. Kill feedback: a count of toys stopped per player on the ceremony (the game already keeps `credit`).
+
+**2026-11-24 (second entry): his notes while playing.**
+- **The count before a mini-game** stood over the instructions ("odd"): once everyone is ready the instructions go and
+  the count has a plain card of its own (the game's name, 3, 2, 1), like "Now for real".
+- **Tower Wars:** the top bar's panels sat on the field on his laptop (the fixed bar was too short: 17.6cqh now); the
+  middle path's gate is gone ("we can just use the main workshop"): its toys step out of the workshop's side and walk
+  to the other one's wall without a stop (a first fix stood them at the wall and he asked why the tanks paused);
+  **the aiming chips were taken out** the day they went in: he asked whether the interactions were a good addition and
+  the honest answer was that a list of toys on the phone pulls eyes off the TV, which was his first complaint about
+  this game. A snowball now goes at the biggest toy in reach on the path (`zapTarget`), so a tank is a shout of a
+  path. Measured: a lone tank can be stopped in every round (no towers: 4 to 5 snowballs; two snow towers kept
+  upgraded: none to 3). Not measured: a tank behind an escort.
+- **Knockout:** a haymaker's wind-up is a show now, since it is the only warning (no phone says it is coming): the arm
+  goes once round like a windmill, the glove swells, the body rocks back and turns, the key in its back races
+  (`ui/robots/fx.ts`: `windUp`, `windmill`, `keySpeed`). Seen in slow motion (a 7 s haymaker through the debug API).
+**Open (his call):** an offensive thing to press in the march (the "sugar rush"); whether three reactions is one too
+many (my view: keep snowball and avalanche, they do different jobs; the shield is the one to cut if any).
+
+**2026-11-24 (third entry): the toy study (Kevin: "tanks still seem to always get through: thorough testing please";
+done by a Sonnet agent, the numbers chosen by the lead).** `web/src/sim/towers-toys.ts` follows every toy sent in
+hundreds of battles to its end (`npx vite-node web/src/sim/towers-toys-report.ts -- --battles 300 --match mixed`).
+He was right: 69% of tanks arrived against 5% of soldiers and 3% of mice, the tank did 12 to 17 times the workshop
+damage per energy of the others, and the match-level numbers only looked healthy because an attacking team could
+win on tanks alone. About 110 settings were swept; no single knob fixes it (weakening the tank alone kills the
+attacking team, because nothing else it sends arrives). Adopted: snow and cannon 6 a second (8), tank 26 health (40),
+mice 3 energy (4). Confirmed on the new defaults, mixed v mixed, 200 battles: tank 36% arrive (rounds 2 to 5: 13, 53,
+29, 26), soldier 29%, mice 8%; workshop damage per energy 0.14 / 0.08 / 0.18; mixed v mixed 46:55, all-toys v mixed
+56%, every battle ends with a workshop down, median 159 s.
+**Still off:** a towers-and-defence team beats a mixed one 69% of the time (it was 58%); mice die to any cannon (8%
+arrive: the counter is doing its job but they are the weakest buy); a tank sent in round 7 arrives about 70 to 80%
+(towers stop at level 3 in round 6, toys keep getting sturdier: that is what ends a long battle, but it is abrupt).
+**What the bots do (he judges balance by watching them):** they never build a frost lamp, never raise a shield, fill
+both spots on every lane by round 3 and max them by round 6, throw about one snowball a round (0.23 per tank sent),
+and choose a lane by what is on the field, not by the queue everyone can see. Proposed, not made: count the queue
+when choosing where to build, keep a snowball's worth back for the march, defend the lane a tank is queued on.
+
+**2026-11-24 (fourth entry): the core game's Draw button, bots that stay for a whole game, the smarter Tower Wars bot.**
+- **"We seem to have broken the core game: no way to add in the presents."** On the host's phone (the Host tab) the
+  screen after Start said "Ready to draw!" and the Draw button was a long way down the page in the Controls card.
+  The panel itself has the button now (and "Start the Endgame" when all gifts are open); a browser test checks it is
+  on screen at phone width without scrolling.
+- **Bots play the real game** (his request: a full game with himself and bots). They stay at Start (one real person
+  and two seats make a table), bid, choose and call duels after a few seconds' thought (`core/botplay.ts`), play the
+  app's duel games, and a duel a bot cannot play in the room is a coin toss the room makes. "Add a bot" is on the
+  lobby card. One person and three bots play a whole game to the end in `bots-room.test.ts`. The bots-only Game Lab
+  runs are as they were. **Open:** how well they play is a first pass (a so-so guest); a bot can be MVP or win an
+  award; the coin toss is only an event-log line and the normal verdict (no picture of a coin).
+- **Tower Wars' all-round bot plays as a person does** (reads the queue, defends the lane a tank is on, keeps
+  snowballs back, raises the shield), and against that defence: tank 32, workshop 16. All-rounders 3 v 3, 100
+  battles: soldiers 23%, mice 22%, tanks 32% arrive; 144 s; every battle ends with a workshop down. Not re-measured
+  on those numbers: the single-habit rows (all toys, all defence).
+
+**2026-11-24 (fifth entry): the TV reviewed in his kind of window (a laptop browser: wide and short).** A Sonnet agent
+built `tools/shots/tv-audit.mjs` (one real game through every TV scene at 1366x650, 1536x730, 1920x940, 1280x720 and
+1920x1080, with a measured report of overlaps, clipped text and mixed type sizes) and ran it for 7 and 15 players and
+with public chips. Fixed from it:
+- **The mascot's bubble** lay on the phase badge and the reveal's headline at 1366x650 and 1536x730, and on the brand
+  at 1920x940 (it was placed in the gap of the top bar, which is too narrow in a wide, short window). The TV has a
+  strip for it now, above the rail (`.tvs-says`): one line, over nothing, in every scene.
+- **A row of names is one size** (`fitRow`): the rail, the lobby roster, the sealed-bid tiles, the reveal's bars. Only
+  a very long name is smaller than its row (a rail all at the longest name's size was tiny: `ROW_FLOOR`).
+- **The duel fills the window, as the verdict does** (it was a 16:9 box with grey bars beside it).
+- The gift card fits its new height (the name was squeezed out of sight once the strip took its room); the tilted
+  "THE OPENER FIGHTS" sticker is clear of the cards; the rail's name and the line under it no longer touch; "Room
+  code" is clear of the code; with public chips the rail shows the chips and a gift, not "In bag" squeezed beside them.
+- `e2e/tv-view.spec.js` checks each scene at 1366x650 too: the strip lies on nothing, a mascot is only ever in it, a
+  row has at most two sizes, the phase badge is centred.
+**From the plan, not done:** the duel as a scene inside the TV's frame (it is still the console's duel layout, full
+window); a shared two-column grid for every scene (between turns still sits left of centre when there is no Party
+Score card; sealed bids' right column still floats mid-height). **Judged false alarms in the report:** most "clipped"
+texts are two-line clamps that fit, or gift names the console cut at 40 letters when they were typed.
+
+**2026-11-27: every host touch point weighed (Kevin: "starting a duel should be triggered by player readiness").**
+What the host still presses: Start (lobby), a room duel's winner (a physical game: his call), the Draw Off, End and the
+overrides. What the room now does itself: reveals the bids a moment after the last is in; starts a duel when both
+duellists press Ready on their phones (bots always ready, dropped phones not waited for; "Start now" on the console
+stays as an override); spins the wheel and starts an in-app duel game after the spin or the pick; begins the Misfit
+Lottery; and (Setup "Each turn", on by default) draws the next name, whose phone then asks what gift they unwrapped
+(the host can name it for them), and ends the night when everyone has a gift. The host's tab dot lights only for what
+is still his. The small logo is a blank-tag version (`ydmark.png`) beside the word; the full logo stays big on Setup
+and the join screen. Open: a refactor sweep (a Fable review, then cheaper models for the moves) waits on the review.
+
+**2026-11-27 (second entry): the refactor sweep.** A Fable review listed what repeats (19 items); Fable, Sonnet and
+Haiku agents moved it into shared modules (CLAUDE.md "Shared pieces"), on disjoint files in the main tree. Bugs it
+surfaced, each fixed with a test: a hook after an early return (Knockout's phone, the TV rail), the console's Draw
+Off clock off the room's time, the host's steal override listing a departed owner's gift, the words-screens calling
+every phone game the Gremlin, a duplicate Skip Phase button, a night that could never end (every gift open, no
+Misfit left), and, from the refactor itself, a lost CSS brace that blanked three games' styles. The simulators now
+take the room's path through the Misfit Lottery (economics output byte-identical).

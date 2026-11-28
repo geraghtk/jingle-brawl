@@ -2,6 +2,7 @@
 import { useEffect } from 'react';
 import type { ComponentType } from 'react';
 import { Avatar, avatarColor } from '../ui/avatar';
+import { GiftBox, NaughtyDots } from '../ui/GiftBox';
 import { FitName } from '../ui/FittedName';
 import { observe as mascotsObserve } from '../ui/mascots';
 import { Recap } from '../ui/Recap';
@@ -122,11 +123,11 @@ export function GameScreen({ onLeave }: { onLeave: () => void }) {
           {gift && (
             <div className="table-row" id="your-gift-card">
               <span className="table-row-k">Your gift</span>
-              <span className="f6-gift mini" aria-hidden style={{ ['--gift-color' as string]: avatarColor(gift.name) }}><span className="ribbon-v" /><span className="ribbon-h" /><span className="bow" /></span>
+              <GiftBox tag="span" mini hidden color={avatarColor(gift.name)} />
               <span className="table-row-v" id="your-gift-name">{gift.name}</span>
               <span className="naughty-dots" title={`Naughty ${gift.naughtyLevel ?? 0}`}>
                 <span className="sr-only">Naughty </span><span id="your-gift-naughty" className="sr-only">{gift.naughtyLevel ?? 0}</span>
-                <span aria-hidden>{'●'.repeat(Math.min(5, gift.naughtyLevel ?? 0))}{'○'.repeat(5 - Math.min(5, gift.naughtyLevel ?? 0))}</span>
+                <span aria-hidden><NaughtyDots level={gift.naughtyLevel} /></span>
               </span>
             </div>
           )}

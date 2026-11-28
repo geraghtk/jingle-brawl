@@ -6,33 +6,23 @@ const { test, expect } = require('@playwright/test');
 const H = require('./helpers');
 
 const NAMES = ['Alice', 'Bob', 'Charlie'];
-const shot = async (page, name) => { if (process.env.NK_SHOTS) await page.screenshot({ path: `${process.env.NK_SHOTS}/${name}.png` }); };
-const state = async (room) => (await H.dbGet(room, 'arena')).state;
+const shot = H.shotter('NK_SHOTS');
+const state = H.arenaState;
 /** The room's pending deadlines fall due now (the intro, a punch in the air, the pause after a knockout). */
-const dueNow = async (room) => {
-  const a = await H.dbGet(room, 'arena');
-  if ((a.deadlines || []).length) await H.dbPut(room, 'arena/deadlines', a.deadlines.map((d) => ({ ...d, at: Date.now() })));
-};
-/** Press a controller pad the way a thumb does. */
-const tap = (page, id) => page.getByTestId(id).dispatchEvent('pointerdown', { pointerId: 3, pointerType: 'touch', isPrimary: true });
+const dueNow = H.dueNow;
+/** Press a controller pad the way a thumb does (the pad needs a primary pointer to capture). */
+const tap = (page, id) => H.tap(page, id, { pointerId: 3, isPrimary: true });
 
 test('Nutcracker Knockout: phones are controllers, the room lands the punches, parts come off, the head last', async ({ browser }) => {
   test.setTimeout(180000);
   const r = await H.createGame(browser, {});
   const { pages, contexts, errors: phoneErrors } = await H.joinPlayers(browser, r.roomCode, NAMES);
-  const tvCtx = await browser.newContext({ viewport: { width: 1600, height: 900 } });
+  const { ctx: tvCtx, tv, errors: tvErrors } = await H.openTv(browser, r.roomCode);
   try {
-    const tv = await tvCtx.newPage();
-    const tvErrors = [];
-    tv.on('pageerror', (e) => tvErrors.push(String(e)));
-    await tv.goto(`${H.BASE}/tv.html?room=${r.roomCode}`);
     const p = await H.playersByName(r.roomCode);
 
     // the host starts it in the lab for Alice and Bob; Charlie is at the table but not in the fight
-    await r.host.getByTestId('lab-open').click();
-    await r.host.getByTestId('lab-game').selectOption('nutcracker_knockout');
-    await r.host.getByTestId('lab-player-Charlie').setChecked(false);
-    await r.host.getByTestId('lab-start').click();
+    await H.labStart(r.host, 'nutcracker_knockout', { without: ['Charlie'] });
     await expect(tv.getByTestId('robot-stage')).toBeVisible();
     await expect(tv.getByTestId('robot-splash')).toHaveText('Round 1');
     const s0 = await state(r.roomCode);

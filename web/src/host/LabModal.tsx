@@ -70,7 +70,7 @@ export function LabModal({ onClose }: { onClose: () => void }) {
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', alignItems: 'center', marginTop: '0.5rem' }}>
         <button type="button" className="btn btn-secondary" data-testid="lab-add-bot" style={{ padding: '0.4rem 0.8rem' }} onClick={() => send({ type: 'lab_add_bot' })}><Glyphs>🤖 Add a practice bot</Glyphs></button>
         {bots > 0 && <button type="button" className="btn btn-secondary" data-testid="lab-remove-bots" style={{ padding: '0.4rem 0.8rem' }} onClick={() => send({ type: 'lab_remove_bots' })}>Remove the bots</button>}
-        <span className="hint" style={{ flex: '1 1 12rem' }}>Bots play like a so-so guest, so you can try a game on your own. They leave when the real game starts.</span>
+        <span className="hint" style={{ flex: '1 1 12rem' }}>Bots play like a so-so guest, so you can try a game on your own. Start the real game and they stay and play it too.</span>
       </div>
 
       <label style={{ display: 'block', margin: '0.75rem 0 0.35rem', fontWeight: 700 }} htmlFor="lab-mode">How</label>

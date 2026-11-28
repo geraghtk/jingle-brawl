@@ -2,7 +2,9 @@
 // arcs from the loser to the winner (their count ticks up as each chip lands), Santa's cut drops
 // into the North Pole Fund, and the people who called it get named.
 import { useEffect, useRef, useState } from 'react';
+import { giftOnTable } from '../core/turn';
 import type { LastDuel, Turn } from '../core/types';
+import { nameOf } from '../core/names';
 import { Avatar } from '../ui/avatar';
 import { FitName } from '../ui/FittedName';
 import { theGift } from '../ui/notes';
@@ -47,9 +49,10 @@ export function DuelVerdict() {
 function VerdictStage({ v, onClose }: { v: Verdict; onClose: () => void }) {
   const { game } = useHost();
   const { duel, turn } = v;
-  const name = (id: string) => game.players?.[id]?.name || 'Someone';
+  const name = (id: string) => nameOf(game, id, 'Someone');
   const winnerIsChallenger = duel.winnerId === turn.challengerId;
-  const gift = turn.giftId ? game.gifts?.[turn.giftId]?.name : undefined;
+  const onTable = giftOnTable(game, turn);
+  const gift = onTable.misfit ? undefined : onTable.named;   // (a Misfit is not kept or taken as an opened gift is)
   const tax = turn.tax || 0;
   const callers = Object.entries(turn.duelVotes || {}).filter(([, x]) => x.votedFor === duel.winnerId).map(([id]) => name(id));
   const voters = Object.keys(turn.duelVotes || {}).length;

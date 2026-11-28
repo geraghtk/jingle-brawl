@@ -1,10 +1,11 @@
 // Host admin: fix-ups when a phone dies or something goes wrong. Every edit keeps
 // player.giftId and gift.ownerId consistent (a Misfit always has ownerId 'misfit').
 import { own, refuse, Tx } from './tx';
+import { nameOf } from './names';
 import type { Game, Plan, PlayerId } from './types';
 import { MISFIT } from './types';
 
-const name = (game: Game, id: PlayerId | null | undefined) => (id && game.players?.[id]?.name) || 'Unknown';
+const name = (game: Game, id: PlayerId | null | undefined) => nameOf(game, id, 'Unknown');
 /** Ids here come from the host's console over the network: a player or gift is one the game really has. */
 const isPlayer = (game: Game, id: string) => own(game.players, id);
 const isGift = (game: Game, id: string) => own(game.gifts, id);

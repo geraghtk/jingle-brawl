@@ -1,7 +1,10 @@
 // The phone's status card: what's happening and — when it's my move — my options.
 import { useState } from 'react';
 import type { ReactNode } from 'react';
-import { gambitTargets, rankedBids, stealTargets, topTiedBidders } from '../core/rules';
+import { nameOf } from '../core/names';
+import { revealOutcome } from '../core/reveal';
+import { gambitTargets, reprisalTargets, stealTargets } from '../core/rules';
+import { giftOnTable } from '../core/turn';
 import { minCost } from '../core/settings';
 import { partyMvps, partyScore, partyStandings } from '../core/scoring';
 import type { Turn } from '../core/types';
@@ -16,6 +19,7 @@ import { DuelWheel } from '../ui/DuelWheel';
 import { useServerOffset } from '../net/hooks';
 import { useSecondsLeft } from '../ui/PartyResults';
 import { usePlayer } from './PlayerContext';
+import { awaitedDuelists, pendingDuel } from '../core/duelready';
 import { RevealedBids } from './RevealedBids';
 import './names.css';
 import { Glyphs, Icon } from '../ui/icons';
@@ -47,7 +51,10 @@ export function StatusCard() {
     if (game.phase === 'endgame') return <EndgameIdle />;
     return <Final />;
   }
+  // a duel waiting for its duelists: theirs is the button that starts it
+  if (pendingDuel(game)?.duelists.includes(me)) return <DuelReady t={t} />;
   switch (t.phase) {
+    case 'naming': return t.openerId === me ? <NameYourGift /> : <Simple icon="🎁" title={`${nm(game, t.openerId)} is unwrapping a gift`} desc="Bids open as soon as they say what it is." />;
     case 'bidding': return t.openerId === me ? <OpenerWaiting t={t} /> : null;
     case 'reveal': return <Reveal t={t} />;
     case 'yield_choice': return <YieldChoice t={t} />;
@@ -60,6 +67,55 @@ export function StatusCard() {
     case 'tiebreaker_pending': return <Simple icon="⚖️" title="Tiebreaker Pending" desc="Waiting for tiebreaker to start..." />;
     default: return <Simple icon="⏳" title="Waiting..." desc="Watch the main screen." />;
   }
+}
+
+/** You were drawn from the sack: say what you unwrapped, and the bidding opens (it used to be the host who typed it). */
+function NameYourGift() {
+  const { send } = usePlayer();
+  const [name, setName] = useState('');
+  const go = () => { if (name.trim()) void send({ type: 'name_gift', name: name.trim() }); };
+  return (
+    <Card tone="your-turn">
+      <div className="status-icon"><Glyphs>🎁</Glyphs></div>
+      <div className="status-title">You were drawn!</div>
+      <div className="status-desc">Pick a gift from the pile, unwrap it, and tell everyone what it is.</div>
+      <form style={{ display: 'grid', gap: '.6rem', marginTop: '1rem' }} onSubmit={(e) => { e.preventDefault(); go(); }}>
+        <input className="ph-field" style={{ marginBottom: 0 }} data-testid="name-gift-input" maxLength={40} placeholder="What did you unwrap?" value={name} onChange={(e) => setName(e.target.value)} autoFocus />
+        <button className="btn btn-primary" data-testid="name-gift-submit" disabled={!name.trim()} type="submit"><Icon name="gift" /> That's it: open the bidding</button>
+      </form>
+    </Card>
+  );
+}
+
+/** One of the duelists of a duel about to start: "Ready", and the duel starts when both are (core/duelready.ts). It used
+ *  to wait for the host's Start button. */
+function DuelReady({ t }: { t: Turn }) {
+  const { game, me, send } = usePlayer();
+  const pd = pendingDuel(game)!;
+  const rival = pd.duelists.find((id) => id !== me)!;
+  const ready = !!t.duelReady?.[me];
+  const waiting = awaitedDuelists(game, pd);
+  const gift = giftOnTable(game, t).named || 'the gift';
+  const revealed = t.phase === 'reveal' || t.phase === 'endgame_reveal';   // (the duelists see the bids too)
+  return (
+    <>
+    {revealed && <RevealedBids what={gift} />}
+    <Card tone="your-turn">
+      <div className="duel-you-row">
+        <Avatar name={nm(game, me)} avatar={game.players?.[me]?.avatar} size={48} />
+        <span className="duel-you-vs f6-disp">vs</span>
+        <Avatar name={nm(game, rival)} avatar={game.players?.[rival]?.avatar} size={48} />
+      </div>
+      <div className="status-title">You duel <FitName name={nm(game, rival)} chars={12} lines={1} /></div>
+      <div className="status-desc">For {theGift(gift)}.</div>
+      {!ready ? (
+        <button className="btn btn-primary" style={{ width: '100%', marginTop: '1rem' }} data-testid="duel-ready" onClick={() => send({ type: 'duel_ready' })}><Icon name="duel" /> I'm ready</button>
+      ) : (
+        <div className="status-desc" data-testid="duel-ready-wait" style={{ marginTop: '1rem' }}>{waiting.length ? `Ready! Waiting for ${nm(game, rival)}...` : 'Here we go!'}</div>
+      )}
+    </Card>
+    </>
+  );
 }
 
 function Lobby() {
@@ -170,11 +226,10 @@ function Final() {
 
 function OpenerWaiting({ t }: { t: Turn }) {
   const { game } = usePlayer();
-  const gift = t.giftId ? game.gifts?.[t.giftId] : undefined;
   return (
     <Card tone="your-turn">
       <div className="status-icon"><Icon name="gift" /></div>
-      <div className="status-title">You opened "{gift?.name || 'a gift'}"!</div>
+      <div className="status-title">You opened "{giftOnTable(game, t).name}"!</div>
       <div className="status-desc">Waiting for others to bid...</div>
       <div className="help-box warning">
         <div className="help-title"><Icon name="wait" /> What's happening?</div>
@@ -188,24 +243,25 @@ function OpenerWaiting({ t }: { t: Turn }) {
   );
 }
 
-const nm = (game: ReturnType<typeof usePlayer>['game'], id?: string | null) => (id && game.players?.[id]?.name) || 'Unknown';
+const nm = (game: ReturnType<typeof usePlayer>['game'], id?: string | null) => nameOf(game, id, 'Unknown');
 
 function Reveal({ t }: { t: Turn }) {
   const { game, me, send, cfg } = usePlayer();
   const [picking, setPicking] = useState(false);
-  const bids = rankedBids(t);
-  const giftName = t.giftId ? game.gifts?.[t.giftId]?.name : undefined;
+  const o = revealOutcome(game);       // what the bids mean (core/reveal.ts: the TV and the console read the same)
+  const giftName = giftOnTable(game, t).named;
+  if (!o) return <RevealedBids id="status-card" what={giftName} />;
   if (t.openerId !== me) {
     // everyone else: the bids themselves, and what the table is waiting for
     const opener = nm(game, t.openerId);
     const who = (id: string) => (id === me ? 'you' : nm(game, id));
-    const next = bids.length === 0 ? <><strong>{opener}</strong> keeps the gift or plays a Grump's Gambit.</>
-      : bids.length === 1 ? <><strong>{bids[0][0] === me ? 'You' : who(bids[0][0])}</strong> {bids[0][0] === me ? 'duel' : 'duels'} <strong>{opener}</strong> for it.</>
+    const next = o.kind === 'nobids' ? <><strong>{opener}</strong> keeps the gift or plays a Grump's Gambit.</>
+      : o.kind === 'single' ? <><strong>{o.challenger === me ? 'You' : who(o.challenger!)}</strong> {o.challenger === me ? 'duel' : 'duels'} <strong>{opener}</strong> for it.</>
       : <><strong>{opener}</strong> is choosing: fight or yield.</>;
     return <RevealedBids id="status-card" what={giftName} next={next} />;
   }
-  const theBids = bids.length > 0 ? <RevealedBids what={giftName} /> : null;
-  if (bids.length === 0) {
+  const theBids = o.kind !== 'nobids' ? <RevealedBids what={giftName} /> : null;
+  if (o.kind === 'nobids') {
     if (picking) return <GambitPicker t={t} onCancel={() => setPicking(false)} />;
     const canGambit = gambitTargets(game, t.giftId, me).length > 0;
     return (
@@ -229,8 +285,8 @@ function Reveal({ t }: { t: Turn }) {
       </Card>
     );
   }
-  if (bids.length === 1) {
-    const [cid, amount] = bids[0];
+  if (o.kind === 'single') {
+    const cid = o.challenger, amount = o.top;
     return (
       <>
       <Card tone="your-turn">
@@ -250,8 +306,9 @@ function Reveal({ t }: { t: Turn }) {
       </>
     );
   }
-  const tied = topTiedBidders(t);
-  const [[c1, top], [c2]] = bids;
+  const tied = o.kind === 'tie' ? o.leaders : [];
+  const top = o.top;
+  const [c1, c2] = o.kind === 'tie' ? o.leaders : [o.challenger, o.second];
   const fight = () => send({ type: 'fight' });   // the table works out who duels whom
   const yieldTo = () => send({ type: 'yield' });
   const choice = (title: ReactNode, desc: ReactNode, fightHelp: ReactNode, yieldHelp: ReactNode, fightBtn: ReactNode, yieldBtn: ReactNode, onFight: () => void, onYield: () => void, icon = '⚖️') => (
@@ -273,14 +330,14 @@ function Reveal({ t }: { t: Turn }) {
     </>
   );
   if (tied.length >= 3) {
-    return choice(`${tied.length}-WAY TIE!`, `${tied.map((id) => nm(game, id)).join(', ')} all bid ${top}. Two will be drawn at random. You decide!`,
-      'The two drawn duel for the right to challenge YOU.', 'The two drawn fight each other for your gift directly.',
-      '⚔️ Fight! (Tiebreaker first)', '🏃 Yield! (two drawn at random)', fight, yieldTo);
+    return choice(`${tied.length}-WAY TIE!`, `${tied.map((id) => nm(game, id)).join(', ')} all bid ${top}. You decide!`,
+      'They play a party game, and the winner duels YOU.', 'They play a party game, and the best two duel each other for your gift.',
+      '⚔️ Fight! (party game first)', '🏃 Yield! (party game picks two)', fight, yieldTo);
   }
   if (tied.length === 2) {
     return choice(`TIE! ${nm(game, c1)} & ${nm(game, c2)}`, `Both bid ${top} chips. You decide!`,
-      'They duel for the right to challenge YOU.', 'They fight each other for your gift directly.',
-      '⚔️ Fight! (Tiebreaker first)', `🏃 Yield! (${nm(game, c1)} vs ${nm(game, c2)})`, fight, yieldTo);
+      'They play a party game, and the winner duels YOU.', 'They duel each other for your gift.',
+      '⚔️ Fight! (party game first)', `🏃 Yield! (${nm(game, c1)} vs ${nm(game, c2)})`, fight, yieldTo);
   }
   return choice(`${nm(game, c1)} wants your gift!`, `Bid: ${top} chips. Second place: ${nm(game, c2)}`,
     `Duel ${nm(game, c1)}!`, `${nm(game, c1)} fights ${nm(game, c2)} instead.`,
@@ -342,7 +399,7 @@ function YieldChoice({ t }: { t: Turn }) {
         <div className="help-content"><strong>Fight:</strong> They duel for the right to challenge YOU.<br /><strong>Yield:</strong> They fight each other for your gift directly.</div>
       </div>
       <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', marginTop: '1rem' }}>
-        <button className="btn btn-primary" data-testid="fight" onClick={() => send({ type: 'fight' })}><Icon name="duel" /> Fight! (Tiebreaker first)</button>
+        <button className="btn btn-primary" data-testid="fight" onClick={() => send({ type: 'fight' })}><Icon name="duel" /> Fight! (party game first)</button>
         <button className="btn btn-gold" data-testid="yield" onClick={() => send({ type: 'yield' })}><Icon name="run" /> Yield! ({a} vs {b})</button>
       </div>
     </Card>
@@ -494,7 +551,8 @@ function Duel({ t }: { t: Turn }) {
 function ReprisalWatch({ t }: { t: Turn }) {
   const { game, me } = usePlayer();
   const who = nm(game, t.reprisalPlayerId);
-  const target = Object.values(game.gifts || {}).some((g) => g.ownerId === me);
+  // (only a gift the Reprisal may go for: not the one they have just lost, which the winner now holds)
+  const target = !!t.reprisalPlayerId && reprisalTargets(game, t.excludedGiftId, t.reprisalPlayerId).some(([, g]) => g.ownerId === me);
   return (
     <Card tone="active">
       <div className="status-icon"><Icon name="reprisal" /></div>
@@ -600,9 +658,9 @@ function EndgameAuction({ t }: { t: Turn }) {
     );
   }
   if (t.phase === 'endgame_reveal') {
-    const top = rankedBids(t)[0]?.[0];
+    const top = revealOutcome(game)?.challenger;
     const active = t.activePlayerId === me ? 'you' : nm(game, t.activePlayerId);
-    return <RevealedBids id="status-card" what={t.misfitName} next={top ? <><strong>{top === me ? 'You' : nm(game, top)}</strong> {top === me ? 'duel' : 'duels'} <strong>{active}</strong> for it.</> : undefined} />;
+    return <RevealedBids id="status-card" what={giftOnTable(game, t).named} next={top ? <><strong>{top === me ? 'You' : nm(game, top)}</strong> {top === me ? 'duel' : 'duels'} <strong>{active}</strong> for it.</> : undefined} />;
   }
   return <Simple icon="🎰" tone="active" title="Misfit Lottery" desc={`${nm(game, t.activePlayerId)}'s turn for "${t.misfitName}"`} />;
 }

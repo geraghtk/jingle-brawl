@@ -7,27 +7,20 @@ const { test, expect } = require('@playwright/test');
 const H = require('./helpers');
 
 const NAMES = ['Alice', 'Bob', 'Charlie', 'Dana'];
-const shot = async (page, name) => { if (process.env.TW_SHOTS) await page.screenshot({ path: `${process.env.TW_SHOTS}/${name}.png` }); };
-const arena = (room) => H.dbGet(room, 'arena');
-const tap = (page, id) => page.getByTestId(id).dispatchEvent('pointerdown', { pointerId: 1, pointerType: 'touch' });
+const shot = H.shotter('TW_SHOTS');
+const arena = H.arena;
+const tap = H.tap;
 
 test('Elf Tower Wars: plan (a tower goes up, toys line up at the door), then the march on the TV with the phones quiet; a fallen workshop loses', async ({ browser }) => {
   test.setTimeout(180000);
   const r = await H.createGame(browser, {});
   const { pages, contexts, errors: phoneErrors } = await H.joinPlayers(browser, r.roomCode, NAMES);
-  const tvCtx = await browser.newContext({ viewport: { width: 1600, height: 900 } });
+  const { ctx: tvCtx, tv, errors: tvErrors } = await H.openTv(browser, r.roomCode);
   try {
-    const tv = await tvCtx.newPage();
-    const tvErrors = [];
-    tv.on('pageerror', (e) => tvErrors.push(String(e)));
-    await tv.goto(`${H.BASE}/tv.html?room=${r.roomCode}`);
     const p = await H.playersByName(r.roomCode);
     const nameOf = (id) => NAMES.find((n) => p[n].id === id);
 
-    await r.host.getByTestId('lab-open').click();
-    await r.host.getByTestId('lab-game').selectOption('elf_tower_wars');
-    await expect(r.host.getByTestId('lab-mode')).toHaveValue('captain_teams');
-    await r.host.getByTestId('lab-start').click();
+    await H.labStart(r.host, 'elf_tower_wars', { mode: 'captain_teams' });
     await expect(tv.getByTestId('tower-stage')).toBeVisible();
 
     const s0 = (await arena(r.roomCode)).state;
@@ -43,7 +36,7 @@ test('Elf Tower Wars: plan (a tower goes up, toys line up at the door), then the
     await expect(one.getByTestId('tower-card-zap')).toHaveCount(0);
     await expect(one.getByTestId('tower-done')).toBeVisible();
     await expect(one.getByTestId('tower-hint')).toContainText('A snow tower stops it');     // a card is picked from the start: the hint says what it is for and what answers it
-    await expect(tv.getByTestId('tower-hp-A')).toContainText('20');
+    await expect(tv.getByTestId('tower-hp-A')).toContainText('16');
     for (const id of [...A.members, ...B.members]) await expect(tv.getByTestId(`tower-member-${id}`)).toBeVisible();   // everyone's own energy
 
     // (plenty of time to plan in this test)
@@ -66,8 +59,11 @@ test('Elf Tower Wars: plan (a tower goes up, toys line up at the door), then the
     await expect(tv.getByTestId('tower-spot-0-0-0').locator('img')).toHaveAttribute('src', /snow2-a\.webp/, { timeout: 8000 });
     await expect(one.getByTestId('tower-spot-btn-0-0').locator('img')).toHaveAttribute('src', /snow2-a\.webp/);
 
-    // every path starts at a gate at both workshops (the middle one's stands clear of the building: toys used to slide out from under the house)
-    for (const side of [0, 1]) for (const lane of [0, 1, 2]) await expect(tv.getByTestId(`tower-gate-${side}-${lane}`)).toBeVisible();
+    // the top and bottom paths start at a gate at both workshops; the middle one at the workshop itself (no outbuilding there)
+    for (const side of [0, 1]) {
+      for (const lane of [0, 2]) await expect(tv.getByTestId(`tower-gate-${side}-${lane}`)).toBeVisible();
+      await expect(tv.getByTestId(`tower-gate-${side}-1`)).toHaveCount(0);
+    }
 
     // the other teammate lines a soldier up at the middle path: it waits at the door (on the TV too), it does not walk yet
     await tap(two, 'tower-lane-1');                                           // the soldier card is the one picked to begin with
@@ -93,6 +89,27 @@ test('Elf Tower Wars: plan (a tower goes up, toys line up at the door), then the
     await tv.waitForTimeout(1200);
     expect((await unit.boundingBox()).x).toBeGreaterThan(x0 + 10);          // it glides between the room's steps
     await shot(tv, 'tv-march'); await shot(one, 'phone-march');
+
+    // a snowball: the other team taps the path and it goes at the biggest toy on it (here the only one), for a fifth of what
+    // the toy set out with, not a flat 4; the phone has no toys to pick from (eyes on the TV)
+    const foe = pages[nameOf(B.members[0])];
+    const a0 = await arena(r.roomCode);
+    const target = a0.state.field.units[0];
+    await H.dbPut(r.roomCode, 'arena/state', { ...a0.state, phaseEndsAt: Date.now() + 60000, field: { ...a0.state.field, asOf: Date.now(), units: [{ ...target, pos: 0.5, hp: 99, max: 99 }] } });
+    await H.dbPut(r.roomCode, 'arena/deadlines', [{ id: 'phase', at: Date.now() + 60000 }, { id: 'tick', at: Date.now() + 400 }]);
+    await H.dbPut(r.roomCode, 'arena/stateVersion', a0.stateVersion + 30);
+    await expect(foe.getByTestId(`tower-lane-${target.lane}`)).toContainText('Throw', { timeout: 8000 });
+    await expect(foe.locator('.tw-target')).toHaveCount(0);
+    await shot(foe, 'phone-throw');
+    await tap(foe, `tower-lane-${target.lane}`);
+    await expect.poll(async () => (await arena(r.roomCode)).state.field.units[0]?.hp ?? 0, { timeout: 5000 }).toBeLessThan(99 - 15);
+    await expect(tv.getByTestId(`tower-unit-hp-${target.id}`)).toBeVisible();
+    // and the field does not move when the bar over it changes size (it used to be laid out again: the battle jumped)
+    const fieldTop = async () => (await tv.locator('.tw-field').boundingBox()).y;
+    const y0 = await fieldTop();
+    await tv.locator('.tw-clock').evaluate((el) => { el.style.paddingBottom = '80px'; });
+    expect(Math.abs((await fieldTop()) - y0)).toBeLessThan(1);
+    await tv.locator('.tw-clock').evaluate((el) => { el.style.paddingBottom = ''; });
 
     // team B's workshop is down to its last (the long battle is the unit tests' job): the soldier arriving ends it
     const a1 = await arena(r.roomCode);

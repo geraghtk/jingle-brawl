@@ -12,21 +12,7 @@ const H = require('./helpers');
 
 const NAMES = ['Alice', 'Bob', 'Charlie'];
 
-async function setup(browser, settings = {}) {
-  const { host, hostCtx, roomCode, errors: hostErrors } = await H.createGame(browser, settings);
-  const { pages, contexts, errors: playerErrors } = await H.joinPlayers(browser, roomCode, NAMES);
-  await H.startGame(host, roomCode);
-
-  const cleanup = async () => {
-    await hostCtx.close();
-    for (const c of contexts) await c.close();
-  };
-  const assertNoPageErrors = () => {
-    const all = [...hostErrors, ...playerErrors];
-    expect(all, `page errors:\n${all.join('\n')}`).toEqual([]);
-  };
-  return { host, roomCode, pages, cleanup, assertNoPageErrors };
-}
+const setup = (browser, settings = {}) => H.setupGame(browser, settings, NAMES);
 
 /** name -> phone page, keyed also by player id for reprisal skipping. */
 async function pagesById(roomCode, pages) {

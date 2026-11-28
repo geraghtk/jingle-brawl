@@ -1,41 +1,39 @@
 // The TV's main game, a scene per moment (host/TvStage.tsx picks one): the lobby, between turns, sealed
 // bids, the reveal, who faces whom, a player deciding, AI Draw Off. Each fills the picture's middle;
 // nothing here has a control, and everything comes from the public view the TV is sent.
-import qrcode from 'qrcode-generator';
-import { useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import type { DrawOff } from '../core/drawoff';
-import { misfitPile, rankedBids, topTiedBidders, wrappedGifts, giftless } from '../core/rules';
+import { drawOffDone } from '../core/labels';
+import { canStart } from '../core/botplay';
+import { revealChart, revealedBids, revealOutcome } from '../core/reveal';
+import { misfitPile, giftless } from '../core/rules';
+import { betweenTurns, bidProgress, giftOnTable, sitterOf } from '../core/turn';
 import { partyStandings } from '../core/scoring';
 import { minCost } from '../core/settings';
-import type { Gift, PlayerId, Turn } from '../core/types';
-import { useJoinOrigin } from '../net/lan';
+import type { PlayerId, Turn } from '../core/types';
+import { useJoinUrl } from '../net/lan';
+import { useQrSvg } from '../ui/qr';
+import { overheardFor } from '../ui/overheard';
 import { useServerNow } from '../net/hooks';
 import { secsLeft } from '../ui/clock';
 import { Icon } from '../ui/icons';
 import { StakesLines } from '../ui/Stakes';
-import { bestGrid } from '../ui/tvLayout';
+import { bestGrid, fitText, PIC_W } from '../ui/tvLayout';
 import { DuelGameStage, useDuelGame } from './DuelGameStage';
 import { useHost } from './HostContext';
-import { Av, chipWord, Fit, GiftBox, GiftTiles, Naughty, nameOf, u, vars, Wait } from './TvParts';
-import { joinPath, OVERHEARD, roomSeed } from './TurnPanel';
+import { Av, chipWord, Fit, GiftBox, GiftTiles, Naughty, nameOf, u, usePicWidth, vars, Wait } from './TvParts';
+import { useBarsUp } from './TurnPanel';
 
 // --- the lobby ------------------------------------------------------------------------------------
 
 export function LobbyScene() {
   const { game, room, cfg } = useHost();
-  const joinOrigin = useJoinOrigin();
   const players = Object.entries(game.players || {});
-  const real = players.filter(([, p]) => !p.isBot).length;
-  const url = `${joinOrigin()}${joinPath(location.pathname)}?room=${room}`;
-  const svg = useMemo(() => {
-    const qr = qrcode(0, 'M');
-    qr.addData(url);
-    qr.make();
-    return qr.createSvgTag({ cellSize: 4, margin: 2, scalable: true });   // the library's own drawing of the address: no user text in it
-  }, [url]);
+  const url = useJoinUrl(room);
+  const svg = useQrSvg(url, { cellSize: 4, margin: 2 });   // the library's own drawing of the address: no user text in it
   const address = url.replace(/^https?:\/\//, '').replace(/\?.*$/, '');
-  const grid = bestGrid(players.length, 71, 66, { ratio: 1.08, gap: 1.6, maxTile: 21 });
+  const extra = usePicWidth() - PIC_W;   // (a window wider than 16:9: the roster's card gets the room)
+  const grid = bestGrid(players.length, 71 + extra, 66, { ratio: 1.08, gap: 1.6, maxTile: 21 });
   return (
     <div className="tvs-lobby" id="qr-container">
       <section className="tvs-join">
@@ -51,7 +49,7 @@ export function LobbyScene() {
             <span id="join-url" hidden>{url}</span>
           </div>
         </div>
-        <p className="tvs-lobby-hint" id="lobby-start-hint">{real < 2 ? 'Need at least 2 players to start' : 'Everyone in? The host starts the game.'}</p>
+        <p className="tvs-lobby-hint" id="lobby-start-hint">{!canStart(game) ? 'Need at least 2 players to start' : 'Everyone in? The host starts the game.'}</p>
       </section>
       <section className="tvs-roster">
         <header className="tvs-roster-head">
@@ -62,8 +60,8 @@ export function LobbyScene() {
           {players.length === 0 ? <div className="tvs-roster-empty">Waiting for the first phone…</div> : players.map(([id, p]) => (
             <div className="roster-row tvs-roster-tile mo-pop" key={id} data-player-id={id}>
               <Av id={id} size={grid.tile * 0.58} />
-              <Fit text={p.name} width={grid.tile - 1} max={Math.min(3.4, grid.tile * 0.17)} min={1.3} lines={2} className="tvs-roster-name" />
-              {p.isBot && <div className="tvs-roster-sub">Practice bot</div>}
+              <Fit text={p.name} row={players.map(([, x]) => x.name)} width={grid.tile - 1} max={Math.min(3.4, grid.tile * 0.17)} min={1.1} lines={1} boxH={grid.tile * 0.2} className="tvs-roster-name" />
+              {p.isBot && <div className="tvs-roster-sub">Bot</div>}
             </div>
           ))}
         </div>
@@ -97,11 +95,10 @@ function ScoreBoard() {
 
 export function BetweenScene() {
   const { game, room } = useHost();
-  const wrapped = wrappedGifts(game);
-  const bag = giftless(game).length;
-  const draw = wrapped > 0 && bag > 0;
+  const { next, bag, wrapped } = betweenTurns(game) ?? { next: 'done' as const, bag: 0, wrapped: 0 };
+  const draw = next === 'draw';
   const [title, sub] = draw ? ['Ready to draw!', `${bag} player${bag > 1 ? 's' : ''} in the bag, ${wrapped} gift${wrapped > 1 ? 's' : ''} to open.`]
-    : bag > 0 ? ['All gifts opened!', `${bag} player${bag > 1 ? 's' : ''} still need a gift. The Misfit Lottery is next.`]
+    : next === 'endgame' ? ['All gifts opened!', `${bag} player${bag > 1 ? 's' : ''} still need a gift. The Misfit Lottery is next.`]
     : ['Everyone has a gift!', 'That is every gift opened and every player holding one.'];
   return (
     <div className="tvs-between">
@@ -116,7 +113,7 @@ export function BetweenScene() {
           <span className="tvs-pill tint mo-down">{draw ? 'Next up' : 'Ready'}</span>
           <h1 className="tvs-h1 f6-disp mo-up">{title}</h1>
           <p className="tvs-sub mo-up" style={vars({ '--i': 1 })}>{sub}</p>
-          {draw && <div className="tvs-overheard mo-up" style={vars({ '--i': 2 })}><span className="fz-sticker yel tvs-sticker">OVERHEARD</span><em>{OVERHEARD[(roomSeed(room) + wrapped + bag) % OVERHEARD.length]}</em></div>}
+          {draw && <div className="tvs-overheard mo-up" style={vars({ '--i': 2 })}><span className="fz-sticker yel tvs-sticker">OVERHEARD</span><em>{overheardFor(room, wrapped, bag)}</em></div>}
         </div>
       </div>
       <ScoreBoard />
@@ -160,18 +157,18 @@ export function EndedScene() {
 /** The gift this turn is about (or the Misfit up for auction), and whose it is. */
 function GiftCard({ t, small = false, help }: { t: Turn; small?: boolean; help?: ReactNode }) {
   const { game, cfg } = useHost();
-  const gift: Gift | undefined = t.giftId ? game.gifts?.[t.giftId] : t.misfitId ? game.gifts?.[t.misfitId] : undefined;
-  const name = gift?.name || t.misfitName || 'Mystery gift';
-  const sitter = t.openerId || t.activePlayerId;
-  const cost = minCost(cfg, gift?.naughtyLevel ?? 0);
+  const gift = giftOnTable(game, t);
+  const name = gift.name;
+  const sitter = sitterOf(t);
+  const cost = minCost(cfg, gift.naughty);
   const w = small ? 40 : 54;
   return (
     <section className={`tvs-giftcard${small ? ' small' : ''} mo-right`}>
       <div className="fz-halftone tvs-halftone" />
-      <span className="fz-sticker tvs-sticker tvs-giftcard-sticker">{t.misfitName && !t.giftId ? 'THE MISFIT' : 'CONTESTED'}</span>
-      <div className="tvs-giftcard-box"><GiftBox name={name} size={small ? 17 : 24} /></div>
-      <Fit key={name} text={name} width={w} max={small ? 5 : 6.4} min={2.4} lines={3} className="tvs-giftcard-name f6-disp mo-slam" testid="tv-gift-name" />
-      <div className="tvs-giftcard-meta"><Naughty level={gift?.naughtyLevel} /><span className="tvs-min">min bid {cost}</span></div>
+      <span className="fz-sticker tvs-sticker tvs-giftcard-sticker">{gift.misfit ? 'THE MISFIT' : 'CONTESTED'}</span>
+      <div className="tvs-giftcard-box"><GiftBox name={name} size={small ? 15 : 19} /></div>
+      <Fit key={name} text={name} width={w} max={small ? 4.6 : 5.6} min={2.4} lines={2} className="tvs-giftcard-name f6-disp mo-slam" testid="tv-gift-name" />
+      <div className="tvs-giftcard-meta"><Naughty level={gift.naughty} /><span className="tvs-min">min bid {cost}</span></div>
       {sitter && (
         <div className="tvs-giftcard-by">
           <Av id={sitter} size={small ? 5 : 6} />
@@ -187,11 +184,9 @@ function GiftCard({ t, small = false, help }: { t: Turn; small?: boolean; help?:
 
 export function BiddingScene({ t }: { t: Turn }) {
   const { game } = useHost();
-  const sitter = t.openerId || t.activePlayerId;
-  const bidders = Object.keys(game.players || {}).filter((id) => id !== sitter);
-  const sealed = bidders.filter((id) => !!t.bids?.[id]);
+  const { sitter, bidders, sealed } = bidProgress(game, t);
   const pct = bidders.length ? Math.round((sealed.length / bidders.length) * 100) : 0;
-  const grid = bestGrid(bidders.length, 104, 37, { ratio: 1.12, gap: 1.4, maxTile: 20 });
+  const grid = bestGrid(bidders.length, 104 + usePicWidth() - PIC_W, 37, { ratio: 1.12, gap: 1.4, maxTile: 20 });
   const auction = t.phase === 'endgame_bidding';
   return (
     <div className="tvs-bidding">
@@ -208,11 +203,11 @@ export function BiddingScene({ t }: { t: Turn }) {
         <div className="tvs-bar"><div className="tvs-bar-fill" style={{ width: `${pct}%` }} /></div>
         <div className="tvs-bidders" style={vars({ '--cols': grid.cols, '--tile': u(grid.tile) })}>
           {bidders.map((id, i) => {
-            const isIn = !!t.bids?.[id];
+            const isIn = sealed.includes(id);
             return (
               <div key={id} className={`tvs-bidder${isIn ? ' in' : ''} mo-pop`} style={vars({ '--i': i })} data-player-id={id}>
                 <Av id={id} size={grid.tile * 0.5} />
-                <Fit text={nameOf(game, id)} width={grid.tile - 1.4} max={Math.min(3, grid.tile * 0.17)} min={1.3} lines={2} className="tvs-bidder-name" />
+                <Fit text={nameOf(game, id)} row={bidders.map((x) => nameOf(game, x))} width={grid.tile - 1.4} max={Math.min(3, grid.tile * 0.17)} min={1.1} lines={1} boxH={grid.tile * 0.2} className="tvs-bidder-name" />
                 {/* never an amount: the TV is sent sealed bids as sealed */}
                 {isIn ? <span key="in" className="tvs-bidder-state in mo-pop" data-testid={`sealed-${id}`}>✓ Sealed</span>
                   : <span key="out" className="tvs-bidder-state">…bidding</span>}
@@ -227,24 +222,18 @@ export function BiddingScene({ t }: { t: Turn }) {
 
 // --- the reveal -----------------------------------------------------------------------------------------
 
-/** How long after the reveal the last bar is up (the outcome waits for it). */
-const BAR_FIRST_MS = 400, BAR_STEP_MS = 600, MAX_BARS = 8;
+/** The most bars that fit the picture (the bars' pace is core/reveal.ts `barUpAt`; the outcome waits for the last). */
+const MAX_BARS = 8;
 
 export function RevealScene({ t }: { t: Turn }) {
   const { game } = useHost();
-  const entries = Object.entries(t.bids || {}).sort(([, a], [, b]) => b.amount - a.amount);
   // a bar each for the best bids; a big table's lower bids and its passes go in a row underneath
-  const bars = entries.filter(([, b]) => b.amount > 0).slice(0, MAX_BARS);
-  const rest = entries.filter((e) => !bars.includes(e));
-  const [shown, setShown] = useState(0);
-  const key = `${t.giftId}|${t.misfitId}|${t.openerId}|${bars.length}`;
-  useEffect(() => {
-    setShown(0);
-    const timers = bars.map((_, i) => setTimeout(() => setShown(i + 1), BAR_FIRST_MS + i * BAR_STEP_MS));
-    return () => timers.forEach(clearTimeout);
-  }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
+  // (the order, who is top, tied or second: core/reveal.ts, as the console's chart and the phones' list)
+  const r = revealedBids(game);
+  const { bars, rest } = revealChart(r, MAX_BARS);
+  const shown = useBarsUp(bars.length, `${t.giftId}|${t.misfitId}|${t.openerId}`);
   const done = shown >= bars.length;
-  const top = bars[0]?.[1].amount ?? 0;
+  const top = r?.top ?? 0;
   const colW = Math.min(24, (118 - 1.6 * Math.max(0, bars.length - 1)) / Math.max(1, bars.length));
   return (
     <div className="tvs-reveal">
@@ -256,18 +245,17 @@ export function RevealScene({ t }: { t: Turn }) {
         </header>
         {bars.length ? (
           <div className="tvs-chart" data-testid="tv-reveal-chart" style={vars({ '--col': u(colW) })}>
-            {bars.map(([pid, bid], i) => {
-              const isTop = bid.amount > 0 && bid.amount === top;
-              const runner = !isTop && i === 1 && bid.amount > 0;
+            {bars.map((bid, i) => {
+              const pid = bid.id, isTop = bid.top, runner = !!bid.runner;
               const up = i < shown;
               return (
                 <div key={pid} className={`tvs-col${up ? ' shown' : ''}${isTop ? ' top' : runner ? ' runner' : ''}`} style={vars({ '--h': `${((bid.amount / Math.max(1, top)) * 78 + 22).toFixed(1)}%` })}>
                   <div className="tvs-col-well">
-                    {up && (isTop || runner) && <span className={`fz-sticker tvs-sticker tvs-col-sticker${runner ? ' yel' : ''}`}>{isTop ? (bars.filter(([, b]) => b.amount === top).length > 1 ? 'TIED' : 'TOP BID') : 'SECOND'}</span>}
-                    <div className="tvs-colbar"><span className="tvs-col-amount f6-disp f6-num">{up ? (bid.amount > 0 ? bid.amount : 'pass') : '?'}</span></div>
+                    {up && (isTop || runner) && <span className={`fz-sticker tvs-sticker tvs-col-sticker${runner ? ' yel' : ''}`}>{isTop ? (r?.tie ? 'TIED' : 'TOP BID') : 'SECOND'}</span>}
+                    <div className="tvs-colbar"><span className="tvs-col-amount f6-disp f6-num">{up ? bid.amount : '?'}</span></div>
                   </div>
                   <Av id={pid} size={Math.min(6.5, colW * 0.42)} />
-                  <Fit text={nameOf(game, pid)} width={colW - 0.6} max={Math.min(2.8, colW * 0.2)} min={1.25} lines={2} className="tvs-col-name" />
+                  <Fit text={nameOf(game, pid)} row={bars.map((x) => nameOf(game, x.id))} width={colW - 0.6} max={Math.min(2.8, colW * 0.2)} min={1.25} lines={2} className="tvs-col-name" />
                 </div>
               );
             })}
@@ -276,39 +264,37 @@ export function RevealScene({ t }: { t: Turn }) {
         <div className="tvs-rest">
           {done && rest.length > 0 && <>
             <span className="tvs-k mo-fade">{bars.length ? 'Also in' : 'Everyone passed'}</span>
-            {rest.map(([pid, bid], i) => (
+            {rest.map(({ id: pid, ...bid }, i) => (
               <span key={pid} className="tvs-rest-item mo-pop" style={vars({ '--i': i })} title={nameOf(game, pid)}><Av id={pid} size={3.8} /><b className="f6-num">{bid.amount > 0 ? bid.amount : 'pass'}</b></span>
             ))}
           </>}
         </div>
-        <div className="tvs-outcome">{done && <Outcome t={t} />}</div>
+        <div className="tvs-outcome">{done && <Outcome />}</div>
       </section>
     </div>
   );
 }
 
 /** What the bids mean, once they are all up: who is top, a tie, and who the table waits for. */
-function Outcome({ t }: { t: Turn }) {
+function Outcome() {
   const { game } = useHost();
-  const bids = rankedBids(t);
-  const auction = t.phase === 'endgame_reveal';
-  const opener = nameOf(game, auction ? t.activePlayerId : t.openerId);
-  if (!bids.length) {
-    return auction ? <><p className="tvs-outcome-line mo-up">Nobody bid for the Misfit.</p><Wait>{opener} picks someone to duel</Wait></>
+  const o = revealOutcome(game);
+  if (!o) return null;
+  const opener = nameOf(game, o.sitter);
+  const top = o.top, c1 = o.challenger;
+  if (o.kind === 'nobids') {
+    return o.auction ? <><p className="tvs-outcome-line mo-up">Nobody bid for the Misfit.</p><Wait>{opener} picks someone to duel</Wait></>
       : <><p className="tvs-outcome-line mo-up">Nobody bid.</p><Wait>{opener} chooses: keep it, or play Grump's Gambit</Wait></>;
   }
-  const [[c1, top], second] = bids;
-  if (auction) return <p className="tvs-outcome-line mo-up">Highest bid: <strong>{nameOf(game, c1)}</strong> ({chipWord(top)}). Next: the duel with {opener}.</p>;
-  const tied = topTiedBidders(t);
-  if (tied.length >= 2) {
+  if (o.kind === 'tie') {
     return <>
-      <p className="tvs-outcome-line mo-up"><strong className="tvs-gold">{tied.length === 2 ? 'A tie!' : `A ${tied.length}-way tie!`}</strong> {tied.length} players bid {chipWord(top)}. A party game settles it.</p>
+      <p className="tvs-outcome-line mo-up"><strong className="tvs-gold">{o.n === 2 ? 'A tie!' : `A ${o.n}-way tie!`}</strong> {o.n} players bid {chipWord(top)}. A party game settles it.</p>
       <Wait>{opener} chooses: fight or yield</Wait>
     </>;
   }
-  if (second) {
+  if (o.kind === 'second') {
     return <>
-      <p className="tvs-outcome-line mo-up">Highest bid: <strong>{nameOf(game, c1)}</strong> ({chipWord(top)}). Second: {nameOf(game, second[0])}.</p>
+      <p className="tvs-outcome-line mo-up">Highest bid: <strong>{nameOf(game, c1)}</strong> ({chipWord(top)}). Second: {nameOf(game, o.second)}.</p>
       <Wait>{opener} chooses: fight or yield</Wait>
     </>;
   }
@@ -321,11 +307,15 @@ export function VersusScene({ a, b, kicker, title, foot, mid = 'VS', roles, chil
   a?: PlayerId; b?: PlayerId; kicker: string; title?: ReactNode; foot?: ReactNode; mid?: string; roles?: [string, string]; children?: ReactNode;
 }) {
   const { game } = useHost();
+  // both names in a box of one height (the taller of the two), so the two cards' avatars and roles stand level when one
+  // name takes two lines (a long name used to push its own avatar up: Kevin's TV review, 2026-11-27)
+  const max = children ? 6 : 8.5;
+  const boxH = Math.max(...[a, b].map((id) => { const f = fitText(nameOf(game, id).toUpperCase(), { width: 58, max, min: 3, maxLines: 2, upper: true }); return f.size * f.lines * 1.22; }));
   const side = (id: PlayerId | undefined, cls: string, role?: string) => (
     <div className={`tvs-side ${cls} ${cls === 'red' ? 'mo-right' : 'mo-left'}`} data-player-id={id}>
       <div className="fz-halftone tvs-halftone" />
       <Av id={id} size={children ? 15 : 25} />
-      <Fit text={nameOf(game, id)} width={58} max={children ? 6 : 8.5} min={3} lines={2} upper className="tvs-side-name f6-disp" />
+      <div className="tvs-side-namebox" style={{ height: u(boxH) }}><Fit text={nameOf(game, id)} width={58} max={max} min={3} lines={2} upper className="tvs-side-name f6-disp" /></div>
       {role && <div className="tvs-side-role">{role}</div>}
     </div>
   );
@@ -394,7 +384,7 @@ export function DrawOffScene() {
   const results = mg.phase === 'results';
   const order = results ? (mg.rankings || mg.participants) : mg.participants;
   const head = mg.phase === 'prompt_reveal' ? 'Drawing starts in a moment…'
-    : mg.phase === 'drawing' ? `${Object.keys(subs).length} of ${mg.participants.length} done`
+    : mg.phase === 'drawing' ? `${drawOffDone(mg).done} of ${drawOffDone(mg).total} done`
     : mg.phase === 'judging' ? 'The AI Art Critic is judging…'
     : mg.winners?.length ? `${nameOf(game, mg.winners[0])} wins the Draw Off!` : 'The critic could not decide: the host picks';
   return (

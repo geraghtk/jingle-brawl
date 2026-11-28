@@ -8,12 +8,13 @@ import { dirname, join, relative, resolve, sep } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 const SRC = resolve(__dirname, '..');
-const ACTION_MODULES = ['actions', 'duel', 'admin', 'partyflow', 'duelgame', 'voting', 'drawoff'];
+const ACTION_MODULES = ['actions', 'duel', 'admin', 'partyflow', 'duelgame', 'voting', 'drawoff', 'duelready'];
 /** Exports of those modules a screen may use: they only describe the game. */
 const READ_ONLY = new Set([
   'cleanName', 'NAME_MAX', 'voteStatus', 'duelGameStep', 'duelOptions', 'duelPicker', 'duelAppWinner', 'SPIN_MS', 'UNDER',
   'DEFAULT_DUEL_GAMES', 'DRAW_OFF_MS', 'PROMPT_REVEAL_MS', 'duelAppInfo', 'isDrawOff', 'everyoneDrew',
   'whoPlays', 'WHO_PLAYS', 'tableGames', 'betsOpen', 'TEAM_TABLE',
+  'pendingDuel', 'awaitedDuelists', 'mayReady', 'duelGoAt', 'DUEL_GO_MS', 'REVEAL_BEAT_MS',
 ]);
 
 function screens(dir: string): string[] {

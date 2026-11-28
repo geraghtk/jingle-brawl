@@ -2,10 +2,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { GAMES, rank, WHACK_ROLL, whackScores, whackSequence, whackTap } from '../core/party';
 import type { PartyGame } from '../core/party';
-import { useServerOffset } from '../net/hooks';
+import { useSecondsLeft, useServerOffset } from '../net/hooks';
 import { PartyReady } from '../ui/PartyReady';
 import { PartyCeremony } from '../ui/Ceremony';
-import { useSecondsLeft } from '../ui/PartyResults';
+import '../ui/motion.css';
 import '../ui/party.css';
 import '../ui/sketch.css';
 import { usePlayer } from './PlayerContext';
@@ -29,7 +29,7 @@ export function PartyCard() {
 function Screen({ mg }: { mg: PartyGame }) {
   const { game, me, cfg, send } = usePlayer();
   const offset = useServerOffset();
-  const secs = useSecondsLeft(mg.phaseEndsAt, offset);
+  const secs = useSecondsLeft(mg.phaseEndsAt);
   const g = GAMES[mg.type];
   if (mg.phase === 'intro') {
     const tied = (mg.tiedBidders || []).includes(me);
@@ -113,7 +113,7 @@ function SketchPad({ mg, secs, offset }: { mg: PartyGame; secs: number; offset: 
   return (
     <>
       <div className="sk-top">
-        <span className={`whack-clock${secs <= 5 ? ' hurry' : ''}`} aria-label={`${secs} seconds left`}>{secs}s</span>
+        <span className={`whack-clock${secs <= 5 ? ' mo-hurry' : ''}`} aria-label={`${secs} seconds left`}>{secs}s</span>
         <h3><Icon name="pencil" /> Draw: “{mg.prompt}”</h3>
       </div>
       <div className="sk-padwrap">
@@ -211,7 +211,7 @@ function WhackBoard({ mg, secs, offset }: { mg: PartyGame; secs: number; offset:
   return (
     <>
       <div className="whack-top">
-        <span className={`whack-clock${secs <= 5 ? ' hurry' : ''}`} aria-label={`${secs} seconds left`}>{secs}s</span>
+        <span className={`whack-clock${secs <= 5 ? ' mo-hurry' : ''}`} aria-label={`${secs} seconds left`}>{secs}s</span>
         <span className="whack-score" key={score} aria-label={`Your score ${score}`} data-testid="whack-score">{score}</span>
         <span className="whack-place" data-testid="whack-place">{ordinal(place)}<small> of {ids.length}</small></span>
       </div>

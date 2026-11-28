@@ -7,6 +7,7 @@ import type { CSSProperties } from 'react';
 import { flyChips } from './chips';
 import type { Ceremony as CeremonyWords, CeremonyRow } from '../core/minigames/ceremony';
 import type { DuelStakes } from '../core/stakes';
+import { nameOf } from '../core/names';
 import type { Game } from '../core/types';
 import { Avatar } from './avatar';
 import { FitName } from './FittedName';
@@ -47,7 +48,7 @@ const CHIPS_AFTER_MS = 1100;
 export const chipsWon = (s: Pick<DuelStakes, 'pot' | 'toll'>) => Math.max(0, (s.pot || 0) + (s.toll || 0));
 
 export function CeremonyCard({ c, game, where, mine = 'watched', me, practice = false, seed = 1, stakes, picture, inline, testid = 'arena-ceremony' }: CeremonyCardProps) {
-  const name = (id: string) => game.players?.[id]?.name || 'Someone';
+  const name = (id: string) => nameOf(game, id, 'Someone');
   const size = where === 'tv' ? 96 : 56;
   // the chips the duel was for fly from the words that name them to the winner's picture (Kevin, 2026-11-23: the old
   // verdict's flying chips went with it, and he missed them), once the card has landed

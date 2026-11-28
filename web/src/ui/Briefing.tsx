@@ -6,6 +6,7 @@ import type { CSSProperties } from 'react';
 import type { ArenaView } from '../core/minigames/runtime';
 import type { Game } from '../core/types';
 import { Avatar } from './avatar';
+import { secsLeft } from './clock';
 import { Glyphs } from './icons';
 import { play } from './sound';
 import './motion.css';
@@ -77,7 +78,7 @@ export function GoFlash() {
 
 /** A practice round is on: a ribbon across the top of the game saying so, and how long is left. */
 export function PracticeRibbon({ endsAt, now }: { endsAt?: number; now: number }) {
-  const left = endsAt != null ? Math.max(0, Math.ceil((endsAt - now) / 1000)) : null;
+  const left = endsAt != null ? secsLeft(endsAt, now) : null;
   return (
     <div className="practice-ribbon mo-down" role="status" data-testid="practice-ribbon">
       <b>Practice</b><span>This one does not count{left != null ? `: ${left}` : ''}</span>
@@ -105,7 +106,7 @@ export function Briefing({ game, av, label, emoji, rules, now, me, onReady, onSt
   const people = av.participants.map((id) => ({ id, p: game.players?.[id] })).filter((x) => !!x.p);
   const isReady = (id: string) => b.ready.includes(id) || !!game.players?.[id]?.isBot;
   const waiting = people.filter((x) => !isReady(x.id) && x.p!.connected !== false);
-  const count = b.goAt ? Math.max(1, Math.ceil((b.goAt - now) / 1000)) : 0;
+  const count = b.goAt ? Math.max(1, secsLeft(b.goAt, now)) : 0;
   const mine = !!me && av.participants.includes(me);
   const iAmReady = !!me && isReady(me);
 
@@ -130,6 +131,20 @@ export function Briefing({ game, av, label, emoji, rules, now, me, onReady, onSt
     );
   }
 
+  // the count: everyone has read it and said so, so the instructions go and it is just the game's name and 3, 2, 1
+  // (Kevin, 2026-11-24: the number laid over the instructions was odd)
+  if (count > 0) {
+    return (
+      <div className={`brief brief-${where} brief-counting`} role="dialog" aria-label={`${label} is starting`} data-testid="arena-briefing">
+        <div className="brief-card">
+          <p className="brief-kicker mo-down">{av.practice ? 'A practice round first' : 'Everyone is ready'}</p>
+          <h2 className="brief-title"><Glyphs>{emoji}</Glyphs> {label}</h2>
+          <div className="brief-count" key={count} role="status" data-testid="briefing-count">{count}</div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className={`brief brief-${where}${lines.length >= 5 ? " brief-long" : ""}`} role="dialog" aria-label={`How to play ${label}`} data-testid="arena-briefing">
       <div className="brief-card">
@@ -147,8 +162,7 @@ export function Briefing({ game, av, label, emoji, rules, now, me, onReady, onSt
             </li>
           ))}
         </ul>
-        {count > 0 && <div className="brief-count" key={count} role="status" data-testid="briefing-count">{count}</div>}
-        {where === 'phone' && mine && !iAmReady && !count ? (
+        {where === 'phone' && mine && !iAmReady ? (
           <button type="button" className="brief-ready" data-testid="briefing-ready" onPointerDown={(e) => { e.preventDefault(); onReady?.(); }} onClick={() => onReady?.()}>I am ready!</button>
         ) : (
           <p className="brief-wait" role="status" data-testid="briefing-wait">
@@ -157,7 +171,7 @@ export function Briefing({ game, av, label, emoji, rules, now, me, onReady, onSt
               : 'Everyone is ready…'}
           </p>
         )}
-        {where === 'console' && !count && onStartNow && (
+        {where === 'console' && onStartNow && (
           <button type="button" className="btn btn-secondary brief-start" data-testid="arena-start-now" onClick={onStartNow}>Start without waiting</button>
         )}
       </div>

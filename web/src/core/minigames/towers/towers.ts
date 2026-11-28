@@ -16,11 +16,12 @@
 // Toys are sturdier each round, so it cannot end in a stand-off. A team earns the same energy however
 // many it is (`income`, shared among the phones that are here: a dropped phone's share goes to the rest).
 import type { PlayerId } from '../../types';
-import type { GameDefinition, GameResult, MatchCtx, Transition } from '../contracts';
-import { advance, arm, armed, build, busy, DEFAULT_LANES, LANES_VERSION, newField, PACK_GAP, send, shield, shiftField, wholeField, zap } from '../engines/lanes';
-import type { Did, Field, LaneParams, Purse } from '../engines/lanes';
-import { assignTeams, checkAssignment } from '../engines/teams';
+import type { GameDefinition, MatchCtx, Transition } from '../contracts';
+import { advance, arm, armed, build, busy, DEFAULT_LANES, LANES_VERSION, newField, PACK_GAP, powerOf, send, shield, shiftField, wholeField, zap, zapTarget } from '../engines/lanes';
+import type { Did, Field, LaneParams, Purse, Unit } from '../engines/lanes';
+import { dealTeams, myTeamOf, teamIndexOf } from '../engines/teams';
 import type { TeamAssignment } from '../engines/teams';
+import { captainTeams } from '../scoring';
 import { energyOf } from './view';
 import type { Queued, TowerView } from './view';
 
@@ -62,8 +63,18 @@ export const DEFAULTS: TowerConfig = {
   // of 20 with a keener guard, and toys and energy that grow faster by the round so that somebody's workshop does fall.
   // From the simulation: even teams about level, an all-toys rush about level with a mixed team, nearly every battle
   // ends with a workshop down, in about two and a half minutes)
-  rules: { ...DEFAULT_LANES, purse: { start: 0, rate: 0, max: 24 }, sendMs: 0, baseHp: 20, guard: 4,
-    towers: { ...DEFAULT_LANES.towers, snow: { ...DEFAULT_LANES.towers.snow, dps: 8 }, cannon: { ...DEFAULT_LANES.towers.cannon, dps: 8 } } },
+  rules: { ...DEFAULT_LANES, purse: { start: 0, rate: 0, max: 24 }, sendMs: 0, baseHp: 16, guard: 4, zapShare: 0.2, comboShare: 0.5,
+    // (2026-11-24, the toy study: `npx vite-node web/src/sim/towers-toys-report.ts`, every toy sent in 400 battles followed to
+    // its end. At towers of 8 a second and a tank of 40, 69% of tanks arrived against 5% of soldiers and 3% of mice: the
+    // tank was the only toy worth buying (17 times the workshop damage per energy) and "always got through". Towers at 6
+    // let the small toys live, a tank of 26 and mice at 3 energy bring the three within about 2 of each other; tanks
+    // sent in rounds 2 to 5 arrive about a third of the time; the match-level numbers hold.)
+    // (then the simulated hands were taught to play as people do: read the queue, defend the lane a tank is on, keep
+    // snowballs back, raise the shield. Against that defence a tank of 26 arrived 2% to 15% in rounds 2 to 5 and battles
+    // ran to the last round, so: a tank of 32 and a workshop of 16. All-rounders 3 v 3: soldiers 23%, mice 22%, tanks 32%
+    // arrive; 144 s; every battle ends with a workshop down.)
+    units: { ...DEFAULT_LANES.units, tank: { ...DEFAULT_LANES.units.tank, hp: 32 }, mouse: { ...DEFAULT_LANES.units.mouse, cost: 3 } },
+    towers: { ...DEFAULT_LANES.towers, snow: { ...DEFAULT_LANES.towers.snow, dps: 6 }, cannon: { ...DEFAULT_LANES.towers.cannon, dps: 6 } } },
 };
 
 export interface TeamState {
@@ -133,7 +144,7 @@ function paid(s: TowerState, round: number): [TeamState, TeamState] {
 }
 /** How much sturdier than its kind a toy sent in round `round` is. */
 export const toughAt = (s: Pick<TowerState, 'cfg'>, round: number) => 1 + s.cfg.toughen * Math.max(0, round - 1);
-const teamOf = (s: TowerState, pid: PlayerId) => s.teams.findIndex((t) => t.members.includes(pid));
+const teamOf = (s: TowerState, pid: PlayerId) => teamIndexOf(s.teams, pid);
 
 function finish(ctx: MatchCtx, s: TowerState, winner: 'A' | 'B' | null, reason: string): Transition<TowerState> {
   const done: TowerState = { ...s, stage: 'done', ...(winner ? { winner } : {}) };
@@ -142,17 +153,8 @@ function finish(ctx: MatchCtx, s: TowerState, winner: 'A' | 'B' | null, reason: 
     health: { A: a.hp, B: b.hp }, sent: { A: a.sent, B: b.sent }, stopped: { A: a.stopped, B: b.stopped }, towers: { A: a.towers.length, B: b.towers.length }, rounds: s.round,
     teams: s.teams.map((t) => ({ teamId: t.teamId, captainId: t.captainId, members: t.members })), lanes: LANES_VERSION,
   };
-  const performance = s.teams.flatMap((t) => t.members.map((playerId) => ({ playerId, contribution: Math.round((t.credit[playerId] || 0) * 100) / 100 })));
-  const base = { gameId: towers.id, instanceId: ctx.instanceId, mode: ctx.mode, performance, metrics, scoringPolicyVersion: 'captain_team@3', reason };
-  const duelists = ctx.duelists!;
-  if (!winner) return { state: done, result: { ...base, status: 'requires_tiebreaker', winners: [], losers: [], duel: { duelists, resolutionReason: reason } }, events: [`🏰 Elf Tower Wars: ${reason}`] };
-  const win = s.teams.find((t) => t.teamId === winner)!, lose = s.teams.find((t) => t.teamId !== winner)!;
-  const result: GameResult = {
-    ...base, status: 'resolved', winners: win.members, losers: lose.members,
-    rewards: win.members.map((playerId) => ({ playerId, points: s.cfg.rewardBase, reason: 'the winning team' })),
-    duel: { duelists, winningDuelistId: win.captainId, losingDuelistId: lose.captainId, resolutionReason: reason },
-  };
-  return { state: done, result, events: [`🏰 Elf Tower Wars: team ${win.teamId} (${reason})`] };
+  const { result, event } = captainTeams({ gameId: towers.id, instanceId: ctx.instanceId, mode: ctx.mode, duelists: ctx.duelists!, policyVersion: '3', label: '🏰 Elf Tower Wars' }, s.teams, winner, reason, s.cfg.rewardBase, metrics);
+  return { state: done, result, events: [event] };
 }
 
 /** The end of this half, and a wake-up while anything is walking. */
@@ -283,7 +285,7 @@ export const towers: GameDefinition<TowerConfig, TowerState, TowerAction> = {
 
   createInitialState(ctx, c) {
     if (!ctx.duelists) throw new Error('Elf Tower Wars needs two captains');
-    const deal = checkAssignment(c.teams, ctx.duelists) || assignTeams(ctx.duelists, ctx.participants, ctx.rng);
+    const deal = dealTeams(ctx, c.teams);
     const first: TowerState = {
       cfg: c, stage: 'running', phase: 'plan', round: 1, phaseAt: ctx.now, phaseEndsAt: ctx.now + c.planMs, startedAt: ctx.now, field: newField(ctx.now, c.rules), queue: [],
       teams: deal.teams.map((t): TeamState => {
@@ -345,8 +347,7 @@ export const towers: GameDefinition<TowerConfig, TowerState, TowerAction> = {
 
   projectForPlayer(raw, pid, now) {
     const s = whole(raw);
-    const ti = teamOf(s, pid);
-    return { ...publicView(s, now), myTeam: ti >= 0 ? s.teams[ti].teamId : null };
+    return { ...publicView(s, now), myTeam: myTeamOf(s.teams, pid) };
   },
   projectForTv: (raw, now) => publicView(whole(raw), now),
   projectForHost: (raw, now) => publicView(whole(raw), now),
@@ -382,6 +383,7 @@ export function handOffers(ctx: MatchCtx, raw: TowerState, who: PlayerId, lean?:
 
   if (s.phase === 'march') {
     if (leaning === 'send') return [];
+    if (leaning === 'all') return watchful(ctx, s, ti, who, have);
     const out: TowerAction[] = [];
     for (let lane = 0; lane < p.lanes; lane++) {
       if (have >= p.shieldCost && ctx.now >= me.shieldAt && coming(lane).filter((u) => 1 - u.pos <= 0.12).length >= 2) out.push({ kind: 'shield', lane });
@@ -422,10 +424,108 @@ export function handOffers(ctx: MatchCtx, raw: TowerState, who: PlayerId, lean?:
   if (leaning === 'send') { const o = sends(); return o.length ? o : doneNow; }
   if (leaning === 'build') { const b = builds(); if (b.length) return b; if (wanted()) return doneNow; const o = sends(); return o.length ? o : doneNow; }   // (saving up for the next tower)
   if (leaning === 'defend') { const b = builds(); if (b.length) return b; const o = sends(p.shieldCost); return o.length ? o : doneNow; }                  // keeps a shield's worth back
-  // an all-rounder: the team's towers keep pace with the rounds (about two levels a round between them); the rest
-  // goes on toys, with a snowball's worth kept back now and then
-  const built = me.towers.reduce((n, x) => n + (x.level || 1), 0);
-  if (built < 2 * s.round) { const b = builds(); if (b.length) return b; }
-  const o = sends(t.members.indexOf(who) % 2 === 0 ? p.zapCost : 0);
-  return o.length ? o : doneNow;
+  // an all-rounder plays as a person at the table does (see `thoughtful`): it reads what the other team has lined up
+  // and where their towers are, and keeps something back for the march
+  const plan = thoughtful(s, ti, who, have);
+  return plan.length ? plan : doneNow;
+}
+
+/** How dangerous a toy is to a workshop: its health as it will set out this round (a whole pack together). */
+const menace = (s: TowerState, kind: string) => (s.cfg.rules.units[kind]?.hp || 0) * toughAt(s, s.round) * Math.max(1, s.cfg.rules.units[kind]?.pack || 1);
+/** How hard `side`'s towers on `lane` bite: hurt a second, all together. */
+const bite = (s: TowerState, side: number, lane: number) => s.field.sides[side].towers.filter((x) => x.lane === lane).reduce((n, x) => n + (s.cfg.rules.towers[x.kind]?.dps || 0) * powerOf(x, s.cfg.rules), 0);
+/** Roughly how long a slow toy is under a lane's towers (seconds): what `bite` is multiplied by to guess the hurt. */
+const UNDER_FIRE_S = 3.2;
+
+/** An all-rounder's plan, one press at a time, as a person makes it (Kevin, 2026-11-24: the bots he was judging the
+ *  balance by never looked at the queue, never held energy back and never raised a shield).
+ *  - It LOOKS: the other team's queue is on every screen. A lane with a teddy tank lined up wants two towers that
+ *    shoot (a snow tower first: it hits one toy hard) and then wants them built up; a lane with mice wants a cannon;
+ *    any lane with something coming wants a tower.
+ *  - It KEEPS SOMETHING BACK for the march: a snowball always, two when a tank is lined up, and one of the team a
+ *    shield as well once the workshop is half gone.
+ *  - It SENDS where the other team is weakest, and what that lane is worst at stopping: mice where there is no cannon,
+ *    a tank where little shoots, else soldiers. */
+function thoughtful(s: TowerState, ti: number, who: PlayerId, have: number): TowerAction[] {
+  const p = s.cfg.rules, f = s.field, me = f.sides[ti], foe = 1 - ti, t = s.teams[ti];
+  const lanes = Array.from({ length: p.lanes }, (_, l) => l);
+  const theirs = (lane: number) => [...s.queue.filter((q) => q.side === foe && q.lane === lane).map((q) => q.unit), ...f.units.filter((u) => u.side === foe && u.lane === lane).map((u) => u.kind)];
+  const threat = (lane: number) => theirs(lane).reduce((n, k) => n + menace(s, k), 0);
+  const soldier = p.units.soldier?.hp || 12;
+  const big = (lane: number) => theirs(lane).some((k) => !(p.units[k]?.pack) && (p.units[k]?.hp || 0) >= 2 * soldier);
+  const pack = (lane: number) => theirs(lane).some((k) => (p.units[k]?.pack || 1) > 1);
+  const at = (lane: number, slot: number) => me.towers.find((x) => x.lane === lane && x.slot === slot);
+  const free = (lane: number) => p.slots.map((_, i) => i).filter((i) => !at(lane, i));
+  const shooters = (lane: number) => me.towers.filter((x) => x.lane === lane && (p.towers[x.kind]?.dps || 0) > 0);
+  const has = (lane: number, kind: string) => me.towers.some((x) => x.lane === lane && x.kind === kind);
+  const idx = Math.max(0, t.members.indexOf(who));
+  const byThreat = [...lanes].sort((x, y) => threat(y) - threat(x) || x - y);
+  const tankHurt = menace(s, 'tank') || 3 * soldier * toughAt(s, s.round);
+
+  // what to keep in hand for the march
+  const tankComing = lanes.some(big);
+  const keep = Math.min(have, (s.round >= 2 ? p.zapCost * (tankComing ? 2 : 1) : 0) + (idx === 0 && me.hp <= p.baseHp * 0.5 ? p.shieldCost : 0));
+
+  // the tower this plan most needs, if any (null: none; an empty list: one is needed and cannot be paid for yet)
+  const build = (lane: number, slot: number, tower: string): TowerAction[] => ((p.towers[tower]?.cost ?? Infinity) <= have ? [{ kind: 'build', lane, slot, tower }] : []);
+  const better = (lane: number, kind?: string) => shooters(lane).filter((x) => (!kind || x.kind === kind) && (x.level || 1) < p.maxLevel).sort((x, y) => (x.level || 1) - (y.level || 1))[0];
+  let need: TowerAction[] | null = null;
+  for (const lane of byThreat) {
+    if (!threat(lane)) break;
+    const spots = free(lane);
+    if (pack(lane) && p.towers.cannon && !has(lane, 'cannon') && spots.length) { need = build(lane, spots[spots.length - 1], 'cannon'); break; }
+    if (big(lane)) {
+      if (shooters(lane).length < 2 && spots.length) { need = build(lane, spots[0], 'snow'); break; }
+      const up = better(lane, 'snow') || better(lane);
+      if (up && bite(s, ti, lane) * UNDER_FIRE_S < tankHurt) { need = build(lane, up.slot, up.kind); break; }
+    }
+    if (!shooters(lane).length && spots.length) { need = build(lane, spots[0], 'snow'); break; }
+  }
+  // nothing pressing: the team's towers keep pace with the rounds (the barest lane first, then the weakest tower)
+  if (!need && me.towers.reduce((n, x) => n + (x.level || 1), 0) < 2 * s.round) {
+    const bare = [...lanes].sort((x, y) => shooters(x).length - shooters(y).length || threat(y) - threat(x) || x - y)[0];
+    const spots = free(bare);
+    if (spots.length) need = build(bare, spots[0], shooters(bare).some((x) => x.kind === 'snow') && p.towers.cannon ? 'cannon' : 'snow');
+    else {
+      const up = [...me.towers].filter((x) => (p.towers[x.kind]?.dps || 0) > 0 && (x.level || 1) < p.maxLevel).sort((x, y) => (x.level || 1) - (y.level || 1) || threat(y.lane) - threat(x.lane) || x.lane - y.lane || x.slot - y.slot)[0];
+      if (up) need = build(up.lane, up.slot, up.kind);
+    }
+  }
+  if (need && need.length) return need;
+  // (a tower is needed against something big and cannot be paid for: nothing to press; "done", and it is saved)
+  if (need && tankComing) return [];
+
+  // toys: down the lanes they have defended least, the kind each is worst at stopping
+  const spend = have - keep;
+  const open = lanes.filter((lane) => queued(s, ti, lane) < s.cfg.maxQueue).sort((x, y) => bite(s, foe, x) - bite(s, foe, y) || queued(s, ti, x) - queued(s, ti, y) || x - y);
+  const out: TowerAction[] = [];
+  for (const lane of open.slice(0, 2)) {
+    const cannon = f.sides[foe].towers.some((x) => x.lane === lane && x.kind === 'cannon');
+    const picks = [!cannon && p.units.mouse ? 'mouse' : '', p.units.tank && s.round >= 2 && bite(s, foe, lane) * UNDER_FIRE_S < tankHurt ? 'tank' : '', 'soldier'].filter((k) => k && p.units[k] && p.units[k].cost <= spend);
+    for (const unit of picks.slice(0, 2)) out.push({ kind: 'send', lane, unit });
+  }
+  return out;
+}
+
+/** An all-rounder's march: eyes on the TV. A snowball at the biggest thing in reach (a tank as soon as it can be hit,
+ *  small toys only when they are nearly in), the shield when a tank or a crowd is at the door, the avalanche with a
+ *  teammate when a lane is full or a tank has company. */
+function watchful(ctx: MatchCtx, s: TowerState, ti: number, who: PlayerId, have: number): TowerAction[] {
+  const p = s.cfg.rules, f = s.field, me = f.sides[ti], t = s.teams[ti];
+  const coming = (lane: number) => f.units.filter((u) => u.side !== ti && u.lane === lane);
+  const soldier = p.units.soldier?.hp || 12;
+  const isBig = (u: Unit) => !(p.units[u.kind]?.pack) && (p.units[u.kind]?.hp || 0) >= 2 * soldier;
+  const out: TowerAction[] = [];
+  for (let lane = 0; lane < p.lanes; lane++) {
+    const near = coming(lane).filter((u) => 1 - u.pos <= 0.1);
+    if (have >= p.shieldCost && ctx.now >= me.shieldAt && (near.length >= 2 || near.some(isBig))) { out.push({ kind: 'shield', lane }); continue; }
+    if (have < p.zapCost || ctx.now < me.zapAt) continue;
+    const aim = zapTarget(f, ti, lane, p);
+    if (aim && (isBig(aim) || 1 - aim.pos <= 0.22)) out.push({ kind: 'zap', lane });
+  }
+  if (have >= p.comboCost && ctx.now >= me.comboAt) {
+    if (armed(me, ctx.now, p)) { if (me.armBy !== who) out.unshift({ kind: 'combo', lane: me.armLane }); }
+    else if (t.active.length >= 2) for (let lane = 0; lane < p.lanes; lane++) { const on = coming(lane).filter((u) => 1 - u.pos <= p.comboReach); if (on.length >= 3 || (on.length >= 2 && on.some(isBig))) out.push({ kind: 'combo', lane }); }
+  }
+  return out;
 }

@@ -4,8 +4,10 @@
 // what it did. Everyone else is told to watch the TV.
 import { ArenaWatch } from '../ui/ArenaWatch';
 import { useEffect, useRef } from 'react';
+import { nameOf } from '../core/names';
 import { healthPct, robotView } from '../core/minigames/robots/view';
-import { useServerNow } from '../net/hooks';
+import { useArenaNow } from '../net/hooks';
+import { arenaPress, useOnChange } from '../ui/arenaPhone';
 import { BUSY_WORDS, PART_NAMES, ROBOT_COLORS } from '../ui/robots/look';
 import { buzz, play } from '../ui/sound';
 import { usePlayer } from './PlayerContext';
@@ -22,24 +24,22 @@ function useSideBuzz(side: string) {
 export function RobotCard() {
   const { game, me, send } = usePlayer();
   const v = robotView(game.arenaView!.view);
-  const ticking = useServerNow(100);
-  const now = game.arenaView!.pausedAt ?? ticking;       // paused: the fight stands as it was
-  const name = (id: string) => game.players?.[id]?.name || 'Someone';
+  const now = useArenaNow(game.arenaView!, 100);         // paused: the fight stands as it was
+  const name = (id: string) => nameOf(game, id, 'Someone');
   const seat = v.mySeat ?? (v.order[0] === me ? 0 : v.order[1] === me ? 1 : null);
   const mine = seat != null ? v.fighters[seat] : null;
   const theirs = seat != null ? v.fighters[seat === 0 ? 1 : 0] : null;
 
   // my robot took a blow: the phone thumps (harder when a part goes, hardest for the head)
-  const health = useRef(mine?.health ?? 0);
   const parts = useRef(mine?.lost.length ?? 0);
-  useEffect(() => {
-    const h = mine?.health ?? 0, n = mine?.lost.length ?? 0;
-    if (h < health.current) { buzz(n >= v.parts ? [200, 80, 300] : n > parts.current ? [70, 30, 70] : 35); play('thud'); }
-    health.current = h; parts.current = n;
-  }, [mine?.health]); // eslint-disable-line react-hooks/exhaustive-deps
+  useOnChange(mine?.health ?? 0, (h, was) => {
+    const n = mine?.lost.length ?? 0;
+    if (h < was) { buzz(n >= v.parts ? [200, 80, 300] : n > parts.current ? [70, 30, 70] : 35); play('thud'); }
+    parts.current = n;
+  });
 
   // a press the room refuses ("Not yet", a pad pressed between rounds) just doesn't happen: no message on the phone
-  const press = (action: Record<string, unknown>) => { void send({ type: 'arena', action }, { quiet: true }); };
+  const press = (action: Record<string, unknown>) => { void arenaPress(send, action); };
   const guarding = useRef(false);
   const guard = (on: boolean) => {
     if (guarding.current === on) return;
@@ -64,6 +64,10 @@ export function RobotCard() {
     return () => { window.removeEventListener('keydown', down); window.removeEventListener('keyup', up); guard(false); };
   }, [fighting]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // (a hook: before the watcher's early return, so the hooks run in the same order when a seat comes or goes)
+  const side = seat != null && seat === v.left ? 'left' : 'right';
+  useSideBuzz(side);
+
   if (seat == null || !mine || !theirs) {
     const [a, b] = v.order;
     return (
@@ -75,8 +79,6 @@ export function RobotCard() {
   const rival = v.order[seat === 0 ? 1 : 0];
   // which side of the TV my robot is on this round: its fists are on the side of the phone that faces the other robot
   // (on the left of the TV: punches under the right thumb), its block and dodge behind them. They swap with the robots.
-  const side = seat === v.left ? 'left' : 'right';
-  useSideBuzz(side);
   const busy = mine.busy && mine.busyUntil > now ? mine.busy : undefined;
   const ready = fighting && !busy && !mine.punch;
   const guardLeft = mine.guard ? Math.max(0, 1 - (now - mine.guard.since) / v.guardMaxMs) : 1;

@@ -7,8 +7,8 @@ const { test, expect } = require('@playwright/test');
 const H = require('./helpers');
 
 const NAMES = ['Alice', 'Bob', 'Charlie', 'Dana'];
-const shot = async (page, name) => { if (process.env.MS_SHOTS) await page.screenshot({ path: `${process.env.MS_SHOTS}/${name}.png` }); };
-const arena = (room) => H.dbGet(room, 'arena');
+const shot = H.shotter('MS_SHOTS');
+const arena = H.arena;
 /** Stand team A's robot somewhere on the course, on its feet (the long walk is the unit tests' job). */
 async function place(room, pos, more = {}) {
   const a = await arena(room);
@@ -17,25 +17,18 @@ async function place(room, pos, more = {}) {
   await H.dbPut(room, 'arena/state', { ...a.state, teams });
   await H.dbPut(room, 'arena/stateVersion', a.stateVersion + 50);
 }
-const tap = (page, id) => page.getByTestId(id).dispatchEvent('pointerdown', { pointerId: 1, pointerType: 'touch' });
+const tap = H.tap;
 
 test('Mecha Santa: your job is your pad; legs in turn move the robot on the TV; the same leg twice stumbles; first over the line wins', async ({ browser }) => {
   test.setTimeout(180000);
   const r = await H.createGame(browser, {});
   const { pages, contexts, errors: phoneErrors } = await H.joinPlayers(browser, r.roomCode, NAMES);
-  const tvCtx = await browser.newContext({ viewport: { width: 1600, height: 900 } });
+  const { ctx: tvCtx, tv, errors: tvErrors } = await H.openTv(browser, r.roomCode);
   try {
-    const tv = await tvCtx.newPage();
-    const tvErrors = [];
-    tv.on('pageerror', (e) => tvErrors.push(String(e)));
-    await tv.goto(`${H.BASE}/tv.html?room=${r.roomCode}`);
     const p = await H.playersByName(r.roomCode);
     const nameOf = (id) => NAMES.find((n) => p[n].id === id);
 
-    await r.host.getByTestId('lab-open').click();
-    await r.host.getByTestId('lab-game').selectOption('mecha_santa');
-    await expect(r.host.getByTestId('lab-mode')).toHaveValue('captain_teams');
-    await r.host.getByTestId('lab-start').click();
+    await H.labStart(r.host, 'mecha_santa', { mode: 'captain_teams' });
     await expect(tv.getByTestId('mecha-stage')).toBeVisible();
 
     // two teams of two: a leg and one more job each

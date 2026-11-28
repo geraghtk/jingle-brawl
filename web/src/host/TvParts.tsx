@@ -1,24 +1,52 @@
 // The pieces the TV's main-game scenes are built from (host/TvStage.tsx, host/TvScenes.tsx): a name set
 // as big as fits, an avatar and a gift box sized in the picture's own unit, the players' rail.
+import { useEffect, useState } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
-import type { Game, Gift, PlayerId } from '../core/types';
+import type { Gift, PlayerId } from '../core/types';
+import { chipWord, nameOf } from '../core/names';
 import { Avatar, avatarColor } from '../ui/avatar';
-import { fitText, railShape } from '../ui/tvLayout';
+import { GiftBox as GiftBoxArt, NaughtyDots, naughtyOf } from '../ui/GiftBox';
+import { breakable, fitRow, fitText, PIC_W, railShape, railWidths } from '../ui/tvLayout';
 import { useHost } from './HostContext';
 
 /** n hundredths of the picture's height, as a CSS length. */
 export const u = (n: number) => `calc(var(--tvu) * ${n})`;
 export const vars = (o: Record<string, string | number>) => o as CSSProperties;
 
-export const nameOf = (game: Game, id?: PlayerId | null) => (id && game.players?.[id]?.name) || 'Someone';
-export const chipWord = (n: number) => `${n} chip${n === 1 ? '' : 's'}`;
+export { chipWord, nameOf };
 
 /** Text set as big as fits its box: it shrinks, then wraps between words; it never breaks a word or leaves the box. */
-export function Fit({ text, width, max, min, lines = 1, upper = false, className = '', testid, id }: {
+/** How wide the TV's picture is, in its own unit: 16:9 (`PIC_W`) or wider, when the window is wider (the picture fills the
+ *  window's width: grids laid out in the unit get the extra room instead of leaving it empty). */
+export function usePicWidth(): number {
+  const read = () => (typeof window === 'undefined' ? PIC_W : Math.max(PIC_W, (window.innerWidth / Math.max(1, window.innerHeight)) * 100));
+  const [w, setW] = useState(read);
+  useEffect(() => { const on = () => setW(read()); window.addEventListener('resize', on); return () => window.removeEventListener('resize', on); }, []);
+  return w;
+}
+
+export function Fit({ text, width, max, min, lines = 1, upper = false, className = '', testid, id, row, rowWidth, boxH }: {
   text: string; width: number; max: number; min: number; lines?: number; upper?: boolean; className?: string; testid?: string; id?: string;
+  /** Every text of the row this one is in: they are all set at the size the hardest needs (`fitRow`). */
+  row?: string[];
+  /** The width the row is fitted at, when this box is wider than the others (a grown rail tile). */
+  rowWidth?: number;
+  /** A one-line box's fixed height (u): a name too long for one line at a fair size may break once (at a space or a
+   *  hyphen) into two lines in the same height, instead of being set tiny (Kevin's TV review, 2026-11-27). */
+  boxH?: number;
 }) {
   const shown = upper ? text.toUpperCase() : text;
-  const f = fitText(shown, { width, max, min, maxLines: lines, upper });
+  const own = fitText(shown, { width, max, min, maxLines: lines, upper });
+  const rowSize = row ? fitRow(row, { width: rowWidth ?? width, max, min, maxLines: lines, upper }) : own.size;
+  const f = { ...own, size: Math.min(own.size, rowSize) };
+  const two = boxH && lines === 1 && own.size < rowSize && breakable(shown).length > 1
+    ? fitText(shown, { width, max: Math.min(rowSize, boxH / 2.3), min, maxLines: 2, upper }) : null;
+  if (two && !two.tight && two.size > own.size + 0.2) {
+    return (
+      <div id={id} data-testid={testid} className={`tvs-fit two ${className}`}
+        style={{ fontSize: u(two.size), maxWidth: u(width), lineHeight: u(boxH! / 2), whiteSpace: 'normal', WebkitLineClamp: 2 }}>{shown}</div>
+    );
+  }
   return (
     <div id={id} data-testid={testid} className={`tvs-fit${f.tight ? ' tight' : ''} ${className}`}
       style={{ fontSize: u(f.size), maxWidth: u(width), WebkitLineClamp: lines }}>{shown}</div>
@@ -33,15 +61,13 @@ export function Av({ id, size, className = '' }: { id?: PlayerId | null; size: n
 
 export function GiftBox({ name, size, color }: { name?: string; size: number; color?: string }) {
   return (
-    <div className="f6-gift tvs-gift" style={vars({ '--gift': u(size), '--gift-color': color ?? avatarColor(name || 'gift') })}>
-      <span className="ribbon-v" /><span className="ribbon-h" /><span className="bow" />
-    </div>
+    <GiftBoxArt className="tvs-gift" color={color ?? avatarColor(name || 'gift')} style={vars({ '--gift': u(size) })} />
   );
 }
 
 export const Naughty = ({ level }: { level?: number }) => {
-  const n = Math.max(0, Math.min(5, level ?? 0));
-  return <span className="tvs-naughty" aria-label={`Naughty level ${n}`}>NAUGHTY <i>{'●'.repeat(n)}{'○'.repeat(5 - n)}</i></span>;
+  const n = naughtyOf(level);
+  return <span className="tvs-naughty" aria-label={`Naughty level ${n}`}>NAUGHTY <i><NaughtyDots level={n} /></i></span>;
 };
 
 /** A line that says who the table is waiting for. */
@@ -72,23 +98,31 @@ export function GiftTiles({ gifts, max = 6 }: { gifts: [string, Gift][]; max?: n
 export function Rail({ focus }: { focus: Set<PlayerId> }) {
   const { game, cfg } = useHost();
   const players = Object.entries(game.players || {});
+  const picW = usePicWidth();   // (before the early return: hooks in the same order on every render)
   if (!players.length) return null;
-  const shape = railShape(players.length);
+  const shape = railShape(players.length, picW - 6);
   const av = shape.compact ? 5 : Math.min(8, shape.tileW * 0.32);
   const chips = !!cfg.publicChips;
-  const textW = shape.tileW - av - (shape.compact ? 3.4 : 4.4);
+  const chrome = av + (shape.compact ? 3.4 : 4.4);
+  const textW = shape.tileW - chrome;
+  const names = players.map(([, p]) => p.name);
+  const nameMax = shape.compact ? 2.2 : 2.6;
+  // one row: a long name's tile takes some of the rail's spare room, so it is set at the row's size (railWidths)
+  const widths = shape.compact ? null
+    : railWidths(names, { width: picW - 6, tileW: shape.tileW, chrome, gap: 1.2, size: fitRow(names, { width: textW, max: nameMax, min: 1.1 }) });
+  const cols = widths ? { gridTemplateColumns: widths.map(u).join(' ') } : {};
   return (
-    <footer className={`tvs-rail${shape.compact ? ' compact' : ''}`} id="players-grid" style={vars({ '--cols': shape.cols, '--tile': u(shape.tileW) })}>
-      {players.map(([id, p]) => {
+    <footer className={`tvs-rail${shape.compact ? ' compact' : ''}`} id="players-grid" style={{ ...vars({ '--cols': shape.cols, '--tile': u(shape.tileW) }), ...cols }}>
+      {players.map(([id, p], i) => {
         const gift = p.giftId ? game.gifts?.[p.giftId]?.name || 'A gift' : null;
         return (
           <div key={id} className={`tvs-seat${focus.has(id) ? ' on' : ''}${gift ? ' has' : ''}`} data-player-id={id}>
             <Av id={id} size={av} />
             <div className="tvs-seat-txt">
-              <Fit text={p.name} width={textW} max={shape.compact ? 2.2 : 2.9} min={1.3} lines={2} className="tvs-seat-name" />
+              <Fit text={p.name} row={names} width={widths ? widths[i] - chrome : textW} rowWidth={textW} max={nameMax} min={1.1} lines={1} className="tvs-seat-name" />
               <div className="tvs-seat-sub">
                 {chips && typeof p.chips === 'number' && <span className="tvs-seat-chips f6-num"><span className="f6-coin" />{p.chips}</span>}
-                <span className="tvs-seat-gift">{gift ?? (chips ? 'In bag' : 'In the bag')}</span>
+                {(gift || !chips) && <span className="tvs-seat-gift">{gift ?? 'In the bag'}</span>}
               </div>
             </div>
           </div>

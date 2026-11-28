@@ -3,12 +3,12 @@
 // no names: the room server sends them that way, core/projection.ts); then the gallery to vote on, as
 // big as the screen allows; then whose was whose, with the votes.
 import { useEffect, useRef, useState } from 'react';
+import { nameOf } from '../core/names';
 import { GAMES, rank, sketchScores, wallSlot } from '../core/party';
 import type { PartyGame } from '../core/party';
-import { useServerOffset } from '../net/hooks';
+import { useSecondsLeft } from '../net/hooks';
 import { Glyphs, Icon } from '../ui/icons';
 import { PartyCeremony } from '../ui/Ceremony';
-import { useSecondsLeft } from '../ui/PartyResults';
 import { sketchGrid, WALL } from '../ui/sketchGrid';
 import { PartyReady } from '../ui/PartyReady';
 import '../ui/party.css';
@@ -41,10 +41,9 @@ function Wall({ n, children, testid }: { n: number; children: React.ReactNode; t
 
 export function SketchStage({ mg }: { mg: PartyGame }) {
   const { game, cfg } = useHost();
-  const offset = useServerOffset();
-  const secs = useSecondsLeft(mg.phaseEndsAt, offset);
+  const secs = useSecondsLeft(mg.phaseEndsAt);
   const g = GAMES[mg.type];
-  const name = (id: string) => game.players?.[id]?.name || '?';
+  const name = (id: string) => nameOf(game, id, '?');
   const ids = mg.participants || [];
   const clock = <span className={`sk-clock${secs <= 5 ? ' hurry' : ''}`} aria-label={`${secs} seconds left`}>{secs}s</span>;
 

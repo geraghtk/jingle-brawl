@@ -43,6 +43,7 @@ export interface Settings {
   pace?: 'normal' | 'relaxed';
   /** The first time a mini-game comes up in a night it is played for a moment with nothing at stake, then for real. */
   practiceRound?: boolean;
+  autoDraw?: boolean;               // the room draws the next name and ends the night (settings.ts)
   aiCriticEnabled?: boolean;       // (games from before AI Draw Off became a duel game)
   aiCriticUrl?: string;
   /** AI Draw Off's critic: the host's own OpenAI / Gemini key (given to the room server, never stored), or the local critic. */
@@ -80,7 +81,7 @@ export interface Bid { amount: number; submittedAt?: number; sealed?: true }
 export interface DuelVote { playerId?: PlayerId; votedFor: PlayerId; stake?: number; timestamp?: number }
 
 export type TurnPhase =
-  | 'bidding' | 'reveal' | 'yield_choice' | 'duel_pending' | 'yield_pending' | 'tiebreaker_pending'
+  | 'naming' | 'bidding' | 'reveal' | 'yield_choice' | 'duel_pending' | 'yield_pending' | 'tiebreaker_pending'
   | 'duel' | 'reprisal' | 'minigame_party' | 'minigame_draw_off' | 'minigame_arena'
   | 'endgame_choice' | 'endgame_steal_select' | 'endgame_bidding' | 'endgame_reveal' | 'endgame_nobids';
 
@@ -116,10 +117,13 @@ export interface Turn {
   duelVotes?: Record<PlayerId, DuelVote>;
   voteEndsAt?: number;             // duel voting window (host clock); see voting.ts
   voteClosed?: boolean;            // host closed voting early
+  duelReady?: Record<PlayerId, boolean>;   // the duelists who have said they are ready (duelready.ts)
+  duelReadyAt?: number;
   // which duel is played (duelgame.ts)
   duelGame?: DuelGameChoice;
   wheel?: WheelSpin;
   duelAppStartedAt?: number;
+  duelGameAt?: number;             // when the picker picked the duel's game
   duelGameWinner?: PlayerId;       // an in-app duel game decided it; the host resolves
   duelGameOutcome?: { status: 'no_contest'; reason: string } | null; // it couldn't decide: the host picks
   arenaHandedOff?: string;         // a runtime mini-game handed its result back (once)

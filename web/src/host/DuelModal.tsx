@@ -4,12 +4,13 @@ import { useHost } from './HostContext';
 import { useVoteGate, VotePanel } from './VoteGate';
 import { Avatar } from '../ui/avatar';
 import { FitName } from '../ui/FittedName';
+import { nameOf } from '../core/names';
 
 export function DuelModal() {
   const { game, send, tv } = useHost();
   const t = game.currentTurn;
   const open = t?.phase === 'duel' && !t.isTiebreak;
-  const name = (id?: string) => (id && game.players?.[id]?.name) || 'Unknown';
+  const name = (id?: string) => nameOf(game, id, 'Unknown');
   const gift = t?.giftId ? game.gifts?.[t.giftId] : undefined;
   const pot = t?.pot || 0;
   const tax = t?.tax || 0;

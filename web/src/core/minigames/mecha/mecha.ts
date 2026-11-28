@@ -8,10 +8,11 @@
 // A new course is laid out for every race (course.ts). Settled by the clock: nothing is sent per frame, a screen draws each robot
 // where it is now from the times in the view. Both teams walk the same course with the same kicks.
 import type { PlayerId } from '../../types';
-import type { GameDefinition, GameResult, MatchCtx, Transition } from '../contracts';
-import { crewFor, mayWork } from '../engines/roles';
-import { assignTeams, checkAssignment } from '../engines/teams';
+import type { GameDefinition, MatchCtx, Transition } from '../contracts';
+import { crewFor, mayWork, onDuty as dutyOf } from '../engines/roles';
+import { bellAndTick, dealTeams, myTeamOf, ringBell, teamIndexOf } from '../engines/teams';
 import type { TeamAssignment } from '../engines/teams';
+import { captainTeams } from '../scoring';
 import {
   blocker, boostNear, comingUp, DEFAULT_WALK, free, gapAhead, grab, gripAhead, jump, leanAt, newWalker, nextAt, posAt, push, settle as settleWalk, shiftWalker, smash, step,
   swingAt, WALKER_VERSION, wallAhead, wholeWalker, NO_LEG,
@@ -83,19 +84,14 @@ function whole(s: MechaState): MechaState {
     teams: s.teams.map((t): TeamState => ({ ...t, members: t.members || [], crew: JOBS.map((_, k) => t.crew?.[k] || []), turn: JOBS.map((_, k) => t.turn?.[k] || 0), walk: t.walk || s.cfg.walk, walker: wholeWalker(t.walker), credit: t.credit || {} })) as [TeamState, TeamState],
   };
 }
-const teamOf = (s: MechaState, pid: PlayerId) => s.teams.findIndex((t) => t.members.includes(pid));
+const teamOf = (s: MechaState, pid: PlayerId) => teamIndexOf(s.teams, pid);
 
 /** One of job `k`'s crew, in turn (the simulator's: which of two on a leg presses next). */
-export const onDuty = (t: Pick<TeamState, 'crew' | 'turn'>, k: number): PlayerId => t.crew[k][(t.turn[k] || 0) % t.crew[k].length];
+export const onDuty = (t: Pick<TeamState, 'crew' | 'turn'>, k: number): PlayerId => dutyOf(t.crew, t.turn, k);
 /** May `who` do job `k`: it is theirs (two who share a job may both press whenever: they have to agree who
  *  does, or the leg goes twice), or its whole crew has dropped out and they are on the team. */
 const mayDo = (connected: (p: PlayerId) => boolean, t: TeamState, who: PlayerId, k: number): boolean => mayWork(connected, t.crew, t.members, who, k);
 const jobsNow = (connected: (p: PlayerId) => boolean, t: TeamState, who: PlayerId) => JOBS.map((_, k) => k).filter((k) => mayDo(connected, t, who, k));
-
-function teamsFrom(ctx: MatchCtx, c: MechaConfig): TeamAssignment {
-  const given = checkAssignment(c.teams, ctx.duelists);
-  return given || assignTeams(ctx.duelists!, ctx.participants, ctx.rng);
-}
 
 function finish(ctx: MatchCtx, s: MechaState, winner: 'A' | 'B' | null, reason: string): Transition<MechaState> {
   const done: MechaState = { ...s, stage: 'done', ...(winner ? { winner } : {}) };
@@ -106,24 +102,15 @@ function finish(ctx: MatchCtx, s: MechaState, winner: 'A' | 'B' | null, reason: 
     finishedAt: { A: a.walker.finishedAt, B: b.walker.finishedAt }, slips: { A: a.walker.slips, B: b.walker.slips },
     teams: s.teams.map((t) => ({ teamId: t.teamId, captainId: t.captainId, members: t.members })), walker: WALKER_VERSION,
   };
-  const performance = s.teams.flatMap((t) => t.members.map((playerId) => ({ playerId, contribution: Math.round((t.credit[playerId] || 0) * 100) / 100 })));
-  const base = { gameId: mecha.id, instanceId: ctx.instanceId, mode: ctx.mode, performance, metrics, scoringPolicyVersion: 'captain_team@2', reason };
-  const duelists = ctx.duelists!;
-  if (!winner) return { state: done, result: { ...base, status: 'requires_tiebreaker', winners: [], losers: [], duel: { duelists, resolutionReason: reason } }, events: [`🤖 Mecha Santa: ${reason}`] };
-  const win = s.teams.find((t) => t.teamId === winner)!, lose = s.teams.find((t) => t.teamId !== winner)!;
-  const result: GameResult = {
-    ...base, status: 'resolved', winners: win.members, losers: lose.members,
-    rewards: win.members.map((playerId) => ({ playerId, points: s.cfg.rewardBase, reason: 'the winning team' })),
-    duel: { duelists, winningDuelistId: win.captainId, losingDuelistId: lose.captainId, resolutionReason: reason },
-  };
-  return { state: done, result, events: [`🤖 Mecha Santa: team ${win.teamId} (${reason})`] };
+  const { result, event } = captainTeams({ gameId: mecha.id, instanceId: ctx.instanceId, mode: ctx.mode, duelists: ctx.duelists!, policyVersion: '2', label: '🤖 Mecha Santa' }, s.teams, winner, reason, s.cfg.rewardBase, metrics);
+  return { state: done, result, events: [event] };
 }
 
 /** What is due next by itself: a foot landing, a robot toppling, a lone jump giving up, the bell. */
 function deadlines(s: MechaState) {
   const times = s.teams.map((t) => nextAt(t.walker, t.walk)).filter((t): t is number => t != null);
   const soonest = times.length ? Math.min(...times) : Infinity;
-  return [{ id: 'end', at: s.endsAt }, ...(soonest < s.endsAt ? [{ id: 'tick', at: soonest }] : [])];
+  return bellAndTick(s.endsAt, soonest);
 }
 
 /** Both robots brought up to `now` (never past the bell), and what follows: over the line, the bell, overtime. */
@@ -200,7 +187,7 @@ export const mecha: GameDefinition<MechaConfig, MechaState, MechaAction> = {
 
   createInitialState(ctx, c) {
     if (!ctx.duelists) throw new Error('Mecha Santa needs two captains');
-    const deal = teamsFrom(ctx, c);
+    const deal = dealTeams(ctx, c.teams);
     const seed = Math.floor(ctx.rng() * 0x7fffffff);
     // a course given by hand is used as it is; otherwise this race gets one of its own
     const course: Course = { length: c.length, seed, obstacles: [...(c.generate ? makeCourse(ctx.rng, c.length) : c.obstacles)].sort((a, b) => a.at - b.at) };
@@ -246,7 +233,7 @@ export const mecha: GameDefinition<MechaConfig, MechaState, MechaAction> = {
     const s0 = whole(raw);
     if (s0.stage === 'done') return { state: s0 };
     // the bell is its deadline coming due (the room's clock is the judge of that, not this state's note of it)
-    const s = id === 'end' ? { ...s0, endsAt: Math.min(s0.endsAt, ctx.now) } : s0;
+    const s = ringBell(s0, id, ctx.now);
     const now = settle(ctx, s);
     if (now.over) return now.over;
     return { state: now.state, deadlines: deadlines(now.state), ...(now.state.stage !== s.stage ? { events: ['🤖 Dead level! A little longer: further along wins'] } : {}) };
@@ -299,7 +286,7 @@ export const mecha: GameDefinition<MechaConfig, MechaState, MechaAction> = {
     const s = whole(raw);
     const ti = teamOf(s, pid);
     const mine = ti >= 0 ? JOBS.map((_, k) => k).filter((k) => s.teams[ti].crew[k].includes(pid)) : [];
-    return { ...publicView(s, now), myTeam: ti >= 0 ? s.teams[ti].teamId : null, myJobs: mine };
+    return { ...publicView(s, now), myTeam: myTeamOf(s.teams, pid), myJobs: mine };
   },
   projectForTv: (raw, now) => publicView(whole(raw), now),
   projectForHost: (raw, now) => publicView(whole(raw), now),

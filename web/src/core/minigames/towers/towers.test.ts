@@ -10,7 +10,7 @@ import { rng } from '../../rng';
 import { apply, NOW, table } from '../../testkit';
 import { Tx } from '../../tx';
 import type { Game } from '../../types';
-import { advance, arm, armed, build, DEFAULT_LANES as P, energyAt, guardTarget, healthOf, newField, PACK_GAP, powerOf, send, shield, spend, targetOf, unitAt, zap } from '../engines/lanes';
+import { advance, arm, armed, build, comboHurt, zapTarget, DEFAULT_LANES as P, DEFAULT_LANES as DEFAULT_LANES_PLAIN, zapHurt, energyAt, guardTarget, healthOf, newField, PACK_GAP, powerOf, send, shield, spend, targetOf, unitAt, zap } from '../engines/lanes';
 import type { Field } from '../engines/lanes';
 import { assignTeams } from '../engines/teams';
 import { arenaAct, arenaDeadline, arenaOf, arenaPause, arenaResume, handoff, startArena } from '../runtime';
@@ -440,5 +440,125 @@ describe('Elf Tower Wars: plan, then watch', () => {
     expect(() => towers.validateConfig({ minMarchMs: 99_999 })).toThrow();
     expect(() => towers.validateConfig({ rules: { lanes: 9 } })).toThrow();
     expect(towers.validateConfig({}).rules.purse.rate).toBe(0);                 // energy comes a round at a time, never by the clock
+  });
+});
+
+describe('Elf Tower Wars: a teddy tank can be stopped (2026-11-24)', () => {
+  const R = DEFAULTS.rules;
+  const tankAt = (round: number) => send(newField(NOW, R), 1, 0, 'tank', NOW, R, toughAt({ cfg: DEFAULTS }, round)).field!;
+
+  it('a snowball takes a fifth of what a toy set out with, so it still counts against a late tank; the avalanche takes half', () => {
+    const late = tankAt(5).units[0];
+    expect(late.max).toBeCloseTo(R.units.tank.hp * 3);
+    expect(zapHurt(late, R)).toBeCloseTo(late.max! * 0.2);
+    expect(zapHurt(late, R)).toBeGreaterThan(R.zap * 3);                      // (it used to be a flat 4, whatever the toy: nothing)
+    expect(comboHurt(late, R)).toBeCloseTo(late.max! * 0.5);
+    expect(zapHurt({ kind: 'soldier', max: R.units.soldier.hp }, R)).toBe(R.zap);   // a small toy: the flat snowball, as before
+    expect(zapHurt({ kind: 'tank' }, DEFAULT_LANES_PLAIN)).toBe(DEFAULT_LANES_PLAIN.zap);   // no share set: the engine's old rule
+  });
+
+  it('a snowball goes at the biggest toy in reach on the path, not the one walking in front of it (nobody picks a toy on a phone)', () => {
+    let f = newField(NOW, R);
+    f = send(f, 1, 0, 'soldier', NOW, R).field!;
+    f = send(f, 1, 0, 'tank', NOW + 1000, R).field!;
+    f = advance(f, NOW + 9500, R);                                           // both on our half now, the soldier in front
+    const [soldier, tank] = [f.units.find((u) => u.kind === 'soldier')!, f.units.find((u) => u.kind === 'tank')!];
+    expect(soldier.pos).toBeGreaterThan(tank.pos);
+    expect(zapTarget(f, 0, 0, R)!.id).toBe(tank.id);
+    const hit = zap(f, 0, 0, NOW + 9500, R).field!;
+    expect(hit.units.find((u) => u.id === tank.id)!.hp).toBeCloseTo(tank.hp - zapHurt(tank, R));
+    expect(hit.units.find((u) => u.id === soldier.id)!.hp).toBe(soldier.hp);
+    // of two the same size, the one nearer our workshop; nothing in reach: nothing
+    let two = send(newField(NOW, R), 1, 1, 'soldier', NOW, R).field!;
+    two = send(two, 1, 1, 'soldier', NOW + 1500, R).field!;
+    two = advance(two, NOW + 8000, R);
+    expect(zapTarget(two, 0, 1, R)!.id).toBe([...two.units].sort((a, b) => b.pos - a.pos)[0].id);
+    expect(zapTarget(two, 0, 2, R)).toBeNull();
+  });
+
+  it('a phone sends only the path: anything else in the action is dropped', () => {
+    let g = play(4);
+    const a = on(g, 0), b = on(g, 1);
+    g = apply(g, act(g, b, { kind: 'send', lane: 0, unit: 'tank' }, NOW + 500));
+    g = march(g);
+    g = tick(g, st(g).phaseAt + 11_000);
+    const tank = st(g).field.units[0];
+    g = apply(g, act(g, a, { kind: 'zap', lane: 0, unit: '<script>' }, st(g).phaseAt + 11_000));
+    expect(st(g).field.units[0].hp).toBeCloseTo(tank.hp - zapHurt(tank, R));
+  });
+
+  it('round 4: two snowball towers built up once, the workshop and two snowballs stop a tank that used to walk in untouched', () => {
+    let f = tankAt(4);                                                          // 100 health
+    for (const slot of [0, 1]) { f = build(f, 0, 0, slot, 'snow', NOW, R).field!; f = build(f, 0, 0, slot, 'snow', NOW, R).field!; }
+    let now = NOW;
+    let thrown = 0;
+    while (f.units.length && f.sides[0].hp === R.baseHp && now < NOW + 40_000) {
+      now += 500;
+      f = advance(f, now, R);
+      if (thrown < 2 && f.units.length && 1 - f.units[0].pos <= R.zapReach) { const z = zap(f, 0, 0, now, R); if (z.field) { f = z.field; thrown += 1; } }
+    }
+    expect(thrown).toBe(2);
+    expect(f.units).toHaveLength(0);
+    expect(f.sides[0].hp).toBe(R.baseHp);                                       // it never arrived
+  });
+});
+
+describe('Elf Tower Wars: the simulated all-rounder plays as a person does (2026-11-24)', () => {
+  const R = DEFAULTS.rules;
+  const offers = (g: Game, who: string, now: number) => handOffers({ ...ctx(now), instanceId: 'x', mode: 'captain_teams', participants: Object.keys(g.players!), duelists: ['p1', 'p2'], connected: () => true }, st(g), who);
+  /** The game with its state changed (a later round, energy in hand). */
+  const with_ = (g: Game, change: (s: TowerState) => TowerState): Game => ({ ...g, arena: { ...arenaOf(g)!, state: change(st(g)) } } as Game);
+  const rich = (s: TowerState, energy: number): TowerState => ({ ...s, teams: s.teams.map((t) => ({ ...t, purses: Object.fromEntries(t.members.map((m) => [m, { energy, asOf: s.phaseAt }])) })) as TowerState['teams'] });
+
+  it('it reads the queue: a tank lined up on a lane gets a snow tower there first, mice get a cannon', () => {
+    let g = play(4);
+    const a = on(g, 0), b = on(g, 1);
+    g = with_(g, (s) => rich({ ...s, round: 2 }, 12));
+    g = apply(g, act(g, b, { kind: 'send', lane: 2, unit: 'tank' }, NOW + 500));
+    expect(offers(g, a, NOW + 600)).toEqual([{ kind: 'build', lane: 2, slot: 0, tower: 'snow' }]);
+    // the same lane until it has two that shoot
+    g = apply(g, act(g, a, { kind: 'build', lane: 2, slot: 0, tower: 'snow' }, NOW + 700));
+    expect(offers(g, a, NOW + 800)).toMatchObject([{ kind: 'build', lane: 2 }]);
+    // mice on another lane: a cannon there
+    let m = play(4);
+    m = with_(m, (s) => rich({ ...s, round: 2 }, 12));
+    m = apply(m, act(m, on(m, 1), { kind: 'send', lane: 0, unit: 'mouse' }, NOW + 500));
+    expect(offers(m, on(m, 0), NOW + 600)).toEqual([{ kind: 'build', lane: 0, slot: R.slots.length - 1, tower: 'cannon' }]);
+  });
+
+  it('it keeps snowballs back for the march: with only that much left it sends nothing more (it used to spend the lot)', () => {
+    let g = play(4);
+    const a = on(g, 0);
+    // every spot built and at the top, so there is nothing to build; a snowball's worth in hand, in round 3
+    const full = R.slots.flatMap((_, slot) => [0, 1, 2].map((lane) => ({ lane, slot, kind: 'snow', level: R.maxLevel })));
+    g = with_(g, (s) => rich({ ...s, round: 3, field: { ...s.field, sides: s.field.sides.map((x) => ({ ...x, towers: full })) as typeof s.field.sides } }, R.zapCost));
+    expect(offers(g, a, NOW + 600)).toEqual([{ kind: 'done' }]);
+    // with more than that, toys go down the lane the others have defended least
+    g = with_(g, (s) => rich(s, R.zapCost + R.units.soldier.cost));
+    const sends = offers(g, a, NOW + 600);
+    expect(sends.length).toBeGreaterThan(0);
+    expect(sends.every((o) => o.kind === 'send')).toBe(true);
+  });
+
+  it('in the march it throws at a tank as soon as it can be hit, and raises the shield when one is at the door', () => {
+    let g = play(4);
+    const a = on(g, 0), b = on(g, 1);
+    g = apply(g, act(g, b, { kind: 'send', lane: 1, unit: 'tank' }, NOW + 500));
+    g = march(g);
+    const M = st(g).phaseAt;
+    const far = M + Math.ceil(((1 - R.zapReach + 0.02) / R.units.tank.speed) * 1000);       // just inside a snowball's reach, a long way off
+    g = tick(g, far);
+    g = with_(g, (s) => rich(s, R.zapCost));
+    expect(offers(g, a, far)).toContainEqual({ kind: 'zap', lane: 1 });
+    // nearly in, with a shield's worth in hand: the shield
+    g = with_(g, (s) => rich({ ...s, field: { ...s.field, units: s.field.units.map((u) => ({ ...u, pos: 0.93 })) } }, R.shieldCost));
+    expect(offers(g, a, far)).toContainEqual({ kind: 'shield', lane: 1 });
+    // a lone soldier far off is left to the towers
+    let q = play(4);
+    q = apply(q, act(q, on(q, 1), { kind: 'send', lane: 1, unit: 'soldier' }, NOW + 500));
+    q = march(q);
+    q = tick(q, st(q).phaseAt + 5000);
+    q = with_(q, (s) => rich(s, R.zapCost));
+    expect(offers(q, on(q, 0), st(q).phaseAt + 5000)).toEqual([]);
   });
 });

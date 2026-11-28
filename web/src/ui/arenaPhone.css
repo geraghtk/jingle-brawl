@@ -25,7 +25,6 @@
 .ap-pill { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; padding: 5px 10px; border-radius: 999px; background: var(--team, #1d2a3a); color: #fff; font-size: 13px; }
 .ap-mid { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; text-align: center; font-variant-numeric: tabular-nums; }
 .ap-clock { flex: none; padding: 5px 10px; border-radius: 999px; background: #1d2a3a; color: #fff; font: 900 13px/1.2 var(--f6-disp, system-ui); font-variant-numeric: tabular-nums; }
-.ap-clock.hurry { background: #e0143c; }
 
 .ap-word { flex: none; min-height: 26px; margin: 0; text-align: center; font: 900 clamp(17px, 5.4vw, 20px)/1.25 var(--f6-disp, system-ui); }
 @media (max-height: 640px) { .ap { gap: 6px; padding-top: calc(8px + env(safe-area-inset-top, 0px)); padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px)); } .ap-word { min-height: 22px; } }

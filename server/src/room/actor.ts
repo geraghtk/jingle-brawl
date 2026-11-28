@@ -198,7 +198,7 @@ export class RoomActor {
 
   /** Practice bots (core/bots.ts): while a game they are in is on, each looks at it every tick and may press something. */
   private scheduleBots(): void {
-    if (this.cancelBots || this.closed || !botsBusy(this.game)) return;
+    if (this.cancelBots || this.closed || !botsBusy(this.game, this.now())) return;
     this.cancelBots = this.deps.clock.at(this.now() + BOT_TICK_MS, () => {
       this.cancelBots = null;
       let changed = this.runDue();                       // a deadline that has passed comes first, as for a person's press
@@ -217,11 +217,9 @@ export class RoomActor {
     this.cancelTimer?.();
     this.cancelTimer = null;
     if (this.closed) return;
-    const now = this.now();
-    const live = hostAuto(this.game).filter((s) => !this.fired.has(s.key));
-    if (!live.length) return;
-    const at = Math.min(...live.map((s) => s.at || now));
-    this.cancelTimer = this.deps.clock.at(Math.max(at, now), () => {
+    const at = this.nextWakeAt();
+    if (at == null) return;
+    this.cancelTimer = this.deps.clock.at(Math.max(at, this.now()), () => {
       this.cancelTimer = null;
       if (this.runDue()) this.afterChange();
       else this.schedule();

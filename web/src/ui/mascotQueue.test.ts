@@ -1,7 +1,7 @@
 // The mascots' queue: a line never shows during a turn it was not about, and a new moment does not wait
 // behind a bubble about something that has passed.
 import { describe, expect, it } from 'vitest';
-import { CHATTER_GAP_MS, emptyStage, MIN_SHOW_MS, offer, SHOW_MS, STALE_MS, step, tvGap } from './mascotQueue';
+import { CHATTER_GAP_MS, emptyStage, MIN_SHOW_MS, offer, SHOW_MS, STALE_MS, step } from './mascotQueue';
 import type { Line, Stage } from './mascotQueue';
 
 const line = (text: string, turn: number, at: number, chatter = false): Line => ({ who: 'elf', text, turn, at, chatter });
@@ -81,16 +81,3 @@ describe('the mascots: what shows, given what was said about which turn', () => 
   });
 });
 
-describe('the mascots on the TV: only in the free stretch of the top bar', () => {
-  const bar = { left: 30, right: 1890, top: 24, height: 76 };
-  it('between the name and the phase badge, a little taller than the bar', () => {
-    const g = tvGap({ left: 30, right: 330, top: 24, height: 76 }, { left: 810, right: 1110, top: 30, height: 60 }, bar)!;
-    expect(g.left).toBeGreaterThan(330);
-    expect(g.left + g.width).toBeLessThan(810);
-    expect(g.top + g.height / 2).toBe(bar.top + bar.height / 2);
-  });
-  it('no room (a long badge, a narrow screen): nobody speaks rather than cover something', () => {
-    expect(tvGap({ left: 30, right: 330, top: 24, height: 76 }, { left: 500, right: 1400, top: 30, height: 60 }, bar)).toBeNull();
-    expect(tvGap(null, null, bar)).toBeNull();
-  });
-});

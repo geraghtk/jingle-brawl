@@ -5,7 +5,7 @@
 const { test, expect } = require('@playwright/test');
 const H = require('./helpers');
 const NAMES = ['Alice', 'Bob', 'Charlie', 'Dana'];
-const shot = async (page, name) => { if (process.env.WH_SHOTS) await page.screenshot({ path: `${process.env.WH_SHOTS}/${name}.png` }); };
+const shot = H.shotter('WH_SHOTS');
 
 /** Tap every pop-up that is up on this phone (`grump`: the Grump too), as thumbs would. */
 const tapUp = (page, grump = false) => page.evaluate((g) => {
@@ -18,22 +18,11 @@ test('Whack-an-Elf: full screen on the TV with a live race; phones count in, fil
   test.setTimeout(150000);
   const r = await H.createGame(browser, { 'vote-window': '0', 'duel-pick': 'wheel', 'duel-games': '', 'duel-app-whack_elf': 'on' });
   const { pages, contexts, errors: phoneErrors } = await H.joinPlayers(browser, r.roomCode, NAMES);
-  const tvCtx = await browser.newContext({ viewport: { width: 1600, height: 900 } });
+  const { ctx: tvCtx, tv, errors: tvErrors } = await H.openTv(browser, r.roomCode);
   try {
-    const tv = await tvCtx.newPage();
-    const tvErrors = [];
-    tv.on('pageerror', (e) => tvErrors.push(String(e)));
-    await tv.goto(`${H.BASE}/tv.html?room=${r.roomCode}`);
-    await H.startGame(r.host, r.roomCode);
-    const turn = await H.drawGift(r.host, r.roomCode, 'Whack Gift');
-    const p = await H.playersByName(r.roomCode);
-    const opener = H.openerNameOf(turn, p);
-    const [bidder, other] = NAMES.filter((n) => n !== opener);
-    await H.allBid(pages, opener, { [bidder]: 1 });
-    await H.revealBids(r.host);
-    await H.clickStartDuel(r.host);
+    const { p, opener, bidder, spectator: other } = await H.bidIntoDuel(r.host, r.roomCode, pages, NAMES, 'Whack Gift');
     await expect(r.host.getByTestId('duel-game-name')).toContainText('Whack', { timeout: 10000 });
-    await r.host.getByTestId('start-duel-app').click();
+    await H.startDuelApp(r.host);
     await H.waitForTurnPhase(r.roomCode, 'minigame_party');
 
     // the intro: full screen on the TV and (by default) the console, with who is duelling; then 3, 2, 1 everywhere

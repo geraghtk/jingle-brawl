@@ -1,3 +1,4 @@
+const { expect } = require('@playwright/test');
 // @ts-check
 // Shared helpers for game-flow tests.
 //
@@ -143,11 +144,11 @@ async function createGame(browser, settings = {}) {
   // …and no duel-game pick/wheel (duelPick off) unless a test asks for one
   // …and only the in-app duel games a test ticks itself ('duel-table-games' off: the screen's default ticks the team games)
   // …and no instructions-and-ready stage before a mini-game ('ready-check' off) unless a test asks for it
-  const all = { 'vote-window': '0', 'duel-pick': 'off', 'duel-table-games': 'off', 'ready-check': 'off', 'practice-round': 'off', ...settings };
+  const all = { 'vote-window': '0', 'duel-pick': 'off', 'duel-table-games': 'off', 'ready-check': 'off', 'practice-round': 'off', 'auto-draw': 'off', ...settings };
   await host.getByTestId('setup-open-all').click(); // the settings are in groups, closed until opened
   for (const [id, value] of Object.entries(all)) {
     const select = host.locator(`#setting-${id}`); // a <select>, checkbox or textarea
-    if ((id === 'vote-window' || id === 'duel-pick' || id === 'duel-table-games' || id === 'ready-check' || id === 'practice-round') && !(await select.count())) continue;
+    if ((id === 'vote-window' || id === 'duel-pick' || id === 'duel-table-games' || id === 'ready-check' || id === 'practice-round' || id === 'auto-draw') && !(await select.count())) continue;
     const kind = await select.evaluate((e) => (e.tagName === 'INPUT' ? e.type : e.tagName.toLowerCase()));
     if (kind === 'select') await select.selectOption(value);
     else if (kind === 'checkbox') await select.setChecked(value === true || value === 'on');
@@ -196,7 +197,7 @@ async function startGame(host, roomCode) {
 }
 
 async function drawGift(host, roomCode, giftName) {
-  await host.getByRole('button', { name: /Draw.*Santa|Santa.*Sack/i }).click();
+  await host.getByTestId('draw').click();
   await host.getByTestId('gift-name').fill(giftName); // the console's own dialog (host/Dialogs.tsx), never a native prompt
   await host.getByTestId('gift-submit').click();
   return waitForTurnPhase(roomCode, 'bidding');
@@ -222,14 +223,22 @@ async function allBid(pages, openerName, bids) {
   }
 }
 
+/** The bids are revealed: by the host's button, or by the room itself a moment after the last bid (core/hostauto.ts:
+ *  the button is the host's way to reveal early). Either way, wait until they are. */
 async function revealBids(host) {
-  await host.getByRole('button', { name: /Reveal All Bids/i }).click();
+  const button = host.getByRole('button', { name: /Reveal All Bids/i });
+  await button.click({ timeout: 1500 }).catch(() => {});
+  await expect(host.getByRole('button', { name: /Reveal All Bids/i })).toHaveCount(0, { timeout: 8000 });
 }
 
 // --- Host / player choice actions ----------------------------------------
 
-const clickStartDuel = (host) => host.getByRole('button', { name: /Start Duel$|Start Duel!/i }).first().click();
-const clickStartYieldDuel = (host) => host.getByRole('button', { name: /Start Yield Duel/i }).click();
+/** An in-app duel game starts: the host's button, or the room by itself a moment after the duel is known (core/hostauto.ts). */
+async function startDuelApp(host) {
+  await host.getByTestId('start-duel-app').click({ timeout: 4000 }).catch(() => {});
+}
+const clickStartDuel = (host) => host.getByTestId('start-duel').click();   // (the host's Start now: a duel otherwise waits for both duelists' Ready)
+const clickStartYieldDuel = (host) => host.getByTestId('start-yield-duel').click();
 const clickStartTiebreakerDuel = (host) => host.getByRole('button', { name: /Start Tiebreaker Duel/i }).click();
 
 /** Normal duel winner — button lives in the duel modal footer. */
@@ -312,12 +321,117 @@ async function resolveDuel(host, roomCode, pagesById) {
   }
 }
 
+// --- Shared journeys and small pieces -------------------------------------
+
+/** The TV page in its own context, its page errors collected (as strings) into a live array.
+ *  `ctxOptions` go to newContext (e.g. `{ reducedMotion: 'reduce' }`); the viewport defaults to 1600x900. */
+async function openTv(browser, roomCode, ctxOptions = {}) {
+  const ctx = await browser.newContext({ viewport: { width: 1600, height: 900 }, ...ctxOptions });
+  const tv = await ctx.newPage();
+  const errors = [];
+  tv.on('pageerror', (e) => errors.push(String(e)));
+  await tv.goto(`${BASE}/tv.html?room=${roomCode}`);
+  return { ctx, tv, errors };
+}
+
+/** A fresh room with the host, `names` joined as phones and the TV watching (still in the lobby).
+ *  `close()` closes every context. */
+async function setupTable(browser, names, settings = {}) {
+  const r = await createGame(browser, settings);
+  const { pages, contexts, errors: phoneErrors } = await joinPlayers(browser, r.roomCode, names);
+  const { ctx: tvCtx, tv, errors: tvErrors } = await openTv(browser, r.roomCode);
+  const close = async () => { await tvCtx.close(); await r.hostCtx.close(); for (const c of contexts) await c.close(); };
+  return { ...r, names, pages, contexts, phoneErrors, tvCtx, tv, tvErrors, close };
+}
+
+/** Start the game, the host draws `gift`, everyone but the opener bids (the first other player 1, the rest pass),
+ *  the bids are revealed and the host starts the duel. Returns { p, opener, bidder, spectator }. */
+async function bidIntoDuel(host, roomCode, pages, names, gift = 'Duel Gift') {
+  await startGame(host, roomCode);
+  const turn = await drawGift(host, roomCode, gift);
+  const p = await playersByName(roomCode);
+  const opener = openerNameOf(turn, p);
+  const [bidder, spectator] = names.filter((n) => n !== opener);
+  await allBid(pages, opener, { [bidder]: 1 });
+  await revealBids(host);
+  await clickStartDuel(host);
+  return { p, opener, bidder, spectator };
+}
+
+/** From a table (`setupTable`): bid into a duel whose game is `gameName`, start it, wait for the arena.
+ *  Returns the table plus { p, opener, bidder, spectator }. */
+async function toDuel(t, { gift = 'Duel Gift', gameName } = {}) {
+  const journey = await bidIntoDuel(t.host, t.roomCode, t.pages, t.names, gift);
+  await expect(t.host.getByTestId('duel-game-name')).toContainText(gameName, { timeout: 10000 });
+  await startDuelApp(t.host);
+  await waitForTurnPhase(t.roomCode, 'minigame_arena');
+  return { ...t, ...journey };
+}
+
+/** `setupTable` then `toDuel`: the whole way to a running in-app duel game, the TV watching. */
+async function toArena(browser, { names, settings = {}, gift, gameName }) {
+  return toDuel(await setupTable(browser, names, settings), { gift, gameName });
+}
+
+/** Create a game, seat `names`, start it (what the game-flow specs open with). */
+async function setupGame(browser, settings = {}, names) {
+  const { host, hostCtx, roomCode, errors: hostErrors } = await createGame(browser, settings);
+  const { pages, contexts, errors: playerErrors } = await joinPlayers(browser, roomCode, names);
+  await startGame(host, roomCode);
+  const cleanup = async () => {
+    await hostCtx.close();
+    for (const c of contexts) await c.close();
+  };
+  const assertNoPageErrors = () => {
+    const all = [...hostErrors, ...playerErrors];
+    expect(all, `page errors:\n${all.join('\n')}`).toEqual([]);
+  };
+  return { host, roomCode, pages, cleanup, close: cleanup, assertNoPageErrors, errors: hostErrors, phoneErrors: playerErrors };
+}
+
+/** The Game Lab, three clicks: open it, pick `gameId`, start. `bots` practice bots are added first,
+ *  `without` names are unticked, `mode` (if given) is checked before starting. */
+async function labStart(host, gameId, { bots = 0, without = [], mode } = {}) {
+  await host.getByTestId('lab-open').click();
+  for (let i = 0; i < bots; i++) {
+    await host.getByTestId('lab-add-bot').click();
+    await expect(host.locator('[data-testid^="lab-player-Bot "]')).toHaveCount(i + 1);
+  }
+  await host.getByTestId('lab-game').selectOption(gameId);
+  for (const n of without) await host.getByTestId(`lab-player-${n}`).setChecked(false);
+  if (mode) await expect(host.getByTestId('lab-mode')).toHaveValue(mode);
+  await host.getByTestId('lab-start').click();
+}
+
+/** The running game's pending deadlines fall due now (an intro, a bell, the doom...). Pass the arena
+ *  if the caller has just read it. */
+async function dueNow(roomCode, arenaNow) {
+  const a = arenaNow === undefined ? await dbGet(roomCode, 'arena') : arenaNow;
+  if ((a?.deadlines || []).length) await dbPut(roomCode, 'arena/deadlines', a.deadlines.map((d) => ({ ...d, at: Date.now() })));
+}
+
+/** Only the stage deadline falls due now (practice over, the scored round starts). */
+const endStage = (roomCode) => dbPut(roomCode, 'arena/deadlines', [{ id: 'stage', at: Date.now() }]);
+
+/** A controller pad pressed the way a thumb does. `pointer` overrides the event's fields (robots need isPrimary). */
+const tap = (page, id, pointer = {}) => page.getByTestId(id).dispatchEvent('pointerdown', { pointerId: 1, pointerType: 'touch', ...pointer });
+
+/** A screenshot function that saves to `$<envVar>/<name>.png` when that variable is set (and does nothing otherwise). */
+const shotter = (envVar) => async (page, name) => {
+  if (process.env[envVar]) await page.screenshot({ path: `${process.env[envVar]}/${name}.png` });
+};
+
+/** The running mini-game (server only), and its state. */
+const arena = (roomCode) => dbGet(roomCode, 'arena');
+const arenaState = async (roomCode) => (await arena(roomCode)).state;
+
 module.exports = {
+  openTv, setupTable, bidIntoDuel, toDuel, toArena, setupGame, labStart, dueNow, endStage, tap, shotter, arena, arenaState,
   BASE, PLAYER_BASE, dbGet, dbPut, dbPatch, waitForGame, waitForTurnPhase,
   invariantErrors, assertInvariants,
   createGame, joinPlayers, playersByName, startGame, drawGift, openerNameOf,
   submitBid, allBid, revealBids,
-  clickStartDuel, clickStartYieldDuel, clickStartTiebreakerDuel,
+  clickStartDuel, clickStartYieldDuel, startDuelApp, clickStartTiebreakerDuel,
   declareWinner, dismissVerdict, declareTiebreakWinner, settlePartyTie,
   openerKeeps, openerFights, openerYields, skipReprisal, resolveDuel,
 };

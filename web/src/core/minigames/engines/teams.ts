@@ -78,3 +78,24 @@ export function checkAssignment(raw: unknown, captains?: [PlayerId, PlayerId]): 
   if (captains && !(a.teams[0].captainId === captains[0] && a.teams[1].captainId === captains[1])) return null;
   return a;
 }
+
+/** The two teams of a captain game: the experience's deal when it gave a valid one, else dealt here. */
+export function dealTeams(ctx: { duelists?: [PlayerId, PlayerId]; participants: PlayerId[]; rng: Rng }, given?: unknown): TeamAssignment {
+  return checkAssignment(given, ctx.duelists) || assignTeams(ctx.duelists!, ctx.participants, ctx.rng);
+}
+
+/** Which of `teams` (0 or 1) `pid` is on, or -1. */
+export const teamIndexOf = (teams: { members: PlayerId[] }[], pid: PlayerId): number => teams.findIndex((t) => t.members.includes(pid));
+
+/** The letter of the team `pid` is on, or null (for a player's own view). */
+export const myTeamOf = <T extends { teamId: 'A' | 'B'; members: PlayerId[] }>(teams: T[], pid: PlayerId): T['teamId'] | null => {
+  const i = teamIndexOf(teams, pid);
+  return i >= 0 ? teams[i].teamId : null;
+};
+
+/** A timed game's deadlines: the bell, and a `tick` at `soonest` if that comes before the bell. */
+export const bellAndTick = (endsAt: number, soonest: number) => [{ id: 'end', at: endsAt }, ...(soonest < endsAt ? [{ id: 'tick', at: soonest }] : [])];
+
+/** The bell is its deadline coming due (the room's clock is the judge of that, not the state's note of it):
+ *  when `id` is the bell, the end is no later than now. */
+export const ringBell = <S extends { endsAt: number }>(s: S, id: string, now: number): S => (id === 'end' ? { ...s, endsAt: Math.min(s.endsAt, now) } : s);

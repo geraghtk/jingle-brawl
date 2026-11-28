@@ -15,11 +15,13 @@ import { secsLeft } from '../ui/clock';
 import { ringColor } from '../ui/ringtoss/colors';
 import { visMs } from '../ui/ringtoss/scene';
 import { SetPips } from '../ui/ringtoss/SetPips';
+import { arenaPress } from '../ui/arenaPhone';
 import { buzz, play } from '../ui/sound';
 import { usePlayer } from './PlayerContext';
 import '../ui/arena.css';
 import '../ui/arenaPhone.css';
 import '../ui/ringtoss.css';
+import '../ui/motion.css';
 
 const CHARGE_PERIOD_MS = 1400;        // the hold-to-charge meter rises and falls in this long
 const MAX_CHARGE = 1.3;
@@ -58,8 +60,7 @@ export function RingTossCard() {
   const throwIt = async (action: Record<string, unknown>) => {
     setError('');
     play('pass');
-    const ok = await send({ type: 'arena', action: { kind: 'throw', ...action } });
-    if (!ok) setError('That one didn’t go: try again');
+    await arenaPress(send, { kind: 'throw', ...action }, { quiet: false, onRefused: () => setError('That one didn’t go: try again') });
   };
   const secs = secsLeft(v.stageEndsAt, now);
   const color = ringColor(av.participants, me);
@@ -67,7 +68,7 @@ export function RingTossCard() {
   const top = (
     <div className="ap-bar rt-top">
       <span className="ap-mid rt-mine" aria-label={`Your score ${v.myScore ?? 0}`}>Score <b data-testid="ringtoss-my-score">{v.myScore ?? 0}</b></span>
-      <span className={`ap-clock rt-stage-pill${v.stage === 'throwing' && secs <= 10 ? ' hurry' : ''}`} data-testid="ringtoss-stage-pill">
+      <span className={`ap-clock rt-stage-pill${v.stage === 'throwing' && secs <= 10 ? ' mo-hurry-pulse' : ''}`} data-testid="ringtoss-stage-pill">
         {v.stage === 'practice' ? 'Practice' : v.stage === 'tiebreak' ? 'Tiebreak' : v.stage === 'done' ? 'Done' : 'Scored'} · {secs}s
       </span>
     </div>

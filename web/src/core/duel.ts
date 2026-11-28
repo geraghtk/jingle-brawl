@@ -4,12 +4,13 @@ import type { Rng } from './rng';
 import { pick } from './rng';
 import { dividendFor, giftless, misfitPile, naughtyAfterDuel, potAndTax, reprisalAllowed, reprisalTargets, stealTargets } from './rules';
 import { betLine, settleBets } from './scoring';
+import { nameOf } from './names';
 import { refuse, SERVER_TIME, Tx } from './tx';
 import type { Game, Gift, Plan, Player, PlayerId, Turn } from './types';
 import { MISFIT } from './types';
 import { voteStatus } from './voting';
 
-const name = (game: Game, id: PlayerId | undefined | null) => (id && game.players?.[id]?.name) || 'Someone';
+const name = (game: Game, id: PlayerId | undefined | null) => nameOf(game, id, 'Someone');
 
 /** Send a gift to the Misfit pile (Naughty Level resets; FIFO order by time). */
 function toMisfitPile(tx: Tx, giftId: string, now: number) {

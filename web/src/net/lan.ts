@@ -13,3 +13,12 @@ export function useJoinOrigin(): () => string {
   }, []);
   return () => (ip ? `${location.protocol}//${ip}${location.port ? `:${location.port}` : ''}` : location.origin);
 }
+
+/** The join page's path, from whichever page this is (the console's host.html or the TV's tv.html). */
+export const joinPath = (pathname: string) => pathname.replace(/[^/]*$/, 'player.html');
+
+/** The address phones open to join this room (this PC's Wi-Fi address when the page is on localhost). */
+export function useJoinUrl(room: string): string {
+  const joinOrigin = useJoinOrigin();
+  return `${joinOrigin()}${joinPath(location.pathname)}?room=${room}`;
+}

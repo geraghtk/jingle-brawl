@@ -9,11 +9,18 @@ html:has(.tv-screen), html:has(.tv-screen) body { overflow: hidden; height: 100%
 .tvs { position: fixed; inset: 0; display: grid; place-items: center; overflow: hidden; background: var(--bg, #eceef2); }
 .tvs *, .tvs *::before, .tvs *::after { box-sizing: border-box; }
 .tvs h1, .tvs p { margin: 0; }
-.tvs-pic { position: relative; width: calc(var(--tvu) * 177.78); height: calc(var(--tvu) * 100); padding: calc(var(--tvu) * 2.2) calc(var(--tvu) * 3) calc(var(--tvu) * 2.6); display: grid; grid-template-rows: calc(var(--tvu) * 7) minmax(0, 1fr) auto; gap: calc(var(--tvu) * 2); overflow: hidden;
+.tvs-pic { position: relative; width: calc(var(--tvu) * 177.78); height: calc(var(--tvu) * 100); padding: calc(var(--tvu) * 2.2) calc(var(--tvu) * 3) calc(var(--tvu) * 2.6); display: grid; grid-template-rows: calc(var(--tvu) * 7) minmax(0, 1fr) calc(var(--tvu) * 5.4) auto; gap: calc(var(--tvu) * 1.6); overflow: hidden;
   color: var(--ink, #0d1018); font: 600 calc(var(--tvu) * 2.4)/1.3 var(--f6-body, system-ui);
   background: radial-gradient(calc(var(--tvu) * 120) calc(var(--tvu) * 70) at 12% -10%, color-mix(in srgb, var(--accent) 9%, transparent), transparent 70%),
     radial-gradient(calc(var(--tvu) * 120) calc(var(--tvu) * 70) at 92% 110%, color-mix(in srgb, var(--accent2) 11%, transparent), transparent 70%), var(--bg, #eceef2); }
-.tvs-pic.lobby { grid-template-rows: calc(var(--tvu) * 7) minmax(0, 1fr); }
+.tvs-pic.lobby { grid-template-rows: calc(var(--tvu) * 7) minmax(0, 1fr) calc(var(--tvu) * 5.4); }
+/* the mascots' strip: one line, in the middle, over nothing */
+.tvs-says { min-width: 0; min-height: 0; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.tvs-says [data-mascot-slot] { display: flex; justify-content: center; min-width: 0; max-width: 100%; }
+.tvs-says .mascot { margin: 0; gap: calc(var(--tvu) * 1.2); --mascot-size: calc(var(--tvu) * 5.4); max-width: 100%; }
+.tvs-says .mascot svg { width: calc(var(--tvu) * 5.4); height: calc(var(--tvu) * 5.4); }
+.tvs-says .mascot .bubble { padding: calc(var(--tvu) * .7) calc(var(--tvu) * 1.8); border-radius: calc(var(--tvu) * 1.6); border-bottom-left-radius: calc(var(--tvu) * .4); font-size: calc(var(--tvu) * 2.3); line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; overflow-wrap: normal; }
+.tvs-says .mascot .bubble b { display: none; }
 .tvs .yd-icon { width: 1.25em; height: 1.25em; vertical-align: -.28em; }
 
 /* the pieces */
@@ -67,7 +74,7 @@ html:has(.tv-screen), html:has(.tv-screen) body { overflow: hidden; height: 100%
 .tvs-rail { display: grid; grid-template-columns: repeat(var(--cols), var(--tile)); gap: calc(var(--tvu) * 1.2); justify-content: center; }
 .tvs-seat { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: calc(var(--tvu) * 1.2); height: calc(var(--tvu) * 10.4); padding: 0 calc(var(--tvu) * 1.2); border-radius: calc(var(--tvu) * 2.2); background: var(--surface); border: calc(var(--tvu) * .25) solid var(--line); transition: transform .3s var(--mo-spring), border-color .3s, box-shadow .3s; }
 .tvs-seat.on { border-color: var(--ink); box-shadow: calc(var(--tvu) * .5) calc(var(--tvu) * .5) 0 var(--accent); transform: translateY(calc(var(--tvu) * -.6)); }
-.tvs-seat-txt { min-width: 0; display: grid; gap: calc(var(--tvu) * .2); }
+.tvs-seat-txt { min-width: 0; display: grid; gap: calc(var(--tvu) * .55); }
 .tvs-seat-name { font-family: var(--f6-disp); font-weight: 700; letter-spacing: -.01em; }
 .tvs-seat-sub { display: flex; align-items: center; gap: calc(var(--tvu) * .9); min-width: 0; font: 700 calc(var(--tvu) * 1.8)/1.2 var(--f6-body); color: var(--muted); }
 .tvs-seat-gift { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -86,7 +93,7 @@ html:has(.tv-screen), html:has(.tv-screen) body { overflow: hidden; height: 100%
 .tvs-qr { width: calc(var(--tvu) * 38); height: calc(var(--tvu) * 38); border-radius: calc(var(--tvu) * 1.6); overflow: hidden; background: #fff; }
 .tvs-qr svg { display: block; width: 100%; height: 100%; }
 .tvs-join-how { display: flex; flex-direction: column; gap: calc(var(--tvu) * .8); min-width: 0; }
-.tvs-code { font-size: calc(var(--tvu) * 10.5); line-height: 1; font-weight: 700; letter-spacing: .02em; white-space: nowrap; color: var(--accent); margin-bottom: calc(var(--tvu) * 1.6); }
+.tvs-code { margin-top: calc(var(--tvu) * 1); font-size: calc(var(--tvu) * 10.5); line-height: 1; font-weight: 700; letter-spacing: .02em; white-space: nowrap; color: var(--accent); margin-bottom: calc(var(--tvu) * 1.6); }
 .tvs-url { font-family: var(--f6-disp); font-weight: 700; }
 .tvs-lobby-hint { font: 700 calc(var(--tvu) * 2.8)/1.2 var(--f6-body); color: var(--muted); }
 .tvs-roster { display: grid; grid-template-rows: auto minmax(0, 1fr); gap: calc(var(--tvu) * 1.6); padding: calc(var(--tvu) * 2.4) calc(var(--tvu) * 2.8) calc(var(--tvu) * 2.8); border-radius: calc(var(--tvu) * 3.6); background: var(--surface); border: calc(var(--tvu) * .15) solid var(--line); box-shadow: 0 calc(var(--tvu) * 1.4) calc(var(--tvu) * 4) rgba(15, 20, 35, .07); min-width: 0; }
@@ -227,7 +234,7 @@ html:has(.tv-screen), html:has(.tv-screen) body { overflow: hidden; height: 100%
 
 /* ===== the duel on the TV (host/DuelModal.tsx): the whole picture, sized for the room ===== */
 .tv-screen ~ #duel-modal-overlay { padding: 0; background: var(--bg, #eceef2); backdrop-filter: none; -webkit-backdrop-filter: none; }
-.tv-screen ~ #duel-modal-overlay .duel-modal { width: calc(var(--tvu) * 177.78); height: calc(var(--tvu) * 100); max-width: none; max-height: none; display: flex; flex-direction: column; border: 0; border-radius: 0; box-shadow: none; overflow: hidden; }
+.tv-screen ~ #duel-modal-overlay .duel-modal { width: 100vw; height: 100vh; max-width: none; max-height: none; display: flex; flex-direction: column; border: 0; border-radius: 0; box-shadow: none; overflow: hidden; }
 .tv-screen ~ #duel-modal-overlay .duel-v6 { flex: 1; min-height: calc(var(--tvu) * 20); container-type: size; }
 .tv-screen ~ #duel-modal-overlay .duel-corner { padding: calc(var(--tvu) * 2) calc(var(--tvu) * 6); align-items: center; justify-content: center; text-align: center; }
 .tv-screen ~ #duel-modal-overlay .corner-sticker { font-size: min(calc(var(--tvu) * 2.4), 7cqh); padding: calc(var(--tvu) * .8) calc(var(--tvu) * 2); border-width: calc(var(--tvu) * .35); box-shadow: calc(var(--tvu) * .4) calc(var(--tvu) * .4) 0 rgba(255, 255, 255, .5); }
@@ -272,8 +279,8 @@ html:has(.tv-screen), html:has(.tv-screen) body { overflow: hidden; height: 100%
 /* ===== the verdict on the TV (host/DuelVerdict.tsx) ===== */
 .tv-screen ~ .verdict-stage .verdict-body { padding: 0 calc(var(--tvu) * 6); max-width: calc(var(--tvu) * 177.78); }
 .tv-screen ~ .verdict-stage .verdict-sticker { font-size: calc(var(--tvu) * 2.6); padding: calc(var(--tvu) * 1) calc(var(--tvu) * 2.4); border-width: calc(var(--tvu) * .35); }
-.tv-screen ~ .verdict-stage .verdict-name { margin-top: calc(var(--tvu) * 2); font-size: calc(var(--tvu) * var(--tvs-verdict, 16)); word-break: normal; overflow-wrap: normal; text-shadow: calc(var(--tvu) * .7) calc(var(--tvu) * .7) 0 var(--ink) !important; }
-.tv-screen ~ .verdict-stage .verdict-outcome { margin-top: calc(var(--tvu) * 2.4); font-size: calc(var(--tvu) * 3.6); max-width: calc(var(--tvu) * 150); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.tv-screen ~ .verdict-stage .verdict-name { margin-top: calc(var(--tvu) * 2); line-height: 1.02; font-size: calc(var(--tvu) * var(--tvs-verdict, 16)); word-break: normal; overflow-wrap: normal; text-shadow: calc(var(--tvu) * .7) calc(var(--tvu) * .7) 0 var(--ink) !important; }
+.tv-screen ~ .verdict-stage .verdict-outcome { margin-top: calc(var(--tvu) * 3.6); text-wrap: balance; font-size: calc(var(--tvu) * 3.6); max-width: calc(var(--tvu) * 150); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .tv-screen ~ .verdict-stage .verdict-purse { margin-top: calc(var(--tvu) * 4.4); gap: calc(var(--tvu) * 3); }
 .tv-screen ~ .verdict-stage .purse-tile { min-width: calc(var(--tvu) * 26); max-width: calc(var(--tvu) * 60); gap: calc(var(--tvu) * .8); padding: calc(var(--tvu) * 2) calc(var(--tvu) * 3); border-width: calc(var(--tvu) * .35); border-radius: calc(var(--tvu) * 2.4); box-shadow: calc(var(--tvu) * .7) calc(var(--tvu) * .7) 0 var(--ink); }
 .tv-screen ~ .verdict-stage .purse-tile .f6-avatar { width: calc(var(--tvu) * 7.6) !important; height: calc(var(--tvu) * 7.6) !important; }
@@ -286,3 +293,67 @@ html:has(.tv-screen), html:has(.tv-screen) body { overflow: hidden; height: 100%
 .tv-screen ~ .verdict-stage .verdict-callers, .tv-screen ~ .verdict-stage .verdict-fund { font-size: calc(var(--tvu) * 2.6); padding: calc(var(--tvu) * 1.1) calc(var(--tvu) * 2.4); gap: calc(var(--tvu) * 1); }
 .tv-screen ~ .verdict-stage .verdict-fund .jb-chip { --size: calc(var(--tvu) * 3); }
 
+
+/* TV review, 2026-11-24 */
+.tvs-versus-head { margin-bottom: calc(var(--tvu) * 1.2); }   /* (the tilted sticker's corners lay on the top edge of both cards) */
+/* (the card lost some height to the mascots' strip: nothing in it may be squeezed out of sight) */
+.tvs-giftcard > * { flex-shrink: 0; }
+.tvs-giftcard-box { padding-bottom: calc(var(--tvu) * .6); }
+
+/* A row of tiles stays in line whatever the names are (Kevin, 2026-11-24: in the lobby a long name wrapped to two lines
+   and pushed its avatar up, out of line with its neighbours; the sealed-bid tiles and the reveal's bars did the same).
+   The rule: in a tile the picture is anchored at the top and what varies (one line or two, a "Bot" tag) grows downwards
+   into room that is always kept for it; nothing is centred as a block. */
+.tvs-roster-tile { justify-content: flex-start; padding-top: calc(var(--tile) * .1); }
+.tvs-bidder { justify-content: flex-start; padding-top: calc(var(--tile) * .08); padding-bottom: calc(var(--tile) * .07); }
+.tvs-bidder .tvs-bidder-state { margin-top: auto; }
+.tvs-col .tvs-col-name { min-height: calc(var(--tvu) * 6.8); }   /* two lines' room under every bar: the bars stand on one line */
+/* the rail: every name on one line, so every tile's two lines sit at the same height (Kevin's screenshot, 2026-11-24:
+   "Bot Nutmeg" and "Bot Sprinkle" wrapped and pushed their "In the bag" down, out of line with the rest) */
+.tvs-seat-name { white-space: nowrap; text-overflow: ellipsis; }
+
+/* ---------------------------------------------------------------------------------------------------------------------
+   One look with the host's console (Kevin, 2026-11-24: "the host looks cleaner than the TV ... I'm not saying they should
+   look the same, because I don't want to scroll on the TV and it should fill the screen, but make it more cohesive").
+   The console's turn is one white panel tinted light blue with a thin blue edge and a soft shadow; its cards have a thin
+   grey edge; its bars are flat, the winner's glowing; nothing has a thick black outline or a hard offset shadow. The TV
+   keeps its size, its stickers and its colours, and takes that frame and those edges.
+   --------------------------------------------------------------------------------------------------------------------- */
+.tvs { --tvs-soft: 0 calc(var(--tvu) * .6) calc(var(--tvu) * 2.6) rgba(13, 16, 24, .13); --tvs-edge: calc(var(--tvu) * .18) solid var(--line, #e4e7ee); }
+.tvs-hero { padding: calc(var(--tvu) * 2.6) calc(var(--tvu) * 3.2); border-radius: calc(var(--tvu) * 3.2);
+  background: linear-gradient(135deg, rgba(56, 182, 230, .1) 0%, #fff 70%); background-color: #fff;
+  border: calc(var(--tvu) * .22) solid rgba(56, 182, 230, .5); box-shadow: var(--tvs-soft); }
+.tvs-pic.lobby .tvs-hero { background: none; border: 0; box-shadow: none; padding: 0; }   /* (the lobby is its own two cards, as on the console) */
+.tvs-giftcard, .tvs-join-card, .tvs-path, .tvs-side, .tvs-scores, .tvs-roster, .tvs-overheard { border: var(--tvs-edge); box-shadow: var(--tvs-soft); }
+.tvs-side { border: 0; }
+.tvs-giftcard .tvs-halftone { display: none; }
+.tvs-giftcard { background: #fff; }
+.tvs-col.shown.top .tvs-colbar { box-shadow: 0 calc(var(--tvu) * 1.2) calc(var(--tvu) * 3) color-mix(in srgb, var(--accent) 40%, transparent); }
+.tvs-col.shown.runner .tvs-colbar { box-shadow: none; }
+.tvs-seat.on { border-color: var(--accent); box-shadow: 0 0 0 calc(var(--tvu) * .3) color-mix(in srgb, var(--accent) 25%, transparent), var(--tvs-soft); }
+.tvs-drawcard.winner { border-color: var(--accent2); box-shadow: 0 0 0 calc(var(--tvu) * .4) color-mix(in srgb, var(--accent2) 30%, transparent), var(--tvs-soft); }
+.tvs-badge { box-shadow: var(--tvs-soft); }
+/* names in a row of tiles are one line each (a name that wrapped was cut off by the line under it: "Bot Nutmeg" in the
+   lobby, "Bot Pepper" read "Bot" in the sealed bids) */
+.tvs-roster-name, .tvs-bidder-name { white-space: nowrap; text-overflow: ellipsis; max-width: 100%; }
+/* a name's line is the same height in every tile whatever its own size (a smaller, longer name made a shorter line and
+   moved the line under it: the audit's alignment check, 2026-11-24) */
+.tvs-seat-name { line-height: calc(var(--tvu) * 3.2); height: calc(var(--tvu) * 3.2); display: block; overflow: hidden; }
+.tvs-rail.compact .tvs-seat-name { line-height: calc(var(--tvu) * 2.6); height: calc(var(--tvu) * 2.6); }
+.tvs-roster-name, .tvs-bidder-name { display: block; line-height: 1.25em; }
+.tvs-roster-tile .tvs-roster-name, .tvs-bidder .tvs-bidder-name { height: calc(var(--tile) * .2); line-height: calc(var(--tile) * .2); }
+.tv-screen ~ #duel-modal-overlay .duel-footer { align-items: stretch; }
+.tv-screen ~ #duel-modal-overlay .duel-footer .cell { display: flex; flex-direction: column; justify-content: flex-start; }
+
+/* The picture is as wide as the window (Kevin: the TV "should fill the screen"; in a laptop's browser window, wider than
+   16:9, it used to stand in the middle with grey bands either side). Its height still sets the scale (--tvu), so nothing
+   grows taller than the window; the extra width goes to the panel and the gaps. (A window narrower than 16:9 is
+   unchanged: there the picture is the window's width already.) */
+.tvs-pic { width: 100vw; }
+.tvs-side-namebox { display: flex; align-items: center; justify-content: center; max-width: 100%; }
+.tvs-side-namebox .tvs-side-name { line-height: 1.2; padding-bottom: 0; }
+/* (a fitted text keeps the room its letters need: at 1.1 the display face's tops and tails were clipped by a few pixels) */
+.tvs-fit { line-height: 1.2; }
+.tvs-seat .tvs-seat-name { line-height: calc(var(--tvu) * 3.2); }
+.tvs-rail.compact .tvs-seat .tvs-seat-name { line-height: calc(var(--tvu) * 2.6); }
+.tvs-spot .tvs-h1 { text-wrap: balance; }   /* two even lines, never one word left alone on the second */

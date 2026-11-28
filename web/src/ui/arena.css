@@ -168,6 +168,8 @@
 .brief-kicker { margin: 0; padding: 4px 14px; border-radius: 999px; background: #ffc21a; font: 900 14px/1.2 var(--f6-disp, system-ui); text-transform: uppercase; letter-spacing: .08em; }
 .brief-tv .brief-kicker { font-size: clamp(16px, 3vh, 34px); padding: .8vh 2.4vh; }
 .brief-real .brief-title { color: #c2185b; }
+/* the count before a game: the same plain card as "Now for real" (the instructions have gone by then) */
+.brief-counting .brief-card, .brief-real .brief-card { text-align: center; }
 /* on a phone the ribbon is small and sits in the very top edge, clear of the name and the chips */
 .game-screen > .practice-ribbon { top: 2px; padding: 3px 10px 3px 3px; gap: 6px; font-size: 12px; }
 .game-screen > .practice-ribbon b { padding: 2px 8px; }
@@ -175,10 +177,37 @@
    above it (it used to be pushed off the screen by five or six lines of rules) */
 .brief-phone { place-items: start center; }
 .brief-phone .brief-ready { position: sticky; bottom: 14px; z-index: 2; box-shadow: 0 6px 0 #0f8a66, 0 0 0 16px #fff, 0 -22px 18px 10px #fff; }
-.brief-phone .brief-wait, .brief-phone .brief-count { position: sticky; bottom: 6px; z-index: 2; background: #fff; padding: 6px 10px; border-radius: 12px; box-shadow: 0 -14px 18px 8px #fff; }
+.brief-phone .brief-wait { position: sticky; bottom: 6px; z-index: 2; background: #fff; padding: 6px 10px; border-radius: 12px; box-shadow: 0 -14px 18px 8px #fff; }
 /* the 3, 2, 1 lies over the instructions card: the card keeps its size (on a 1080p TV it used to grow off the bottom) */
 .brief-card { position: relative; }
-.brief:not(.brief-real) .brief-count { position: absolute; inset: 0; z-index: 3; display: grid; place-items: center; margin: 0; padding: 0; border-radius: inherit; background: rgba(255, 255, 255, .9); box-shadow: none; }
 /* (a practice ribbon is on: a game's full-screen frame starts below it: ui/arenaPhone.css) */
 /* (on a phone the card may be taller than the screen: there the count rides at the bottom of the screen instead) */
-.brief-phone:not(.brief-real) .brief-count { position: sticky; inset: auto auto 14px auto; width: 100%; height: 120px; background: #fff; box-shadow: 0 0 0 16px #fff; }
+
+/* (the count's card: its title is already known, so it does not land again; the card is only as big as it needs to be) */
+.brief-counting .brief-title, .brief-counting .brief-kicker { animation: none; }
+.brief-tv.brief-counting .brief-card { max-width: min(760px, 70vw); }
+
+/* The two-sided bar over a team game's picture (ui/ArenaHud.tsx): a panel for each side, the clock between. A game adds its own
+   position and middle. cqh / cqw by default; `.ah-px` for a stage sized in pixels (Knockout). */
+.ah-hud { display: grid; grid-template-columns: 1fr auto 1fr; gap: 1.4cqw; align-items: start; }
+.ah-team { display: grid; gap: .9cqh; padding: 1.2cqh 1.2cqw 1.4cqh; border-radius: 1.8cqh; background: rgba(255, 255, 255, .94); box-shadow: 0 .4cqh 1.6cqh rgba(13, 16, 24, .25); border-bottom: .8cqh solid var(--team); min-width: 0; }
+.ah-team.lost { opacity: .6; filter: saturate(.5); }
+.ah-team.won { box-shadow: 0 0 0 .6cqh var(--team), 0 .4cqh 1.6cqh rgba(13, 16, 24, .25); }
+.ah-team-head { display: flex; justify-content: space-between; align-items: center; gap: 1.6cqw; }
+.ah-team-name { font: 900 3.4cqh/1 var(--f6-disp, system-ui); color: var(--team); white-space: nowrap; }
+.ah-crew { display: flex; gap: .9cqw; flex-wrap: wrap; }
+.ah-job { display: inline-flex; align-items: center; gap: .4cqw; padding: .4cqh .9cqw; border-radius: 999px; background: #eef2f7; }
+.ah-who { display: inline-grid; border-radius: 28%; opacity: .45; transition: opacity .15s, box-shadow .15s; }
+.ah-who .f6-avatar { width: 4cqh !important; height: 4cqh !important; }
+.ah-who.on { opacity: 1; box-shadow: 0 0 0 .35cqh var(--team); }
+.ah-clock { display: flex; flex-direction: column; align-items: center; gap: .3cqh; padding: 1cqh 1.6cqw; border-radius: 1.8cqh; background: #0d1018; color: #fff; }
+.ah-clock-label { font: 800 1.9cqh/1.2 var(--f6-disp, system-ui); letter-spacing: .05em; text-transform: uppercase; white-space: nowrap; }
+.ah-secs { font: 900 5.4cqh/1 var(--f6-disp, system-ui); font-variant-numeric: tabular-nums; }
+.ah-secs.hurry { color: #ff6b81; }
+/* in pixels */
+.ah-hud.ah-px { gap: 12px; }
+.ah-team.ah-px { display: flex; flex-direction: column; gap: 6px; padding: 8px 12px; border-radius: 14px; background: rgba(255, 255, 255, .9); box-shadow: 0 2px 10px rgba(13, 16, 24, .14); border-bottom: 5px solid var(--team); }
+.ah-clock.ah-px { gap: 2px; padding: 6px 16px; border-radius: 14px; background: var(--ink, #0d1018); }
+.ah-clock.ah-px .ah-clock-label { font-size: 14px; letter-spacing: .04em; }
+.ah-clock.ah-px .ah-secs { font-size: 34px; font-variant-numeric: normal; }
+@media (max-width: 760px) { .ah-clock.ah-px .ah-secs { font-size: 22px; } }

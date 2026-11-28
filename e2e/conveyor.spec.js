@@ -8,8 +8,8 @@ const { test, expect } = require('@playwright/test');
 const H = require('./helpers');
 
 const NAMES = ['Alice', 'Bob', 'Charlie', 'Dana'];
-const shot = async (page, name) => { if (process.env.CV_SHOTS) await page.screenshot({ path: `${process.env.CV_SHOTS}/${name}.png` }); };
-const state = async (room) => (await H.dbGet(room, 'arena')).state;
+const shot = H.shotter('CV_SHOTS');
+const state = H.arenaState;
 
 /** Do what this phone can do right now, as a player would: at each of its stations, if a piece can be
  *  fitted, read what the toy wants and tap that piece (`slip`: another one); shoo a raccoon. */
@@ -32,19 +32,12 @@ test('the Gift Conveyor: toys roll past your station, fit the piece in time; the
   test.setTimeout(180000);
   const r = await H.createGame(browser, {});
   const { pages, contexts, errors: phoneErrors } = await H.joinPlayers(browser, r.roomCode, NAMES);
-  const tvCtx = await browser.newContext({ viewport: { width: 1600, height: 900 } });
+  const { ctx: tvCtx, tv, errors: tvErrors } = await H.openTv(browser, r.roomCode);
   try {
-    const tv = await tvCtx.newPage();
-    const tvErrors = [];
-    tv.on('pageerror', (e) => tvErrors.push(String(e)));
-    await tv.goto(`${H.BASE}/tv.html?room=${r.roomCode}`);
     const p = await H.playersByName(r.roomCode);
     const nameOf = (id) => NAMES.find((n) => p[n].id === id);
 
-    await r.host.getByTestId('lab-open').click();
-    await r.host.getByTestId('lab-game').selectOption('gift_conveyor');
-    await expect(r.host.getByTestId('lab-mode')).toHaveValue('captain_teams');
-    await r.host.getByTestId('lab-start').click();
+    await H.labStart(r.host, 'gift_conveyor', { mode: 'captain_teams' });
     await expect(tv.getByTestId('conveyor-stage')).toBeVisible();
 
     // two teams of two: each captain's team has all four stations between its two players

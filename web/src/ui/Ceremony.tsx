@@ -5,7 +5,9 @@ import { useEffect, useRef } from 'react';
 import { CEREMONY_DELAY_MS, ceremonyFor, myEnding, myPartyEnding, partyCeremony } from '../core/minigames/ceremony';
 import type { ArenaView } from '../core/minigames/runtime';
 import type { PartyGame } from '../core/party';
+import { nameOf } from '../core/names';
 import { theGift } from '../core/stakes';
+import { giftOnTable } from '../core/turn';
 import type { Game } from '../core/types';
 import { CeremonyCard } from './CeremonyCard';
 import type { Where } from './CeremonyCard';
@@ -13,7 +15,7 @@ import { buzz, play } from './sound';
 import './arena.css';
 
 export function Ceremony({ game, av, now, where, me }: { game: Game; av: ArenaView; now: number; where: 'tv' | 'console' | 'phone'; me?: string }) {
-  const name = (id: string) => game.players?.[id]?.name || 'Someone';
+  const name = (id: string) => nameOf(game, id, 'Someone');
   const practice = !!game.currentTurn?.lab;
   const c = av.practice ? null : ceremonyFor(av.result, name, practice);   // a practice round decided nothing: no announcement
   const up = !!c && av.endedAt != null && now >= av.endedAt + CEREMONY_DELAY_MS;
@@ -36,10 +38,11 @@ export function Ceremony({ game, av, now, where, me }: { game: Game; av: ArenaVi
 /** A party game's results (Sketch-Off, Whack-an-Elf): the same ending. With `inline` the card sits in the
  *  stage (the TV's and the console's party stage has nothing else to show); a phone gets its whole screen. */
 export function PartyCeremony({ mg, game, where, me, inline, picture = true }: { mg: PartyGame; game: Game; where: Where; me?: string; inline?: boolean; picture?: boolean }) {
-  const name = (id: string) => game.players?.[id]?.name || 'Someone';
+  const name = (id: string) => nameOf(game, id, 'Someone');
   const t = game.currentTurn;
   const lab = mg.minigameGoal === 'lab';
-  const gift = t?.giftId ? game.gifts?.[t.giftId]?.name : undefined;
+  const onTable = giftOnTable(game, t);
+  const gift = onTable.misfit ? undefined : onTable.named;
   const c = partyCeremony(mg, name, { opener: t?.openerId ? name(t.openerId) : undefined, gift: gift ? theGift(gift) : undefined });
   const mine = me ? myPartyEnding(mg, me) : 'watched';
   const rung = useRef(false);

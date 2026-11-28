@@ -8,11 +8,12 @@
 // The map is the TV's battlefield the same way round (your workshop on your team's side). The phone only
 // says what was pressed; the room decides what happened.
 import { ArenaWatch } from '../ui/ArenaWatch';
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { armed, unitAt } from '../core/minigames/engines/lanes';
 import { energyOf, fieldClock, towerView } from '../core/minigames/towers/view';
-import { useServerNow } from '../net/hooks';
+import { useArenaNow } from '../net/hooks';
+import { arenaPress, teamOutcome, useOnChange, useOnDrop, useSaid, UsThem } from '../ui/arenaPhone';
 import { secsLeft } from '../ui/clock';
 import { buzz, play } from '../ui/sound';
 import { CARD_HINTS, CARD_NAMES, CARD_TIPS, TOWER_COLORS, TOWER_NAMES, TowerArt, UnitArt } from '../ui/towers/art';
@@ -36,28 +37,20 @@ export function TowerCard() {
   const { game, me, send } = usePlayer();
   const av = game.arenaView!;
   const v = towerView(av.view);
-  const ticking = useServerNow(150);
-  const now = av.pausedAt ?? ticking;                    // paused: the battle stands as it was
+  const now = useArenaNow(av, 150);                      // paused: the battle stands as it was
   const ti = v.teams.findIndex((t) => t.teamId === v.myTeam);
   const team = ti >= 0 ? v.teams[ti] : null;
   const [planCard, setPlanCard] = useState('soldier');
   const [reaction, setReaction] = useState('zap');
-  const [said, setSaid] = useState('');
+  const [said, setSaid] = useSaid();
   const f = v.field, p = v.rules;
   const mySide = ti >= 0 ? f.sides[ti] : null;
 
   // my workshop was hit: the phone thumps
-  const hp = useRef(mySide?.hp ?? 0);
-  useEffect(() => {
-    const h = mySide?.hp ?? 0;
-    if (h < hp.current) { buzz([60, 40, 60]); play('thud'); }
-    hp.current = h;
-  }, [mySide?.hp]); // eslint-disable-line react-hooks/exhaustive-deps
+  useOnDrop(mySide?.hp ?? 0, () => { buzz([60, 40, 60]); play('thud'); });
   // the round turns over: a buzz, so a thumb knows without the eyes leaving the TV
   const half = `${v.round}|${v.phase}`;
-  const lastHalf = useRef(half);
-  useEffect(() => { if (lastHalf.current !== half) { lastHalf.current = half; buzz(v.phase === 'plan' ? [30, 40, 30] : 60); } }, [half, v.phase]);
-  useEffect(() => { if (!said) return; const t = setTimeout(() => setSaid(''), 1400); return () => clearTimeout(t); }, [said]);
+  useOnChange(half, () => buzz(v.phase === 'plan' ? [30, 40, 30] : 60));
 
   if (!team || !mySide || !me) {
     return (
@@ -69,11 +62,7 @@ export function TowerCard() {
   const planning = running && v.phase === 'plan';
   const marching = running && v.phase === 'march';
   const color = TOWER_COLORS[ti];
-  const press = async (action: Record<string, unknown>) => {
-    buzz(15);
-    const ok = await send({ type: 'arena', action }, { quiet: true });
-    if (!ok) setSaid('Not now');
-  };
+  const press = (action: Record<string, unknown>) => arenaPress(send, action, { buzzMs: 15, onRefused: () => setSaid('Not now') });
   const have = energyOf(team, me);
   const fnow = fieldClock(v, now);
   const secs = secsLeft(v.phaseEndsAt, now);
@@ -84,7 +73,8 @@ export function TowerCard() {
   const lined = (lane: number, side = ti) => v.queue.filter((q) => q.side === side && q.lane === lane).length;
   const iAmDone = team.done.includes(me);
   const waitingFor = v.teams.flatMap((t) => t.active.filter((id) => !t.done.includes(id))).length;
-  const won = v.stage === 'done' ? (v.winner === team.teamId ? 'Your team won!' : v.winner ? 'The other team won.' : 'Dead level: the host decides.') : '';
+  const outcome = v.stage === 'done' ? teamOutcome(v.winner, team.teamId) : null;
+  const won = outcome ? outcome.text : '';
 
   const cards: Card[] = [
     ...Object.entries(p.units).map(([id, k]): Card => ({ id, cost: k.cost, where: 'lane', pic: <UnitArt kind={id} color={color} style={{ width: '100%', height: '100%' }} /> })),
@@ -123,8 +113,8 @@ export function TowerCard() {
   const hint = !running ? ''
     : planning && iAmDone ? (waitingFor ? `Done. Waiting for ${waitingFor} more…` : 'Here they go!')
     : !rich ? `${CARD_NAMES[card.id]} costs ${card.cost}: ${short} more energy`
-    : marching && card.id === 'shield' && now < mySide.shieldAt ? `The shield is back in ${Math.ceil((mySide.shieldAt - now) / 1000)}s`
-    : marching && card.id === 'combo' && now < mySide.comboAt ? `The avalanche is back in ${Math.ceil((mySide.comboAt - now) / 1000)}s`
+    : marching && card.id === 'shield' && now < mySide.shieldAt ? `The shield is back in ${secsLeft(mySide.shieldAt, now)}s`
+    : marching && card.id === 'combo' && now < mySide.comboAt ? `The avalanche is back in ${secsLeft(mySide.comboAt, now)}s`
     : isTower && mySide.towers.some((t) => t.kind === card.id && (t.level || 1) < p.maxLevel) ? `${CARD_TIPS[card.id]} Tap yours again to make it better.`
     : CARD_TIPS[card.id];
 
@@ -143,10 +133,11 @@ export function TowerCard() {
     <div className={`ap tw-controller${running ? '' : ' waiting'}${ti === 1 ? ' flip' : ''} ${planning ? 'plan' : marching ? 'march' : ''}`} style={{ ['--team' as string]: color }} data-testid="tower-card">
       <div className="ap-bar">
         <span className="ap-pill" data-testid="tower-my-team">Team {team.teamId}</span>
-        <span className="ap-mid tw-score" aria-label={`Your workshop ${Math.ceil(mySide.hp)}, theirs ${Math.ceil(theirs.hp)}`} data-testid="tower-score">Us <b style={{ color: color }}>{Math.ceil(mySide.hp)}</b> : <b style={{ color: TOWER_COLORS[ti === 0 ? 1 : 0] }}>{Math.ceil(theirs.hp)}</b></span>
+        <UsThem className="tw-score" label={`Your workshop ${Math.ceil(mySide.hp)}, theirs ${Math.ceil(theirs.hp)}`} testid="tower-score"
+          ours={Math.ceil(mySide.hp)} theirs={Math.ceil(theirs.hp)} oursColor={color} theirsColor={TOWER_COLORS[ti === 0 ? 1 : 0]} />
         {running && <span className="ap-clock" data-testid="tower-phase">{v.round >= v.rounds ? 'Last round' : `Round ${v.round}`} · {planning ? `Plan ${secs}` : 'March'}</span>}
       </div>
-      <div className={`ap-word tw-phone-word${won ? ` game-over ${v.winner === team.teamId ? 'win' : v.winner ? 'lose' : 'level'}` : ''}${marching && !said ? ' watch' : ''}`} aria-live="polite" data-testid="tower-word">
+      <div className={`ap-word tw-phone-word${outcome ? ` ${outcome.cls}` : ''}${marching && !said ? ' watch' : ''}`} aria-live="polite" data-testid="tower-word">
         {won || said || (marching ? 'Watch the TV!' : v.stage === 'overtime' ? 'Extra round: plan your march' : 'Plan your march')}
       </div>
 

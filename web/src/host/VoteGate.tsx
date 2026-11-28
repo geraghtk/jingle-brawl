@@ -2,15 +2,14 @@
 // the host waits. The winner buttons stay locked until the table has had its say.
 import { voteStatus } from '../core/voting';
 import { Avatar } from '../ui/avatar';
-import { useSecondsLeft } from '../ui/PartyResults';
-import { useServerOffset } from '../net/hooks';
+import { useSecondsLeft, useServerOffset } from '../net/hooks';
 import { useHost } from './HostContext';
 
 export function useVoteGate() {
   const { game } = useHost();
   const offset = useServerOffset();
   const endsAt = game.currentTurn?.voteEndsAt;
-  const secondsLeft = useSecondsLeft(endsAt, offset); // re-renders while the clock runs
+  const secondsLeft = useSecondsLeft(endsAt); // re-renders while the clock runs
   const status = voteStatus(game, Date.now() + offset);
   return { status, secondsLeft, locked: status.blocking, now: () => Date.now() + offset };
 }

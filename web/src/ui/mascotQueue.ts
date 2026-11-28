@@ -55,15 +55,3 @@ export function step<T>(s: Stage<T>, turn: number, now: number): { stage: Stage<
   return { stage: { showing, shownAt, hiddenAt, queue }, hide, show: next, again: next ? SHOW_MS : null };
 }
 
-interface Box { left: number; right: number; top: number; height: number }
-/** The TV: the free stretch of its top bar between the name and the phase badge, if it is wide enough for a
- *  bubble (else null: nobody speaks rather than cover something). */
-export function tvGap(brand: Box | null | undefined, badge: Box | null | undefined, bar: Box | null | undefined): { left: number; top: number; width: number; height: number } | null {
-  if (!brand || !badge || !bar || bar.height <= 0) return null;
-  const pad = bar.height * 0.25;
-  const left = brand.right + pad, width = badge.left - pad - left;
-  if (width < bar.height * 3.2) return null;
-  // (a little taller than the bar: its margins are free too, and three lines of a size the room can read need it)
-  const height = bar.height * 1.3;
-  return { left, top: bar.top - (height - bar.height) / 2, width, height };
-}

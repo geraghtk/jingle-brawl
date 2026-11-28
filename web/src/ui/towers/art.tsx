@@ -2,22 +2,23 @@
 // pictures are the game's flat cartoon art (web/public/art/towers, made by tools/art/towers.py): every
 // piece a team owns exists twice, in team A's red and team B's green.
 import type { CSSProperties } from 'react';
+import { SIDE_COLORS } from '../teamColors';
 
 /** Team A's and team B's colours (the same two as every team game). */
-export const TOWER_COLORS: [string, string] = ['#ff3366', '#18b88a'];
+export const TOWER_COLORS = SIDE_COLORS;
 export const UNIT_NAMES: Record<string, string> = { soldier: 'Toy soldier', mouse: 'Wind-up mice', tank: 'Teddy tank' };
 export const UNIT_HINTS: Record<string, string> = { soldier: 'quick, light', tank: 'slow, tough, hits hard' };
 export const TOWER_NAMES: Record<string, string> = { snow: 'Snowball tower', cannon: 'Candy cannon', frost: 'Frost lamp' };
 export const TOWER_HINTS: Record<string, string> = { snow: 'steady', cannon: 'hits hard', frost: 'slows them' };
 /** The phone's cards: short names and what each is for. */
 export const CARD_NAMES: Record<string, string> = { soldier: 'Soldier', mouse: 'Mice', tank: 'Teddy', zap: 'Snowball', shield: 'Shield', combo: 'Avalanche', snow: 'Snow', cannon: 'Cannon', frost: 'Frost', patch: 'Glue' };
-export const CARD_HINTS: Record<string, string> = { soldier: 'steady', mouse: 'a pack', tank: 'tough', zap: 'hit a toy', shield: 'block', combo: 'takes two', snow: 'one toy', cannon: 'crowds', frost: 'slows', patch: 'mend' };
+export const CARD_HINTS: Record<string, string> = { soldier: 'steady', mouse: 'a pack', tank: 'tough', zap: 'biggest toy', shield: 'block', combo: 'takes two', snow: 'one toy', cannon: 'crowds', frost: 'slows', patch: 'mend' };
 /** What each card is for and what answers it (the phone's hint line when it is picked). */
 export const CARD_TIPS: Record<string, string> = {
   soldier: 'Toy soldier: cheap and steady. A snow tower stops it.',
   mouse: 'Three wind-up mice: they swamp a snow tower. A cannon stops them all.',
   tank: 'Teddy tank: slow and tough. It shrugs off a cannon; frost and snow towers wear it down.',
-  zap: 'Snowball: hits the nearest toy coming at you.',
+  zap: 'Snowball: goes at the biggest toy on the path. A tank takes a few: call it!',
   shield: 'Shield: nothing gets into your workshop down that path for a moment.',
   combo: 'Avalanche: two of you must tap the same path within a moment. Call it out!',
   snow: 'Snow tower: hits one toy hard. Good against soldiers and tanks.',

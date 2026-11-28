@@ -1,14 +1,14 @@
 // The host sidebar: Game (controls, stats, quick actions) · Event log · Admin.
 import { useMemo, useState } from 'react';
-import qrcode from 'qrcode-generator';
+import { qrSvg, useQrSvg } from '../ui/qr';
 import { useJoinOrigin } from '../net/lan';
-import { pick, rng } from '../core/rng';
-import { giftless, wrappedGifts } from '../core/rules';
+import { giftless, misfitPile, wrappedGifts } from '../core/rules';
+import { betweenTurns } from '../core/turn';
 import { MISFIT } from '../core/types';
 import { useHost } from './HostContext';
 import { useModal } from './Modal';
 import { LabModal } from './LabModal';
-import { GiftDialog, useDialogs } from './Dialogs';
+import { useDialogs, useDrawGift } from './Dialogs';
 import { Glyphs, Icon } from '../ui/icons';
 import '../ui/connection.css';
 
@@ -39,7 +39,7 @@ function TvCard() {
   const { room } = useHost();
   const origin = useJoinOrigin();
   const url = `${origin()}/tv.html?room=${room}`;
-  const svg = useMemo(() => { const qr = qrcode(0, 'M'); qr.addData(url); qr.make(); return qr.createSvgTag({ cellSize: 3, margin: 2, scalable: true }); }, [url]);
+  const svg = useQrSvg(url, { cellSize: 3, margin: 2 });
   return (
     <div className="card" id="tv-card" data-testid="tv-card">
       <div className="card-title"><Icon name="eye" /> The TV screen</div>
@@ -61,11 +61,7 @@ function SeatCard() {
   const [link, setLink] = useState<{ pid: string; url: string } | null>(null);
   const [error, setError] = useState('');
   const players = Object.entries(game.players || {});
-  const svg = useMemo(() => {
-    if (!link) return '';
-    const qr = qrcode(0, 'M'); qr.addData(link.url); qr.make();
-    return qr.createSvgTag({ cellSize: 3, margin: 2, scalable: true });
-  }, [link]);
+  const svg = useMemo(() => (link ? qrSvg(link.url, { cellSize: 3, margin: 2 }) : ''), [link]);
   if (!players.length) return null;
   const make = async () => {
     setError(''); setLink(null);
@@ -132,15 +128,12 @@ function GameTab({ onExit }: { onExit: () => void }) {
   const bag = giftless(game).length;
   const busy = !!game.currentTurn;
   const gifts = Object.values(game.gifts || {});
-  const canDraw = !busy && wrapped > 0 && bag > 0;
-  const canEndgame = wrapped === 0 && bag > 0 && game.phase !== 'endgame' && !busy;
+  const next = betweenTurns(game)?.next;       // (null during a turn and outside the main game: neither button)
+  const canDraw = next === 'draw';
+  const canEndgame = next === 'endgame';
   const drawLabel = busy ? '⏳ Turn in Progress...' : wrapped === 0 ? '🎁 All Gifts Opened' : bag === 0 ? '👥 Bag Empty' : "🎅 Draw from Santa's Sack";
 
-  const draw = () => {
-    // The dialog names who's drawn: preview with the same seed the plan then draws with
-    const seed = Date.now() ^ Math.floor(Math.random() * 1e9);
-    setModal(<GiftDialog key={seed} pid={pick(giftless(game), rng(seed))} seed={seed} onClose={dialogs.close} />);
-  };
+  const draw = useDrawGift();
 
   return (
     <>
@@ -169,7 +162,7 @@ function GameTab({ onExit }: { onExit: () => void }) {
         <div className="card-title">Game stats</div>
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
           {([['stat-wrapped', wrapped, 'Wrapped', 'gold'], ['stat-opened', gifts.filter((g) => g.ownerId !== MISFIT).length, 'Opened', 'green'],
-            ['stat-in-bag', players ? bag : 0, 'In Bag', 'blue'], ['stat-misfit', gifts.filter((g) => g.ownerId === MISFIT).length, 'Misfit', 'red']] as const).map(([id, v, label, c]) => (
+            ['stat-in-bag', players ? bag : 0, 'In Bag', 'blue'], ['stat-misfit', misfitPile(game).length, 'Misfit', 'red']] as const).map(([id, v, label, c]) => (
             <div key={id} style={{ background: 'var(--bg-card-hover)', padding: '0.75rem', borderRadius: 8, textAlign: 'center' }}>
               <div style={{ fontSize: '1.5rem', fontWeight: 800, color: `var(--accent-${c})` }} id={id}>{v}</div>
               <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>{label}</div>
@@ -272,7 +265,6 @@ function AdminPanel() {
         {open && (
           <div id="admin-content" style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
             <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
-              <button className="btn btn-secondary" title="Force skip current phase" data-testid="admin-skip-phase" onClick={() => dialogs.confirm({ title: 'Skip this phase?', body: 'The turn is dropped where it stands. Bids and choices already made in it are lost.', confirm: 'Skip it', danger: true, onConfirm: () => send({ type: 'admin_reset_turn' }) })}>⏭️ Skip Phase</button>
               <button className="btn btn-secondary" title="Reset to waiting state" data-testid="admin-reset-turn" onClick={() => dialogs.confirm({ title: 'Reset this turn?', body: 'Everything pending in it is cleared and the game waits for the next draw.', confirm: 'Reset the turn', danger: true, onConfirm: () => send({ type: 'admin_reset_turn' }) })}><Icon name="swap" /> Reset Turn</button>
               <button className="btn btn-secondary" title="Undo the last duel" data-testid="admin-undo" onClick={() => {
                 if (!game.undo) return dialogs.notice('Nothing to undo yet', 'Undo goes back to just before the last duel was decided, and no duel has been decided yet.');

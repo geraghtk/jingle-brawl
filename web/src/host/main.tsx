@@ -1,6 +1,7 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import '../ui/chips';
+import '../ui/frost.css';
 import './host.css';
 import { App } from './App';
 import { reportErrors } from '../net/errors';

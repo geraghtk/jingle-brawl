@@ -1,10 +1,10 @@
-// Practice bots: stand-in players for the Game Lab, so one person can try a game that needs a table
-// (or watch one on the TV with nobody at all). The host adds them in the lobby; the room server plays
-// them (`botMove`, on a tick of its clock); they leave when the real game starts. A bot presses what
-// the game itself says a simulated hand would (`offers()`), at a person's pace and not always right,
-// so every game gets a bot without writing one. They never bid, vote in a duel or hold a gift: the
-// real game has no bots in it.
+// Bots: stand-in players the host adds in the lobby, so one person can try a mini-game in the Game Lab (or
+// watch one on the TV with nobody at all) and, since 2026-11-24, play a whole real game against them. The
+// room server plays them (`botMove`, on a tick of its clock). In a mini-game a bot presses what the game
+// itself says a simulated hand would (`offers()`), at a person's pace and not always right, so every game
+// gets a bot without writing one; in the main game it bids, chooses and calls duels (core/botplay.ts).
 import { joinPlayer, MAX_PLAYERS } from './actions';
+import { botChoices, botTurnMove } from './botplay';
 import { doodle } from './doodle';
 import { arenaAct, arenaOf, arenaOffers } from './minigames/runtime';
 import { GAMES, whackBounds } from './party';
@@ -67,10 +67,12 @@ export function removeBots(game: Game): Plan {
 }
 
 /** Is there anything on that a bot plays (the room server keeps its tick going while there is)? */
-export function botsBusy(game: Game): boolean {
+export function botsBusy(game: Game, now = 0): boolean {
   if (standIns(game).length) return true;
   const bots = botIds(game);
   if (!bots.length) return false;
+  // the main game: a bot has a bid, a choice or a call to make (core/botplay.ts)
+  if (game.phase !== 'lobby' && game.currentTurn && bots.some((id) => botChoices(game, id, now).length > 0)) return true;
   const a = arenaOf(game);
   if (a?.lifecycle === 'active' && bots.some((id) => a.participants.includes(id))) return true;
   const mg = game.minigame as PartyGame | undefined;
@@ -98,7 +100,7 @@ export function botMove(game: Game, id: PlayerId, ctx: { now: number; rng: Rng }
     return plan.error ? null : plan;
   }
   const mg = game.minigame as PartyGame | undefined;
-  if (!mg || !(mg.type in GAMES) || !mg.participants?.includes(id)) return null;
+  if (!mg || !(mg.type in GAMES) || !mg.participants?.includes(id)) return isBot(game, id) ? botTurnMove(game, id, ctx) : null;   // (the main game)
   if (mg.type === 'whack_elf' && mg.phase === 'playing') {
     const mine = mg.scores?.[id];
     if (mine?.final) return null;

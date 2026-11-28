@@ -1,22 +1,15 @@
 // @ts-check
 // Practice bots and the party games in the Game Lab: a host with one phone (or none) tries a game that
 // needs a table. The bots are added in the lobby, play on the room server's clock, show on the TV like
-// anyone else, and are not players of the real game.
+// anyone else; and since 2026-11-24 they stay for the real game and play it.
 const { test, expect } = require('@playwright/test');
 const H = require('./helpers');
-
-async function openTv(browser, room) {
-  const ctx = await browser.newContext({ viewport: { width: 1600, height: 900 } });
-  const tv = await ctx.newPage();
-  await tv.goto(`${H.BASE}/tv.html?room=${room}`);
-  return { ctx, tv };
-}
 
 test('Whack-an-Elf from the Game Lab, one person against two practice bots: practice only, the bots score, nothing is won', async ({ browser }) => {
   test.setTimeout(120000);
   const r = await H.createGame(browser, {});
   const { pages, contexts } = await H.joinPlayers(browser, r.roomCode, ['Alice']);
-  const { ctx: tvCtx, tv } = await openTv(browser, r.roomCode);
+  const { ctx: tvCtx, tv } = await H.openTv(browser, r.roomCode);
   try {
     // the host adds two bots from the lab's picker: they are in the lobby, marked as bots, and ticked to play
     await r.host.getByTestId('lab-open').click();
@@ -24,7 +17,7 @@ test('Whack-an-Elf from the Game Lab, one person against two practice bots: prac
     await r.host.getByTestId('lab-add-bot').click();
     await expect(r.host.locator('[data-testid^="lab-player-Bot "]')).toHaveCount(2);
     for (const box of await r.host.locator('[data-testid^="lab-player-Bot "]').all()) await expect(box).toBeChecked();
-    await expect(tv.locator('#lobby-roster-list')).toContainText('Practice bot');
+    await expect(tv.locator('#lobby-roster-list')).toContainText('Bot');
     const players = await H.dbGet(r.roomCode, 'players');
     const bots = Object.keys(players).filter((id) => players[id].isBot);
     expect(bots).toHaveLength(2);
@@ -56,9 +49,8 @@ test('Whack-an-Elf from the Game Lab, one person against two practice bots: prac
     await r.host.getByTestId('lab-end').first().click();
     await expect(tv.locator('#lobby-roster-list')).toBeVisible();
 
-    // bots are not players of the real game: one person and two bots can't start it
-    await expect(r.host.locator('#btn-start-game')).toBeDisabled();
-    await expect(r.host.locator('#lobby-start-hint')).toContainText('at least 2 players');
+    // back in the lobby the bots are still at the table, and with them one person can start a real game
+    await expect(r.host.locator('#btn-start-game')).toBeEnabled();
   } finally {
     await tvCtx.close();
     for (const c of contexts) await c.close();
@@ -69,17 +61,11 @@ test('Whack-an-Elf from the Game Lab, one person against two practice bots: prac
 test('bots alone run the Great Gift Conveyor on the TV: the factory shows who works each machine, and the sleigh fills', async ({ browser }) => {
   test.setTimeout(150000);
   const r = await H.createGame(browser, {});
-  const { ctx: tvCtx, tv } = await openTv(browser, r.roomCode);
+  const { ctx: tvCtx, tv } = await H.openTv(browser, r.roomCode);
   const errors = [];
   tv.on('pageerror', (e) => errors.push(e.message));
   try {
-    await r.host.getByTestId('lab-open').click();
-    for (let i = 0; i < 4; i++) {
-      await r.host.getByTestId('lab-add-bot').click();
-      await expect(r.host.locator('[data-testid^="lab-player-Bot "]')).toHaveCount(i + 1);
-    }
-    await r.host.getByTestId('lab-game').selectOption('gift_conveyor');
-    await r.host.getByTestId('lab-start').click();
+    await H.labStart(r.host, 'gift_conveyor', { bots: 4 });
 
     // each line is a factory: a machine per station with its sign and its worker, toys on the belt
     await expect(tv.getByTestId('conveyor-stage')).toBeVisible();
@@ -110,12 +96,9 @@ test('Sketch-Off fills the screens: the phone is the pad, and the TV shows the d
   test.setTimeout(150000);
   const r = await H.createGame(browser, {});
   const { pages, contexts } = await H.joinPlayers(browser, r.roomCode, ['Alice']);
-  const { ctx: tvCtx, tv } = await openTv(browser, r.roomCode);
+  const { ctx: tvCtx, tv } = await H.openTv(browser, r.roomCode);
   try {
-    await r.host.getByTestId('lab-open').click();
-    for (let i = 0; i < 2; i++) { await r.host.getByTestId('lab-add-bot').click(); await expect(r.host.locator('[data-testid^="lab-player-Bot "]')).toHaveCount(i + 1); }
-    await r.host.getByTestId('lab-game').selectOption('sketch_off');
-    await r.host.getByTestId('lab-start').click();
+    await H.labStart(r.host, 'sketch_off', { bots: 2 });
     // full screen on the TV like the other games: the prompt first
     await expect(tv.getByTestId('party-full')).toBeVisible();
     await expect(tv.getByTestId('sketch-stage')).toContainText('Everyone draws');
@@ -160,5 +143,58 @@ test('Sketch-Off fills the screens: the phone is the pad, and the TV shows the d
     await tvCtx.close();
     for (const c of contexts) await c.close();
     await r.hostCtx.close();
+  }
+});
+
+test('a whole game with bots: the host adds them on the lobby card, they stay at Start, bid by themselves, and a bot\'s duel is a coin toss the room makes', async ({ browser }) => {
+  test.setTimeout(200000);
+  // (duel pick off and no app games, as the helpers set it: so a duel with a bot in it can only be the coin toss)
+  const { host, hostCtx, roomCode, errors } = await H.createGame(browser, { 'vote-window': '0' });
+  const { pages, contexts } = await H.joinPlayers(browser, roomCode, ['Kevin']);
+  const { ctx: tvCtx, tv } = await H.openTv(browser, roomCode);
+  try {
+    // one person cannot start alone; three bots from the lobby card make a table
+    await expect(host.locator('#btn-start-game')).toBeDisabled();
+    for (let i = 0; i < 3; i++) await host.getByTestId('lobby-add-bot').click();
+    await expect(host.locator('#lobby-roster-list .roster-row')).toHaveCount(4);
+    await expect(tv.locator('#lobby-roster-list')).toContainText('Bot');
+    await expect(host.locator('#btn-start-game')).toBeEnabled();
+    await H.startGame(host, roomCode);
+    const g0 = await H.dbGet(roomCode, '');
+    const bots = Object.keys(g0.players).filter((id) => g0.players[id].isBot);
+    expect(bots).toHaveLength(3);                                          // still here: they used to leave at Start
+    expect(new Set(Object.values(g0.players).map((p) => p.chips)).size).toBe(1);
+
+    // a turn: the bots' sealed bids come in by themselves (each after a moment's thought)
+    const turn = await H.drawGift(host, roomCode, 'A Bot-Proof Gift');
+    const opener = turn.openerId || turn.activePlayerId;
+    const me = Object.keys(g0.players).find((id) => !g0.players[id].isBot);
+    if (opener !== me) await H.submitBid(pages.Kevin, 1);
+    const bidders = Object.keys(g0.players).filter((id) => id !== opener);
+    await H.waitForGame(roomCode, (g) => bidders.every((id) => g.currentTurn?.bids?.[id] != null), { label: 'every bot has bid', timeout: 45000 });
+    await H.revealBids(host);
+    // whatever follows (a bot keeps its gift, fights or yields, a duel): the turn finishes without anyone pressing for a
+    // bot. The host presses only the host's own buttons; a duel with a bot in it is tossed by the room.
+    const pressed = new Set();
+    const until = Date.now() + 130000;   // (bots think for a few seconds each, like people)
+    for (;;) {
+      const g = await H.dbGet(roomCode, '');
+      const t = g.currentTurn;
+      if (!t) break;
+      if (Date.now() > until) throw new Error(`the turn never finished: ${JSON.stringify(t).slice(0, 400)}`);
+      // a duel starts when its duellists are ready: the bots always are, Kevin presses his own Ready
+      const ready = pages.Kevin.getByTestId('duel-ready');
+      if (await ready.isVisible().catch(() => false)) await ready.click().catch(() => {});
+      else if (t.phase === 'reveal' && t.openerId === me && !pressed.has('k')) { pressed.add('k'); await H.openerKeeps(pages.Kevin).catch(() => H.openerFights(pages.Kevin)); }
+      else if (t.phase === 'reprisal' && t.reprisalPlayerId === me && !pressed.has('r')) { pressed.add('r'); await H.skipReprisal(pages.Kevin); }
+      else await host.waitForTimeout(300);
+    }
+    const g1 = await H.dbGet(roomCode, '');
+    expect(H.invariantErrors(g1)).toEqual([]);
+    expect(errors).toEqual([]);
+  } finally {
+    await tvCtx.close();
+    await hostCtx.close();
+    for (const c of contexts) await c.close();
   }
 });

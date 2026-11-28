@@ -6,15 +6,26 @@
 import { arenaBegin, arenaCountdown, arenaDeadline, arenaForReal, arenaOf, awaited, handoff, PRACTICE_END_MS, RESULT_HOLD_MS } from './minigames/runtime';
 import { completeDrawOff, DRAW_GRACE_MS, everyoneDrew, isDrawOff, startDrawing, startJudging } from './drawoff';
 import * as A from './actions';
-import { duelAppWinner, duelGameStep, SPIN_MS, spinDuelGame } from './duelgame';
-import { checkEndgameContinue, resolveDuel } from './duel';
+import { botDuel, duelAppWinner, duelGameStep, SPIN_MS, spinDuelGame, startDuelApp } from './duelgame';
+import { checkEndgameContinue, resolveDuel, revealAuction, startEndgame } from './duel';
+import { duelGoAt, pendingDuel } from './duelready';
+import { config } from './settings';
+import { refuse } from './tx';
+import { voteStatus } from './voting';
 import { everyoneDone, GAMES } from './party';
 import type { PartyGame } from './party';
 import { advanceParty, partyAllReady, partyAwaited } from './partyflow';
 import type { Rng } from './rng';
 import { giftless, misfitPile } from './rules';
+import { betweenTurns, bidProgress } from './turn';
 import type { Game, Plan } from './types';
 import { openVoting } from './voting';
+/** The last bid in, the bids are revealed this long after (time to see the last "Sealed", or to change a bid). */
+export const REVEAL_BEAT_MS = 2500;
+/** An in-app duel game starts this long after the wheel stops on it. */
+export const APP_BEAT_MS = 2000;
+/** (the verdict of the last duel has this long on the screens before the Misfit Lottery begins; ui/clock.ts re-exports it) */
+export const VERDICT_FIRST_MS = 7000;
 
 export interface AutoStep {
   key: string;
@@ -25,6 +36,8 @@ export interface AutoStep {
 
 /** Last Whack-an-Elf scores land a moment after the clock runs out. */
 export const WHACK_GRACE_MS = 1500;
+/** A coin toss for a bot's duel waits this long after the wheel stops (when there is no voting to wait for). */
+export const TOSS_BEAT_MS = 2500;
 const GRACE_MS = 250;
 
 export function hostAuto(game: Game): AutoStep[] {
@@ -57,6 +70,58 @@ export function hostAuto(game: Game): AutoStep[] {
   // the wheel picks the duel when nobody is really defending (or the house always spins)
   if (duelKey && step === 'wheel') {
     out.push({ key: `spin|${duelKey}`, at: 0, quiet: true, run: (g, ctx) => spinDuelGame(g, ctx) });
+  }
+
+  // a bot is duelling and it is not one of the app's games: nobody can play it in the room, so the room tosses a coin,
+  // once the table has had its time to call it (or a beat after the wheel stops)
+  if (duelKey && !step && botDuel(game) && t!.duelGame?.kind !== 'app' && !duelAppWinner(t) && t!.challengerId && t!.defenderId) {
+    const c = t!.challengerId, d = t!.defenderId, tie = !!t!.isTiebreak;
+    out.push({ key: `toss|${duelKey}`, at: typeof t!.voteEndsAt === 'number' ? t!.voteEndsAt : spunAt == null ? 0 : spunAt + SPIN_MS + TOSS_BEAT_MS, quiet: true,
+      run: (g, ctx) => {
+        const winner = ctx.rng() < 0.5 ? c : d;
+        const plan = tie ? A.recordTiebreakWinner(g, winner) : resolveDuel(g, winner, ctx.now);
+        if (!plan.error) plan.events.unshift({ text: `🪙 A bot was duelling: a coin toss, and it fell to ${g.players?.[winner]?.name || 'someone'}`, kind: 'duel' });
+        return plan;
+      } });
+  }
+
+  // Steps that used to wait for the host's button (Kevin, 2026-11-27: "check all host touch points and eval whether
+  // they're needed"); the buttons stay on the console as overrides.
+  // - a duel starts when both duelists have said they are ready
+  const go = duelGoAt(game);
+  if (go != null && t) {
+    out.push({ key: `duelgo|${t.phase}|${t.giftId}|${t.openerId}|${t.activePlayerId}|${t.challengerId}|${t.yieldC1}`, at: go, quiet: true,
+      run: (g, ctx) => pendingDuel(g)?.start(g, ctx) ?? refuse('No duel is waiting') });
+  }
+  // - an in-app duel game starts by itself once the table has called the duel (the game has its own Ready stage)
+  if (duelKey && !step && !t!.isTiebreak && t!.duelGame?.kind === 'app' && !t!.duelGameOutcome && t!.duelAppStartedAt == null && !duelAppWinner(t)) {
+    const votes = voteStatus(game, 0);
+    const calling = !t!.voteClosed && votes.eligible.length > 0 && config(game.settings).voteWindow > 0;
+    if (!calling || t!.voteEndsAt != null) {
+      // (not before the wheel has stopped on every screen and the table has seen what it landed on)
+      const shown = spunAt != null ? spunAt + SPIN_MS + APP_BEAT_MS : typeof t!.duelGameAt === 'number' ? t!.duelGameAt + APP_BEAT_MS : 0;
+      out.push({ key: `appgo|${duelKey}|${votes.waiting.length}`, at: Math.max(shown, calling && votes.waiting.length ? t!.voteEndsAt! : 0), quiet: true, run: (g, ctx) => startDuelApp(g, ctx) });
+    }
+  }
+  // - the bids are revealed a moment after the last one is in (a bid can still be changed until then)
+  if (t && (t.phase === 'bidding' || t.phase === 'endgame_bidding')) {
+    if (bidProgress(game, t, { connectedOnly: true }).allIn) {   // (a phone that dropped is not waited for)
+      const last = Math.max(0, ...Object.values(t.bids || {}).map((b) => b.submittedAt || 0));
+      const phase = t.phase;
+      out.push({ key: `reveal|${phase}|${t.giftId ?? t.misfitId}|${last}`, at: last + REVEAL_BEAT_MS, quiet: true, run: (g) => (phase === 'bidding' ? A.revealBids(g) : revealAuction(g)) });
+    }
+  }
+  // - a turn is over: the next name is drawn (settings.autoDraw; they name their gift on their phone); everyone has a gift:
+  //   the night ends. Both after the last duel's verdict has had its time on the screens.
+  const afterVerdict = typeof game.lastDuel?.at === 'number' ? game.lastDuel.at + VERDICT_FIRST_MS : 0;
+  const between = betweenTurns(game);
+  if (between && config(game.settings).autoDraw) {
+    if (between.next === 'draw') out.push({ key: `autodraw|${between.bag}|${between.wrapped}`, at: afterVerdict, quiet: true, run: (g, ctx) => A.drawPlayer(g, ctx) });
+    else if (between.next === 'done') out.push({ key: `autoend|${Object.keys(game.gifts || {}).length}`, at: afterVerdict, quiet: true, run: (g) => A.endGame(g) });
+  }
+  // - every gift is open and some are still in the bag: the Misfit Lottery begins (after the last duel's verdict)
+  if (between?.next === 'endgame' && between.misfits > 0) {
+    out.push({ key: `endgame|${between.bag}|${between.misfits}`, at: afterVerdict, quiet: true, run: (g) => startEndgame(g) });
   }
 
   // an in-app duel game decided it: settle the duel with that winner

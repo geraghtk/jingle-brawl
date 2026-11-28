@@ -24,7 +24,7 @@ function setup(n = 4, settings = {}) {
   const clock = new FakeClock();
   let s = 1;
   const deps = { store, clock, seed: () => s++ };
-  const room = RoomActor.create('ABCD', { duelPick: 'off', readyCheck: false, ...settings }, deps)!;   // (the Ready stage has its own test below)
+  const room = RoomActor.create('ABCD', { duelPick: 'off', readyCheck: false, autoDraw: false, ...settings }, deps)!;   // (the Ready stage has its own test below)
   const host = screen({ kind: 'host' });
   room.attach(host.conn);
   const pids: string[] = [];
@@ -202,7 +202,9 @@ function lottery(t: ReturnType<typeof setup>) {
     gifts: { g1: { name: 'Socks', ownerId: a, naughtyLevel: 0 }, g2: { name: 'Mug', ownerId: b, naughtyLevel: 0 }, g3: { name: 'Candle', ownerId: 'misfit', naughtyLevel: 0, misfitOrder: 1 } },
     [`players/${a}/giftId`]: 'g1', [`players/${b}/giftId`]: 'g2',
   });
-  expect(t.press(HOST, { type: 'endgame' })).toEqual({ ok: true });
+  // (every gift is open and a Misfit waits: the room starts the Lottery by itself and draws at once; to stand between two
+  // Lottery turns, as a restart might find it, the phase is written as it would be in that moment)
+  t.room.debugWrite({ phase: 'endgame' });
   expect(t.game().phase).toBe('endgame');
 }
 

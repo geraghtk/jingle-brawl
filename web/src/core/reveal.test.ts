@@ -4,7 +4,8 @@ import { describe, expect, it } from 'vitest';
 import * as A from './actions';
 import * as D from './duel';
 import { projectGame } from './projection';
-import { nameList, revealedBids, revealSummary } from './reveal';
+import { BAR_FIRST_MS, BAR_STEP_MS, barUpAt, nameList, revealChart, revealedBids, revealOutcome, revealSummary } from './reveal';
+import { perform } from './table';
 import { apply, ctx, NOW, table } from './testkit';
 import type { Game } from './types';
 
@@ -126,5 +127,122 @@ describe('revealSummary', () => {
     expect(nameList(['A'])).toBe('A');
     expect(nameList(['A', 'B'])).toBe('A and B');
     expect(nameList(['A', 'B', 'C'])).toBe('A, B and C');
+  });
+});
+
+describe('revealChart (the TV and the console draw the same reveal as the phone lists)', () => {
+  it('a bar for each bid, the passes underneath, nobody who sent nothing', () => {
+    const { g: g0, bidders } = bidding(6, [2, 4, 0, 3]);          // the fifth bidder never sends one
+    const c = revealChart(revealedBids(reveal(g0)));
+    expect(c.bars.map((x) => [x.id, x.amount])).toEqual([[bidders[1], 4], [bidders[3], 3], [bidders[0], 2]]);
+    expect(c.rest.map((x) => x.id)).toEqual([bidders[2]]);
+    expect([...c.bars, ...c.rest].some((x) => x.missing)).toBe(false);
+  });
+
+  it('a screen with room for only so many bars gets the highest; the other bids lead the row underneath', () => {
+    const { g: g0, bidders } = bidding(6, [1, 4, 0, 3, 2]);
+    const c = revealChart(revealedBids(reveal(g0)), 2);
+    expect(c.bars.map((x) => x.amount)).toEqual([4, 3]);
+    expect(c.rest.map((x) => [x.id, x.amount])).toEqual([[bidders[4], 2], [bidders[0], 1], [bidders[2], 0]]);
+  });
+
+  it('nothing to draw before the reveal, or when the bids were skipped', () => {
+    const { g } = bidding(4, [1, 2, 3]);
+    expect(revealChart(revealedBids(phone(g, 'p1')))).toEqual({ bars: [], rest: [] });
+    expect(revealChart(null)).toEqual({ bars: [], rest: [] });
+    const skipped = apply(g, A.skipBidding(g));
+    expect(revealChart(revealedBids(skipped))).toEqual({ bars: [], rest: [] });
+  });
+
+  it('the bars go up one at a time, at one pace for every screen', () => {
+    expect(barUpAt(0)).toBe(BAR_FIRST_MS);
+    expect(barUpAt(3) - barUpAt(2)).toBe(BAR_STEP_MS);
+  });
+});
+
+describe('the runner-up (Challenger 2 if the opener yields)', () => {
+  it('is the second-highest bidder under a single top bid', () => {
+    const { g: g0, bidders } = bidding(5, [2, 4, 0, 3]);
+    const r = revealedBids(reveal(g0))!;
+    expect(r.runner).toBe(bidders[3]);
+    expect(r.rows.filter((x) => x.runner).map((x) => x.id)).toEqual([bidders[3]]);
+  });
+
+  it('is nobody when the top bid is tied (a party game picks among the tied) or there is one bid', () => {
+    const tie = revealedBids(reveal(bidding(5, [3, 3, 2, 0]).g))!;
+    expect(tie.runner).toBeUndefined();
+    expect(tie.rows.some((x) => x.runner)).toBe(false);
+    const one = revealedBids(reveal(bidding(4, [0, 2, 0]).g))!;
+    expect(one.runner).toBeUndefined();
+  });
+
+  it('two tied for second: the one the engine would send in, not just the second row', () => {
+    const { g: g0, bidders } = bidding(5, [2, 4, 2, 0]);
+    let g = apply(g0, A.submitBid(g0, bidders[0], 2, NOW + 50));    // the first bidder seals again, later than the third
+    g = reveal(g);
+    const r = revealedBids(g)!;
+    expect(r.rows.map((x) => x.id).slice(0, 3)).toEqual([bidders[1], bidders[2], bidders[0]]);
+    expect(r.runner).toBe(revealOutcome(g)!.second);
+    expect(r.rows.find((x) => x.runner)!.id).toBe(r.runner);
+    // and the opener's Yield on their phone sends in exactly those two
+    const yielded = apply(g, perform(g, g.currentTurn!.openerId!, { type: 'yield' }, ctx()));
+    expect([yielded.currentTurn!.yieldC1, yielded.currentTurn!.yieldC2]).toEqual([r.leaders[0], r.runner]);
+  });
+});
+
+describe('revealOutcome: what the bids mean, for every screen', () => {
+  it('null before the reveal and outside a turn', () => {
+    const { g } = bidding(4, [1, 2, 3]);
+    expect(revealOutcome(g)).toBeNull();
+    expect(revealOutcome(phone(g, 'p1'))).toBeNull();
+    expect(revealOutcome(table(3))).toBeNull();
+    const ahead = phone(g, 'p1');
+    ahead.currentTurn!.phase = 'reveal';                        // a view that still holds a sealed bid
+    expect(revealOutcome(ahead)).toBeNull();
+  });
+
+  it('nobody bid: the opener keeps it or plays a Gambit', () => {
+    const { g: g0, opener } = bidding(4, [0, 0, 0]);
+    expect(revealOutcome(reveal(g0))).toEqual({ kind: 'nobids', auction: false, sitter: opener, top: 0, leaders: [], n: 0, next: 'keep_or_gambit', waitsFor: [opener] });
+  });
+
+  it('one bid: that bidder duels the opener, and the table waits for those two', () => {
+    const { g: g0, opener, bidders } = bidding(4, [0, 3, 0]);
+    expect(revealOutcome(reveal(g0))).toEqual({ kind: 'single', auction: false, sitter: opener, top: 3, leaders: [bidders[1]], n: 1, challenger: bidders[1], next: 'duel', waitsFor: [bidders[1], opener] });
+  });
+
+  it('a top bid and a second: the opener chooses to fight the first or yield to the two', () => {
+    const { g: g0, opener, bidders } = bidding(5, [2, 4, 0, 3]);
+    expect(revealOutcome(reveal(g0))).toEqual({ kind: 'second', auction: false, sitter: opener, top: 4, leaders: [bidders[1]], n: 1, challenger: bidders[1], second: bidders[3], next: 'fight_or_yield', waitsFor: [opener] });
+  });
+
+  it('a tie at the top, of two or more: no challenger yet', () => {
+    const { g: g0, opener, bidders } = bidding(5, [3, 1, 3, 3]);
+    const o = revealOutcome(reveal(g0))!;
+    expect(o).toMatchObject({ kind: 'tie', n: 3, top: 3, leaders: [bidders[0], bidders[2], bidders[3]], next: 'fight_or_yield', waitsFor: [opener] });
+    expect(o.challenger).toBeUndefined();
+    expect(revealOutcome(reveal(bidding(4, [2, 2, 1]).g))).toMatchObject({ kind: 'tie', n: 2 });
+  });
+
+  it('reads the same from every screen once the bids are open', () => {
+    const g = reveal(bidding(5, [2, 4, 0, 3]).g);
+    const full = revealOutcome(g);
+    expect(revealOutcome(projectGame(g, { kind: 'tv' }))).toEqual(full);
+    expect(revealOutcome(projectGame(g, { kind: 'host' }))).toEqual(full);
+    for (const pid of Object.keys(g.players!)) expect(revealOutcome(phone(g, pid))).toEqual(full);
+  });
+
+  it('a Misfit auction: the highest bidder duels the active player, however many bid; nobody: they pick someone', () => {
+    let g = table(4);
+    g.phase = 'endgame';
+    g.gifts = { m1: { name: 'Fruitcake', ownerId: 'misfit', naughtyLevel: 0, misfitOrder: 1 } };
+    g.currentTurn = { phase: 'endgame_bidding', activePlayerId: 'p1', misfitId: 'm1', misfitName: 'Fruitcake' };
+    const none: Game = { ...g, currentTurn: { ...g.currentTurn!, phase: 'endgame_reveal' } };   // (the engine goes straight to endgame_nobids; a screen may still be asked)
+    expect(revealOutcome(none)).toMatchObject({ kind: 'nobids', auction: true, sitter: 'p1', next: 'pick_defender', waitsFor: ['p1'] });
+    g = apply(g, A.submitBid(g, 'p2', 2, NOW));
+    g = apply(g, A.submitBid(g, 'p3', 4, NOW + 1));
+    g = apply(g, D.revealAuction(g));
+    expect(revealOutcome(g)).toMatchObject({ kind: 'single', auction: true, sitter: 'p1', top: 4, challenger: 'p3', next: 'duel', waitsFor: ['p3', 'p1'] });
+    expect(revealOutcome(g)!.second).toBeUndefined();
   });
 });

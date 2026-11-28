@@ -26,7 +26,10 @@ export interface LaneParams {
   units: Record<string, UnitKind>;
   towers: Record<string, TowerKind>;
   sendMs: number;                  // between two units into the same lane
-  zap: number; zapCost: number; zapMs: number; zapReach: number;       // a thrown shot at the lead unit on your half
+  zap: number; zapCost: number; zapMs: number; zapReach: number;       // a thrown shot at the biggest unit on your half of a lane
+  /** A thrown shot and the combo take at least this share of what the unit set out with (so they still count against a
+   *  sturdy one: a late teddy tank could not be stopped by anything a player threw). Absent: none. */
+  zapShare?: number; comboShare?: number;
   patch: number; patchCost: number; patchMs: number;                   // mending the base
   shieldCost: number; shieldMs: number; shieldEveryMs: number;         // a lane closed for a moment
   purse: { start: number; rate: number; max: number };
@@ -220,14 +223,26 @@ export function build(field: Field, side: number, lane: number, slot: number, ki
   return { field: f };
 }
 /** Throw a shot at the lead enemy unit in a lane, if it is on your half. */
+/** What a thrown shot takes off `u`: `zap`, or a share of what it set out with if that is more. */
+export const zapHurt = (u: Pick<Unit, 'max' | 'kind'>, p: LaneParams = DEFAULT_LANES) => Math.max(p.zap, (p.zapShare || 0) * (u.max || p.units[u.kind]?.hp || 0));
+/** And the combo, likewise. */
+export const comboHurt = (u: Pick<Unit, 'max' | 'kind'>, p: LaneParams = DEFAULT_LANES) => Math.max(p.combo, (p.comboShare || 0) * (u.max || p.units[u.kind]?.hp || 0));
+/** Which of their toys a thrown shot goes at in `lane`: the biggest in reach (the most health when it set out), and of
+ *  those the one nearest your base. So a team that sees a tank calls the path and everyone throws at the tank, not at
+ *  the soldier walking in front of it; nobody has to pick a toy on a phone (Kevin, 2026-11-24). */
+export function zapTarget(f: Field, side: number, lane: number, p: LaneParams = DEFAULT_LANES): Unit | null {
+  const big = (u: Unit) => u.max || p.units[u.kind]?.hp || 0;
+  return f.units.filter((x) => x.side !== side && x.lane === lane && toGo(x) <= p.zapReach).sort((a, b) => big(b) - big(a) || b.pos - a.pos || (a.id < b.id ? -1 : 1))[0] || null;
+}
 export function zap(field: Field, side: number, lane: number, now: number, p: LaneParams = DEFAULT_LANES): Did {
   const f = wholeField(field, p);
   if (now < f.sides[side].zapAt) return { error: 'Easy!' };
-  const u = f.units.filter((x) => x.side !== side && x.lane === lane && toGo(x) <= p.zapReach).sort((a, b) => b.pos - a.pos)[0];
+  const u = zapTarget(f, side, lane, p);
   if (!u) return { error: 'Nothing in reach in that lane' };
-  f.units = f.units.map((x) => (x === u ? { ...x, hp: x.hp - p.zap } : x)).filter((x) => x.hp > 0);
-  f.sides = f.sides.map((s, i) => (i === side ? { ...s, zapAt: now + p.zapMs, stopped: s.stopped + (u.hp - p.zap <= 0 ? 1 : 0) } : s)) as [Side, Side];
-  say(f, { at: now, kind: 'zap', side, lane, what: u.hp - p.zap <= 0 ? 'down' : u.kind });
+  const hurt = zapHurt(u, p);
+  f.units = f.units.map((x) => (x === u ? { ...x, hp: x.hp - hurt } : x)).filter((x) => x.hp > 0);
+  f.sides = f.sides.map((s, i) => (i === side ? { ...s, zapAt: now + p.zapMs, stopped: s.stopped + (u.hp - hurt <= 0 ? 1 : 0) } : s)) as [Side, Side];
+  say(f, { at: now, kind: 'zap', side, lane, what: u.hp - hurt <= 0 ? 'down' : u.kind });
   return { field: f };
 }
 /** Mend your base a little. */
@@ -265,7 +280,7 @@ export function arm(field: Field, side: number, lane: number, who: string, now: 
     return { field: f };
   }
   let down = 0;
-  f.units = f.units.map((u) => (u.side !== side && u.lane === lane && toGo(u) <= p.comboReach ? { ...u, hp: u.hp - p.combo } : u)).filter((u) => (u.hp > 0 ? true : (down += 1, false)));
+  f.units = f.units.map((u) => (u.side !== side && u.lane === lane && toGo(u) <= p.comboReach ? { ...u, hp: u.hp - comboHurt(u, p) } : u)).filter((u) => (u.hp > 0 ? true : (down += 1, false)));
   f.sides = f.sides.map((x, i) => (i === side ? { ...x, armLane: -1, armBy: '', armAt: 0, comboAt: now + p.comboEveryMs, stopped: x.stopped + down } : x)) as [Side, Side];
   say(f, { at: now, kind: 'combo', side, lane, what: String(down) });
   return { field: f };

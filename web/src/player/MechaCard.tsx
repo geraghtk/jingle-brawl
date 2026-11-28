@@ -6,10 +6,11 @@
 // A small team has two jobs each: both are on the screen. The phone only says what was pressed; the
 // room decides what the robot did.
 import { ArenaWatch } from '../ui/ArenaWatch';
-import { useEffect, useRef } from 'react';
+import { nameOf } from '../core/names';
 import { posAt } from '../core/minigames/engines/walker';
 import { JOBS, JOB_NAMES, mechaView, NEEDS } from '../core/minigames/mecha/view';
-import { useServerNow } from '../net/hooks';
+import { useArenaNow } from '../net/hooks';
+import { arenaPress, teamOutcome, useOnChange } from '../ui/arenaPhone';
 import { BUSY_WORDS, MECHA_COLORS, OBSTACLE_NAMES, OBSTACLE_RECIPE } from '../ui/mecha/look';
 import { buzz, play } from '../ui/sound';
 import { usePlayer } from './PlayerContext';
@@ -22,23 +23,19 @@ export function MechaCard() {
   const { game, me, send } = usePlayer();
   const av = game.arenaView!;
   const v = mechaView(av.view);
-  const ticking = useServerNow(80);
-  const now = av.pausedAt ?? ticking;                    // paused: the race stands as it was
-  const name = (id: string) => game.players?.[id]?.name || 'Someone';
+  const now = useArenaNow(av, 80);                       // paused: the race stands as it was
+  const name = (id: string) => nameOf(game, id, 'Someone');
   const ti = v.teams.findIndex((t) => t.teamId === v.myTeam);
   const team = ti >= 0 ? v.teams[ti] : null;
   const other = ti >= 0 ? v.teams[ti === 0 ? 1 : 0] : null;
   const w = team?.walker;
 
   // my robot came to grief: the phone thumps
-  const slips = useRef(w?.slips ?? 0);
-  useEffect(() => {
-    const n = w?.slips ?? 0;
-    if (n > slips.current) { buzz(w?.busy === 'topple' ? [200, 80, 200] : [70, 40, 70]); play(w?.busy === 'topple' ? 'thud' : 'wrong'); }
-    slips.current = n;
-  }, [w?.slips]); // eslint-disable-line react-hooks/exhaustive-deps
+  useOnChange(w?.slips ?? 0, (n, was) => {
+    if (n > was) { buzz(w?.busy === 'topple' ? [200, 80, 200] : [70, 40, 70]); play(w?.busy === 'topple' ? 'thud' : 'wrong'); }
+  });
 
-  const press = (action: Record<string, unknown>) => { buzz(15); void send({ type: 'arena', action }, { quiet: true }); };
+  const press = (action: Record<string, unknown>) => { void arenaPress(send, action, { buzzMs: 15 }); };
 
   if (!team || !w || !other) {
     return (
@@ -51,10 +48,10 @@ export function MechaCard() {
   const mine = (v.myJobs || []).slice().sort((a, b) => a - b);
   const sharing = (k: number) => team.crew[k].filter((id) => id !== me).map(name).join(' and ');
   const ahead = posAt(w, now) - posAt(other.walker, now);
-  const won = v.stage === 'done' ? (v.winner === team.teamId ? 'won' : v.winner ? 'lost' : 'level') : null;
+  const outcome = v.stage === 'done' ? teamOutcome(v.winner, team.teamId) : null;
 
   // what has just happened to the robot, never what to press next: that is for the team to call out
-  const word = won === 'won' ? 'Your team won!' : won === 'lost' ? 'The other team won.' : won === 'level' ? 'Dead level: the host decides.' : busy ? BUSY_WORDS[busy] : '';
+  const word = outcome ? outcome.text : busy ? BUSY_WORDS[busy] : '';
 
   // what the robot is coming up to, on the phones whose parts it takes: what it is and what it needs, never when.
   // No pad lights up or changes for it (the timing is for the team to call out).
@@ -96,7 +93,7 @@ export function MechaCard() {
         <span className="ap-pill" data-testid="mecha-my-team">Team {team.teamId} · {mine.map((k) => JOB_NAMES[JOBS[k]]).join(' + ')}</span>
         <span className={`ms-gap${ahead >= 0 ? ' ahead' : ''}`} data-testid="mecha-ahead">{Math.abs(ahead) < 0.5 ? 'Neck and neck' : ahead > 0 ? 'Ahead' : 'Behind'}</span>
       </div>
-      <div className={`ap-word ms-phone-word${won ? ` game-over ${won === 'won' ? 'win' : won === 'lost' ? 'lose' : 'level'}` : ''}`} aria-live="polite" data-testid="mecha-word">{word || 'Watch the TV and call it out!'}</div>
+      <div className={`ap-word ms-phone-word${outcome ? ` ${outcome.cls}` : ''}`} aria-live="polite" data-testid="mecha-word">{word || 'Watch the TV and call it out!'}</div>
       {next && <div key={next.id} className={`ms-phone-next ${next.kind}`} role="status" data-testid="mecha-next"><b>{OBSTACLE_NAMES[next.kind]}</b><span>{OBSTACLE_RECIPE[next.kind]}</span></div>}
       <div className="ms-pads">
         {mine.map((k) => (k <= 1 ? leg(k as 0 | 1) : k === 2 ? balance() : arms()))}

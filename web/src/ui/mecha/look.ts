@@ -2,9 +2,10 @@
 // loads the 3D scene).
 import type { Busy, ObstacleKind, WalkEventKind } from '../../core/minigames/engines/walker';
 import type { Job } from '../../core/minigames/mecha/view';
+import { SIDE_COLORS } from '../teamColors';
 
 /** Team A's and team B's coats (the same two colours as every team game). */
-export const MECHA_COLORS: [string, string] = ['#ff3366', '#18b88a'];
+export const MECHA_COLORS = SIDE_COLORS;
 /** A job in a word or two, and its sign on a chip. */
 export const JOB_SHORT: Record<Job, string> = { left: 'L leg', right: 'R leg', balance: 'Balance', arms: 'Arms' };
 export const JOB_SIGN: Record<Job, string> = { left: 'L', right: 'R', balance: '⇄', arms: '✊' };

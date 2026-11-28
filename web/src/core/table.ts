@@ -16,13 +16,15 @@ import { chooseDuelGame, duelAppWinner, duelGameStep, duelOptions, duelPicker, S
 import { arenaAct, arenaCountdown, arenaForReal, arenaOf, arenaOffers, arenaPause, arenaReady, arenaResume, arenaStop, canAct, handoff } from './minigames/runtime';
 import { endLab, inLab, startLab } from './minigames/lab';
 import { addBot, humans, removeBots } from './bots';
+import { duelReady, mayReady } from './duelready';
 import type { MatchMode } from './minigames/contracts';
 import { GAMES } from './party';
 import type { PartyGame } from './party';
 import { advanceParty, reportWhack, sketchLive, submitSketch, voteSketch, partyReady } from './partyflow';
 import { rng as seeded } from './rng';
 import type { Rng } from './rng';
-import { gambitTargets, giftless, misfitPile, rankedBids, reprisalTargets, stealTargets, topTiedBidders, wrappedGifts } from './rules';
+import { gambitTargets, rankedBids, reprisalTargets, stealTargets, topTiedBidders } from './rules';
+import { betweenTurns, sitterOf } from './turn';
 import { config, minCost } from './settings';
 import { refuse } from './tx';
 import type { Game, Plan, PlayerId } from './types';
@@ -47,6 +49,8 @@ export type Offer =
   | { type: 'steal'; giftId: string }
   | { type: 'cancel_steal' }
   | { type: 'nobids_defender'; playerId: PlayerId }
+  | { type: 'duel_ready' }
+  | { type: 'name_gift'; name?: string }   // the person drawn says what they unwrapped (or the host for them)   // a duelist is ready: the duel starts when both are (duelready.ts)
   | { type: 'party_ready' }   // a party game's rules are up: this player is ready
   | { type: 'whack'; score?: number; final?: boolean }
   | { type: 'sketch'; drawing?: string }
@@ -99,19 +103,20 @@ function phoneOffers(game: Game, me: PlayerId, now: number): Offer[] {
   const t = game.currentTurn;
   const p = game.players?.[me];
   if (!p || !t) return [];
+  if (mayReady(game, me)) return [{ type: 'duel_ready' }];   // (a duel waits for its duelists: nothing else to press)
   const cfg = config(game.settings);
   const out: Offer[] = [];
   switch (t.phase) {
+    case 'naming': return t.openerId === me ? [{ type: 'name_gift' }] : [];
     case 'bidding': case 'endgame_bidding': {
-      const owner = t.phase === 'bidding' ? t.openerId : t.activePlayerId;
-      if (me === owner || t.bids?.[me]) return [];
+      if (me === sitterOf(t) || t.bids?.[me]) return [];
       const max = Math.min(p.chips, cfg.maxBid);
       for (let i = 0; i <= max; i++) out.push({ type: 'bid', amount: i });
       return out;
     }
     case 'reveal': {
       if (t.openerId !== me) return [];
-      const bids = rankedBids(t).filter(([, a]) => a > 0);
+      const bids = rankedBids(t);
       if (bids.length === 0) {
         out.push({ type: 'keep' });
         for (const id of affordable(game, me, gambitTargets(game, t.giftId, me))) out.push({ type: 'gambit', giftId: id });
@@ -189,24 +194,25 @@ function hostOffers(game: Game, now: number): Offer[] {
       if (a?.lifecycle === 'briefing') return a.briefing?.goAt ? [] : [{ type: 'arena_start_now' }];
       return a?.lifecycle === 'active' ? [{ type: 'arena_pause' }] : a?.lifecycle === 'paused' ? [{ type: 'arena_resume' }] : [];
     }
-    return humans(game).length >= 2 ? [{ type: 'start' }] : [];
+    return humans(game).length >= 1 && Object.keys(game.players || {}).length >= 2 ? [{ type: 'start' }] : [];   // (bots are seats: one real person is enough)
   }
   if (game.phase === 'ended') return [];
   if (!t) {
     if (game.phase !== 'main') return [{ type: 'end' }];
     const out: Offer[] = [];
-    const bag = giftless(game).length;
-    if (wrappedGifts(game) > 0 && bag > 0) out.push({ type: 'draw' });
-    else if (bag > 0 && misfitPile(game).length) out.push({ type: 'endgame' });
+    const between = betweenTurns(game);
+    if (between?.next === 'draw') out.push({ type: 'draw' });
+    else if (between?.next === 'endgame' && between.misfits) out.push({ type: 'endgame' });
     out.push({ type: 'end' });
     return out;
   }
   switch (t.phase) {
+    case 'naming': return [{ type: 'name_gift' }];   // (for a drawn player who cannot use their phone)
     case 'bidding': return [{ type: 'reveal' }, { type: 'skip_bidding' }];
     // the console's Manual Override (for a player who can't use their phone): keep or a Gambit,
     // fight / yield, the Reprisal, the endgame path, the auction, a defender
     case 'reveal': {
-      const n = rankedBids(t).filter(([, a]) => a > 0).length;
+      const n = rankedBids(t).length;
       if (n === 0) return [{ type: 'keep' }, ...affordable(game, t.openerId!, gambitTargets(game, t.giftId, t.openerId!)).map((id): Offer => ({ type: 'gambit', giftId: id }))];
       return n === 1 ? [{ type: 'start_duel' }] : [{ type: 'fight' }, { type: 'yield' }];
     }
@@ -271,8 +277,7 @@ function changesBid(game: Game, me: PlayerId, amount: number): boolean {
   const t = game.currentTurn;
   const p = game.players?.[me];
   if (!t || !p || !t.bids?.[me] || (t.phase !== 'bidding' && t.phase !== 'endgame_bidding')) return false;
-  const owner = t.phase === 'bidding' ? t.openerId : t.activePlayerId;
-  return me !== owner && Number.isInteger(amount) && amount >= 0 && amount <= Math.min(p.chips, config(game.settings).maxBid);
+  return me !== sitterOf(t) && Number.isInteger(amount) && amount >= 0 && amount <= Math.min(p.chips, config(game.settings).maxBid);
 }
 
 /** The plan that pressing `offer` produces (the same action the button's click runs). */
@@ -288,11 +293,11 @@ export function perform(game: Game, who: Who, offer: Offer, ctx: { now: number; 
       if (who === HOST) return hostChoice(game, fight, ctx);
       if (t.phase === 'yield_choice') return fight ? A.openerFight(game, t.selectedC1!, t.selectedC2!, true, ctx.rng) : A.openerYield(game, t.selectedC1!, t.selectedC2!, ctx.rng);
       const tied = topTiedBidders(t);
-      const [[c1], [c2]] = rankedBids(t).filter(([, a]) => a > 0);
+      const [[c1], [c2]] = rankedBids(t);
       if (tied.length >= 3) return fight ? A.openerFight(game, null, null, true, ctx.rng) : A.openerYield(game, null, null, ctx.rng);
       return fight ? A.openerFight(game, c1, c2, tied.length === 2, ctx.rng) : A.openerYield(game, c1, c2, ctx.rng);
     }
-    case 'pick_duel': return chooseDuelGame(game, who, offer.index);
+    case 'pick_duel': return chooseDuelGame(game, who, offer.index, ctx.now);
     case 'spin': return spinDuelGame(game, ctx, who);
     case 'call_duel': return A.voteOnDuel(game, who, offer.pick, ctx.now);
     case 'reprisal': return D.chooseReprisal(game, offer.giftId, ctx.now);   // the phone's, or the host's for them
@@ -308,10 +313,12 @@ export function perform(game: Game, who: Who, offer: Offer, ctx: { now: number; 
     case 'vote_sketch': return voteSketch(game, who, offer.pick);
     case 'start': return A.startGame(game);
     case 'draw': return A.drawGift(game, offer.giftName || ctx.giftName || 'A gift', `gift_${ctx.now}`, offer.seed == null ? ctx : { ...ctx, rng: seeded(offer.seed) });
+    case 'duel_ready': return duelReady(game, who, ctx.now);
+    case 'name_gift': return A.nameGift(game, offer.name || ctx.giftName || '', `gift_${ctx.now}`, ctx.now);
     case 'reveal': return A.revealBids(game);
     case 'skip_bidding': return A.skipBidding(game);
     case 'start_duel': {
-      const c = t.phase === 'duel_pending' ? t.challengerId! : rankedBids(t).filter(([, a]) => a > 0)[0][0];
+      const c = t.phase === 'duel_pending' ? t.challengerId! : rankedBids(t)[0][0];
       return A.startDuel(game, c, t.openerId!);
     }
     case 'start_yield_duel': return A.startYieldDuel(game, t.yieldC1!, t.yieldC2!, false, ctx);
@@ -353,6 +360,6 @@ function hostChoice(game: Game, fight: boolean, ctx: { now: number; rng: Rng }):
   if (t.phase === 'yield_choice') return fight ? A.startTiebreaker(game, t.selectedC1!, t.selectedC2!, ctx) : A.startYieldDuel(game, t.selectedC1!, t.selectedC2!, true, ctx);
   const tied = topTiedBidders(t);
   if (tied.length >= 2) return fight ? A.hostTieFight(game, ctx) : tied.length === 2 ? A.startYieldDuel(game, tied[0], tied[1], false, ctx) : A.hostTieYield(game, ctx);
-  const [[c1], [c2]] = rankedBids(t).filter(([, a]) => a > 0);
+  const [[c1], [c2]] = rankedBids(t);
   return fight ? A.startDuel(game, c1, t.openerId!) : A.startYieldDuel(game, c1, c2, false, ctx);
 }

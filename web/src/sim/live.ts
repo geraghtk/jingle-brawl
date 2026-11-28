@@ -16,7 +16,7 @@ import type { Offer, Who } from '../core/table';
 import type { Game, PlayerId, Settings } from '../core/types';
 import type { Observation, TableEvent } from './table';
 import { describe as describeOffer } from './table';
-import { avatarLabel, drawingsOf, GIFTS, PatientHost, Physics, pickAvatar, situation } from './world';
+import { autoHostOptions, avatarLabel, countDid, defaultGiftName, drawingsOf, logLine, PatientHost, Physics, pickAvatar, seatResult, situation } from './world';
 import type { AvatarPicks, HostOptions, Person } from './world';
 
 const require = createRequire(import.meta.url);
@@ -71,7 +71,7 @@ export class LiveTable {
 
   private constructor(private o: LiveOptions) {
     this.physics = new Physics(o.seed, o.people);
-    const ah = o.autoHost === true ? {} : o.autoHost || null;
+    const ah = autoHostOptions(o.autoHost);
     this.host = ah ? new PatientHost(ah, Date.now()) : null;
   }
 
@@ -130,7 +130,7 @@ export class LiveTable {
   }
 
   private note(text: string, who?: Who, kind: TableEvent['kind'] = 'event', priv = false) {
-    this.log.push({ seq: this.log.length + 1, t: Date.now() - this.t0, text, who, kind, ...(priv ? { private: true } : {}) });
+    this.log.push(logLine(this.log, Date.now() - this.t0, text, who, kind, priv));
   }
 
   async refresh(): Promise<Game> {
@@ -239,7 +239,7 @@ export class LiveTable {
       case 'vote_sketch': ok = await this.click(page, `#party-card [data-vote="${o.pick}"]`, 'vote for a drawing'); break;
       case 'start': ok = await this.click(page, '#btn-start-game:not([disabled])', 'Start Game'); break;
       case 'draw': {
-        const name = o.giftName || GIFTS[Object.keys(this.game.gifts || {}).length % GIFTS.length];
+        const name = o.giftName || defaultGiftName(this.game);
         ok = await this.click(page, tid('draw'), 'Draw from the sack')                    // the console asks for the gift's name
           && await page.getByTestId('gift-name').fill(name, { timeout: 8000 }).then(() => true, () => false)
           && await this.click(page, tid('gift-submit'), 'Start bidding');
@@ -264,7 +264,7 @@ export class LiveTable {
       case 'end': ok = await this.click(page, tid('end-game'), 'End Game for All') && await this.click(page, tid('dialog-confirm'), 'End the game'); break;
     }
     if (!ok) return { ok: false, error: `couldn't press ${offer.type} on the page` };
-    (this.did[who] ||= {})[offer.type] = (this.did[who][offer.type] || 0) + 1;
+    countDid(this.did, who, offer.type);
     this.note(`${who === HOST ? 'The host' : this.o.people.find((p) => p.id === who)?.name || who} ${describeOffer(o, this.game)}`, who, 'act', o.type === 'bid');
     await sleep(150);
     await this.refresh();
@@ -278,7 +278,7 @@ export class LiveTable {
     let ok = await this.click(page, `[data-testid="${id}"]`, `override ${o.type}`);
     if (ok && o.type === 'nobids_defender') ok = await this.click(page, `[data-testid="override-defender-${o.playerId}"]`, 'the defender');
     if (!ok) return { ok: false, error: `couldn't press the override for ${o.type}` };
-    (this.did[HOST] ||= {})[o.type] = (this.did[HOST][o.type] || 0) + 1;
+    countDid(this.did, HOST, o.type);
     this.note(`The host covers: ${describeOffer(o, this.game)}`, HOST, 'act');
     await sleep(150);
     await this.refresh();
@@ -349,12 +349,7 @@ export class LiveTable {
   get ended() { return this.game.phase === 'ended'; }
 
   result() {
-    const seats = this.o.people.map((p) => {
-      const pl = this.game.players?.[this.idOf[p.id]];
-      const gift = pl?.giftId ? this.game.gifts?.[pl.giftId] : undefined;
-      return { id: p.id, name: p.name, chips: pl?.chips ?? 0, gift: gift?.name ?? null, value: gift ? this.physics.value(p.id, gift.name) : 0,
-        partyPoints: pl?.partyPoints || 0, did: this.did[p.id] || {} };
-    });
+    const seats = this.o.people.map((p) => seatResult(p, this.game.players?.[this.idOf[p.id]], this.game, this.physics, this.did));
     return { ended: this.ended, minutes: Math.round((Date.now() - this.t0) / 600) / 100, seats, host: this.did[HOST] || {}, room: this.room, issues: this.issues };
   }
 

@@ -3,7 +3,8 @@
 // ways (glided between the room's steps from each one's speed), a tower's snowballs on whatever it is
 // aiming at, a shield where one is up; and over it each team's workshop health, its players (each
 // with their own energy) and the clock. Sounds on the TV only.
-import { useEffect, useRef } from 'react';
+import { useRef } from 'react';
+import { nameOf } from '../core/names';
 import { armed, guardTarget, healthOf, powerOf, reachOf, targetOf, unitAt } from '../core/minigames/engines/lanes';
 import { energyOf, fieldClock, towerView } from '../core/minigames/towers/view';
 import type { TowerTeamView } from '../core/minigames/towers/view';
@@ -11,6 +12,8 @@ import { useFrameNow } from '../net/hooks';
 import { Avatar } from '../ui/avatar';
 import { secsLeft } from '../ui/clock';
 import { play } from '../ui/sound';
+import { useNewEvents, useStageSound } from '../ui/useHeard';
+import { ArenaClock, ArenaHud, TeamPanel } from '../ui/ArenaHud';
 import { LaneGate, TOWER_COLORS, TowerArt, UnitArt, WorkshopArt, artSrc, laneHasGate } from '../ui/towers/art';
 import { recoil, shotEvery, shotPhase, stagger } from '../ui/towers/motion';
 import '../ui/motion.css';
@@ -25,15 +28,26 @@ export const fieldX = (side: number, d: number) => (side === 0 ? 9 + d * 82 : 91
 export const laneTop = (lane: number, lanes: number) => ((lane + 0.78) / (lanes + 0.22)) * 100;
 /** Where a lane's gate stands, as a point along the lane from its own workshop (just short of the lane's end). */
 export const GATE_AT = -0.012;
-/** The middle path runs out from behind the workshop: its gate stands where the path clears the building, and a toy is
- *  drawn from there (they used to slide out from under the house: Kevin, 2026-11-23). */
-export const MID_GATE_AT = 0.105;
-export const gateAt = (lane: number, lanes: number) => (laneHasGate(lane, lanes) ? GATE_AT : MID_GATE_AT);
-/** Further down the field is nearer the camera: it is drawn over what is behind it. */
+/** The middle path runs out from behind each workshop, so a toy on it is drawn between the two buildings' sides: it
+ *  steps out of its own workshop's wall the moment it sets out and reaches the other one's wall as the room says it has
+ *  arrived. (It used to slide out from under the house, then walk on in behind the other one; a first fix stood it at
+ *  the wall for its last steps, and Kevin asked why the tanks paused there: 2026-11-24.) No outbuilding there. */
+export const MID_GATE_AT = 0.095;
+/** How much of each end of the middle path the squeeze is spread over (its middle is drawn true, so toys and towers agree there). */
+const MID_EASE = 0.3;
+export const gateAt = (lane: number, lanes: number) => (laneHasGate(lane, lanes) ? GATE_AT : 0);
+/** Where a toy at `pos` is drawn along its path. */
+export function shownAt(pos: number, lane: number, lanes: number): number {
+  if (laneHasGate(lane, lanes)) return pos;
+  const k = (MID_EASE - MID_GATE_AT) / MID_EASE;
+  if (pos < MID_EASE) return MID_GATE_AT + Math.max(0, pos) * k;
+  if (pos > 1 - MID_EASE) return 1 - MID_GATE_AT - (1 - Math.min(1, pos)) * k;
+  return pos;
+}
 const zAt = (y: number) => 10 + Math.round(y / 2);
 /** The scenery: what, across (%), down (%), how tall (cqh). Between the paths, clear of the building spots. */
 const SCENERY: [string, number, number, number][] = [
-  ['pine', 18, 13, 9.5], ['pine', 33, 12, 8.5], ['snowman', 50, 13, 8.5], ['pine', 67, 12, 8.5], ['pine', 82, 13, 9.5],
+  ['pine', 18, 13, 9.5], ['pine', 33, 12, 8.5], ['pine', 67, 12, 8.5], ['pine', 82, 13, 9.5],     // (none in the middle: the clock hangs there while everyone plans)
   ['gifts', 33, 44, 7.5], ['pine', 50, 45, 11], ['cane', 67, 44, 8.5],
   ['cane', 33, 76, 8.5], ['snowman', 50, 77, 9.5], ['gifts', 67, 76, 7.5],
   ['pine', 22, 103, 10], ['pine', 78, 103, 10],
@@ -49,18 +63,13 @@ export function TowerStage() {
   // while everyone plans the field stands still (as the last march left it); while it marches it is now
   const fnow = fieldClock(v, now);
   const planning = v.stage !== 'done' && v.phase === 'plan';
-  const name = (id: string) => game.players?.[id]?.name || 'Someone';
+  const name = (id: string) => nameOf(game, id, 'Someone');
 
   // out loud on the TV: each new thing once
-  const newest = f.events.at(-1)?.n ?? 0;
-  const heard = useRef({ n: newest, stage: v.stage as string, phase: `${v.round}|${v.phase}`, primed: false });
-  useEffect(() => {
-    const was = heard.current;
-    heard.current = { n: Math.max(newest, was.n), stage: v.stage, phase: `${v.round}|${v.phase}`, primed: true };
-    if (!tv) return;
-    if (!was.primed) { play('go'); return; }
-    for (const e of f.events) {
-      if (e.n <= was.n) continue;
+  useNewEvents([f.events], {
+    on: tv,
+    onFirst: () => play('go'),
+    onEach: (e) => {
       const pitch = e.side === 0 ? 1 : 0.84;
       if (e.kind === 'arrived') { play('thud', 0.7 * pitch); play('clank', 0.7 * pitch); }
       else if (e.kind === 'died') play('tick', 0.6 * pitch);
@@ -71,11 +80,13 @@ export function TowerStage() {
       else if (e.kind === 'zap') play('pass', 1.3 * pitch);
       else if (e.kind === 'armed') play('tick', 0.5 * pitch);
       else if (e.kind === 'combo') { play('whoosh', 0.6 * pitch); play('thud', 0.6 * pitch); }
-    }
-    if (was.stage !== v.stage) { if (v.stage === 'done') play('fanfare'); else if (v.stage === 'overtime') play('bell'); }
+    },
+  });
+  useStageSound({ stage: v.stage as string, phase: `${v.round}|${v.phase}` }, tv, (was, now) => {
+    if (was.stage !== now.stage) { if (now.stage === 'done') play('fanfare'); else if (now.stage === 'overtime') play('bell'); }
     // the two halves of a round: a horn as the armies march out, a bell when it is time to plan again
-    else if (was.phase !== `${v.round}|${v.phase}` && v.stage !== 'done') play(v.phase === 'march' ? 'horn' : 'bell');
-  }, [newest, v.stage, v.phase, v.round, tv]); // eslint-disable-line react-hooks/exhaustive-deps
+    else if (was.phase !== now.phase && now.stage !== 'done') play(v.phase === 'march' ? 'horn' : 'bell');
+  }, (s) => `${s.stage}|${s.phase}`);
 
   const secs = secsLeft(v.phaseEndsAt, now);
   const winner = v.stage === 'done' ? v.teams.find((t) => t.teamId === v.winner) : null;
@@ -87,7 +98,7 @@ export function TowerStage() {
   // (and the toy itself, tipping over backwards in it)
   const stood = useRef(new Map<string, { x: number; lane: number; side: number; d: number; kind: string }>());
   const puffs = useRef<{ key: string; x: number; lane: number; side: number; kind: string; at: number }[]>([]);
-  const here = new Map(f.units.map((u) => { const d = unitAt(u, f.asOf, fnow); return [u.id, { x: fieldX(u.side, d), lane: u.lane, side: u.side, d, kind: u.kind }] as const; }));
+  const here = new Map(f.units.map((u) => { const d = shownAt(unitAt(u, f.asOf, fnow), u.lane, p.lanes); return [u.id, { x: fieldX(u.side, d), lane: u.lane, side: u.side, d, kind: u.kind }] as const; }));
   for (const [id, was] of stood.current) if (!here.has(id) && was.d < 0.9) puffs.current.push({ key: id, ...was, at: now });
   stood.current = here;
   puffs.current = puffs.current.filter((q) => now - q.at < 700 && now >= q.at);
@@ -99,42 +110,41 @@ export function TowerStage() {
   const panel = (t: TowerTeamView, i: number) => {
     const s = f.sides[i];
     return (
-      <div className={`tw-team ${i === 0 ? 'left' : 'right'}${winner === t ? ' won' : winner ? ' lost' : ''}`} style={{ ['--team' as string]: TOWER_COLORS[i] }} data-testid={`tower-team-${t.teamId}`}>
-        <div className="tw-team-head">
-          <span className="tw-team-name">Team {t.teamId}</span>
+      <TeamPanel className="tw-team" side={i === 0 ? 'left' : 'right'} color={TOWER_COLORS[i]} won={winner === t} lost={!!winner && winner !== t} testId={`tower-team-${t.teamId}`}>
+        <div className="ah-team-head tw-team-head">
+          <span className="ah-team-name tw-team-name">Team {t.teamId}</span>
           <span className="tw-hp" role="img" aria-label={`Workshop ${Math.ceil(s.hp)} of ${p.baseHp}`} data-testid={`tower-hp-${t.teamId}`}>
             <span className="tw-hp-bar"><i style={{ width: `${(s.hp / p.baseHp) * 100}%` }} /></span><b>{Math.ceil(s.hp)}</b>
           </span>
         </div>
-        <div className="tw-crew">
+        <div className="ah-crew tw-crew">
           {t.members.map((id) => {
             const pl = game.players?.[id];
             return (
-              <span key={id} className={`tw-job${t.active.includes(id) ? '' : ' away'}${planning && t.done.includes(id) ? ' done' : planning && t.active.includes(id) ? ' thinking' : ''}`} data-testid={`tower-member-${id}`}>
-                <span className="tw-who on" title={name(id)}><Avatar name={pl?.name || id} avatar={pl?.avatar} size={30} /></span>
+              <span key={id} className={`ah-job tw-job${t.active.includes(id) ? '' : ' away'}${planning && t.done.includes(id) ? ' done' : planning && t.active.includes(id) ? ' thinking' : ''}`} data-testid={`tower-member-${id}`}>
+                <span className="ah-who tw-who on" title={name(id)}><Avatar name={pl?.name || id} avatar={pl?.avatar} size={30} /></span>
                 {t.members.length <= 3 && <i>{name(id)}</i>}
                 <b className="tw-energy">{planning && t.done.includes(id) ? '✓' : Math.floor(energyOf(t, id))}</b>
               </span>
             );
           })}
         </div>
-      </div>
+      </TeamPanel>
     );
   };
 
   return (
     <div className={`tw-stage${v.stage === 'done' ? ' over' : ''}${av.pausedAt != null || planning ? ' held' : ''}${planning ? ' planning' : ''}`} data-testid="tower-stage">
-      <div className="tw-hud">
+      <ArenaHud className="tw-hud">
         {v.teams[0] && panel(v.teams[0], 0)}
-        <div className="tw-clock" data-testid="tower-clock">
-          <span className="tw-clock-label" data-testid="tower-round">{v.stage === 'done' ? 'Battle over' : v.stage === 'overtime' ? 'Extra round' : v.round >= v.rounds ? 'Last round' : `Round ${v.round}`}</span>
+        {/* (a march has no clock: it lasts until the last toy is home or down) */}
+        <ArenaClock className="tw-clock" testId="tower-clock" labelTestId="tower-round" hurryAt={3} secs={planning ? secs : null}
+          label={v.stage === 'done' ? 'Battle over' : v.stage === 'overtime' ? 'Extra round' : v.round >= v.rounds ? 'Last round' : `Round ${v.round}`}
+          after={planning && <span className="tw-waiting" data-testid="tower-waiting">{waiting.length ? `Planning: ${waiting.length > 3 ? `${waiting.length} still to go` : waiting.map(name).join(', ')}` : 'Here they come!'}</span>}>
           {v.stage !== 'done' && <span key={`${v.round}${v.phase}`} className={`tw-phase ${v.phase}`} data-testid="tower-phase">{planning ? 'Plan' : 'March!'}</span>}
-          {/* (a march has no clock: it lasts until the last toy is home or down) */}
-          {planning && <span className={`tw-secs${secs <= 3 ? ' hurry' : ''}`}>{secs}</span>}
-          {planning && <span className="tw-waiting" data-testid="tower-waiting">{waiting.length ? `Planning: ${waiting.length > 3 ? `${waiting.length} still to go` : waiting.map(name).join(', ')}` : 'Here they come!'}</span>}
-        </div>
+        </ArenaClock>
         {v.teams[1] && panel(v.teams[1], 1)}
-      </div>
+      </ArenaHud>
       <div className="tw-field" style={{ ['--lanes' as string]: p.lanes }} data-testid="tower-field">
         {Array.from({ length: p.lanes }, (_, lane) => <div key={lane} className="tw-lane" style={{ top: `${laneY(lane)}%` }} />)}
         {/* the scenery: off the paths and clear of the building spots */}
@@ -150,9 +160,9 @@ export function TowerStage() {
             </div>
           );
         })}
-        {/* a gate at each end of every path: its toys come out of it */}
-        {[0, 1].flatMap((side) => Array.from({ length: p.lanes }, (_, lane) => (
-          true ? <div key={`gate${side}-${lane}`} className={`tw-gate side-${side}`} style={{ left: `${fieldX(side, gateAt(lane, p.lanes))}%`, top: `${laneY(lane)}%`, zIndex: zAt(laneY(lane)) + 3 }} data-testid={`tower-gate-${side}-${lane}`}><LaneGate color={TOWER_COLORS[side]} style={{ width: '100%', height: '100%' }} /></div>
+        {/* a gate at each end of the top and bottom paths: their toys come out of it (the middle path's come out of the workshop) */}
+        {[0, 1].flatMap((side) => Array.from({ length: p.lanes }, (_, lane) => (laneHasGate(lane, p.lanes)
+          ? <div key={`gate${side}-${lane}`} className={`tw-gate side-${side}`} style={{ left: `${fieldX(side, gateAt(lane, p.lanes))}%`, top: `${laneY(lane)}%`, zIndex: zAt(laneY(lane)) + 3 }} data-testid={`tower-gate-${side}-${lane}`}><LaneGate color={TOWER_COLORS[side]} style={{ width: '100%', height: '100%' }} /></div>
           : null)))}
         {/* what each team has lined up at its door for the next march (everyone can see it: plan against it) */}
         {planning && [0, 1].flatMap((side) => Array.from({ length: p.lanes }, (_, lane) => {
@@ -190,7 +200,7 @@ export function TowerStage() {
           const aim = targetOf(f, side, t, p);
           if (!aim || v.stage === 'done' || planning) return null;                // (no shot hangs in the air while everyone plans)
           const heavy = t.kind === 'cannon', every = shotEvery(heavy, powerOf(t, p));
-          const to = fieldX(1 - side, unitAt(aim, f.asOf, fnow));
+          const to = fieldX(1 - side, shownAt(unitAt(aim, f.asOf, fnow), aim.lane, p.lanes));
           const k = shotPhase(now, i, every);                                // one shot in the air at a time, from the tower's top to the toy
           const y = -11 * (1 - k) + (aim.side === 0 ? -5 : 0) * k - 9 * 4 * k * (1 - k);
           return (
@@ -201,7 +211,7 @@ export function TowerStage() {
         {v.stage !== 'done' && !planning && [0, 1].flatMap((side) => Array.from({ length: p.lanes }, (_, lane) => {
           const aim = guardTarget(f, side, lane, p);
           if (!aim) return null;
-          const from = fieldX(side, 0.02), to = fieldX(1 - side, unitAt(aim, f.asOf, fnow));
+          const from = fieldX(side, 0.02), to = fieldX(1 - side, shownAt(unitAt(aim, f.asOf, fnow), aim.lane, p.lanes));
           const k = ((now + (side * 3 + lane) * 113) % 380) / 380;
           const y = -6 * (1 - k) + (aim.side === 0 ? -5 : 0) * k - 5 * 4 * k * (1 - k);
           return <span key={`g${side}-${lane}`} className="tw-ball" style={{ left: `${from + (to - from) * k}%`, top: `calc(${laneY(lane)}% + ${y}cqh)`, transform: `translate(-50%, -50%) rotate(${k * 540}deg) scale(${0.7 + 0.3 * Math.sin(Math.PI * k)})` }} />;
@@ -220,7 +230,7 @@ export function TowerStage() {
           // still behind its gate (the top and bottom paths): not out yet, so not drawn standing in the snow beside it
           if (unitAt(u, f.asOf, fnow) < gateAt(u.lane, p.lanes)) return null;
           return (
-            <div key={u.id} className={`tw-unit ${u.kind} side-${u.side}`} style={{ left: `${fieldX(u.side, unitAt(u, f.asOf, fnow))}%`, top: `${laneY(u.lane)}%`, zIndex: zAt(laneY(u.lane)) + (u.side === 0 ? 0 : 1), ['--team' as string]: TOWER_COLORS[u.side] }} data-testid={`tower-unit-${u.id}`}>
+            <div key={u.id} className={`tw-unit ${u.kind} side-${u.side}`} style={{ left: `${fieldX(u.side, shownAt(unitAt(u, f.asOf, fnow), u.lane, p.lanes))}%`, top: `${laneY(u.lane)}%`, zIndex: zAt(laneY(u.lane)) + (u.side === 0 ? 0 : 1), ['--team' as string]: TOWER_COLORS[u.side] }} data-testid={`tower-unit-${u.id}`}>
               <span className="tw-toy" style={{ animationDelay: `-${stagger(u.id, 800)}ms` }}><UnitArt kind={u.kind} color={TOWER_COLORS[u.side]} flip={u.side === 1} style={{ width: '100%', height: '100%' }} /></span>
               {healthOf(u, p) < 1 && <span className="tw-unit-hp" data-testid={`tower-unit-hp-${u.id}`}><i style={{ width: `${healthOf(u, p) * 100}%` }} /></span>}
             </div>

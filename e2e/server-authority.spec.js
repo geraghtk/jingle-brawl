@@ -37,12 +37,7 @@ async function whack(page, ms) {
   }
 }
 
-async function setup(browser, settings = {}) {
-  const { host, hostCtx, roomCode, errors } = await H.createGame(browser, settings);
-  const { pages, contexts } = await H.joinPlayers(browser, roomCode, NAMES);
-  await H.startGame(host, roomCode);
-  return { host, roomCode, pages, errors, close: async () => { await hostCtx.close(); for (const c of contexts) await c.close(); } };
-}
+const setup = (browser, settings = {}) => H.setupGame(browser, settings, NAMES);
 
 /** Talk to the room server directly from a phone's page, with its own token: what a cheat would do. */
 async function rawPress(page, roomCode, intent) {

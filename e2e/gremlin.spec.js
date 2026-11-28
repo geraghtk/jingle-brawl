@@ -49,50 +49,21 @@ async function solve(page, { wrong = false } = {}) {
 
 /** Three at the table, a duel whose game is Pass the Gremlin, started; the TV watching. */
 async function toArena(browser, settings = {}, NAMES = ['Alice', 'Bob', 'Charlie']) {
-  const r = await H.createGame(browser, { 'vote-window': '0', 'duel-pick': 'wheel', 'duel-games': '', 'duel-app-pass_the_gremlin': 'on', ...settings });
-  const { pages, contexts, errors: phoneErrors } = await H.joinPlayers(browser, r.roomCode, NAMES);
-  const tvCtx = await browser.newContext({ viewport: { width: 1600, height: 900 } });
-  const tv = await tvCtx.newPage();
-  await tv.goto(`${H.BASE}/tv.html?room=${r.roomCode}`);
-  await H.startGame(r.host, r.roomCode);
-  const turn = await H.drawGift(r.host, r.roomCode, 'Gremlin Gift');
-  const p = await H.playersByName(r.roomCode);
-  const opener = H.openerNameOf(turn, p);
-  const [bidder] = NAMES.filter((n) => n !== opener);
-  await H.allBid(pages, opener, { [bidder]: 1 });
-  await H.revealBids(r.host);
-  await H.clickStartDuel(r.host);
-  await expect(r.host.getByTestId('duel-game-name')).toContainText('Pass the Gremlin', { timeout: 10000 });
-  await r.host.getByTestId('start-duel-app').click();
-  await H.waitForTurnPhase(r.roomCode, 'minigame_arena');
-  await expect(tv.getByTestId('gremlin-stage')).toBeVisible();
-  const a0 = await H.dbGet(r.roomCode, 'arena');
-  const holderName = Object.keys(p).find((n) => p[n].id === a0.state.holder);
-  const close = async () => { await tvCtx.close(); await r.hostCtx.close(); for (const c of contexts) await c.close(); };
-  return { ...r, pages, phoneErrors, tv, p, opener, bidder, a0, holderName, holder: pages[holderName], close };
+  const t = await H.toArena(browser, {
+    names: NAMES, gift: 'Gremlin Gift', gameName: 'Pass the Gremlin',
+    settings: { 'vote-window': '0', 'duel-pick': 'wheel', 'duel-games': '', 'duel-app-pass_the_gremlin': 'on', ...settings },
+  });
+  await expect(t.tv.getByTestId('gremlin-stage')).toBeVisible();
+  const a0 = await H.dbGet(t.roomCode, 'arena');
+  const holderName = Object.keys(t.p).find((n) => t.p[n].id === a0.state.holder);
+  return { ...t, a0, holderName, holder: t.pages[holderName] };
 }
 
 test('Pass the Gremlin settles a duel: solve, pass, doom; the TV never shows the answer', async ({ browser }) => {
   test.setTimeout(120000);
-  const { host, hostCtx, roomCode, errors } = await H.createGame(browser, { 'vote-window': '0', 'duel-pick': 'wheel', 'duel-games': '', 'duel-app-pass_the_gremlin': 'on' });
-  const { pages, contexts, errors: phoneErrors } = await H.joinPlayers(browser, roomCode, NAMES);
-  const tvCtx = await browser.newContext({ viewport: { width: 1600, height: 900 } });
+  const t = await toArena(browser);
+  const { host, roomCode, errors, pages, phoneErrors, tv, p, opener, bidder } = t;
   try {
-    const tv = await tvCtx.newPage();
-    await tv.goto(`${H.BASE}/tv.html?room=${roomCode}`);
-    await H.startGame(host, roomCode);
-    const turn = await H.drawGift(host, roomCode, 'Gremlin Gift');
-    const p = await H.playersByName(roomCode);
-    const opener = H.openerNameOf(turn, p);
-    const [bidder] = NAMES.filter((n) => n !== opener);
-    await H.allBid(pages, opener, { [bidder]: 1 });
-    await H.revealBids(host);
-    await H.clickStartDuel(host);
-    await expect(host.getByTestId('duel-game-name')).toContainText('Pass the Gremlin', { timeout: 10000 });
-    await host.getByTestId('start-duel-app').click();
-    await H.waitForTurnPhase(roomCode, 'minigame_arena');
-    await expect(tv.getByTestId('gremlin-stage')).toBeVisible();
-
     // the holder solves and passes at random
     const a0 = await H.dbGet(roomCode, 'arena');
     expect(a0.mode).toBe('party_with_duelists');                     // three at the table: everyone plays
@@ -129,9 +100,7 @@ test('Pass the Gremlin settles a duel: solve, pass, doom; the TV never shows the
     expect([p[opener].id, p[bidder].id]).toContain(g.lastDuel.winnerId);
     expect([...errors, ...phoneErrors]).toEqual([]);
   } finally {
-    await tvCtx.close();
-    await hostCtx.close();
-    for (const c of contexts) await c.close();
+    await t.close();
   }
 });
 

@@ -7,40 +7,19 @@ const { test, expect } = require('@playwright/test');
 const H = require('./helpers');
 
 const NAMES = ['Alice', 'Bob'];
-const shot = async (page, name) => { if (process.env.POLISH_SHOTS) await page.screenshot({ path: `${process.env.POLISH_SHOTS}/${name}.png` }); };
+const shot = H.shotter('POLISH_SHOTS');
 /** The room's pending deadlines fall due now (the Gremlin's intro, then its secret moment). */
-const dueNow = async (room) => {
-  const a = await H.dbGet(room, 'arena');
-  if ((a?.deadlines || []).length) await H.dbPut(room, 'arena/deadlines', a.deadlines.map((d) => ({ ...d, at: Date.now() })));
-};
+const dueNow = H.dueNow;
 /** Hurry the running game to its end (whoever holds the Gremlin is caught). */
 const finish = async (room) => {
   await expect.poll(async () => { await dueNow(room); return !!(await H.dbGet(room, 'arena'))?.result; }, { timeout: 20000, intervals: [400] }).toBe(true);
 };
 
 /** Two at the table, a duel whose game is Pass the Gremlin, started; the TV watching. */
-async function toArena(browser, settings = {}) {
-  const r = await H.createGame(browser, { 'vote-window': '0', 'duel-pick': 'wheel', 'duel-games': '', 'duel-app-pass_the_gremlin': 'on', ...settings });
-  const { pages, contexts, errors: phoneErrors } = await H.joinPlayers(browser, r.roomCode, NAMES);
-  const tvCtx = await browser.newContext({ viewport: { width: 1600, height: 900 } });
-  const tv = await tvCtx.newPage();
-  const tvErrors = [];
-  tv.on('pageerror', (e) => tvErrors.push(String(e)));
-  await tv.goto(`${H.BASE}/tv.html?room=${r.roomCode}`);
-  await H.startGame(r.host, r.roomCode);
-  const turn = await H.drawGift(r.host, r.roomCode, 'Mystery Gift');
-  const p = await H.playersByName(r.roomCode);
-  const opener = H.openerNameOf(turn, p);
-  const [bidder] = NAMES.filter((n) => n !== opener);
-  await H.allBid(pages, opener, { [bidder]: 1 });
-  await H.revealBids(r.host);
-  await H.clickStartDuel(r.host);
-  await expect(r.host.getByTestId('duel-game-name')).toContainText('Pass the Gremlin', { timeout: 10000 });
-  await r.host.getByTestId('start-duel-app').click();
-  await H.waitForTurnPhase(r.roomCode, 'minigame_arena');
-  const close = async () => { await tvCtx.close(); await r.hostCtx.close(); for (const c of contexts) await c.close(); };
-  return { ...r, pages, phoneErrors, tvErrors, tv, p, close };
-}
+const toArena = (browser, settings = {}) => H.toArena(browser, {
+  names: NAMES, gift: 'Mystery Gift', gameName: 'Pass the Gremlin',
+  settings: { 'vote-window': '0', 'duel-pick': 'wheel', 'duel-games': '', 'duel-app-pass_the_gremlin': 'on', ...settings },
+});
 
 test('the first time a game comes up: a practice round on every screen that decides nothing, then the same game for real, announced when it ends', async ({ browser }) => {
   test.setTimeout(180000);
@@ -133,12 +112,8 @@ test('the end of the night: the finale on every screen, then Play again puts the
   test.setTimeout(180000);
   const r = await H.createGame(browser, {});
   const { pages, contexts, errors: phoneErrors } = await H.joinPlayers(browser, r.roomCode, ['Alice', 'Bob', 'Charlie']);
-  const tvCtx = await browser.newContext({ viewport: { width: 1600, height: 900 } });
+  const { ctx: tvCtx, tv, errors: tvErrors } = await H.openTv(browser, r.roomCode);
   try {
-    const tv = await tvCtx.newPage();
-    const tvErrors = [];
-    tv.on('pageerror', (e) => tvErrors.push(String(e)));
-    await tv.goto(`${H.BASE}/tv.html?room=${r.roomCode}`);
     await H.startGame(r.host, r.roomCode);
     const p = await H.playersByName(r.roomCode);
     await H.dbPatch(r.roomCode, {

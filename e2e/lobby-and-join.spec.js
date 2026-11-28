@@ -69,10 +69,8 @@ test.describe('Lobby and Join', () => {
       });
     }
 
-    // Host should see draw controls (Draw from Santa's Sack or similar)
-    await expect(hostPage.getByRole('button', { name: /Draw.*Santa|Santa.*Sack/i })).toBeVisible({
-      timeout: 5000,
-    });
+    // The room draws the first name by itself (the house default), and the console says who is unwrapping
+    await expect(hostPage.locator('#turn-panel')).toContainText('UNWRAPPING', { timeout: 5000 });
 
     await hostContext.close();
     for (const { ctx } of playerPages) await ctx.close();

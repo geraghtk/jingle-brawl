@@ -2,6 +2,7 @@
 // what the winner takes, what it means for the loser, the small print. The words are core/stakes.ts, worked
 // out by the room from resolveDuel itself; the ceremony card and AI Draw Off's results both show this.
 import type { CSSProperties } from 'react';
+import { nameOf } from '../core/names';
 import { stakesWords } from '../core/stakes';
 import type { DuelStakes } from '../core/stakes';
 import type { Game } from '../core/types';
@@ -9,7 +10,7 @@ import './ceremony.css';
 
 export function StakesLines({ stakes, game, big, style }: { stakes: DuelStakes | null | undefined; game: Game; big?: boolean; style?: CSSProperties }) {
   if (!stakes) return null;
-  const name = (id: string) => game.players?.[id]?.name || 'Someone';
+  const name = (id: string) => nameOf(game, id, 'Someone');
   const w = stakesWords(stakes, name);
   if (!w.prize && !w.loser.length && !w.foot.length) return null;
   return (

@@ -7,6 +7,8 @@ import type { Config } from './settings';
 import type { Rng } from './rng';
 import { pick, shuffle } from './rng';
 import { gambitTargets, potAndTax, rankedBids, topTiedBidders, yieldPayment } from './rules';
+import { sitterOf } from './turn';
+import { nameOf } from './names';
 import { refuse, Tx } from './tx';
 import type { Game, Plan, Player, PlayerId, Settings, Turn } from './types';
 import { startPartyGame } from './partyflow';
@@ -17,7 +19,7 @@ import { BETS } from './scoring';
 export interface Ctx { now: number; rng: Rng }
 
 const cfgOf = (game: Game): Config => config(game.settings);
-const name = (game: Game, id: PlayerId | undefined) => (id && game.players?.[id]?.name) || 'Someone';
+const name = (game: Game, id: PlayerId | undefined) => nameOf(game, id, 'Someone');
 const turnOf = (tx: Tx) => tx.get<Turn | null>('currentTurn');
 
 // --- lobby -------------------------------------------------------------------------------
@@ -61,13 +63,14 @@ export function joinPlayer(game: Game, p: { playerId: PlayerId; name: string; ui
 }
 
 export function startGame(game: Game): Plan {
-  // practice bots (core/bots.ts) are for the Game Lab: they leave as the real game starts
+  // bots added in the lobby stay and play the whole game (core/botplay.ts; Kevin, 2026-11-24: a full game with himself
+  // and bots). They used to leave here. A table still needs a real person, and two seats.
   const all = Object.entries(game.players || {});
-  const ids = all.filter(([, p]) => !p.isBot).map(([id]) => id);
+  const ids = all.map(([id]) => id);
   if (ids.length < 2) return refuse('Need at least 2 players to start!');
+  if (!all.some(([, p]) => !p.isBot)) return refuse('A game needs at least one real player');
   if (game.currentTurn) return refuse('Finish the Game Lab game first');
   const tx = new Tx(game).set('phase', 'main');
-  for (const [id, p] of all) if (p.isBot) tx.set(`players/${id}`, null);
   // Rules: 10 chips for up to 10 players, 12 for larger groups — for EVERYONE (joiners
   // used to get 10 or 12 depending on how many had joined before them).
   const cfg = cfgOf(game);
@@ -116,11 +119,37 @@ export function drawGift(game: Game, giftName: string, giftId: string, ctx: Ctx)
     .plan();
 }
 
+/** The room draws the next name from the bag (settings.autoDraw): the turn waits in `naming` until the person drawn says
+ *  what they unwrapped, on their phone (`nameGift`). The host's own Draw names it at once (`drawGift`). */
+export function drawPlayer(game: Game, ctx: Ctx): Plan {
+  const bag = Object.entries(game.players || {}).filter(([, p]) => !p.giftId).map(([id]) => id);
+  if (!bag.length) return refuse('No players left in the bag!');
+  if (game.currentTurn) return refuse('Finish the current turn first');
+  const opener = pick(bag, ctx.rng);
+  return new Tx(game).set('currentTurn', { phase: 'naming', activePlayerId: opener, openerId: opener })
+    .event(`🎅 ${name(game, opener)} drawn from the bag!`, 'gift').plan();
+}
+
+/** The drawn player (or the host for them) names the gift they unwrapped: bidding opens. */
+export function nameGift(game: Game, giftName: string, giftId: string, now: number): Plan {
+  const t = game.currentTurn;
+  if (t?.phase !== 'naming' || !t.openerId) return refuse('No gift to name');
+  const nm = giftName.trim().slice(0, 40);
+  if (!nm) return refuse('Name the gift');
+  const opener = t.openerId;
+  return new Tx(game)
+    .set(`gifts/${giftId}`, { name: nm, naughtyLevel: 0, ownerId: opener, createdAt: now })
+    .set(`players/${opener}/giftId`, giftId)
+    .set('currentTurn', { phase: 'bidding', activePlayerId: opener, openerId: opener, giftId })
+    .event(`📦 Opened "${nm}" - Bidding is open!`, 'gift')
+    .plan();
+}
+
 /** A sealed bid (main game or Misfit auction); 0 = pass. Re-submitting replaces it. */
 export function submitBid(game: Game, playerId: PlayerId, amount: number, now: number): Plan {
   const t = game.currentTurn;
   if (!t || (t.phase !== 'bidding' && t.phase !== 'endgame_bidding')) return refuse('Bidding is closed');
-  if (playerId === (t.phase === 'bidding' ? t.openerId : t.activePlayerId)) return refuse("You can't bid on your own turn");
+  if (playerId === sitterOf(t)) return refuse("You can't bid on your own turn");
   const p = game.players?.[playerId];
   if (!p) return refuse('Not in this game');
   const max = Math.min(p.chips, cfgOf(game).maxBid);

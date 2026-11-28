@@ -6,10 +6,11 @@ import type { PartyGame, PartyType } from './party';
 import { pick } from './rng';
 import { config } from './settings';
 import { potAndTax, topTiedBidders, yieldPayment } from './rules';
+import { nameOf } from './names';
 import { refuse, Tx } from './tx';
 import type { Game, Plan, PlayerId } from './types';
 
-const name = (game: Game, id: PlayerId) => game.players?.[id]?.name || 'Someone';
+const name = (game: Game, id: PlayerId) => nameOf(game, id, 'Someone');
 
 /** Once everyone is ready: 3, 2, 1 and the party game starts. */
 export const PARTY_COUNT_MS = 3000;

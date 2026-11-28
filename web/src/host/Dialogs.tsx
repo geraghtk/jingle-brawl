@@ -2,6 +2,8 @@
 // the gift's name, asked every turn. They are shown in the host's modal (Modal.tsx).
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { FormEvent, ReactNode, RefObject } from 'react';
+import { pick, rng } from '../core/rng';
+import { giftless } from '../core/rules';
 import { Avatar } from '../ui/avatar';
 import { Glyphs } from '../ui/icons';
 import { useHost } from './HostContext';
@@ -119,6 +121,18 @@ export function GiftDialog({ pid, seed, onClose }: { pid: string | undefined; se
       </div>
     </form>
   );
+}
+
+/** Draw the next name from the sack: opens the gift dialog (it names who is drawn: the same seed the room then draws
+ *  with). The Controls card has the button, and so has the "Ready to draw!" panel itself: on a phone the controls are
+ *  a long way down the page and a host could not see how to start a turn (Kevin, 2026-11-24). */
+export function useDrawGift(): () => void {
+  const { game } = useHost();
+  const setModal = useModal();
+  return () => {
+    const seed = Date.now() ^ Math.floor(Math.random() * 1e9);
+    setModal(<GiftDialog key={seed} pid={pick(giftless(game), rng(seed))} seed={seed} onClose={() => setModal(null)} />);
+  };
 }
 
 /** `confirm(...)` and `notice(...)` for a host component: they open in the console's modal. */

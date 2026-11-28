@@ -176,8 +176,8 @@
 @keyframes rt-splash { 0% { opacity: 0; transform: scale(.3) rotate(-8deg); } 12% { opacity: 1; transform: scale(1.18) rotate(3deg); } 22% { transform: scale(1) rotate(0deg); } 72% { opacity: 1; transform: scale(1.04); } 100% { opacity: 0; transform: scale(1.5); } }
 .rt-count { font-size: 210px; fill: #0d1018; animation: rt-count .95s ease-out both; }
 @keyframes rt-count { 0% { opacity: 0; transform: scale(1.7); } 18% { opacity: .82; transform: scale(1); } 70% { opacity: .6; } 100% { opacity: 0; transform: scale(.8); } }
-.rt-banner.hurry { background: #e0143c; animation: rt-hurry .5s ease-in-out infinite alternate; }
-@keyframes rt-hurry { from { box-shadow: 0 0 0 0 rgba(224, 20, 60, .5); } to { box-shadow: 0 0 0 9px rgba(224, 20, 60, 0); } }
+/* (the Conveyor's banner still says `hurry`: the kit's pulse, ui/motion.css) */
+.rt-banner.hurry { background: #e0143c; animation: mo-hurry-pulse .5s ease-in-out infinite alternate; }
 .rt-board li { position: relative; }
 .rt-board li.leader, .arena-full .rt-board li.leader { box-shadow: 0 0 0 3px #ffc21a, 0 2px 8px rgba(13, 16, 24, .12); }
 .rt-board li.leader.duelist, .arena-full .rt-board li.leader.duelist { box-shadow: inset 0 0 0 3px var(--accent, #ff3366), 0 0 0 3px #ffc21a; }
@@ -196,5 +196,4 @@
 .rt-pad-flash.set { animation: rt-pad-flash .45s ease-out 3; }
 @keyframes rt-pad-flash { from { opacity: .5; } to { opacity: 0; } }
 .rt-feedback.big.hit { animation: rt-pts-pop .45s cubic-bezier(.3, 1.7, .5, 1); }
-.rt-stage-pill.hurry { background: #e0143c; animation: rt-hurry .5s ease-in-out infinite alternate; }
 .rt-need { color: var(--muted, #6a7180); font-weight: 800; }

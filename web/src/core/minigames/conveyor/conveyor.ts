@@ -14,11 +14,12 @@
 import { crewFor as jobCrews, mayWork as jobOpen } from '../engines/roles';
 import type { Rng } from '../../rng';
 import type { PlayerId } from '../../types';
-import type { GameDefinition, GameResult, MatchCtx, Transition } from '../contracts';
+import type { GameDefinition, MatchCtx, Transition } from '../contracts';
 import { atSpeed, BELT_VERSION, evenZones, newBelt, next, nextAt, wholeBelt, zoneOf } from '../engines/belt';
 import type { Belt, BeltItem, Zone } from '../engines/belt';
-import { assignTeams, checkAssignment } from '../engines/teams';
+import { bellAndTick, dealTeams, myTeamOf, ringBell, teamIndexOf } from '../engines/teams';
 import type { TeamAssignment } from '../engines/teams';
+import { captainTeams } from '../scoring';
 import type { ConveyorView } from './view';
 
 /** The stations along the belt, in the order a toy passes them: one piece each. */
@@ -94,7 +95,7 @@ function whole(s: ConveyorState): ConveyorState {
 }
 
 export const zones = (c: ConveyorConfig): Zone[] => evenZones(PARTS.length, c.zone);
-const teamOf = (s: ConveyorState, pid: PlayerId) => s.teams.findIndex((t) => t.members.includes(pid));
+const teamOf = (s: ConveyorState, pid: PlayerId) => teamIndexOf(s.teams, pid);
 const isRight = (toy: Toy) => !toy.stowaway && toy.want.every((v, k) => toy.fitted[k] === v);
 
 /** A belt's level at `at`: its team's own deliveries, plus the round's age. */
@@ -111,12 +112,6 @@ export const crewFor = (members: PlayerId[]): PlayerId[][] => jobCrews(members, 
 /** May `who` work station `k`: it is theirs, or its whole crew has dropped out and they are on the team. */
 const mayWork = (ctx: { connected: (p: PlayerId) => boolean }, t: TeamState, who: PlayerId, k: number): boolean =>
   jobOpen(ctx.connected, t.crew, t.members, who, k);
-
-function teamsFrom(ctx: MatchCtx, c: ConveyorConfig): TeamAssignment {
-  const given = checkAssignment(c.teams, ctx.duelists);
-  if (given) return given;
-  return assignTeams(ctx.duelists!, ctx.participants, ctx.rng);
-}
 
 /** One team's belt brought up to `now`: toys enter, ride, and fall off the end onto the sleigh or into
  *  the bin; the speed follows the level. Stops the moment the team reaches the quota (`wonAt`). */
@@ -157,25 +152,14 @@ function finish(ctx: MatchCtx, s: ConveyorState, winner: 'A' | 'B' | null, reaso
     delivered: { A: a.delivered, B: b.delivered }, rejected: { A: a.rejected, B: b.rejected }, stolen: { A: a.stolen, B: b.stolen },
     teams: s.teams.map((t) => ({ teamId: t.teamId, captainId: t.captainId, members: t.members })), belt: BELT_VERSION,
   };
-  const performance = s.teams.flatMap((t) => t.members.map((playerId) => ({ playerId, contribution: Math.round((t.credit[playerId] || 0) * 100) / 100 })));
-  const base = { gameId: conveyor.id, instanceId: ctx.instanceId, mode: ctx.mode, performance, metrics, scoringPolicyVersion: 'captain_team@2', reason };
-  const duelists = ctx.duelists!;
-  if (!winner) {
-    return { state: done, result: { ...base, status: 'requires_tiebreaker', winners: [], losers: [], duel: { duelists, resolutionReason: reason } }, events: [...events, `🎁 Gift Conveyor: ${reason}`] };
-  }
-  const win = s.teams.find((t) => t.teamId === winner)!, lose = s.teams.find((t) => t.teamId !== winner)!;
-  const rewards = win.members.map((playerId) => ({ playerId, points: s.cfg.rewardBase, reason: 'the winning team' }));
-  const result: GameResult = {
-    ...base, status: 'resolved', winners: win.members, losers: lose.members, rewards,
-    duel: { duelists, winningDuelistId: win.captainId, losingDuelistId: lose.captainId, resolutionReason: reason },
-  };
-  return { state: done, result, events: [...events, `🎁 Gift Conveyor: team ${win.teamId} (${reason})`] };
+  const { result, event } = captainTeams({ gameId: conveyor.id, instanceId: ctx.instanceId, mode: ctx.mode, duelists: ctx.duelists!, policyVersion: '2', label: '🎁 Gift Conveyor' }, s.teams, winner, reason, s.cfg.rewardBase, metrics);
+  return { state: done, result, events: [...events, event] };
 }
 
 /** What is due next by itself: a toy entering or leaving either belt, the level going up, the bell. */
 function deadlines(s: ConveyorState) {
   const soonest = Math.min(...s.teams.map((t) => nextAt(atSpeed(t.belt, speedAt(s.cfg, levelAt(s, t, t.belt.asOf))))), nextTimeLevel(s, Math.max(...s.teams.map((t) => t.belt.asOf))));
-  return [{ id: 'end', at: s.endsAt }, ...(soonest < s.endsAt ? [{ id: 'tick', at: soonest }] : [])];
+  return bellAndTick(s.endsAt, soonest);
 }
 
 /** Both belts brought up to `now` (never past the bell), and everything that follows from it: a team
@@ -228,7 +212,7 @@ export const conveyor: GameDefinition<ConveyorConfig, ConveyorState, ConveyorAct
 
   createInitialState(ctx, c) {
     if (!ctx.duelists) throw new Error('the Gift Conveyor needs two captains');
-    const deal = teamsFrom(ctx, c);
+    const deal = dealTeams(ctx, c.teams);
     const orders = makeOrders(ctx.rng, Math.max(24, c.quota * 4), c.stowawayChance);
     const state: ConveyorState = {
       cfg: c, stage: 'running', startedAt: ctx.now, endsAt: ctx.now + c.roundMs, orders,
@@ -290,7 +274,7 @@ export const conveyor: GameDefinition<ConveyorConfig, ConveyorState, ConveyorAct
     const s0 = whole(raw);
     if (s0.stage === 'done') return { state: s0 };
     // the bell is its deadline coming due (the room's clock is the judge of that, not this state's note of it)
-    const s = id === 'end' ? { ...s0, endsAt: Math.min(s0.endsAt, ctx.now) } : s0;
+    const s = ringBell(s0, id, ctx.now);
     const now = settle(ctx, s);
     if (now.over) return now.over;
     return { state: now.state, deadlines: deadlines(now.state), ...(now.events.length ? { events: now.events } : {}) };
@@ -323,7 +307,7 @@ export const conveyor: GameDefinition<ConveyorConfig, ConveyorState, ConveyorAct
     const s = whole(raw);
     const ti = teamOf(s, pid);
     const mine = ti >= 0 ? PARTS.map((_, k) => k).filter((k) => s.teams[ti].crew[k].includes(pid)) : [];
-    return { ...publicView(s, now), myTeam: ti >= 0 ? s.teams[ti].teamId : null, myStations: mine };
+    return { ...publicView(s, now), myTeam: myTeamOf(s.teams, pid), myStations: mine };
   },
   projectForTv: (raw, now) => publicView(whole(raw), now),
   projectForHost: (raw, now) => publicView(whole(raw), now),

@@ -5,6 +5,7 @@
 // measurements are ui/ringtoss/scene.ts, its effects ui/ringtoss/effects.tsx, the rings in the air
 // ui/ringtoss/Flights.tsx.
 import { useEffect, useRef, useState } from 'react';
+import { nameOf } from '../core/names';
 import type { Peg } from '../core/minigames/engines/targets';
 import { callOf, finalCount, leaderOf, STREAK_MIN, streakAt, streakCall, streakPitch } from '../core/minigames/ringtoss/flair';
 import { ringView } from '../core/minigames/ringtoss/view';
@@ -20,6 +21,7 @@ import { BACKDROP, DEER, DEER_Z, H, MISS_FADE_MS, NOSE, restHeight, restOn, RING
 import { SetPips } from '../ui/ringtoss/SetPips';
 import { play } from '../ui/sound';
 import '../ui/ringtoss.css';
+import '../ui/motion.css';
 import { useHost } from './HostContext';
 
 /** When each ring's flight starts on this screen: the room's throw time, or, if the throw reached us
@@ -207,7 +209,7 @@ export function RingTossStage() {
   const av = game.arenaView!;
   const v = ringView(av.view);
   const now = useServerNow();
-  const name = (id: string) => game.players?.[id]?.name || 'Someone';
+  const name = (id: string) => nameOf(game, id, 'Someone');
   const duel: string[] = av.duelists || [];
   const order = [...av.participants].sort((a, b) => (v.scores[b] || 0) - (v.scores[a] || 0));
   const secs = secsLeft(v.stageEndsAt, now);
@@ -232,7 +234,7 @@ export function RingTossStage() {
   };
   return (
     <div className="rt-stage" data-testid="ringtoss-stage">
-      <div className={`rt-banner${hurry ? ' hurry' : ''}`} data-testid="ringtoss-stage-label">
+      <div className={`rt-banner${hurry ? ' mo-hurry-pulse' : ''}`} data-testid="ringtoss-stage-label">
         {v.stage === 'practice' ? `Practice throws (not scored): ${secs}s`
           : v.stage === 'throwing' ? `Throw! ${secs}s left`
           : v.stage === 'tiebreak' ? `Level! One more ring each: ${duel.map(name).join(' vs ')}`

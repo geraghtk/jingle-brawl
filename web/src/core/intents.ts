@@ -36,7 +36,7 @@ const SHAPES: Record<Intent['type'], Record<string, Field>> = {
   bid: { amount: 'int' }, keep: {}, gambit: { giftId: 'id' }, fight: {}, yield: {},
   pick_duel: { index: 'int', name: 'text?' }, spin: {}, call_duel: { pick: 'id' },
   reprisal: { giftId: 'id' }, skip_reprisal: {}, path: { path: 'path' }, steal: { giftId: 'id' }, cancel_steal: {},
-  nobids_defender: { playerId: 'id' }, whack: { score: 'int?', final: 'bool?' }, party_ready: {}, sketch: { drawing: 'drawing?' }, sketch_live: { drawing: 'drawing?' },
+  nobids_defender: { playerId: 'id' }, duel_ready: {}, name_gift: { name: 'text?' }, whack: { score: 'int?', final: 'bool?' }, party_ready: {}, sketch: { drawing: 'drawing?' }, sketch_live: { drawing: 'drawing?' },
   vote_sketch: { pick: 'id' }, arena: { action: 'action', aid: 'id?', v: 'int?' },
   start: {}, draw: { giftName: 'text?', seed: 'int?' }, reveal: {}, skip_bidding: {}, start_duel: {}, start_yield_duel: {},
   host_spin: {}, close_voting: {}, start_duel_app: {}, duel_winner: { id: 'id' }, skip_party: {}, endgame: {},

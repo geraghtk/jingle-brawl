@@ -27,8 +27,8 @@ test('the TV follows the game with no controls: lobby QR, sealed bids as "in", t
       await H.startGame(host, roomCode);
       const turn = await H.drawGift(host, roomCode, 'TV Gift');
       const opener = H.openerNameOf(turn, await H.playersByName(roomCode));
-      const [bidder] = NAMES.filter((n) => n !== opener);
-      await H.allBid(pages, opener, { [bidder]: 3 });
+      const [bidder, last] = NAMES.filter((n) => n !== opener);
+      await H.submitBid(pages[bidder], 3);   // (one bid still to come: once the last is in, the room reveals them)
       await expect(tv.locator('#turn-panel')).toContainText('TV Gift');
       await expect(tv.locator('#action-buttons')).toHaveCount(0);
       await expect(tv.locator('.turn-panel, .host-strip')).toHaveCount(0);   // its own stage, not the console's cards
@@ -40,6 +40,7 @@ test('the TV follows the game with no controls: lobby QR, sealed bids as "in", t
       await host.getByTestId('dialog-confirm').click();
       await expect(host.getByTestId(`sealed-${ids[bidder].id}`)).toHaveText('👀 3');
       await expect(tv.getByTestId(`sealed-${ids[bidder].id}`)).toHaveText('✓ Sealed');
+      await H.submitBid(pages[last], 0);
       await H.revealBids(host);
       await H.clickStartDuel(host);
       await H.waitForTurnPhase(roomCode, 'duel');
@@ -78,7 +79,15 @@ test('the TV is one picture that never scrolls: lobby, sealed bids, reveal, duel
         const off = (e) => { const r = e.getBoundingClientRect(); return r.width > 0 && (r.right > innerWidth + 1 || r.bottom > innerHeight + 1 || r.left < -1 || r.top < -1); };
         document.querySelectorAll('#tv-stage .tvs-pic *, #duel-modal-overlay.active *').forEach((e) => { if (off(e)) out.push(String(e.className)); });
         // a name set to fit never spills out of its own box sideways
-        document.querySelectorAll('#tv-stage .tvs-fit').forEach((e) => { if (e.scrollWidth > e.clientWidth + 2) out.push(`fit: ${e.textContent}`); });
+        document.querySelectorAll('#tv-stage .tvs-fit').forEach((e) => { if (e.scrollWidth > e.clientWidth + 2 || e.scrollHeight > e.clientHeight + 3) out.push(`fit: ${e.textContent} ${e.scrollWidth}/${e.clientWidth} ${e.scrollHeight}/${e.clientHeight}`); });   // (nor is cut off below: a wrapped name lost its second line)
+        // a row of tiles stays in line whatever the names: every avatar at the same height in its tile (a name on two lines
+        // used to push its own avatar up), and the reveal's bars all stand on one line
+        const level = (sel, edge, what) => { const ys = [...document.querySelectorAll(`#tv-stage ${sel}`)].map((e) => Math.round(e.getBoundingClientRect()[edge])); const rows = {}; for (const e of document.querySelectorAll(`#tv-stage ${sel}`)) { const tile = e.closest('.tvs-roster-tile, .tvs-bidder, .tvs-col, .tvs-seat'); const key = Math.round(tile.getBoundingClientRect().top); (rows[key] = rows[key] || []).push(Math.round(e.getBoundingClientRect()[edge] - tile.getBoundingClientRect().top)); } for (const r of Object.values(rows)) if (Math.max(...r) - Math.min(...r) > 1) out.push(`${what} out of line: ${r.join(', ')}`); return ys.length; };
+        level('.tvs-roster-tile .tvs-av', 'top', 'lobby avatars');
+        level('.tvs-bidder .tvs-av', 'top', 'bidders');
+        level('.tvs-col .tvs-colbar', 'bottom', 'the bars');
+        level('.tvs-seat .tvs-seat-name', 'top', 'the rail names');   // (a name that wrapped pushed its line under it down)
+        level('.tvs-seat .tvs-seat-sub', 'top', 'the rail second lines');
         const pic = document.querySelector('#tv-stage .tvs-pic').getBoundingClientRect();
         return { scrollH: document.documentElement.scrollHeight, scrollW: document.documentElement.scrollWidth, h: innerHeight, w: innerWidth, pic: [Math.round(pic.width), Math.round(pic.height)], out };
       });
@@ -87,6 +96,27 @@ test('the TV is one picture that never scrolls: lobby, sealed bids, reveal, duel
       expect(m.pic, `${label}: the picture is the screen`).toEqual([1280, 720]);
       expect(m.out, `${label}: nothing leaves the picture`).toEqual([]);
       await expect(tv.locator('#tv-stage button:not([data-testid=music-toggle])'), `${label}: no controls`).toHaveCount(0);
+      // and in a laptop's browser window (wide and short: Kevin's, where a mascot's bubble lay on the phase badge and each
+      // name in a row was set at its own size): a row of names is one size, and whoever speaks does it in their own strip
+      await tv.setViewportSize({ width: 1366, height: 650 });
+      await tv.waitForTimeout(250);
+      const wide = await tv.evaluate(() => {
+        const faults = [];
+        const hit = (a, b) => { const x = a.getBoundingClientRect(), y = b.getBoundingClientRect(); return x.width > 0 && y.width > 0 && Math.min(x.right, y.right) - Math.max(x.left, y.left) > 2 && Math.min(x.bottom, y.bottom) - Math.max(x.top, y.top) > 2; };
+        for (const row of ['.tvs-seat-name', '.tvs-roster-name', '.tvs-bidder-name', '.tvs-col-name']) {
+          const sizes = new Set([...document.querySelectorAll(`#tv-stage ${row}`)].map((e) => getComputedStyle(e).fontSize));
+          if (sizes.size > 2) faults.push(`${row}: ${[...sizes].join(' / ')}`);   // (one size for the row, and at most one smaller for a very long name)
+        }
+        const strip = document.querySelector('#tv-stage .tvs-says');
+        if (!strip) faults.push('no strip for the mascots');
+        for (const sel of ['#phase-badge', '.tvs-brand', '#turn-panel', '#players-grid']) { const e = document.querySelector(`#tv-stage ${sel}`); if (strip && e && hit(strip, e)) faults.push(`the mascots' strip lies on ${sel}`); }
+        document.querySelectorAll('.mascot').forEach((m) => { if (!m.closest('.tvs-says')) faults.push('a mascot outside its strip'); });
+        const badge = document.querySelector('#phase-badge').getBoundingClientRect(), pic = document.querySelector('#tv-stage .tvs-pic').getBoundingClientRect();
+        if (Math.abs((badge.left + badge.right) / 2 - (pic.left + pic.right) / 2) > 2) faults.push('the phase badge is off centre');
+        return faults;
+      });
+      expect(wide, `${label} at 1366x650`).toEqual([]);
+      await tv.setViewportSize({ width: 1280, height: 720 });
     };
 
     await expect(tv.getByTestId('tv-stage')).toHaveAttribute('data-scene', 'lobby');
@@ -206,7 +236,7 @@ test('the host plays too, from one phone: their game and the console are two tab
     await phone.getByTestId('tab-game').click();
     await expect(phone.locator('#display-name')).toHaveText('Hostie');
     await expect(phone.locator('#players-card')).toBeVisible();      // the table row shows once the game is on
-    await expect(phone.getByTestId('host-waiting')).toBeVisible();   // next: the host draws a gift
+    await expect(phone.getByTestId('host-waiting')).toHaveCount(0);  // next: the room draws a name, not the host
 
     // a reload keeps the tab you were on
     await phone.getByTestId('tab-host').click();

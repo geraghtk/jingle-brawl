@@ -44,3 +44,27 @@ export const headToHead: ScoringPolicy<{ scores: Record<PlayerId, number>; reaso
     return { ...base, status: 'resolved', winners: [w], losers: [l], duel: { duelists, winningDuelistId: w, losingDuelistId: l, resolutionReason: reason } };
   },
 };
+
+/** The part of a team a captain-teams result needs. */
+export interface ScoredTeam { teamId: 'A' | 'B'; captainId: PlayerId; members: PlayerId[]; credit: Record<PlayerId, number> }
+
+/** The end of a captain-teams game (two teams, each under a captain duelling for the other's gift): the
+ *  winning team's captain wins the duel and its members earn `rewardBase` Party points; no winner is a tie the
+ *  host must break. `label` heads the log line ("🎁 Gift Conveyor"); `metrics` is the game's own. The caller
+ *  adds anything else to its events (the conveyor's earlier ones) and clears its own state. */
+export function captainTeams(
+  a: { gameId: string; instanceId: string; mode: MatchMode; duelists: [PlayerId, PlayerId]; policyVersion: string; label: string },
+  teams: ScoredTeam[], winner: 'A' | 'B' | null, reason: string, rewardBase: number, metrics: Record<string, unknown>,
+): { result: GameResult; event: string } {
+  const performance = teams.flatMap((t) => t.members.map((playerId) => ({ playerId, contribution: Math.round((t.credit[playerId] || 0) * 100) / 100 })));
+  const base = { gameId: a.gameId, instanceId: a.instanceId, mode: a.mode, performance, metrics, scoringPolicyVersion: `captain_team@${a.policyVersion}`, reason };
+  const duelists = a.duelists;
+  if (!winner) return { result: { ...base, status: 'requires_tiebreaker', winners: [], losers: [], duel: { duelists, resolutionReason: reason } }, event: `${a.label}: ${reason}` };
+  const win = teams.find((t) => t.teamId === winner)!, lose = teams.find((t) => t.teamId !== winner)!;
+  const result: GameResult = {
+    ...base, status: 'resolved', winners: win.members, losers: lose.members,
+    rewards: win.members.map((playerId) => ({ playerId, points: rewardBase, reason: 'the winning team' })),
+    duel: { duelists, winningDuelistId: win.captainId, losingDuelistId: lose.captainId, resolutionReason: reason },
+  };
+  return { result, event: `${a.label}: team ${win.teamId} (${reason})` };
+}

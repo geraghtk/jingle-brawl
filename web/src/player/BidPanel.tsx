@@ -1,6 +1,8 @@
 // Sealed bid on the opened gift (main game) or the Misfit (endgame auction).
 import { useState } from 'react';
+import { bidProgress, giftOnTable } from '../core/turn';
 import { avatarColor } from '../ui/avatar';
+import { GiftBox, NaughtyDots, naughtyOf } from '../ui/GiftBox';
 import { dividendNote, taxNote } from '../ui/notes';
 import { usePlayer } from './PlayerContext';
 import { Glyphs, Icon } from '../ui/icons';
@@ -16,12 +18,12 @@ export function BidPanel() {
   const amount = Math.min(bid, max);
   const sealed = !!locked && !editing;
 
-  const gift = t.giftId ? game.gifts?.[t.giftId] : undefined;
-  const giftName = endgame ? t.misfitName || 'Misfit Gift' : gift?.name || 'Mystery Gift';
-  const naughty = Math.max(0, Math.min(5, gift?.naughtyLevel ?? 0));
-  const sitter = endgame ? t.activePlayerId : t.openerId;
-  const bidsIn = Object.keys(t.bids || {}).length;
-  const eligible = Object.keys(game.players || {}).filter((id) => id !== sitter).length;
+  const gift = giftOnTable(game, t);
+  const giftName = gift.name;
+  const naughty = naughtyOf(gift.naughty);
+  const progress = bidProgress(game, t);
+  const sitter = progress.sitter;
+  const bidsIn = progress.sealed.length, eligible = progress.bidders.length;
 
   const seal = async () => {
     if (await send({ type: 'bid', amount })) setEditing(false);
@@ -32,16 +34,14 @@ export function BidPanel() {
       <div className="bid-kicker f6-cap">Sealed bid</div>
       <div className="bid-title f6-disp">Bid it. Mean it.</div>
       <div className="gift-being-bid">
-        <div className="f6-gift mini" id="bid-gift-tile" aria-hidden="true" style={{ ['--gift-color' as string]: avatarColor(giftName) }}>
-          <span className="ribbon-v" /><span className="ribbon-h" /><span className="bow" />
-        </div>
+        <GiftBox mini hidden id="bid-gift-tile" color={avatarColor(giftName)} />
         <div className="gift-lines">
           <div className="name" id="bid-gift-name">{giftName}</div>
           <div className="opener-info" id="bid-opener-info">
-            {endgame ? <strong><Icon name="bid" /> Misfit Auction!</strong> : <>Opened by <strong>{game.players?.[t.openerId!]?.name || 'Player'}</strong> · Naughty {naughty}</>}
+            {endgame ? <strong><Icon name="bid" /> Misfit Auction!</strong> : <>Opened by <strong>{(sitter && game.players?.[sitter]?.name) || 'Player'}</strong> · Naughty {naughty}</>}
           </div>
         </div>
-        <span className="f6-chip naughty-chip" id="bid-naughty-chip">{endgame ? '' : '●'.repeat(naughty) + '○'.repeat(5 - naughty)}</span>
+        <span className="f6-chip naughty-chip" id="bid-naughty-chip">{endgame ? '' : <NaughtyDots level={naughty} />}</span>
       </div>
 
       <div className="bid-slider-container">
@@ -87,7 +87,7 @@ export function BidPanel() {
         {endgame ? (
           <dl className="howto-list">
             <dt>Who bids</dt><dd>Everyone, even players who already have a gift.</dd>
-            <dt>Top bid</dt><dd>Duels {game.players?.[t.activePlayerId!]?.name || 'the active player'} for this Misfit.</dd>
+            <dt>Top bid</dt><dd>Duels {(sitter && game.players?.[sitter]?.name) || 'the active player'} for this Misfit.</dd>
             <dt>Win</dt><dd>You take the Misfit. If you had a gift, they may get it.</dd>
           </dl>
         ) : (

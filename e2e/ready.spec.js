@@ -5,23 +5,15 @@
 const { test, expect } = require('@playwright/test');
 const H = require('./helpers');
 
-const lab = async (r, gameId) => {
-  await r.host.getByTestId('lab-open').click();
-  await r.host.getByTestId('lab-game').selectOption(gameId);
-  await r.host.getByTestId('lab-start').click();
-};
+const lab = (r, gameId) => H.labStart(r.host, gameId);
 const lifecycle = async (room) => (await H.dbGet(room, 'arena'))?.lifecycle;
 
 test('a mini-game shows how to play and waits for every phone\'s Ready, then counts 3, 2, 1 and starts', async ({ browser }) => {
   test.setTimeout(120000);
   const r = await H.createGame(browser, { 'ready-check': 'on' });
   const { pages, contexts, errors: phoneErrors } = await H.joinPlayers(browser, r.roomCode, ['Alice', 'Bob']);
-  const tvCtx = await browser.newContext({ viewport: { width: 1600, height: 900 } });
+  const { ctx: tvCtx, tv, errors: tvErrors } = await H.openTv(browser, r.roomCode);
   try {
-    const tv = await tvCtx.newPage();
-    const tvErrors = [];
-    tv.on('pageerror', (e) => tvErrors.push(String(e)));
-    await tv.goto(`${H.BASE}/tv.html?room=${r.roomCode}`);
     await lab(r, 'reindeer_ring_toss');
 
     // the TV: the game's name, how to play in numbered lines, who is ready (nobody yet)
@@ -52,6 +44,10 @@ test('a mini-game shows how to play and waits for every phone\'s Ready, then cou
     await bob.getByTestId('briefing-ready').click();
     await expect(brief.getByTestId('briefing-count')).toBeVisible();
     await expect(bob.getByTestId('briefing-count')).toBeVisible();
+    // the count stands by itself: the instructions and the roster have gone (a number laid over them was odd)
+    await expect(brief.getByTestId('briefing-how')).toHaveCount(0);
+    await expect(bob.getByTestId('briefing-how')).toHaveCount(0);
+    if (process.env.READY_SHOTS) { await tv.screenshot({ path: `${process.env.READY_SHOTS}/count-tv.png` }); await bob.screenshot({ path: `${process.env.READY_SHOTS}/count-phone.png` }); }
     await H.waitForGame(r.roomCode, (g) => (g.arena?.lifecycle === 'active' ? g : false), { label: 'the game started', timeout: 10000 });
     await expect(tv.getByTestId('arena-briefing')).toHaveCount(0);
     await expect(alice.getByTestId('arena-briefing')).toHaveCount(0);

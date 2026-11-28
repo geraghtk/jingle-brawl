@@ -64,11 +64,11 @@ test.describe('The console has its own dialogs', () => {
       expect(Object.values((await H.dbGet(roomCode)).gifts).map((g) => g.name)).toEqual(['Fuzzy socks']);
 
       // the rest of the turn, with a Peek on the way (a plain confirm)
-      await H.allBid(pages, named, {});
       await host.getByTestId('peek-bids').click();
       await expect(host.getByTestId('dialog')).toContainText(/Peek at the sealed bids/);
       await host.getByTestId('dialog-confirm').click();
       await expect(host.getByTestId('peek-bids')).toHaveCount(0);
+      await H.allBid(pages, named, {});
       await H.revealBids(host);
       await H.waitForTurnPhase(roomCode, 'reveal');
       await H.openerKeeps(pages[named]);
@@ -135,7 +135,11 @@ test.describe('The console has its own dialogs', () => {
     try {
       await H.startGame(host, roomCode);
       await host.setViewportSize({ width: 390, height: 844 });
-      await host.getByTestId('draw').click();
+      // the button that starts a turn is on the "Ready to draw!" panel, on screen without scrolling (on a phone the Controls
+      // card is a long way down the page: a host could not see how to add the first present)
+      await host.evaluate(() => window.scrollTo(0, 0));
+      await expect(host.getByTestId('draw-here')).toBeInViewport({ ratio: 1 });
+      await host.getByTestId('draw-here').click();
       const dialog = host.getByTestId('gift-dialog');
       await expect(dialog).toBeVisible();
       await expect(host.getByTestId('gift-name')).toBeFocused();

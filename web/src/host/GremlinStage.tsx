@@ -6,6 +6,7 @@
 // console stays quiet (the host's phone has its own sounds).
 import { useEffect, useRef, useState } from 'react';
 import { avatarOf } from '../core/avatars';
+import { nameOf } from '../core/names';
 import { outPoints } from '../core/minigames/gremlin/view';
 import type { GremlinView } from '../core/minigames/gremlin/view';
 import { GremlinFace } from '../ui/gremlin';
@@ -50,7 +51,7 @@ export function GremlinStage() {
   if (!av || !v) return null;
 
   const now = av.pausedAt ?? live;
-  const name = (id?: string | null) => (id && game.players?.[id]?.name) || 'Someone';
+  const name = (id?: string | null) => nameOf(game, id, 'Someone');
   // the table: everyone in the game, in the order they sat down (it doesn't change when the pool shrinks)
   const table = av.participants?.length ? av.participants : v.pool;
   const spots = seats(table.length);

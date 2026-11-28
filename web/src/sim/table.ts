@@ -8,7 +8,6 @@ import type { AutoStep } from '../core/hostauto';
 import { GAMES } from '../core/party';
 import type { PartyGame } from '../core/party';
 import * as A from '../core/actions';
-import * as D from '../core/duel';
 import { rng as makeRng } from '../core/rng';
 import type { Rng } from '../core/rng';
 import { phoneScreen, tvScreen } from '../core/screens';
@@ -18,7 +17,7 @@ import type { Offer, Who } from '../core/table';
 import { commitPlan } from '../core/commit';
 import { dueStep } from '../core/scheduler';
 import type { Game, Plan, Settings } from '../core/types';
-import { avatarLabel, drawingsOf, GIFTS, PatientHost, Physics, pickAvatar, situation } from './world';
+import { autoHostOptions, avatarLabel, countDid, defaultGiftName, drawingsOf, logLine, PatientHost, Physics, pickAvatar, seatResult, situation } from './world';
 import type { AvatarPicks, HostOptions, Person, Situation } from './world';
 
 export const START = 1_700_000_000_000;
@@ -26,7 +25,7 @@ export const START = 1_700_000_000_000;
 export interface TableOptions {
   seed: number;
   people: Person[];
-  settings?: Settings;          // as the host's setup screen makes them ({} = the house defaults)
+  settings?: Settings;          // as the host's setup screen makes them ({} = the house defaults, but for autoDraw: the scripted host draws)
   autoHost?: boolean | HostOptions;
 }
 
@@ -56,9 +55,9 @@ export class Table {
     this.r = makeRng(o.seed);
     this.people = o.people;
     this.physics = new Physics(o.seed, o.people);
-    const ah = o.autoHost === true ? {} : o.autoHost || null;
+    const ah = autoHostOptions(o.autoHost);
     this.host = ah ? new PatientHost(ah, this.now) : null;
-    let g = A.newGame({ hostId: HOST, hostUid: null, settings: { ...o.settings }, now: this.now });
+    let g = A.newGame({ hostId: HOST, hostUid: null, settings: { autoDraw: false, ...o.settings }, now: this.now });
     const r = makeRng(o.seed + 7919), taken = new Set<string>();                  // the avatar picker, as each joins
     for (const p of o.people) {
       const { press, avatar } = pickAvatar(p, taken, r);
@@ -77,7 +76,7 @@ export class Table {
   }
 
   private note(text: string, who?: Who, kind: TableEvent['kind'] = 'event', priv = false) {
-    this.log.push({ seq: this.log.length + 1, t: this.now - START, text, who, kind, ...(priv ? { private: true } : {}) });
+    this.log.push(logLine(this.log, this.now - START, text, who, kind, priv));
   }
 
   private run(plan: Plan): boolean {
@@ -87,7 +86,7 @@ export class Table {
     if (this.game === before) return false;              // a claim already taken
     this.host?.changed(this.now);
     for (const e of plan.events) this.note(e.text);
-    if (plan.then) this.run(plan.then === 'drawEndgamePlayer' ? D.drawEndgamePlayer(this.game, this.r) : D.checkEndgameContinue(this.game, this.r));
+    // (plan.then, the Misfit Lottery's next draw, is the `lottery|` step in hostAuto, as in the room)
     return true;
   }
 
@@ -102,11 +101,11 @@ export class Table {
     const mg = this.game.minigame as PartyGame | undefined;
     if (o.type === 'whack' && o.score == null && mg) o = { type: 'whack', score: this.physics.whackScore(who, mg.seed), final: true };
     if (o.type === 'sketch' && !o.drawing) o = { type: 'sketch', drawing: `data:,sketch;q=${this.physics.sketchQuality(who).toFixed(2)}` };
-    const giftName = o.type === 'draw' && !o.giftName ? GIFTS[Object.keys(this.game.gifts || {}).length % GIFTS.length] : undefined;
+    const giftName = o.type === 'draw' && !o.giftName ? defaultGiftName(this.game) : undefined;
     const plan = perform(this.game, who, o, { now: this.now, rng: this.r, giftName });
     if (plan.error) return { ok: false, error: plan.error };
     if (!this.run(plan)) return { ok: false, error: 'someone got there first' };
-    (this.did[who] ||= {})[o.type] = (this.did[who][o.type] || 0) + 1;
+    countDid(this.did, who, o.type);
     const sealed = o.type === 'bid';                      // a sealed bid is nobody else's business
     this.note(`${who === HOST ? 'The host' : this.game.players?.[who]?.name || who} ${describe(o, this.game)}`, who, 'act', sealed);
     return { ok: true };
@@ -157,12 +156,7 @@ export class Table {
   get ended() { return this.game.phase === 'ended'; }
 
   result() {
-    const seats = this.people.map((p) => {
-      const pl = this.game.players![p.id];
-      const gift = pl.giftId ? this.game.gifts?.[pl.giftId] : undefined;
-      return { id: p.id, name: p.name, chips: pl.chips, gift: gift?.name ?? null, value: gift ? this.physics.value(p.id, gift.name) : 0,
-        partyPoints: pl.partyPoints || 0, did: this.did[p.id] || {} };
-    });
+    const seats = this.people.map((p) => seatResult(p, this.game.players![p.id], this.game, this.physics, this.did));
     return { ended: this.ended, minutes: Math.round((this.now - START) / 600) / 100, seats, host: this.did[HOST] || {} };
   }
 }
