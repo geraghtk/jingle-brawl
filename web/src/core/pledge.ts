@@ -13,6 +13,8 @@ import type { Game, Plan, PlayerId } from './types';
 
 /** The longest gift name (what fits a gift card on a phone: the same as a gift named at the table). */
 export const PLEDGE_NAME_MAX = 40;
+/** A line about the gift, shown under its name when it is unwrapped. */
+export const PLEDGE_ABOUT_MAX = 140;
 /** A gift's photo: a small JPEG the phone has already shrunk, as a data URL. */
 export const PHOTO_MAX = 90_000;
 export const isPhoto = (v: unknown): v is string => typeof v === 'string' && v.length <= PHOTO_MAX && /^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/.test(v);
@@ -20,7 +22,7 @@ export const isPhoto = (v: unknown): v is string => typeof v === 'string' && v.l
 export const UNWRAP_MS = 6500;
 export const UNWRAP_REVEAL_MS = 3200;
 
-export interface Pledge { name?: string; photo?: string; opened?: boolean; /** In a view: someone else's is here, and that is all you may know. */ in?: true }
+export interface Pledge { name?: string; /** A line about it (its giver's words, or a shop's). */ about?: string; photo?: string; opened?: boolean; /** In a view: someone else's is here, and that is all you may know. */ in?: true }
 
 export const giftsAhead = (game: Game): boolean => config(game.settings).giftsAhead;
 /** Whose gift is still to be entered (people only: a bot is given one at the start). */
@@ -29,14 +31,15 @@ export function missingPledges(game: Game): PlayerId[] {
 }
 
 /** A player says what they are giving (the lobby only; they can change it until the night starts). */
-export function pledgeGift(game: Game, pid: PlayerId, giftName: string, photo: string | undefined): Plan {
+export function pledgeGift(game: Game, pid: PlayerId, giftName: string, photo: string | undefined, aboutIt?: string): Plan {
   if (!giftsAhead(game)) return refuse('Gifts are unwrapped at the table tonight');
   if (game.phase !== 'lobby') return refuse('The night has started');
   if (!game.players?.[pid]) return refuse('Join the game first');
   const name = giftName.trim().replace(/[<>]/g, '').slice(0, PLEDGE_NAME_MAX).trim();
   if (!name) return refuse('Name your gift');
   if (photo !== undefined && !isPhoto(photo)) return refuse('That picture could not be used');
-  return new Tx(game).set(`pledges/${pid}`, { name, ...(photo ? { photo } : {}) }).plan();
+  const about = (aboutIt || '').replace(/[<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, PLEDGE_ABOUT_MAX).trim();
+  return new Tx(game).set(`pledges/${pid}`, { name, ...(about ? { about } : {}), ...(photo ? { photo } : {}) }).plan();
 }
 
 /** The night starts: bots bring a gift, and everyone is dealt someone else's to open (one ring through the table
@@ -81,10 +84,10 @@ export function startUnwrap(tx: Tx, opener: PlayerId, now: number): boolean {
 }
 
 /** What a screen is given of the gift being unwrapped: its name and photo, never who it is from. */
-export function unwrapView(game: Game): { name: string; photo?: string } | null {
+export function unwrapView(game: Game): { name: string; about?: string; photo?: string } | null {
   const giver = game.currentTurn?.phase === 'unwrapping' ? game.currentTurn.unwrap?.giver : undefined;
   const pledge = giver ? game.pledges?.[giver] : undefined;
-  return pledge?.name ? { name: pledge.name, ...(pledge.photo ? { photo: pledge.photo } : {}) } : null;
+  return pledge?.name ? { name: pledge.name, ...(pledge.about ? { about: pledge.about } : {}), ...(pledge.photo ? { photo: pledge.photo } : {}) } : null;
 }
 
 /** The unwrap has played: the gift is the Opener's and bidding opens (the room's own step, or the host moving on). */

@@ -8,6 +8,7 @@
 .unw-gift { position: relative; display: grid; justify-items: center; gap: .6em; width: 100%; }
 .unw-photo { width: min(11em, 60%); aspect-ratio: 1; object-fit: cover; border-radius: 1.1em; box-shadow: 0 0 0 .3em #fff, 0 .6em 1.6em rgba(13, 16, 24, .28); background: #fff; }
 .unw-name { font-size: 2.1em; line-height: 1.08; letter-spacing: -0.02em; overflow-wrap: anywhere; max-width: 100%; }
+.unw-about { max-width: 34em; font-size: 1.05em; line-height: 1.35; font-weight: 600; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .unw-next { font-size: .95em; font-weight: 600; opacity: .7; }
 .unw-phone { font-size: 15px; }
 .unw-console { font-size: 15px; min-height: 13em; }
@@ -35,6 +36,12 @@
 .pledge-pic.none { display: grid; place-items: center; font-size: 26px; }
 .pledge-acts { display: flex; flex-wrap: wrap; gap: 8px; }
 .pledge-acts .btn { flex: 1 1 0; min-width: 0; padding: 12px 10px; white-space: nowrap; }
+.pledge-link { display: flex; gap: 8px; }
+.pledge-link .input, .pledge-about { flex: 1; min-width: 0; min-height: 44px; padding: 8px 12px; border: 2px solid var(--line, #d5dde8); border-radius: 14px; background: #fff; color: var(--ink, #0d1018); font: 500 .95rem var(--f6-body, system-ui); box-sizing: border-box; }
+.pledge-about { width: 100%; }
+.pledge-link .btn { flex: none; padding: 10px 14px; white-space: nowrap; }
+.pledge-or { margin: 2px 0 0; font-size: .82rem; font-weight: 700; color: var(--muted, #5b6b82); }
+.pledge-note { margin: 0; font-size: .86rem; font-weight: 600; line-height: 1.35; color: var(--muted, #5b6b82); }
 .pledge-file { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
 .pledge-saved { margin: 0; font-weight: 700; color: #0d8a63; }
 .pledge-error { margin: 0; font-weight: 700; color: #c8102e; }

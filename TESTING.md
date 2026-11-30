@@ -86,7 +86,7 @@ npx playwright test -g "AI Art Critic"   # one test by name
 | `tie-game.spec.js` | a tied bid settled by a ticked phone game in the arena: the tied pair play, the winner goes on to the duel |
 | `bigtable.spec.js` | a table bigger than a game holds: who sits out, and best of three with a new crew each round |
 | `critic-key.spec.js` | Setup checks the AI critic's key where it is typed |
-| `gifts-ahead.spec.js` | a video-call night: gifts entered in the lobby and kept from other screens, the unwrap, "send it to" at the end |
+| `gifts-ahead.spec.js` | a video-call night: gifts entered in the lobby and kept from other screens, a gift filled in from a shop's link, the unwrap, "send it to" at the end |
 | `ready.spec.js` | the Ready check before a mini-game (instructions, every phone's Ready, then 3, 2, 1; host can start without waiting) |
 | `polish.spec.js` | what every mini-game shares: the practice round, the results ceremony, Play again with the same people |
 | `lab.spec.js` | the Game Lab: a mini-game with no gift or chips at stake, the result stays up, back to the lobby and the real game |

@@ -106,3 +106,11 @@ split a party across two servers).
 
 `rooms.db` holds only games in progress (nothing older than a day), so a lost disk loses tonight's
 parties, not history. If that matters, Litestream can stream it to object storage (not set up).
+
+## Gifts read from a shop's link
+
+On a video-call night a player can paste a shop's link and have their gift filled in. The room server fetches that
+page itself (`server/src/link/`), so the machine it runs on needs outbound https. It only ever calls a named public
+site: an address on a private network, this machine, or a cloud provider's metadata address is refused before
+anything is sent. Nothing needs setting up. `JB_FAKE_LINKS=1` replaces the reader with one that contacts nobody
+(the browser tests use it). The reader uses the `metascraper` packages, which the server loads at run time.

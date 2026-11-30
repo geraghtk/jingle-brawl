@@ -52,7 +52,7 @@ export type Offer =
   | { type: 'cancel_steal' }
   | { type: 'nobids_defender'; playerId: PlayerId }
   | { type: 'duel_ready' }
-  | { type: 'pledge_gift'; name: string; photo?: string }   // the lobby, gifts entered beforehand: what this player is giving
+  | { type: 'pledge_gift'; name: string; photo?: string; about?: string }   // the lobby, gifts entered beforehand: what this player is giving
   | { type: 'skip_unwrap' }                                  // the host: on to the bids without waiting the unwrap out
   | { type: 'name_gift'; name?: string }   // the person drawn says what they unwrapped (or the host for them)   // a duelist is ready: the duel starts when both are (duelready.ts)
   | { type: 'party_ready' }   // a party game's rules are up: this player is ready
@@ -272,7 +272,7 @@ function hostOffers(game: Game, now: number): Offer[] {
 }
 
 /** Fields a person fills in (not compared with what's offered). */
-export const HAND_FILLED = ['score', 'final', 'drawing', 'giftName', 'seed', 'name', 'photo'];
+export const HAND_FILLED = ['score', 'final', 'drawing', 'giftName', 'seed', 'name', 'photo', 'about'];
 
 /** Is this offer one of `who`'s right now? (Fields a player fills in aren't compared.) */
 export function isOffered(game: Game, who: Who, offer: Offer, now: number): boolean {
@@ -326,7 +326,7 @@ export function perform(game: Game, who: Who, offer: Offer, ctx: { now: number; 
     case 'start': return A.startGame(game, ctx.rng);
     case 'draw': return A.drawGift(game, offer.giftName || ctx.giftName || 'A gift', `gift_${ctx.now}`, offer.seed == null ? ctx : { ...ctx, rng: seeded(offer.seed) });
     case 'duel_ready': return duelReady(game, who, ctx.now);
-    case 'pledge_gift': return who === HOST ? refuse('A gift is entered on its own phone') : pledgeGift(game, who, offer.name, offer.photo);
+    case 'pledge_gift': return who === HOST ? refuse('A gift is entered on its own phone') : pledgeGift(game, who, offer.name, offer.photo, offer.about);
     case 'skip_unwrap': return finishUnwrap(game, `gift_${ctx.now}`, ctx.now, true);
     case 'name_gift': return A.nameGift(game, offer.name || ctx.giftName || '', `gift_${ctx.now}`, ctx.now);
     case 'reveal': return A.revealBids(game);

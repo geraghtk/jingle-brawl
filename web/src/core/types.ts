@@ -110,7 +110,7 @@ export interface Turn {
   /** `unwrapping` (gifts entered beforehand: core/pledge.ts): when the unwrap began on every screen. */
   unwrapAt?: number;
   /** The gift being unwrapped: whose it is (server only), and in a view its name and photo instead (core/pledge.ts). */
-  unwrap?: { giver?: PlayerId; name?: string; photo?: string };
+  unwrap?: { giver?: PlayerId; name?: string; about?: string; photo?: string };
   minigameGoal?: 'pick_one' | 'pick_two';
   /** The game that settles (or settled) this turn's tie; the duel after it is another (core/tiegame.ts). */
   tieGame?: string;

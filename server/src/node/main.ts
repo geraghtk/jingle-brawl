@@ -6,6 +6,7 @@
 //   from X-Forwarded-For; or JB_TRUST_PROXY=1)
 // Logs: one JSON object per line on stdout. /metrics answers this machine, or anyone with
 // JB_METRICS_TOKEN as a Bearer token.
+import { giftLinkReader } from '../link/gift';
 import { networkInterfaces } from 'node:os';
 import { MemoryStore } from '../store/store';
 import { SqliteStore } from '../store/sqlite';
@@ -38,7 +39,7 @@ const purge = () => { const gone = rooms.purge(); if (gone.length) log.info('roo
 setInterval(() => { rooms.sweep(2 * 60 * 60 * 1000); purge(); }, 10 * 60 * 1000).unref();
 purge();
 const recovered = rooms.recover();
-const app = createAppServer({ rooms, staticDir: statics === 'none' ? null : statics, debugApi, trustProxy,
+const app = createAppServer({ rooms, staticDir: statics === 'none' ? null : statics, debugApi, trustProxy, giftLinks: giftLinkReader(),
   limits: debugApi ? false : {}, log, metricsToken: process.env.JB_METRICS_TOKEN || undefined });
 process.on('uncaughtException', (e) => { log.error('crash', { error: e.message, stack: e.stack?.slice(0, 2000) }); process.exit(1); });
 process.on('unhandledRejection', (e) => log.error('unhandled', { error: String((e as Error)?.message ?? e).slice(0, 500) }));

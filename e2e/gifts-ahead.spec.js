@@ -135,3 +135,41 @@ test('a night in one room is untouched: no gift card in the lobby, and the drawn
     for (const c of contexts) await c.close();
   }
 });
+
+test('a shop link fills the gift in: the room server reads the page, the phone never contacts the shop, and a shop that says no falls back to typing', async ({ browser }) => {
+  const { hostCtx, roomCode } = await H.createGame(browser, { remote: 'on', 'duel-pick': 'off', 'auto-draw': 'off' });
+  const { pages, contexts, errors } = await H.joinPlayers(browser, roomCode, ['Alice', 'Bob']);
+  try {
+    const alice = pages.Alice;
+    const outside = [];
+    alice.on('request', (r) => { if (!r.url().startsWith(H.BASE) && !r.url().startsWith('data:') && !r.url().startsWith('blob:')) outside.push(r.url()); });
+    const p = await H.playersByName(roomCode);
+    // a shop that will not be read: said in plain words, and the card is still there to fill in by hand
+    await alice.getByTestId('pledge-link').fill('https://shop.test/blocked');
+    await alice.getByTestId('pledge-read').click();
+    await expect(alice.getByTestId('pledge-link-error')).toHaveText('That shop would not let us read its page. Type the name and add a photo instead.');
+    await expect(alice.getByTestId('pledge-name')).toHaveValue('');
+    // a page that can be read: the name, a line about it and its picture arrive, for her to check
+    await alice.getByTestId('pledge-link').fill('https://shop.test/fuzzy-socks');
+    await alice.getByTestId('pledge-read').click();
+    await expect(alice.getByTestId('pledge-link-read')).toBeVisible();
+    await expect(alice.getByTestId('pledge-name')).toHaveValue('Fuzzy Socks, 3 pairs');
+    await expect(alice.getByTestId('pledge-about')).toHaveValue('Warm. Loud. Yours.');
+    await expect(alice.getByTestId('pledge-photo')).toBeVisible();
+    expect(await H.dbGet(roomCode, `pledges/${p.Alice.id}`)).toBeNull();           // nothing is entered until she says so
+    if (process.env.SHOT_DIR) { await alice.waitForTimeout(500); await alice.screenshot({ path: `${process.env.SHOT_DIR}/gifts-link-filled.png` }); }
+    await alice.getByTestId('pledge-name').fill('Fuzzy Socks');                    // hers to change
+    await alice.getByTestId('pledge-save').click();
+    await expect(alice.getByTestId('pledge-saved')).toBeVisible();
+    const stored = await H.dbGet(roomCode, `pledges/${p.Alice.id}`);
+    expect(stored).toMatchObject({ name: 'Fuzzy Socks', about: 'Warm. Loud. Yours.' });
+    expect(stored.photo).toMatch(/^data:image\/jpeg;base64,/);                       // the shop's picture, shrunk on the phone like any photo
+    expect(JSON.stringify(await H.dbGet(roomCode, ''))).not.toContain('shop.test');  // the link itself is kept nowhere
+    expect(outside).toEqual([]);                                                     // her phone asked nobody but the room
+    expect(await pages.Bob.content()).not.toContain('Fuzzy Socks');
+    expect(errors).toEqual([]);
+  } finally {
+    await hostCtx.close();
+    for (const c of contexts) await c.close();
+  }
+});

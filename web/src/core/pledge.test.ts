@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import * as A from './actions';
 import { hostAuto } from './hostauto';
 import { parseIntent } from './intents';
-import { dealPledges, finishUnwrap, isPhoto, missingPledges, PHOTO_MAX, pledgeGift, pledgeToOpen, sendList, UNWRAP_MS } from './pledge';
+import { dealPledges, finishUnwrap, isPhoto, missingPledges, PHOTO_MAX, PLEDGE_ABOUT_MAX, pledgeGift, pledgeToOpen, sendList, UNWRAP_MS } from './pledge';
 import { projectGame } from './projection';
 import { rng } from './rng';
 import { remotePreset } from './settings';
@@ -219,5 +219,21 @@ describe('what each screen may see', () => {
     for (const key of ['pledges', 'pledgeFor', 'giftPhotos', 'givers'] as const) expect(g[key] ?? null, key).toBeNull();
     expect(new Tx(g).plan().updates).toEqual({});
     void dealPledges;
+  });
+});
+
+describe('a line about the gift', () => {
+  it('is kept as one plain line, capped, and shown to everyone only at the unwrap', () => {
+    let g = lobby(2);
+    g = apply(g, perform(g, 'p1', { type: 'pledge_gift', name: 'Socks', about: `  Warm.\n <b>Loud</b>.  ${'x'.repeat(300)}` }, ctx()));
+    expect(g.pledges!.p1.about).toMatch(/^Warm\. bLoud\/b\. x+$/);
+    expect(g.pledges!.p1.about!.length).toBeLessThanOrEqual(PLEDGE_ABOUT_MAX);
+    expect(JSON.stringify(projectGame(g, { kind: 'phone', pid: 'p2' }, NOW))).not.toContain('Warm.');
+    g = apply(g, pledgeGift(g, 'p2', 'A candle', undefined));
+    g = apply(g, A.startGame(g, rng(1)));
+    g = apply(g, A.drawPlayer(g, ctx(1)));
+    for (let seed = 2; g.currentTurn!.openerId !== 'p2'; seed++) { g = { ...g, currentTurn: null }; g = apply(g, A.drawPlayer(g, ctx(seed))); }
+    expect(projectGame(g, { kind: 'tv' }, NOW).currentTurn!.unwrap).toMatchObject({ name: 'Socks', about: g.pledges!.p1.about });
+    expect(parseIntent({ type: 'pledge_gift', name: 'Socks', about: 'x'.repeat(401) })).toHaveProperty('error');
   });
 });

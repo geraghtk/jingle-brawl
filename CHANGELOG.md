@@ -36,6 +36,11 @@ marked as such. The product was renamed YuleDuel on 2026-11-23 (the repo folder 
   switch on, each player enters their gift on their phone in the lobby (a name and a photo), nobody else sees
   it, everyone is dealt somebody else's to open, and a drawn gift is unwrapped on every screen with nothing to
   type. Givers are told only at the end ("send it to"). His choices: name and photo first, the shop link later.
+- A gift filled in from a shop's link (Kevin: "could we use Metascraper to get the prize image and
+  description?", then "build the metascraper link reader now"): a player pastes a link in the lobby, the room
+  server fetches the page behind a guard (`server/src/link/fetch.ts`) and reads it with Metascraper, and the
+  name, a line about it and the picture come back for the player to check. Gifts gained an optional line
+  about them, shown at the unwrap.
 
 ## 2026-11-28
 

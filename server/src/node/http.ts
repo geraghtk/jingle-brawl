@@ -1,5 +1,8 @@
 // HTTP: make a room (the host), look at one (the join screen), join one (a phone), the built app,
 // and (only with --debug-api, only from this machine) the test helpers' direct reads and writes.
+import { verify } from '../auth/tokens';
+import { config } from '../../../web/src/core/settings';
+import type { GiftLinkReader } from '../link/gift';
 import { timingSafeEqual } from 'node:crypto';
 import { createReadStream, existsSync, statSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
@@ -29,6 +32,8 @@ export interface ServerOpts {
   log?: Logger;
   /** lets /metrics answer a caller that is not this machine: `Authorization: Bearer <token>` */
   metricsToken?: string;
+  /** Reads a gift from a shop's page for a video-call night (link/gift.ts). Without one the route answers that it is off. */
+  giftLinks?: GiftLinkReader;
 }
 
 const TYPES: Record<string, string> = {
@@ -135,7 +140,7 @@ export function debugApiRefusal({ debugApi, trustProxy, nodeEnv }: { debugApi?: 
   return null;
 }
 
-export function createAppServer({ rooms, staticDir, debugApi, limits, trustProxy = false, log = silentLogger, metricsToken }: ServerOpts) {
+export function createAppServer({ rooms, staticDir, debugApi, limits, trustProxy = false, log = silentLogger, metricsToken, giftLinks }: ServerOpts) {
   const metrics = new Metrics();
   const ws = wsServer(rooms, { log, metrics });
   metrics.gauge('jb_rooms_live', () => rooms.size);
@@ -269,6 +274,22 @@ export function createAppServer({ rooms, staticDir, debugApi, limits, trustProxy
           if ('error' in out) return json(res, 400, out);
           metrics.inc('jb_joins_total');
           return json(res, 200, { pid: out.pid, token: rooms.token({ room: room.code, born: room.born, role: 'player', pid: out.pid }) });
+        }
+        // a player on a video-call night pastes a shop link for their gift: the server reads the page for them (and
+        // only for them: a seat in this room, in its lobby). The link is not kept or logged; what comes back goes
+        // to that phone to check and change before anything is entered
+        if (parts[3] === 'gift-link' && req.method === 'POST') {
+          const wait = over('link', req);
+          if (wait) return tooMany(res, wait);
+          const b = ((await body(req)) || {}) as { token?: unknown; url?: unknown };
+          const c = typeof b.token === 'string' ? verify(rooms.secret, b.token) : null;
+          if (!room || !c || c.role !== 'player' || c.room !== room.code || c.born !== room.born || !room.hasPlayer(c.pid)) return json(res, 403, { ok: false, error: 'Only a player in this game can do that' });
+          const g = room.state.game;
+          if (g.phase !== 'lobby' || !config(g.settings).giftsAhead) return json(res, 200, { ok: false, error: 'Gifts are not being entered now' });
+          if (!giftLinks) return json(res, 200, { ok: false, error: 'Links cannot be read on this server' });
+          const out = typeof b.url === 'string' && b.url.trim() ? await giftLinks(b.url.slice(0, 2000)) : { ok: false as const, error: 'Paste a link first' };
+          metrics.inc('jb_gift_links_total', { result: out.ok ? 'read' : 'refused' });
+          return json(res, 200, out);
         }
         return json(res, 404, { error: 'not found' });
       }

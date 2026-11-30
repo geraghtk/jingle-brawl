@@ -8,6 +8,8 @@ when it is done; what was done is in `CHANGELOG.md`. How the system works is in 
 **Verdicts** (built, not yet played or judged by the owner):
 - A video-call night's gifts: entered on each phone in the lobby, unwrapped on screen, "send it to" at the end.
   Not yet tried on real phones (the camera and photo picker differ by phone).
+- A gift filled in from a shop's link (Metascraper behind a guarded fetch). Not yet tried against real shops: no
+  live page has been fetched, so which shops allow it is unknown.
 - The Setup screen's one Games group (room duels ticked, your own through a card, phone games by who plays), and a
   tied bid settled by one of the ticked phone games instead of a setting of its own.
 - How many each game holds at a big table (`maxPlayers`: 8 for Mecha Santa and the Conveyor, 8 for Pass the Gremlin,
@@ -95,11 +97,6 @@ Together AI and Mistral AI, and the operator's own endpoint with Ollama (`AI_ART
 
 ## 4. Later
 
-- A gift filled in from a shop link (the owner's idea, for a video-call night: paste a link, the room reads the
-  gift's name and picture). Not built: many big shops refuse automated reads, and it means the server fetching an
-  address somebody typed, which it never does today. It needs its own safeguards: public web addresses only, no
-  following a redirect elsewhere, small size and time limits, a per-address limit, and our own shrunken copy of
-  the picture so no phone ever contacts the shop.
 - A games-only night (the owner's idea): no gifts, no bids, a run of mini-games and a leaderboard, the winner is
   the G.O.A.T. To decide first: how a night is built (a set number of rounds, or the host's playlist), who plays
   each game at a big table (the roster in `web/src/core/roster.ts` already takes turns), what scores (the games'

@@ -45,6 +45,7 @@ export function Unwrap({ game, t, now, where }: { game: Game; t: Turn; now: numb
           <Confetti n={where === 'phone' ? 36 : 80} seed={(t.unwrapAt || 1) % 997} />
           {photo && <img className="gift-photo unw-photo mo-pop" src={photo} alt="" draggable={false} data-testid="gift-photo" />}
           <div className="unw-name f6-disp mo-slam" data-testid="unwrap-gift">{gift?.name || 'A gift'}</div>
+          {gift?.about && <div className="unw-about mo-up" data-testid="unwrap-about">{gift.about}</div>}
           <div className="unw-next mo-fade">The bidding opens in a moment</div>
         </div>
       )}
