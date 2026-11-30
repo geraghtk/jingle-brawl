@@ -41,6 +41,15 @@ marked as such. The product was renamed YuleDuel on 2026-11-23 (the repo folder 
   server fetches the page behind a guard (`server/src/link/fetch.ts`) and reads it with Metascraper, and the
   name, a line about it and the picture come back for the player to check. Gifts gained an optional line
   about them, shown at the unwrap.
+- The video-call switch asks how everyone sees the shared screen (Kevin): through one person's shared screen,
+  or on a screen in every home. The games played by watching it are unticked for the first and kept for the
+  second.
+- The wheel takes most of the shared screen while it spins (Kevin): the two corners become a strip above it; it
+  is wider on the phones too. The phone's call-the-winner card asks outright ("Your call. Who will win?", a
+  "Pick the winner" bar, "Tap to pick" on each corner): he found it non obvious that he should pick. A new
+  eye sticker (a pair of googly eyes): he did not like the single eye.
+- The Crystal Ball award has a crystal ball sticker of its own (Kevin), and the party sticker (Life of the
+  Party, "The games" on the rules pages) is a bold party hat and blower in place of the thin popper.
 
 ## 2026-11-28
 

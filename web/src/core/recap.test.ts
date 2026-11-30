@@ -74,6 +74,7 @@ describe('the awards', () => {
 
   it('Crystal Ball: the most duels called right, at least two', () => {
     expect(award(ended([{ votingWins: 3 }, { votingWins: 2 }]), 'crystal_ball')).toMatchObject({ winner: 'p1', detail: 'Called 3 duels right' });
+    expect(award(ended([{ votingWins: 3 }, { votingWins: 2 }]), 'crystal_ball')!.icon).toBe('crystal');   // its own sticker (it borrowed the eye)
     expect(award(ended([{ votingWins: 1 }, {}]), 'crystal_ball')).toBeUndefined();
     expect(award(ended([{ votingWins: 2 }, { votingWins: 2 }]), 'crystal_ball')).toBeUndefined();
   });

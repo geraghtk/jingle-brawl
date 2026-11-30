@@ -263,7 +263,16 @@ html:has(.tv-screen), html:has(.tv-screen) body { overflow: hidden; height: 100%
 .tv-screen ~ #duel-modal-overlay .duel-game-stage { padding: calc(var(--tvu) * 1.6) calc(var(--tvu) * 3); gap: calc(var(--tvu) * 1.2); flex-shrink: 0; }
 /* the wheel as large as the duel leaves room for (the corners keep their 20 units, the footer its row) */
 .tv-screen ~ #duel-modal-overlay .duel-game-stage.wheel { padding: calc(var(--tvu) * 1.6) calc(var(--tvu) * 3) calc(var(--tvu) * 1.4); }
-.tv-screen ~ #duel-modal-overlay .duel-wheel { width: calc(var(--tvu) * 48) !important; }
+.tv-screen ~ #duel-modal-overlay .duel-wheel { width: calc(var(--tvu) * 63) !important; }
+/* (while the wheel is up the two corners are a strip: who is duelling is known, which duel is what the room is watching) */
+.tv-screen ~ #duel-modal-overlay .duel-modal:has(.duel-game-stage.wheel) .duel-v6 { flex: 0 0 calc(var(--tvu) * 14); min-height: calc(var(--tvu) * 14); }
+.tv-screen ~ #duel-modal-overlay .duel-modal:has(.duel-game-stage.wheel) .duel-game-stage.wheel { flex: 1 1 auto; justify-content: center; padding-top: calc(var(--tvu) * 1); padding-bottom: calc(var(--tvu) * 1); }
+.tv-screen ~ #duel-modal-overlay .duel-modal:has(.duel-game-stage.wheel) .corner-role, .tv-screen ~ #duel-modal-overlay .duel-modal:has(.duel-game-stage.wheel) .corner-sticker { display: none; }
+.tv-screen ~ #duel-modal-overlay .duel-modal:has(.duel-game-stage.wheel) .duel-corner { flex-direction: row; gap: calc(var(--tvu) * 2); padding: calc(var(--tvu) * 1) calc(var(--tvu) * 3); }
+.tv-screen ~ #duel-modal-overlay .duel-modal:has(.duel-game-stage.wheel) .corner-avatar, .tv-screen ~ #duel-modal-overlay .duel-modal:has(.duel-game-stage.wheel) .corner-name { margin-top: 0; }
+.tv-screen ~ #duel-modal-overlay .duel-modal:has(.duel-game-stage.wheel) .corner-avatar .f6-avatar { width: calc(var(--tvu) * 9) !important; height: calc(var(--tvu) * 9) !important; }
+.tv-screen ~ #duel-modal-overlay .duel-modal:has(.duel-game-stage.wheel) .duel-corner .corner-name { font-size: calc(var(--tvu) * 5); }
+.tv-screen ~ #duel-modal-overlay .duel-modal:has(.duel-game-stage.wheel) .duel-vs-text { font-size: calc(var(--tvu) * 6); }
 .tv-screen ~ #duel-modal-overlay .wheel-result { margin-top: calc(var(--tvu) * 1); padding: calc(var(--tvu) * .6) calc(var(--tvu) * 2.6) calc(var(--tvu) * .6) calc(var(--tvu) * 1.8); font-size: calc(var(--tvu) * 3); box-shadow: calc(var(--tvu) * .4) calc(var(--tvu) * .4) 0 var(--accent); }
 .tv-screen ~ #duel-modal-overlay .dgs-title { font-size: calc(var(--tvu) * 3.4); }
 .tv-screen ~ #duel-modal-overlay .dgs-options { gap: calc(var(--tvu) * .8); }

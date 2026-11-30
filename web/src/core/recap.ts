@@ -68,7 +68,7 @@ const RULES: [AwardId, string, string, (lines: RecapLine[], game: Game) => { who
     return who && { who, detail: `Won ${plural(wins(who), 'duel')}`, n: wins(who) };
   }],
   // most duels called right, alone at the top, at least two
-  ['crystal_ball', 'Crystal Ball', 'eye', (lines) => {
+  ['crystal_ball', 'Crystal Ball', 'crystal', (lines) => {
     const who = soleTop(lines, (l) => l.calls, 2);
     return who && { who, detail: `Called ${plural(who.calls, 'duel')} right`, n: who.calls };
   }],

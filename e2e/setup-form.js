@@ -7,6 +7,7 @@
 //   'phone-games': 'all' | 'none' | 'teams'   the games on phones, before any 'duel-app-<id>' tick
 //   'duel-app-<id>': 'on'   one game on phones
 //   'remote': 'on'          "We're playing on a video call" (set first: it lays its own choices on the lists)
+//   'remote-own': 'on'      ...and every home has the shared screen open on a screen of its own
 // Older names still work: 'duel-table-games' ('all' | 'off' | 'teams') is 'phone-games', and 'tiebreaker-method'
 // ticks that game (a tied bid is settled by a ticked phone game; with none ticked, by Whack-an-Elf).
 
@@ -40,7 +41,7 @@ async function fillSetup(host, settings, optional = []) {
   if ((await host.getByTestId('setup-open-all').getAttribute('aria-pressed')) !== 'true') await host.getByTestId('setup-open-all').click();
   const entries = Object.entries(settings);
   // the whole lists first, then the single ticks laid over them
-  const order = (id) => (id === 'remote' ? -1 : id === 'duel-pick' ? 0 : id === 'phone-games' || id === 'duel-table-games' ? 1 : id === 'duel-games' ? 2 : 3);
+  const order = (id) => (id === 'remote' ? -2 : id === 'remote-own' || id === 'remote-shared' ? -1 : id === 'duel-pick' ? 0 : id === 'phone-games' || id === 'duel-table-games' ? 1 : id === 'duel-games' ? 2 : 3);
   entries.sort((a, b) => order(a[0]) - order(b[0]));
   for (const [id, value] of entries) {
     if (id === 'phone-games' || id === 'duel-table-games') { await setPhoneGames(host, /** @type {any} */ (value)); continue; }
@@ -50,7 +51,7 @@ async function fillSetup(host, settings, optional = []) {
     if (optional.includes(id) && !(await el.count())) continue;
     const kind = await el.evaluate((e) => (e.tagName === 'INPUT' ? /** @type {HTMLInputElement} */ (e).type : e.tagName.toLowerCase()));
     if (kind === 'select') await el.selectOption(String(value));
-    else if (kind === 'checkbox') await el.setChecked(value === true || value === 'on');
+    else if (kind === 'checkbox' || kind === 'radio') await el.setChecked(value === true || value === 'on');
     else await el.fill(String(value));
   }
 }

@@ -194,25 +194,31 @@ const CALL_APPS = REMOTE_GAMES.filter((g) => g.remote === 'fine' && g.id !== 'dr
  * time, and says in plain words what it changed. Only removes what the host chose, never adds, unless what is left
  * would be nothing (a call with every duel taken away would have no duels). Running it twice changes nothing more.
  * Without a ticked list (`duelAppGames` absent) the host has not chosen phone games, so the call's games are given.
+ * `ownScreens`: every home has the shared screen open on a screen of its own (it runs live there, on the room's
+ * clock), so the games played by watching it are kept; otherwise one person shares it through the call, which
+ * shows it late, and those games are taken out.
  */
-export function remotePreset(settings: Settings): { settings: Settings; changes: string[] } {
+export function remotePreset(settings: Settings, o: { ownScreens?: boolean } = {}): { settings: Settings; changes: string[] } {
   const cfg = config(settings);
   const out: Settings = { ...settings };
   const changes: string[] = [];
 
   const ticked = settings.duelAppGames ? cfg.duelAppGames : null;
-  const fine = (ticked ?? CALL_APPS).filter((a) => remoteFitness(a) === 'fine');
+  const plays = (a: DuelApp) => remoteFitness(a) === 'fine' || (!!o.ownScreens && remoteFitness(a) === 'own-screen');
+  const fine = (ticked ?? CALL_APPS).filter(plays);
   const apps = fine.length || !ticked?.length ? fine : CALL_APPS;
   const dropped = (ticked ?? []).filter((a) => !apps.includes(a));
   if (!ticked || dropped.length || apps.some((a) => !ticked.includes(a))) {
     out.duelAppGames = apps;
     if (dropped.length) {
       changes.push(`Games on phones: took out ${andList(dropped.map(remoteLabel))}. They are played by watching the shared screen, and a call shows it late.`);
-      if (dropped.some((a) => remoteFitness(a) === 'own-screen')) changes.push('If every home opens its own shared screen, you can tick them back on.');
     }
     const added = apps.filter((a) => !ticked?.includes(a));
     if (added.length) changes.push(`Games on phones: put in ${andList(added.map(remoteLabel))}, all played on the phone.`);
   }
+
+  const kept = o.ownScreens ? apps.filter((a) => remoteFitness(a) === 'own-screen') : [];
+  if (kept.length) changes.push(`Games on phones: kept ${andList(kept.map(remoteLabel))}. Every home has its own shared screen, so they play as they do in one room.`);
 
   const room = cfg.duelGames;
   const onCamera = room.filter((g) => roomGameFitness(g, roomNotes(settings)) !== 'room');

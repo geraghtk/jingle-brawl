@@ -249,3 +249,48 @@ test.describe('Setup: the settings in groups', () => {
     }
   });
 });
+
+test('"We\'re playing on a video call" asks how everyone sees the shared screen, and ticks the phone games to match', async ({ browser }) => {
+  const ctx = await browser.newContext({ viewport: { width: 1366, height: 900 } });
+  const host = await ctx.newPage();
+  const errors = [];
+  host.on('pageerror', (e) => errors.push(e.message));
+  try {
+    await host.goto(`${H.BASE}/host.html`);
+    await host.getByTestId('setup-group-games').click();
+    const box = (id) => host.locator(`#setting-duel-app-${id}`);
+    const LIVE = ['reindeer_ring_toss', 'mecha_santa', 'elf_tower_wars', 'nutcracker_knockout'];   // played by watching the shared screen
+    const PHONE = ['whack_elf', 'sketch_off', 'pass_the_gremlin', 'gift_conveyor'];
+    await expect(host.getByTestId('remote-screens')).toHaveCount(0);                      // the question only comes with the switch
+    await host.getByTestId('remote-switch').check();
+    // first answer (the careful one): one person shares their screen through the call
+    await expect(host.locator('#setting-remote-shared')).toBeChecked();
+    for (const id of LIVE) await expect(box(id), id).not.toBeChecked();
+    for (const id of PHONE) await expect(box(id), id).toBeChecked();
+    await expect(host.getByTestId('remote-summary')).toContainText('took out');
+    await expect(host.getByTestId('duel-app-remote-mecha_santa')).toHaveText('Needs a shared screen in each home');
+    // every home has its own: the same games come back, and are marked fine
+    await host.locator('#setting-remote-own').check();
+    for (const id of [...LIVE, ...PHONE]) await expect(box(id), id).toBeChecked();
+    await expect(host.getByTestId('remote-summary')).toContainText('Every home has its own shared screen');
+    await expect(host.getByTestId('remote-summary')).not.toContainText('took out Mecha');
+    await expect(host.getByTestId('duel-app-remote-mecha_santa')).toHaveText('Fine on a call');
+    if (process.env.SHOT_DIR) { await host.waitForTimeout(300); await host.screenshot({ path: `${process.env.SHOT_DIR}/setup-remote-own.png`, fullPage: true }); }
+    // and back again; a duel that needs one room stays out either way
+    await host.locator('#setting-remote-shared').check();
+    for (const id of LIVE) await expect(box(id), id).not.toBeChecked();
+    await expect(host.locator('[data-room-game="Thumb War"]')).not.toBeChecked();
+    await host.locator('#setting-remote-own').check();
+    await expect(host.locator('[data-room-game="Thumb War"]')).not.toBeChecked();
+    // the room gets the games as ticked; switching the call off gives the host's own list back
+    await host.getByTestId('create-game').click();
+    await host.waitForSelector('#game-screen', { state: 'visible' });
+    const room = (await host.locator('#room-code-display').textContent()).trim();
+    const s = await H.dbGet(room, 'settings');
+    expect([...s.duelAppGames].sort()).toEqual([...LIVE, ...PHONE].sort());
+    expect(s.giftsAhead).toBe(true);
+    expect(errors).toEqual([]);
+  } finally {
+    await ctx.close();
+  }
+});

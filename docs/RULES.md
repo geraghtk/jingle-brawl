@@ -221,7 +221,7 @@ Set in Setup before the room is made. The defaults are the rules above (`core/se
 | `maxBid` | Highest bid | 4 chips | 3, 4, 5, unlimited | The most one sealed bid can be. |
 | `baseCost` | Cost of a challenge | 1 + Naughty | 0, 1, 2 or 3 + Naughty | The Minimum Cost. |
 | `autoDraw` | Each turn | The room draws the next name | The room draws, the host presses Draw | Who draws and names the gift, and who ends the night. |
-| `giftsAhead` | We're playing on a video call | Off | Off, on (with the video-call switch) | Everyone enters their gift on their phone before the start, and each one is unwrapped on screen when a name is drawn. |
+| `giftsAhead` | We're playing on a video call | Off | Off, on (with the video-call switch) | Everyone enters their gift on their phone before the start, and each one is unwrapped on screen when a name is drawn. The switch also asks how everyone sees the shared screen: through one person's shared screen (the games played by watching it are unticked) or on a screen in every home (they stay ticked). |
 | `duelPick` | Who picks the duel | The defender (or a spin) | Always the wheel; off (the duellists agree) | How a duel's game is chosen. |
 | `voteWindow` | Calling the winner | Wait up to 30 s | 30 s, 60 s, don't wait | How long a duel waits for the table's calls. |
 | `maxReprisalDepth` | Reprisals | One (no chaining) | None, one, chain to 2, chain to 3 | How many Reprisals can follow each other. |

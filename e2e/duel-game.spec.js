@@ -372,3 +372,30 @@ test('a duel in the room says how it is won under its name, on the console and t
     s.noErrors();
   } finally { await s.cleanup(); }
 });
+
+test('the wheel is the moment: it takes most of the shared screen while it spins, and the width of the card on a phone', async ({ browser }) => {
+  const { host, hostCtx, roomCode } = await H.createGame(browser, { 'vote-window': '0', 'duel-pick': 'wheel', 'duel-games': 'Thumb War\nStaring Contest\nArm Wrestle\nOdds & Evens' });
+  const { tv, ctx: tvCtx } = await H.openTv(browser, roomCode);
+  const { pages, contexts } = await H.joinPlayers(browser, roomCode, NAMES);
+  try {
+    await H.bidIntoDuel(host, roomCode, pages, NAMES, 'Wheel Gift');
+    const wheel = tv.getByTestId('duel-wheel');
+    await expect(wheel).toBeVisible({ timeout: 15000 });
+    const view = tv.viewportSize();
+    const box = await wheel.boundingBox();
+    expect(box.height / view.height).toBeGreaterThan(0.55);                 // (it was under half the picture)
+    expect(box.y).toBeGreaterThanOrEqual(0);
+    expect(box.y + box.height).toBeLessThanOrEqual(view.height);            // and all of it is in the picture
+    // the two duellists are still named, in a strip above it
+    for (const corner of await tv.locator('.duel-corner .corner-name').all()) await expect(corner).toBeVisible();
+    if (process.env.SHOT_DIR) await tv.screenshot({ path: `${process.env.SHOT_DIR}/wheel-tv.png` });
+    const phone = pages[NAMES[0]];
+    const pw = await phone.getByTestId('duel-wheel').boundingBox();
+    expect(pw.width).toBeGreaterThanOrEqual(290);
+    expect(pw.x).toBeGreaterThanOrEqual(0);
+    expect(pw.x + pw.width).toBeLessThanOrEqual(phone.viewportSize().width);
+  } finally {
+    await hostCtx.close(); await tvCtx.close();
+    for (const c of contexts) await c.close();
+  }
+});

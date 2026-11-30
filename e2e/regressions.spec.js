@@ -220,7 +220,7 @@ test.describe('Regressions (2026-10 review)', () => {
       await H.waitForGame(roomCode, (g) => (g.currentTurn?.isReprisal ? g : false), { label: 'reprisal duel' });
 
       const spectator = pages[bidder];
-      await expect(spectator.locator('#status-card')).toContainText(/Duel in Progress/i);
+      await expect(spectator.locator('#status-card')).toContainText(/Your call/i);   // (the card asks for the call: it used to say "Duel in progress")
       await spectator.getByRole('button', { name: new RegExp(`🏆 ${keeper}`) }).click();
       await H.waitForGame(roomCode, (g) => (g.currentTurn?.duelVotes ? g : false), { label: 'spectator vote' });
       assertNoPageErrors();
@@ -648,9 +648,19 @@ test.describe('Regressions (2026-10 review)', () => {
       const winBtn = host.getByTestId(`modal-winner-${p[opener].id}`);
       await expect(gate).toContainText('0/2');
       await expect(winBtn).toBeDisabled();
+      // the phone asks for the call outright (it used to read as something to watch: "Duel in progress")
+      const first = pages[spectators[0]];
+      await expect(first.getByTestId('callit-kicker')).toHaveText('Your call');
+      await expect(first.getByTestId('callit-q')).toHaveText('Who will win?');
+      await expect(first.getByTestId('callit-ask')).toHaveText('Pick the winner: tap a corner');
+      await expect(first.getByTestId(`vote-${p[opener].id}`)).toContainText(`Tap to pick ${opener}`);
+      // a duelist is not asked to call their own duel
+      await expect(pages[opener].getByTestId('callit-ask')).toHaveCount(0);
 
       await pages[spectators[0]].getByTestId(`vote-${p[opener].id}`).click();
       await expect(gate).toContainText('1/2');
+      await expect(first.getByTestId('callit-kicker')).toHaveText('You called it');
+      await expect(first.getByTestId('callit-ask')).toHaveCount(0);
       await expect(winBtn).toBeDisabled(); // one still deciding
 
       await pages[spectators[1]].getByTestId(`vote-${p[bidder].id}`).click();

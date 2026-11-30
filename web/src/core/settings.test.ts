@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import * as A from './actions';
 import { CRITIC_IDS } from './critics';
 import { config, DEFAULT_DUEL_GAMES, DEFAULTS, LIMITS, remotePreset, sanitizeSettings, MAX_ROOM_NOTES, ROOM_GAME_HOW, ROOM_GAME_NAME, roomGameHow } from './settings';
-import { ON_CAMERA_ROOM_GAMES, remoteFitness } from './minigames/remote';
+import { ON_CAMERA_ROOM_GAMES, REMOTE_GAMES, remoteFitness } from './minigames/remote';
 import { offers } from './table';
 import { apply, ctx, NOW, table } from './testkit';
 import type { Settings } from './types';
@@ -80,7 +80,7 @@ describe('the remote preset', () => {
     expect(settings.pace).toBe('relaxed');
     expect(settings.maxBid).toBe(5);                                       // nothing else is touched
     expect(changes.join(' ')).toContain('took out Mecha Santa Mayhem and Elf Tower Wars');
-    expect(changes.join(' ')).toContain('tick them back on');
+    expect(changes.join(' ')).not.toContain('tick them back on');   // (the second question in Setup says that now)
     expect(changes.join(' ')).toContain('took out Thumb War and Arm Wrestle');
     expect(changes.some((l) => l.startsWith('Pace: relaxed'))).toBe(true);
   });
@@ -118,7 +118,7 @@ describe('the remote preset', () => {
     expect(onlyPace.changes).toHaveLength(1);
     expect(onlyPace.changes[0]).toMatch(/^Pace: relaxed/);
     const games = remotePreset({ pace: 'relaxed', giftsAhead: true, duelGames: 'Rhyme Battle', duelAppGames: ['whack_elf', 'reindeer_ring_toss'] }).changes;
-    expect(games).toEqual(['Games on phones: took out Reindeer Ring Toss. They are played by watching the shared screen, and a call shows it late.', 'If every home opens its own shared screen, you can tick them back on.']);
+    expect(games).toEqual(['Games on phones: took out Reindeer Ring Toss. They are played by watching the shared screen, and a call shows it late.']);
   });
 
   it('leaves settings that a room accepts as they are', () => {
@@ -163,5 +163,26 @@ describe("the host's own room duels (Setup's card)", () => {
     const { settings, changes } = remotePreset({ duelGames: 'Thumb War\nCracker Pull\nRiddle Me\nWho Knows', roomGames, duelAppGames: [] });
     expect(settings.duelGames).toBe('Riddle Me\nWho Knows');           // (one the host said nothing about is left to them)
     expect(changes.join(' ')).toContain('took out Thumb War and Cracker Pull');
+  });
+});
+
+describe('the video-call switch, second question: a shared screen in every home', () => {
+  const ticked = { giftsAhead: true, pace: 'relaxed' as const, duelGames: 'Rhyme Battle', duelAppGames: ['whack_elf', 'reindeer_ring_toss', 'mecha_santa', 'nutcracker_knockout', 'gift_conveyor'] };
+  it('one screen shared through the call: the games played by watching it are taken out', () => {
+    const { settings, changes } = remotePreset(ticked);
+    expect(settings.duelAppGames).toEqual(['whack_elf', 'gift_conveyor']);
+    expect(changes).toEqual(['Games on phones: took out Reindeer Ring Toss, Mecha Santa Mayhem and Nutcracker Knockout. They are played by watching the shared screen, and a call shows it late.']);
+  });
+  it('a screen of its own in every home: those games stay, and the summary says why', () => {
+    const { settings, changes } = remotePreset(ticked, { ownScreens: true });
+    expect(settings.duelAppGames).toEqual(ticked.duelAppGames);
+    expect(changes).toEqual(['Games on phones: kept Reindeer Ring Toss, Mecha Santa Mayhem and Nutcracker Knockout. Every home has its own shared screen, so they play as they do in one room.']);
+    // a duel that needs the same room is still out, whatever the screens
+    expect(remotePreset({ ...ticked, duelGames: 'Thumb War\nRhyme Battle' }, { ownScreens: true }).settings.duelGames).toBe('Rhyme Battle');
+    // every game is rated one way or the other: none is left to chance
+    for (const g of REMOTE_GAMES) expect(['fine', 'own-screen'], g.id).toContain(g.remote);
+  });
+  it('nothing ticked that needs a screen: nothing to say about screens', () => {
+    expect(remotePreset({ ...ticked, duelAppGames: ['whack_elf'] }, { ownScreens: true }).changes).toEqual([]);
   });
 });

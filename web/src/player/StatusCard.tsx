@@ -453,7 +453,7 @@ function Duel({ t }: { t: Turn }) {
   const tableSize = Object.keys(game.players || {}).length;
   const appName = (o: { kind: string; app?: DuelApp; name: string }) => (o.kind === 'app' && o.app ? `${duelAppInfo(o.app)?.emoji} ${o.name}` : o.name);
   const duelGameLine = t.wheel && wheelUp
-    ? <DuelWheel spin={t.wheel} offset={offset} size={230} minPx={7} iconsOnly={t.wheel.options.length > 8} sound={mine ? 'soft' : 'off'} />
+    ? <DuelWheel spin={t.wheel} offset={offset} size={300} minPx={7} iconsOnly={t.wheel.options.length > 8} sound={mine ? 'soft' : 'off'} />
     : t.duelGame
       ? <div className={`duel-game-line${justLanded ? ' mo-slam' : ''}`} data-testid="phone-duel-game"><span>The duel</span><strong><img className="yd-icon" src={wheelIcon(t.duelGame)} alt="" draggable={false} onError={iconMissing} /> {t.duelGame.name}</strong>{t.duelGame.kind === 'table' && roomGameHow(game.settings, t.duelGame.name) && <small data-testid="phone-duel-how">{roomGameHow(game.settings, t.duelGame.name)}</small>}{t.duelGame.kind === 'app' && <small data-testid="phone-duel-who">{t.duelGame.app === 'draw_off' ? 'the duellists draw · the AI judges' : t.duelSeries ? `on your phone · best of ${t.duelSeries.of}, a new crew each round` : t.duelRoster ? (t.duelRoster.includes(me) ? `on your phone · you are in this one` : `you are sitting this one out · back a side`) : `on your phone · ${whoPlaysLine(t.duelGame.app, tableSize)}`}</small>}</div>
       : step === 'picker' && picker !== me ? <div className="duel-game-line pending"><Icon name="target" /> {nm(game, picker)} is picking the duel…</div>
@@ -541,6 +541,7 @@ function Duel({ t }: { t: Turn }) {
         <Avatar name={nm(game, id)} avatar={game.players?.[id]?.avatar} size={48} />
         <span className="callit-name f6-disp"><FitName name={nm(game, id)} chars={6.5} lines={3} min={0.38} /></span>
         <span className="callit-record">{record(id)}</span>
+        {canVote && <span className="callit-tap" aria-hidden>Tap to pick {nm(game, id)}</span>}
         {myVote === id && <span className="fz-sticker yel callit-pick">Your pick</span>}
       </>
     );
@@ -552,11 +553,13 @@ function Duel({ t }: { t: Turn }) {
   return (
     <Card tone="callit">
       <div className="callit-head">
-        <span className="callit-title f6-disp">Duel in progress</span>
+        <span className={`callit-title f6-disp${canVote ? ' yours' : ''}`} data-testid="callit-kicker">{canVote ? 'Your call' : myVote ? 'You called it' : 'Duel in progress'}</span>
         {canVote && votes.endsAt != null && <span className="callit-clock f6-num" aria-label={`${secondsLeft} seconds to vote`}>{secondsLeft}s</span>}
       </div>
-      <div className="callit-q">{t.isTiebreak ? 'Tiebreak: the winner goes on to the duel' : `Who takes ${gift ? theGift(gift.name) : 'it'}?`}</div>
+      <div className="callit-q" data-testid="callit-q">{t.isTiebreak ? 'Tiebreak: the winner goes on to the duel' : canVote ? 'Who will win?' : `Who takes ${gift ? theGift(gift.name) : 'it'}?`}</div>
+      {canVote && <div className="callit-for">They are duelling for {gift ? theGift(gift.name) : 'the gift'}.</div>}
       {duelGameLine}
+      {canVote && <div className="callit-ask mo-pulse" role="status" data-testid="callit-ask">Pick the winner: tap a corner</div>}
       <div className="callit-corners">
         {corner(t.challengerId!, 'red')}
         <span className="callit-vs f6-disp fz-riso" aria-hidden>vs</span>
@@ -566,7 +569,7 @@ function Duel({ t }: { t: Turn }) {
         <div className="callit-foot">
           {myVote ? <><Icon name="check" /> You voted for <strong>{nm(game, myVote)}</strong></>
             : picking ? <>Voting opens once the duel is picked.</>
-            : canVote ? <>Tap a corner to back them. {voteStakeNote(cfg, player.chips, betsOpen(game, me))}</>
+            : canVote ? <>{voteStakeNote(cfg, player.chips, betsOpen(game, me))}</>
             : <>Voting closed. Watch the shared screen.</>}
         </div>
       )}

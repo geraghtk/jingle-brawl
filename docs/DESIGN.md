@@ -199,6 +199,7 @@ A checklist before calling a screen done:
 - Games is organised by when a game is played, because a first-time host cannot tell a "mini-game" from a "tie" setting: what a duel can be (in the room, on your phones), then one note on what settles a tied bid.
 - Games are ticked, never typed. A host's own room duel is added through a card (name, how it is won, works on a video call), not a text box.
 - The games on phones are grouped by who plays (the whole table, two teams, just the two), in plain words.
+- The video-call switch asks one more thing, how everyone sees the shared screen (one person shares it through the call, or every home opens its own), and ticks the phone games to match. Changing the answer starts again from the host's own ticks, and the summary says what it took out or kept.
 
 ## The unwrap
 
@@ -206,3 +207,8 @@ A checklist before calling a screen done:
 - It uses the motion kit only. The shared screen says it with one sound; the phones are quiet.
 - A gift's photo is its giver's own picture, shrunk on their phone. It is drawn as an image and never as markup, and it then shows wherever that gift is on the table.
 - Who gave a gift is not hinted at anywhere until the night is over.
+
+## The wheel, and calling a duel
+
+- While the wheel spins it is the picture: on the shared screen it takes about two thirds of the height and the two duellists shrink to a strip above it. On a phone it is as wide as the card.
+- A card that needs a decision says so in its headline. The phone's call-the-winner card is headed "Your call" and "Who will win?", with a bar that says what to do and a label on each corner; once the call is made it goes back to describing the duel.

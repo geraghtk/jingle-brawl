@@ -174,7 +174,16 @@ export function Setup({ onCreate, error }: { onCreate: (settings: Settings, crit
   const toggleApp = (a: DuelApp) => setDuelApps((x) => (x.includes(a) ? x.filter((y) => y !== a) : [...x, a]));
   // "We're playing on a video call": the preset is laid on the form, and what the host had is kept so that
   // switching it off gives it back (nothing is stored in the room: the other screens need not know)
-  const [remote, setRemote] = useState<null | { before: { roomOn: string[]; duelApps: DuelApp[]; pace: string }; changes: string[] }>(null);
+  const [remote, setRemote] = useState<null | { before: { roomOn: string[]; duelApps: DuelApp[]; pace: string }; changes: string[]; ownScreens: boolean }>(null);
+  /** Lay the call's choices on what the host had before the switch (so changing the answer starts from there again). */
+  const layRemote = (before: { roomOn: string[]; duelApps: DuelApp[]; pace: string }, ownScreens: boolean) => {
+    const pace = before.pace === 'relaxed' ? 'relaxed' : 'normal';
+    const { settings, changes } = remotePreset({ duelGames: roomList(before.roomOn).join(NL), roomGames: own, duelAppGames: before.duelApps, pace }, { ownScreens });
+    setRemote({ before, changes, ownScreens });
+    if (typeof settings.duelGames === 'string') setRoomOn(settings.duelGames.split(NL).filter(Boolean));
+    if (settings.duelAppGames) setDuelApps(settings.duelAppGames);
+    setS((x) => ({ ...x, pace: settings.pace ?? x.pace }));
+  };
   const toggleRemote = (on: boolean) => {
     if (!on) {
       if (remote) {
@@ -185,13 +194,10 @@ export function Setup({ onCreate, error }: { onCreate: (settings: Settings, crit
       setRemote(null);
       return;
     }
-    const pace = s['pace'] === 'relaxed' ? 'relaxed' : 'normal';
-    const { settings, changes } = remotePreset({ duelGames: roomList().join(NL), roomGames: own, duelAppGames: duelApps, pace });
-    setRemote({ before: { roomOn, duelApps, pace: s['pace'] }, changes });
-    if (typeof settings.duelGames === 'string') setRoomOn(settings.duelGames.split(NL).filter(Boolean));
-    if (settings.duelAppGames) setDuelApps(settings.duelAppGames);
-    setS((x) => ({ ...x, pace: settings.pace ?? x.pace }));
+    layRemote({ roomOn, duelApps, pace: s['pace'] }, false);
   };
+  /** How a game plays tonight, for its tag: with a screen in every home the games timed to it are fine. */
+  const fitTonight = (fit: RemoteFitness | undefined): RemoteFitness | undefined => (remote?.ownScreens && fit === 'own-screen' ? 'fine' : fit);
   // AI Art Critic's judge: the host's own key goes to the room server once (memory only), never into the game
   const [critic, setCritic] = useState<{ backend: CriticId; key: string }>({ backend: 'openai', key: '' });
   // the operator's own endpoint is offered only when this server says it is set up (it never takes an address from here)
@@ -292,7 +298,7 @@ export function Setup({ onCreate, error }: { onCreate: (settings: Settings, crit
     const d = registered().find((x) => x.id === a);
     return (
       <GameRow key={a} id={a} name={d ? `${d.emoji} ${d.label}` : PHONE_NAME[a]} line={GAME_LINE[a] || (d ? firstSentence(d.rules) : '')} rules={d?.rules} tags={d ? needs(d).filter((t) => t === 'Shared screen') : undefined}
-        remote={remote ? remoteFitness(a) : undefined} checked={duelApps.includes(a)} onChange={() => toggleApp(a)} />
+        remote={remote ? fitTonight(remoteFitness(a)) : undefined} checked={duelApps.includes(a)} onChange={() => toggleApp(a)} />
     );
   };
   const roomRow = (name: string, how: string | undefined, fit: ReturnType<typeof roomGameFitness>, mine: number | null) => (
@@ -348,6 +354,19 @@ export function Setup({ onCreate, error }: { onCreate: (settings: Settings, crit
             </span>
             <input type="checkbox" role="switch" id="setting-remote" className="setup-switch" data-testid="remote-switch" checked={!!remote} onChange={(e) => toggleRemote(e.target.checked)} />
           </label>
+          {remote && (
+            <fieldset className="setup-remote-q" data-testid="remote-screens">
+              <legend>How will everyone see the shared screen?</legend>
+              <label className={`setup-remote-opt${remote.ownScreens ? '' : ' on'}`}>
+                <input type="radio" name="remote-screens" id="setting-remote-shared" checked={!remote.ownScreens} onChange={() => layRemote(remote.before, false)} />
+                <span><b>One person shares it through the call</b><small>A call shows it a moment late, so the games you play by watching it are left out.</small></span>
+              </label>
+              <label className={`setup-remote-opt${remote.ownScreens ? ' on' : ''}`}>
+                <input type="radio" name="remote-screens" id="setting-remote-own" checked={remote.ownScreens} onChange={() => layRemote(remote.before, true)} />
+                <span><b>Every home opens it on a screen of its own</b><small>It runs live in each home, so every game plays as it does in one room.</small></span>
+              </label>
+            </fieldset>
+          )}
           {remote && (
             <div className="setup-remote-sum" data-testid="remote-summary">
               <div className="setup-remote-k">What this changed</div>
