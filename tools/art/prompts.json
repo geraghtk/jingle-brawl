@@ -13,13 +13,13 @@
   "bid": "a slot machine with three bells",
   "target": "a bullseye dartboard with a dart in the center",
   "run": "a pair of running sneakers with speed lines",
-  "gambit": "a sneaky green Grump-like hand stealing a wrapped gift",
+  "gambit": "a big furry lime-green monster arm with shaggy fur and long mischievous fingers reaching in from the left side and snatching a wrapped gift box, the gift box large and square, hot pink with a sunny yellow ribbon and bow, comic and sneaky, bold simple shapes, an arm only, no face",
   "wait": "an hourglass with red sand",
   "critic": "a cute robot art critic wearing a beret and monocle",
   "check": "a big green checkmark",
   "gift": "a wrapped Christmas present with a big red bow",
   "trophy": "a shiny gold trophy cup with a holly sprig",
-  "reprisal": "a playful cartoon reindeer charging forward at full gallop, antlers lowered, a cheeky determined competitive grin with closed mouth and one cocked eyebrow, big bright friendly eyes, a brown nose, warm brown fur, clearly fun and mischievous, not angry, not scary, side view",
+  "reprisal": "a cartoon reindeer out for revenge, charging at full gallop, antlers lowered, angry determined scowl with heavy slanted eyebrows and a firm frowning mouth, steam puffing from its nostrils, a red headband tied round its head with the tails flying behind, warm brown fur, brown nose, comic sports-rivalry energy, side view",
   "santa": "a jolly Santa Claus face",
   "pencil": "a yellow pencil, diagonal, with a pink eraser",
   "medal": "a gold medal on a striped ribbon",
@@ -69,6 +69,8 @@
   "thumb": "two cartoon hands gripped together in a thumb war, both thumbs sticking up and facing each other, one hand in a red sleeve and one in a green sleeve",
   "arm": "two cartoon arms locked in an arm wrestle on a little table, one arm in a red sleeve and one in a green sleeve, clasped hands in the middle",
   "mic": "a chunky retro stage microphone with a round silver head and a bright pink handle, with two musical notes beside it",
-  "phone": "a plain modern smartphone seen from the front, slightly tilted, a dark rounded frame and a sky blue screen with one big round hot pink button glowing in the middle of the screen, an object with no face, no eyes, no mouth, no hands, no logo, no writing"
+  "phone": "two devices side by side as one group: a big upright tablet computer standing at the back and a small upright smartphone standing in front of its lower right corner, both seen straight from the front, thick dark navy frames with rounded corners, the tablet screen hot pink with one big yellow star on it, the phone screen mint green with one white heart on it, clearly a tablet and a phone, chunky and simple, objects only, no hands, no face",
+  "people": "three happy cartoon party guests heads close together as one group: a smiling owl, a grinning penguin and a cheerful gnome with a pointy hat, all wearing colourful paper party hats, friendly faces, a huddle of friends, bold simple shapes",
+  "screen": "a chunky flat-screen television on a small stand seen from the front, a thick dark frame, the screen split diagonally hot pink and mint green with a bold white star burst in the middle like a versus screen, an object, no face, no people"
  }
 }

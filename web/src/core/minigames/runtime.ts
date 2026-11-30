@@ -66,6 +66,10 @@ export interface ArenaView {
   practice?: { on: true; endsAt?: number };
   /** The game named the duel's winner: what they take when it is handed off (core/stakes.ts, added by the projection). */
   stakes?: import('../stakes').DuelStakes;
+  /** The duel is a series (a new crew each round): the round and the score (core/series.ts, added by the projection). */
+  series?: import('../series').SeriesView;
+  /** The game is settling a tied bid: who is tied, and (once it is over) who goes on (core/tiegame.ts, added by the projection). */
+  tie?: import('../tiegame').TieView;
 }
 
 const RECENT = 64;
@@ -261,6 +265,19 @@ export function arenaStop(game: Game, status: 'cancelled' | 'no_contest', now: n
     overrides: [...a.overrides, { at: now, what: status }] }).event(`⏹️ ${reason[0].toUpperCase()}${reason.slice(1)}`, 'duel').plan();
 }
 
+/** The game's reward recommendation, as Party points (the caller's claim guards a second payment). */
+export function payRewards(tx: Tx, a: ArenaInstance): void {
+  const paid: string[] = [];
+  for (const r of a.result?.rewards || []) {
+    const p = tx.game.players?.[r.playerId];
+    if (p && Number.isFinite(r.points) && r.points > 0) {
+      tx.set(`players/${r.playerId}/partyPoints`, (p.partyPoints || 0) + Math.round(r.points));
+      paid.push(`${p.name || 'Someone'} +${Math.round(r.points)}`);
+    }
+  }
+  if (paid.length) tx.event(`⭐ Party points: ${paid.join(', ')}`, 'duel');
+}
+
 /** The game is over: back to the duel. Only a resolved result with a nominated winning duelist names a winner. */
 export function handoff(game: Game, now?: number): Plan {
   const a = arenaOf(game);
@@ -268,16 +285,7 @@ export function handoff(game: Game, now?: number): Plan {
   if (!a?.result || !t) return refuse('The game is not over');
   if (a.practice && a.endedAt != null) return refuse('That was only practice');           // (arenaForReal sets up the real one)
   const tx = new Tx(game).claim('currentTurn/arenaHandedOff', a.instanceId).set('arena', null);
-  // the game's reward recommendation, as Party points (once: the claim above guards a second hand-off)
-  const paid: string[] = [];
-  for (const r of a.result.rewards || []) {
-    const p = game.players?.[r.playerId];
-    if (p && Number.isFinite(r.points) && r.points > 0) {
-      tx.set(`players/${r.playerId}/partyPoints`, (p.partyPoints || 0) + Math.round(r.points));
-      paid.push(`${p.name || 'Someone'} +${Math.round(r.points)}`);
-    }
-  }
-  if (paid.length) tx.event(`⭐ Party points: ${paid.join(', ')}`, 'duel');
+  payRewards(tx, a);
   if (t.phase !== 'minigame_arena') return tx.plan();                       // a standalone round: nothing to settle
   tx.set('currentTurn/phase', 'duel');
   const w = a.result.duel?.winningDuelistId;

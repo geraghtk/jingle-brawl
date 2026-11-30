@@ -4,6 +4,8 @@
 //   node tools/shots/tv-audit.mjs <outDir> [--players 7] [--chips] [--lab full|brief|none]
 // Writes <outDir>/<scene>-<W>x<H>.png and <outDir>/report.json (one record per scene and size).
 import { chromium } from '@playwright/test';
+import { createRequire } from 'node:module';
+const { fillSetup } = createRequire(import.meta.url)('../../e2e/setup-form.js');
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -253,13 +255,7 @@ async function createHost(settings = {}) {
   const host = await (await browser.newContext({ viewport: { width: 1440, height: 900 } })).newPage();
   host.on('pageerror', (e) => console.log('HOST ERROR', e.message));
   await host.goto(`${BASE}/host.html`);
-  await host.getByTestId('setup-open-all').click();
-  for (const [id, value] of Object.entries(settings)) {
-    const el = host.locator(`#setting-${id}`);
-    if (!(await el.count())) { console.log('no setting', id); continue; }
-    const kind = await el.evaluate((e) => (e.tagName === 'INPUT' ? e.type : e.tagName.toLowerCase()));
-    if (kind === 'select') await el.selectOption(value); else if (kind === 'checkbox') await el.setChecked(!!value); else await el.fill(String(value));
-  }
+  await fillSetup(host, settings);
   await host.getByRole('button', { name: /Create New Game/i }).click();
   await host.waitForSelector('#game-screen', { state: 'visible' });
   const room = (await host.locator('#room-code-display').textContent()).trim();
@@ -341,7 +337,7 @@ async function runLab(full) {
 // ---------- the main game ----------
 async function runMain() {
   // (auto-draw off: the host draws, so the between-turns scene stays up to be photographed; the naming scene is shot by hand)
-  const settings = { 'vote-window': '30', 'duel-pick': 'wheel', 'duel-table-games': 'off', 'ready-check': 'off', 'practice-round': 'off', 'auto-draw': 'off', ...(CHIPS ? { 'public-chips': true } : {}) };
+  const settings = { 'vote-window': '30', 'duel-pick': 'wheel', 'phone-games': 'none', 'ready-check': 'off', 'practice-round': 'off', 'auto-draw': 'off', ...(CHIPS ? { 'public-chips': true } : {}) };
   const { host, room } = await createHost(settings);
   console.log('room', room);
   await newTv(room);

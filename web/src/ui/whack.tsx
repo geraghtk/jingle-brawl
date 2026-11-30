@@ -46,3 +46,15 @@ export function WhackLegend() {
     </div>
   );
 }
+
+/** The live race on the shared screen shows this many rows: a whole table plays (there is no limit), and the list must stay on the screen. */
+export const RACE_ROWS = 8;
+/** The rows of the race: the leaders, and always the people the game is about (`must`: the duelists, the tied bidders),
+ *  each with the place they really hold. */
+export function raceRows(order: string[], must: string[], max = RACE_ROWS): { id: string; pos: number }[] {
+  const all = order.map((id, i) => ({ id, pos: i + 1 }));
+  if (all.length <= max) return all;
+  const kept = all.filter((r) => must.includes(r.id)).slice(0, max);
+  const lead = all.filter((r) => !must.includes(r.id)).slice(0, max - kept.length);
+  return [...kept, ...lead].sort((a, b) => a.pos - b.pos);
+}

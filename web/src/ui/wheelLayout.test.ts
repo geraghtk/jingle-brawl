@@ -5,7 +5,7 @@ import { finalAngle } from './wheelMotion';
 import type { WheelLayout } from './wheelLayout';
 
 const LONG = ['Rock, Paper, Scissors', 'The Great Gift Conveyor', 'Nutcracker Knockout', 'Mecha Santa Mayhem', 'Thumb War', 'Coin toss',
-  'Elf Tower Wars', 'Reindeer Ring Toss', 'Pass the Gremlin', 'Whack-an-Elf', 'Sketch-Off', 'AI Draw Off', 'Staring Contest', 'Arm Wrestle',
+  'Elf Tower Wars', 'Reindeer Ring Toss', 'Pass the Gremlin', 'Whack-an-Elf', 'Sketch-Off', 'AI Art Critic', 'Staring Contest', 'Arm Wrestle',
   'Odds & Evens', 'Hot Potato'];
 const names = (n: number) => Array.from({ length: n }, (_, i) => LONG[i % LONG.length]);
 const rad = (d: number) => (d * Math.PI) / 180;

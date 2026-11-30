@@ -35,7 +35,7 @@ function Finale() {
 /** The turn's state in words a guest would use (the strip's Phase cell). */
 const PHASE_WORDS: Record<string, string> = {
   main: 'Between turns', ended: 'Game over', endgame: 'Misfit Lottery', bidding: 'Sealed bids', reveal: 'Bids revealed', yield_choice: 'Fight or yield', duel_pending: 'Duel coming',
-  yield_pending: 'Yield duel coming', tiebreaker_pending: 'A tie', duel: 'Duel', reprisal: 'Reprisal', minigame_party: 'Party game', minigame_draw_off: 'AI Draw Off', minigame_arena: 'Mini-game',
+  yield_pending: 'Yield duel coming', tiebreaker_pending: 'A tie', duel: 'Duel', reprisal: 'Reprisal', minigame_party: 'Party game', minigame_draw_off: 'AI Art Critic', minigame_arena: 'Mini-game',
   endgame_choice: 'Steal or auction', endgame_steal_select: 'Picking a gift to steal', endgame_bidding: 'Auction bids', endgame_reveal: 'Auction revealed', endgame_nobids: 'No bids',
 };
 

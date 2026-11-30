@@ -3,7 +3,9 @@
 // runs the same steps on its virtual clock, so both wait for the table by the same rules.
 // A step's key changes when the state it waits on changes, so a timer is re-armed rather
 // than fired twice; every plan is claimed, so a step racing a button can't apply twice.
-import { arenaBegin, arenaCountdown, arenaDeadline, arenaForReal, arenaOf, awaited, handoff, PRACTICE_END_MS, RESULT_HOLD_MS } from './minigames/runtime';
+import { finishUnwrap, UNWRAP_MS } from './pledge';
+import { arenaOver } from './tiegame';
+import { arenaBegin, arenaCountdown, arenaDeadline, arenaForReal, arenaOf, awaited, PRACTICE_END_MS, RESULT_HOLD_MS } from './minigames/runtime';
 import { completeDrawOff, consentAwaited, DRAW_GRACE_MS, drawOffGo, everyoneDrew, isDrawOff, startDrawing, startJudging } from './drawoff';
 import * as A from './actions';
 import { botDuel, duelAppWinner, duelGameStep, SPIN_MS, spinDuelGame, startDuelApp, WHEEL_HOLD_MS } from './duelgame';
@@ -101,7 +103,7 @@ export function hostAuto(game: Game): AutoStep[] {
     if (!calling || t!.voteEndsAt != null) {
       // (not before the wheel has stopped on every screen, held where it landed, and the game's name has been up a beat)
       const shown = spunAt != null ? wheelDone(spunAt) + APP_BEAT_MS : typeof t!.duelGameAt === 'number' ? t!.duelGameAt + APP_BEAT_MS : 0;
-      // (the key names the game and the spin: after a declined AI Draw Off the wheel spins again for this duel)
+      // (the key names the game and the spin: after a declined AI Art Critic the wheel spins again for this duel)
       out.push({ key: `appgo|${duelKey}|${t!.duelGame.app}|${spunAt ?? t!.duelGameAt}|${votes.waiting.length}`, at: Math.max(shown, calling && votes.waiting.length ? t!.voteEndsAt! : 0), quiet: true, run: (g, ctx) => startDuelApp(g, ctx) });
     }
   }
@@ -126,13 +128,16 @@ export function hostAuto(game: Game): AutoStep[] {
     out.push({ key: `endgame|${between.bag}|${between.misfits}`, at: afterVerdict, quiet: true, run: (g) => startEndgame(g) });
   }
 
+  // gifts entered beforehand: the unwrap has played on every screen, bidding opens
+  if (t?.phase === 'unwrapping') out.push({ key: `unwrap|${t.openerId}|${t.unwrapAt}`, at: (t.unwrapAt || 0) + UNWRAP_MS, quiet: true, run: (g, ctx) => finishUnwrap(g, `gift_${ctx.now}`, ctx.now) });
+
   // an in-app duel game decided it: settle the duel with that winner
   const appWinner = duelAppWinner(t);
   if (appWinner) {
     out.push({ key: `app|${appWinner}|${t!.duelAppStartedAt}`, at: 0, quiet: true, run: (g, ctx) => resolveDuel(g, appWinner, ctx.now) });
   }
 
-  // AI Draw Off: the prompt, the drawing clock (over early once both drew), then back to the duel
+  // AI Art Critic: the prompt, the drawing clock (over early once both drew), then back to the duel
   // after the results. Judging is the room server's: it calls the critic.
   const dOff = game.minigame;
   if (isDrawOff(dOff)) {
@@ -168,7 +173,7 @@ export function hostAuto(game: Game): AutoStep[] {
   // (a Game Lab game keeps its result on the screens until the host plays again or leaves)
   if (arena && (arena.lifecycle === 'completed' || arena.lifecycle === 'cancelled') && !t?.lab && !practiceOver) {
     // its ending stays on the screens for a few seconds first (a game the host stopped has no ending to show)
-    out.push({ key: `arena|${arena.instanceId}|handoff`, at: arena.endedAt ? arena.endedAt + RESULT_HOLD_MS : 0, quiet: true, run: (g, ctx) => handoff(g, ctx.now) });
+    out.push({ key: `arena|${arena.instanceId}|handoff`, at: arena.endedAt ? arena.endedAt + RESULT_HOLD_MS : 0, quiet: true, run: (g, ctx) => arenaOver(g, ctx) });
   }
 
   // ties start their party game themselves (once per turn)

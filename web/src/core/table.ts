@@ -8,12 +8,14 @@
 //   whack   {score, final}   their Whack-an-Elf score so far (final: time's up)
 //   sketch  {drawing}        their Sketch-Off / Draw Off drawing (an image data URL)
 //   draw    {giftName, seed} the gift being opened; the seed lets the console name who is drawn first
+import { finishUnwrap, giftsAhead, pledgeGift } from './pledge';
+import { arenaOver } from './tiegame';
 import * as A from './actions';
 import * as D from './duel';
 import * as DO from './drawoff';
 import type { DrawOff } from './drawoff';
 import { chooseDuelGame, duelAppWinner, duelGameStep, duelOptions, duelPicker, SPIN_MS, spinDuelGame, startDuelApp } from './duelgame';
-import { arenaAct, arenaCountdown, arenaForReal, arenaOf, arenaOffers, arenaPause, arenaReady, arenaResume, arenaStop, canAct, handoff } from './minigames/runtime';
+import { arenaAct, arenaCountdown, arenaForReal, arenaOf, arenaOffers, arenaPause, arenaReady, arenaResume, arenaStop, canAct } from './minigames/runtime';
 import { endLab, inLab, startLab } from './minigames/lab';
 import { addBot, humans, removeBots } from './bots';
 import { duelReady, mayReady } from './duelready';
@@ -50,11 +52,13 @@ export type Offer =
   | { type: 'cancel_steal' }
   | { type: 'nobids_defender'; playerId: PlayerId }
   | { type: 'duel_ready' }
+  | { type: 'pledge_gift'; name: string; photo?: string }   // the lobby, gifts entered beforehand: what this player is giving
+  | { type: 'skip_unwrap' }                                  // the host: on to the bids without waiting the unwrap out
   | { type: 'name_gift'; name?: string }   // the person drawn says what they unwrapped (or the host for them)   // a duelist is ready: the duel starts when both are (duelready.ts)
   | { type: 'party_ready' }   // a party game's rules are up: this player is ready
   | { type: 'whack'; score?: number; final?: boolean }
   | { type: 'sketch'; drawing?: string }
-  | { type: 'drawoff_consent'; ok: boolean }   // AI Draw Off: may this duellist's drawing go to the critic's company?
+  | { type: 'drawoff_consent'; ok: boolean }   // AI Art Critic: may this duellist's drawing go to the critic's company?
   | { type: 'sketch_live'; drawing?: string }   // a snapshot of the pad so far, for the big screen (not in offers(): only a real pad sends it)
   | { type: 'vote_sketch'; pick: PlayerId }
   | { type: 'arena'; action: unknown; aid?: string; v?: number }   // a runtime mini-game's action (the game checks it)
@@ -104,6 +108,7 @@ export function offers(game: Game, who: Who, now: number): Offer[] {
 function phoneOffers(game: Game, me: PlayerId, now: number): Offer[] {
   const t = game.currentTurn;
   const p = game.players?.[me];
+  if (p && game.phase === 'lobby' && !t && giftsAhead(game)) return [{ type: 'pledge_gift', name: '' }];
   if (!p || !t) return [];
   if (mayReady(game, me)) return [{ type: 'duel_ready' }];   // (a duel waits for its duelists: nothing else to press)
   const cfg = config(game.settings);
@@ -213,6 +218,7 @@ function hostOffers(game: Game, now: number): Offer[] {
   }
   switch (t.phase) {
     case 'naming': return [{ type: 'name_gift' }];   // (for a drawn player who cannot use their phone)
+    case 'unwrapping': return [{ type: 'skip_unwrap' }];
     case 'bidding': return [{ type: 'reveal' }, { type: 'skip_bidding' }];
     // the console's Manual Override (for a player who can't use their phone): keep or a Gambit,
     // fight / yield, the Reprisal, the endgame path, the auction, a defender
@@ -240,7 +246,7 @@ function hostOffers(game: Game, now: number): Offer[] {
       const votes = voteStatus(game, now);
       const out: Offer[] = votes.accepting && votes.eligible.length ? [{ type: 'close_voting' }] : [];
       if (votes.blocking && !t.isTiebreak) return out;
-      // an in-app game that couldn't decide (AI Draw Off: no critic, an error, a tie): the host picks
+      // an in-app game that couldn't decide (AI Art Critic: no critic, an error, a tie): the host picks
       if (t.duelGame?.kind === 'app' && !t.duelGameOutcome) return [...out, { type: 'start_duel_app' }];
       return [...out, { type: 'duel_winner', id: t.challengerId! }, { type: 'duel_winner', id: t.defenderId! }];
     }
@@ -266,7 +272,7 @@ function hostOffers(game: Game, now: number): Offer[] {
 }
 
 /** Fields a person fills in (not compared with what's offered). */
-export const HAND_FILLED = ['score', 'final', 'drawing', 'giftName', 'seed', 'name'];
+export const HAND_FILLED = ['score', 'final', 'drawing', 'giftName', 'seed', 'name', 'photo'];
 
 /** Is this offer one of `who`'s right now? (Fields a player fills in aren't compared.) */
 export function isOffered(game: Game, who: Who, offer: Offer, now: number): boolean {
@@ -317,9 +323,11 @@ export function perform(game: Game, who: Who, offer: Offer, ctx: { now: number; 
     case 'sketch': return submitSketch(game, who, offer.drawing || 'data:,');
     case 'sketch_live': return sketchLive(game, who, offer.drawing || 'data:,');
     case 'vote_sketch': return voteSketch(game, who, offer.pick);
-    case 'start': return A.startGame(game);
+    case 'start': return A.startGame(game, ctx.rng);
     case 'draw': return A.drawGift(game, offer.giftName || ctx.giftName || 'A gift', `gift_${ctx.now}`, offer.seed == null ? ctx : { ...ctx, rng: seeded(offer.seed) });
     case 'duel_ready': return duelReady(game, who, ctx.now);
+    case 'pledge_gift': return who === HOST ? refuse('A gift is entered on its own phone') : pledgeGift(game, who, offer.name, offer.photo);
+    case 'skip_unwrap': return finishUnwrap(game, `gift_${ctx.now}`, ctx.now, true);
     case 'name_gift': return A.nameGift(game, offer.name || ctx.giftName || '', `gift_${ctx.now}`, ctx.now);
     case 'reveal': return A.revealBids(game);
     case 'skip_bidding': return A.skipBidding(game);
@@ -351,7 +359,7 @@ export function perform(game: Game, who: Who, offer: Offer, ctx: { now: number; 
     case 'arena_no_contest': return arenaStop(game, 'no_contest', ctx.now);
     case 'arena_ready': return arenaReady(game, who as PlayerId, ctx.now);
     case 'arena_start_now': return arenaCountdown(game, ctx.now, true);
-    case 'arena_continue': return handoff(game, ctx.now);
+    case 'arena_continue': return arenaOver(game, ctx);
     case 'arena_skip_practice': return arenaForReal(game, ctx, true);
     case 'lab_start': return startLab(game, { gameId: offer.gameId, players: offer.players, mode: offer.mode as MatchMode | undefined, duelists: offer.duelists }, ctx);
     case 'lab_end': return endLab(game);

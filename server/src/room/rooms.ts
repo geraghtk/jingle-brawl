@@ -1,5 +1,8 @@
 // Every room on this server: made on demand, loaded from the store after a restart, and the
 // token secret they share.
+import { criticIdOf, criticInfo } from '../../../web/src/core/critics';
+import { checkKeyWith } from '../critic/critic';
+import type { KeyCheck } from '../critic/critic';
 import { randomInt } from 'node:crypto';
 import { sanitizeSettings } from '../../../web/src/core/settings';
 import type { Settings } from '../../../web/src/core/types';
@@ -40,6 +43,14 @@ export class Rooms {
   /** What Setup may offer beyond the fixed critics (the operator's own endpoint), for `/api/info`. */
   criticOffer(): { custom?: import('../../../web/src/core/critics').CustomCritic } {
     return this.critics?.offer?.() ?? {};
+  }
+
+  /** Setup checks a key as it is typed, before there is a room: only a provider that takes a key, at its fixed address. */
+  async checkCriticKey(provider: unknown, key: unknown): Promise<KeyCheck> {
+    const id = typeof provider === 'string' ? criticIdOf(provider) : null;
+    if (!id || !criticInfo(id).takesKey || !this.critics || typeof key !== 'string') return { ok: false, refused: false, error: 'That critic does not take a key' };
+    const critics = this.critics;
+    return checkKeyWith((k) => critics.make(id, k), key);
   }
 
   private deps() {

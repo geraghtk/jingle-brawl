@@ -92,13 +92,8 @@ class Arena {
     this.hookPage(this.host, 'HOST');
     if (this.onPage) await this.onPage(this.host, 'host', 0);
     await this.host.goto(`${H.BASE}/host.html`);
-    await this.host.getByTestId('setup-open-all').click(); // the settings are in groups, closed until opened
     // The referee calls duels once the agents have voted, so no vote window (unless asked)
-    for (const [id, value] of Object.entries({ 'vote-window': '0', ...this.settings })) {
-      const select = this.host.locator(`#setting-${id}`);
-      if ((id === 'vote-window' || id === 'duel-pick') && !(await select.count())) continue;
-      await select.selectOption(value);
-    }
+    await H.fillSetup(this.host, { 'vote-window': '0', ...this.settings }, ['vote-window', 'duel-pick']);
     await this.host.getByRole('button', { name: /Create New Game/i }).click();
     await this.host.waitForSelector('#game-screen', { state: 'visible' });
     this.room = (await this.host.locator('#room-code-display').textContent()).trim();
@@ -454,9 +449,7 @@ class Arena {
       case 'yield_pending':
         return hostA(`${tk}|start`, 'start the yield duel', () => this.click(host, sel('start-yield-duel'), 'HOST', 'Start Yield Duel!'));
       case 'tiebreaker_pending':
-        // Mini-game tiebreakers start themselves; only the random method has a button
-        if ((g.settings?.tiebreakerMethod || 'random') !== 'random') return null;
-        return hostA(`${tk}|start`, 'start the tiebreaker', () => this.click(host, sel('start-tiebreaker'), 'HOST', 'Start Tiebreaker Duel!'));
+        return null;   // a tied bid's game starts by itself
 
       case 'duel': {
         const dk = `${t.challengerId}|${t.defenderId}|${t.giftId}|${!!t.isTiebreak}`;
@@ -603,7 +596,7 @@ class Arena {
 
       case 'minigame_draw_off':
         if (!this.host) return null; // people draw this one; the agents sit it out
-        this.issue('unsupported', 'AI Draw Off is not agent-driven (needs the AI critic) — use another tiebreaker method');
+        this.issue('unsupported', 'AI Art Critic is not agent-driven (needs the AI critic) — use another tiebreaker method');
         return null;
 
       default:

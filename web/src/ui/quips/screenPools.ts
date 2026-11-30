@@ -805,7 +805,7 @@ export const SCREEN_LINES = {
     "Small chips. Big feelings. Odd gifts.",
   ],
 
-  // --- AI Draw Off on the shared screen (host/TvScenes.tsx DrawOffScene) ------------------------------
+  // --- AI Art Critic on the shared screen (host/TvScenes.tsx DrawOffScene) ------------------------------
 
   // a moment before the Draw Off has its state (a SpotScene title): max 40
   drawOffSharpening: [

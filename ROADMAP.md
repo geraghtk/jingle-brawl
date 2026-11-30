@@ -6,6 +6,14 @@ when it is done; what was done is in `CHANGELOG.md`. How the system works is in 
 ## Waiting on the owner
 
 **Verdicts** (built, not yet played or judged by the owner):
+- A video-call night's gifts: entered on each phone in the lobby, unwrapped on screen, "send it to" at the end.
+  Not yet tried on real phones (the camera and photo picker differ by phone).
+- The Setup screen's one Games group (room duels ticked, your own through a card, phone games by who plays), and a
+  tied bid settled by one of the ticked phone games instead of a setting of its own.
+- How many each game holds at a big table (`maxPlayers`: 8 for Mecha Santa and the Conveyor, 8 for Pass the Gremlin,
+  10 for Tower Wars, 15 for Sketch-Off; Whack-an-Elf and Ring Toss take everyone), best of three with new crews for
+  Mecha Santa and the Conveyor, and how sitting a game out feels with a real crowd. Not yet tried with people: any
+  table above 15. Not built: letting those who are not drawing vote in Sketch-Off.
 - The Play anywhere guide's advice on gifts when apart (`web/public/play-anywhere.html`), and the video-call switch in Setup with the ratings behind it (`web/src/core/minigames/remote.ts`).
 - The room moving the turn on by itself: the pace of the automatic steps with real people (the pause before the
   bids reveal, before the next name is drawn, before an in-app game starts).
@@ -16,7 +24,7 @@ when it is done; what was done is in `CHANGELOG.md`. How the system works is in 
   `web/sound-check.html` on the dev server).
 - The duel wheel in a real night (try it alone: `web/wheel-check.html` on the dev server).
 - The rotating lines: any that fall flat or grate on a second hearing (pools in `web/src/ui/quips/`).
-- The AI Draw Off consent step and the one-time notice, as a player meets them.
+- The AI Art Critic consent step and the one-time notice, as a player meets them.
 - The redrawn Reprisal reindeer and gingerbread avatar; whether other avatars should be redrawn (three are small
   full figures beside the face avatars: the nutcracker, the gnome and the llama).
 - The practice round, relaxed pace, the shared briefing and ceremony in a real night.
@@ -39,7 +47,7 @@ when it is done; what was done is in `CHANGELOG.md`. How the system works is in 
 - Art that still differs in hand: Whack-an-Elf's pop-ups (thin outlines, soft shading) beside the bold stickers;
   the `party` and `swap` icons are weak at small sizes.
 
-**To try with a real key** (no live call has been made): one AI Draw Off each with Anthropic, OpenRouter, Groq,
+**To try with a real key** (no live call has been made): one AI Art Critic each with Anthropic, OpenRouter, Groq,
 Together AI and Mistral AI, and the operator's own endpoint with Ollama (`AI_ART_CRITIC.md`).
 
 ## 1. Before the site is public
@@ -61,7 +69,7 @@ Together AI and Mistral AI, and the operator's own endpoint with Ollama (`AI_ART
 1. **Betting screens.** The pool is in the engine (`web/src/core/scoring.ts`: `settleBets`, `poolOdds`, `betLine`)
    but no screen shows what a call pays or the pool. Add it to the phone's call and the TV, restore `betPool` on
    Undo, a browser test, then re-run `npm run analyze:economics`.
-2. **Sound where there is none.** Sketch-Off and AI Draw Off are silent; so are the main game's moments on the TV
+2. **Sound where there is none.** Sketch-Off and AI Art Critic are silent; so are the main game's moments on the TV
    (a player joining, the reveal, the wheel, the verdict) and several wins. A volume control and a mute on every
    game.
 3. **More team games.** `captain_teams` for Ring Toss (team total decides) and the Gremlin (the team holding it
@@ -87,6 +95,16 @@ Together AI and Mistral AI, and the operator's own endpoint with Ollama (`AI_ART
 
 ## 4. Later
 
+- A gift filled in from a shop link (the owner's idea, for a video-call night: paste a link, the room reads the
+  gift's name and picture). Not built: many big shops refuse automated reads, and it means the server fetching an
+  address somebody typed, which it never does today. It needs its own safeguards: public web addresses only, no
+  following a redirect elsewhere, small size and time limits, a per-address limit, and our own shrunken copy of
+  the picture so no phone ever contacts the shop.
+- A games-only night (the owner's idea): no gifts, no bids, a run of mini-games and a leaderboard, the winner is
+  the G.O.A.T. To decide first: how a night is built (a set number of rounds, or the host's playlist), who plays
+  each game at a big table (the roster in `web/src/core/roster.ts` already takes turns), what scores (the games'
+  places, as Party points do now), and whether chips exist at all. The Game Lab already starts any game with no
+  duel behind it; this mode is that, with a score kept across games and an ending.
 - Hard-coded colours and inline styles onto the tokens, worst files first; contrast fixes.
 - Allow pinch-zoom on the phone page.
 - Dark mode; a translation layer.

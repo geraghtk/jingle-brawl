@@ -1,4 +1,4 @@
-// AI Draw Off in a room: the host's own key goes to the room's memory only, judges the duel, and
+// AI Art Critic in a room: the host's own key goes to the room's memory only, judges the duel, and
 // is forgotten when the game ends. It never reaches the log, the store, or any screen.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { DrawOff } from '../../../web/src/core/drawoff';
@@ -73,7 +73,7 @@ function intoDrawOff(t: ReturnType<typeof setup>, asked = true) {
   return mg;
 }
 
-describe('AI Draw Off in a room', () => {
+describe('AI Art Critic in a room', () => {
   it("the host's key judges the duel; it never reaches the log, the store or any screen; it's forgotten at the end", async () => {
     const { source, keys } = spyCritics();
     const t = setup(source);
@@ -187,7 +187,7 @@ describe('AI Draw Off in a room', () => {
   });
 });
 
-describe('AI Draw Off in a room: the other providers', () => {
+describe('AI Art Critic in a room: the other providers', () => {
   afterEach(() => vi.unstubAllGlobals());
   const slow = async () => { for (let i = 0; i < 40; i++) await new Promise((r) => setTimeout(r, 0)); };
 

@@ -74,6 +74,13 @@ export interface GameDefinition<C = unknown, S = unknown, A = unknown> {
   rules: string;
   categories: GameCategory[];
   supportedModes: MatchMode[];
+  /** The most people it holds when the table plays (the duelists included). A bigger table takes turns: core/roster.ts. */
+  maxPlayers?: number;
+  /** At a table bigger than `maxPlayers`, a duel is this many rounds at most, each with a new crew (the duelists
+   *  stay): the first to win more than half takes the duel (core/duelgame.ts: afterArena). */
+  bestOf?: number;
+  /** Its free-for-all gives every player a score, so it can settle a tied bid between any number (core/tiegame.ts). */
+  ranksAll?: boolean;
   compatibility: CompatibilityManifest;
   validateConfig(raw: unknown): C;
   /** With gift stakes, may this mode always produce one winning duelist (directly or by its tiebreak)? */

@@ -11,11 +11,13 @@ export type GamePhase = 'lobby' | 'main' | 'endgame' | 'ended';
 export type DividendRule = 'everyone' | 'defenders' | 'nobody';
 // Ties are always settled by a whole-table party game. 'random' / 'draw_off' / 'minigame' are only
 // read from older saved games (config() maps them).
-export type TiebreakerMethod = 'party_mix' | 'sketch_off' | 'whack_elf' | 'random' | 'draw_off' | 'minigame';
 export type DuelTableGames = 'teams' | 'all' | 'off';
 export type PartyPrize = 'points_chips' | 'points' | 'none';
 
 export type GremlinChallenges = 'mixed' | 'quick_math' | 'memory_flash' | 'perfect_timing';
+
+/** A note on one room duel, by name (the list of what is played is `duelGames`). */
+export interface RoomGameNote { name: string; how?: string; call?: boolean }
 
 export interface Settings {
   publicChips?: boolean;
@@ -26,10 +28,13 @@ export interface Settings {
   loserDividendRule?: DividendRule;
   taxThreshold?: number;
   baseCost?: number;
-  tiebreakerMethod?: TiebreakerMethod;
   partyPrize?: PartyPrize;
   spectatorBets?: number;          // 0 = off, 1 = each vote stakes 1 chip
   voteWindow?: number;             // seconds the host waits for duel votes (0 = no wait)
+  /** What the host said of their room duels (Setup's "Add your own game"): how each is won, and whether it works on a call. */
+  roomGames?: RoomGameNote[];
+  /** Gifts are entered in the lobby and unwrapped on screen (a video-call night: core/pledge.ts). */
+  giftsAhead?: boolean;
   duelGames?: string | string[];   // out-of-game duels the host listed, one per line ("" = none: RTDB drops empty arrays)
   duelAppGames?: import('./duelgame').DuelApp[];  // in-app mini-games that may come up as the duel
   duelPick?: 'defender' | 'wheel' | 'off';
@@ -44,9 +49,9 @@ export interface Settings {
   /** The first time a mini-game comes up in a night it is played for a moment with nothing at stake, then for real. */
   practiceRound?: boolean;
   autoDraw?: boolean;               // the room draws the next name and ends the night (settings.ts)
-  aiCriticEnabled?: boolean;       // (games from before AI Draw Off became a duel game)
+  aiCriticEnabled?: boolean;       // (games from before AI Art Critic became a duel game)
   aiCriticUrl?: string;
-  /** AI Draw Off's critic (core/critics.ts): a company with the host's own key (given to the room server, never
+  /** AI Art Critic's judge (core/critics.ts): a company with the host's own key (given to the room server, never
    *  stored), the local critic, or the operator's own endpoint ('custom'). 'ollama': older games, the local critic. */
   aiCriticBackend?: import('./critics').CriticId | 'ollama';
   /** Written by the room server when a room picks 'custom' (what the operator configured); never taken from a request
@@ -85,7 +90,7 @@ export interface Bid { amount: number; submittedAt?: number; sealed?: true }
 export interface DuelVote { playerId?: PlayerId; votedFor: PlayerId; stake?: number; timestamp?: number }
 
 export type TurnPhase =
-  | 'naming' | 'bidding' | 'reveal' | 'yield_choice' | 'duel_pending' | 'yield_pending' | 'tiebreaker_pending'
+  | 'naming' | 'unwrapping' | 'bidding' | 'reveal' | 'yield_choice' | 'duel_pending' | 'yield_pending' | 'tiebreaker_pending'
   | 'duel' | 'reprisal' | 'minigame_party' | 'minigame_draw_off' | 'minigame_arena'
   | 'endgame_choice' | 'endgame_steal_select' | 'endgame_bidding' | 'endgame_reveal' | 'endgame_nobids';
 
@@ -102,7 +107,16 @@ export interface Turn {
   yieldC1?: PlayerId; yieldC2?: PlayerId;             // yield_pending
   tiebreakerC1?: PlayerId; tiebreakerC2?: PlayerId;   // tiebreaker_pending
   tiedBidders?: PlayerId[];
+  /** `unwrapping` (gifts entered beforehand: core/pledge.ts): when the unwrap began on every screen. */
+  unwrapAt?: number;
+  /** The gift being unwrapped: whose it is (server only), and in a view its name and photo instead (core/pledge.ts). */
+  unwrap?: { giver?: PlayerId; name?: string; photo?: string };
   minigameGoal?: 'pick_one' | 'pick_two';
+  /** The game that settles (or settled) this turn's tie; the duel after it is another (core/tiegame.ts). */
+  tieGame?: string;
+  /** That game is a runtime game, running in the arena now. */
+  tieArena?: boolean;
+  tieDone?: string;
   minigameStatus?: string;
   // duel
   challengerId?: PlayerId;
@@ -128,9 +142,14 @@ export interface Turn {
   wheel?: WheelSpin;
   duelAppStartedAt?: number;
   duelGameAt?: number;             // when the picker picked the duel's game
+  /** The table is bigger than the duel's game holds: who plays it (roster.ts). Everyone else watches and may back a duelist. */
+  duelRoster?: PlayerId[];
+  /** That game is played as a series at this table (its `bestOf`): which round is on, and the rounds each duelist has won. */
+  duelSeries?: { of: number; toWin: number; round: number; wins?: Record<PlayerId, number> };
+  seriesPlayed?: Record<string, string>;
   duelGameWinner?: PlayerId;       // an in-app duel game decided it; the host resolves
   duelGameOutcome?: { status: 'no_contest'; reason: string } | null; // it couldn't decide: the host picks
-  /** A duellist would rather not have their drawing sent to an AI company: AI Draw Off is off for this duel (drawoff.ts). */
+  /** A duellist would rather not have their drawing sent to an AI company: AI Art Critic is off for this duel (drawoff.ts). */
   drawOffDeclined?: PlayerId;
   arenaHandedOff?: string;         // a runtime mini-game handed its result back (once)
   /** An in-app game's ending has already told every screen this player won and what they take (core/stakes.ts):
@@ -192,6 +211,14 @@ export interface Game {
   arena?: import('./minigames/runtime').ArenaInstance | null;
   /** Who has been teammates in a team game, and how often (so the next deal splits them up). */
   teamPairs?: Record<string, number>;
+  /** How many mini-games each person has sat out tonight (a game that holds fewer than the table: roster.ts). */
+  satOut?: Record<PlayerId, number> | null;
+  /** Gifts entered beforehand (core/pledge.ts): what each player is giving; who is dealt whose to open (server only);
+   *  each opened gift's photo; and who gave it (nobody sees that until the night has ended). */
+  pledges?: Record<PlayerId, import('./pledge').Pledge> | null;
+  pledgeFor?: Record<PlayerId, PlayerId> | null;
+  giftPhotos?: Record<GiftId, string> | null;
+  givers?: Record<GiftId, PlayerId> | null;
   arenaView?: import('./minigames/runtime').ArenaView | null;
 }
 

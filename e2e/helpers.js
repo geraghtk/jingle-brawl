@@ -1,5 +1,6 @@
-const { expect } = require('@playwright/test');
 // @ts-check
+const { expect } = require('@playwright/test');
+const { fillSetup } = require('./setup-form');
 // Shared helpers for game-flow tests.
 //
 // Philosophy: drive the game the way a real host + players would (clicking every
@@ -151,16 +152,10 @@ async function createGame(browser, settings = {}) {
   // …and no duel-game pick/wheel (duelPick off) unless a test asks for one
   // …and only the in-app duel games a test ticks itself ('duel-table-games' off: the screen's default ticks the team games)
   // …and no instructions-and-ready stage before a mini-game ('ready-check' off) unless a test asks for it
-  const all = { 'vote-window': '0', 'duel-pick': 'off', 'duel-table-games': 'off', 'ready-check': 'off', 'practice-round': 'off', 'auto-draw': 'off', ...settings };
-  await host.getByTestId('setup-open-all').click(); // the settings are in groups, closed until opened
-  for (const [id, value] of Object.entries(all)) {
-    const select = host.locator(`#setting-${id}`); // a <select>, checkbox or textarea
-    if ((id === 'vote-window' || id === 'duel-pick' || id === 'duel-table-games' || id === 'ready-check' || id === 'practice-round' || id === 'auto-draw') && !(await select.count())) continue;
-    const kind = await select.evaluate((e) => (e.tagName === 'INPUT' ? e.type : e.tagName.toLowerCase()));
-    if (kind === 'select') await select.selectOption(value);
-    else if (kind === 'checkbox') await select.setChecked(value === true || value === 'on');
-    else await select.fill(String(value)); // textarea (e.g. duel-games: one per line)
-  }
+  // …and only the games on phones a test ticks itself ('phone-games' none: the screen's default ticks nearly all of them)
+  const all = { 'vote-window': '0', 'duel-pick': 'off', 'phone-games': 'none', 'ready-check': 'off', 'practice-round': 'off', 'auto-draw': 'off', ...settings };
+  if ('duel-table-games' in settings) delete all['phone-games'];
+  await fillSetup(host, all, ['vote-window', 'duel-pick', 'ready-check', 'practice-round', 'auto-draw']);
   await host.getByRole('button', { name: /Create New Game/i }).click();
   await host.waitForSelector('#game-screen', { state: 'visible' });
   const roomCode = (await host.locator('#room-code-display').textContent()).trim();
@@ -450,6 +445,7 @@ function quipPattern(spot, { exact = true } = {}) {
 }
 
 module.exports = {
+  fillSetup,
   quipPattern,
   quietNotice,
   openTv, setupTable, bidIntoDuel, toDuel, toArena, setupGame, labStart, dueNow, endStage, tap, shotter, arena, arenaState,

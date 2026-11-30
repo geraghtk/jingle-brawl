@@ -1,6 +1,6 @@
-# AI Draw Off
+# AI Art Critic
 
-AI Draw Off is an in-app duel game: the two duelists draw the same prompt on their phones and an AI art critic scores both drawings. The higher score wins the duel. Nobody else plays; the room watches on the TV.
+AI Art Critic is an in-app duel game: the two duelists draw the same prompt on their phones and an AI art critic scores both drawings. The higher score wins the duel. Nobody else plays; the room watches on the TV.
 
 ## How it plays
 
@@ -8,7 +8,7 @@ The game is a `DrawOff` on `game.minigame` (`web/src/core/drawoff.ts`) while the
 
 | Phase | What happens | Ends when |
 |---|---|---|
-| `consent` | Only when the drawing would leave the server (`sentTo`: the critic's id, from `settings.aiCriticBackend`, `criticCompany`; with the operator's endpoint also `sentToName`). Each duellist's phone asks (`consentAsk`): "An AI at <company> will look at your drawing to judge this duel. Your name is not sent."; for OpenRouter, that it passes the drawing to the model's maker; for the operator's endpoint, its name. Draw or I'd rather not (`drawoff_consent` `{ ok }`). No clock runs. A bot has always said yes; a phone that is away is not waited for. The shared screen and the console say "Waiting for <name> to agree"; the host has Start without waiting (`drawoff_go`). | Everyone here has said yes (`drawOffConsent`), or the host's `drawoff_go`; then `prompt_reveal` starts from that moment. A no ends the Draw Off at once (below). |
+| `consent` | Only when the drawing would leave the server (`sentTo`: the critic's id, from `settings.aiCriticBackend`, `criticCompany`; with the operator's endpoint also `sentToName`). Each duellist's phone asks (`consentAsk`): "An AI at <company> will look at your drawing to judge this duel. Your name is not sent."; for OpenRouter, that it passes the drawing to the model's maker; for the operator's endpoint, its name. Draw or I'd rather not (`drawoff_consent` `{ ok }`). No clock runs. A bot has always said yes; a phone that is away is not waited for. The shared screen and the console say "Waiting for <name> to agree"; the host has Start without waiting (`drawoff_go`). | Everyone here has said yes (`drawOffConsent`), or the host's `drawoff_go`; then `prompt_reveal` starts from that moment. A no ends the game at once (below). |
 | `prompt_reveal` | The prompt shows on every screen. | `promptRevealEndTime`, then `startDrawing`. |
 | `drawing` | Both duelists draw and press Submit. | Both drawings are in, or the clock plus `DRAW_GRACE_MS`; then `startJudging`. |
 | `judging` | The room server asks the critic to score each drawing and write a verdict. | The critic answers or fails; then `judged`. |
@@ -16,7 +16,7 @@ The game is a `DrawOff` on `game.minigame` (`web/src/core/drawoff.ts`) while the
 
 The timers are `hostAuto` steps (`web/src/core/hostauto.ts`). Judging is the one step the room server does itself (`maybeJudge` in `server/src/room/actor.ts`), because it calls the network.
 
-**A no.** `drawOffConsent` with `ok: false` (claimed on `currentTurn/drawOffDeclined`) removes the Draw Off without a winner and moves no chips or gifts. The turn goes back to `duel` and the wheel spins again over `duelOptions` less AI Draw Off (`currentTurn/wheel`, `duelGame` with `via: 'wheel'`, `duelAppStartedAt` cleared). With nothing else on, a bot's duel becomes a coin toss (`COIN_TOSS`, the room's `toss` step) and anyone else's is `duelGameOutcome: no_contest`: the host picks. A duellist who was away is asked when they come back, and has no pad until they say yes (`mayConsent`, `mayBeJudged`). With the local critic, the operator's endpoint on this machine (`aiCriticCustom.local`), or none, there is no `consent` phase.
+**A no.** `drawOffConsent` with `ok: false` (claimed on `currentTurn/drawOffDeclined`) removes the game without a winner and moves no chips or gifts. The turn goes back to `duel` and the wheel spins again over `duelOptions` less AI Art Critic (`currentTurn/wheel`, `duelGame` with `via: 'wheel'`, `duelAppStartedAt` cleared). With nothing else on, a bot's duel becomes a coin toss (`COIN_TOSS`, the room's `toss` step) and anyone else's is `duelGameOutcome: no_contest`: the host picks. A duellist who was away is asked when they come back, and has no pad until they say yes (`mayConsent`, `mayBeJudged`). With the local critic, the operator's endpoint on this machine (`aiCriticCustom.local`), or none, there is no `consent` phase.
 
 When the critic cannot decide (no key, an error, a tie), nobody wins by default. `completeDrawOff` sets `duelGameOutcome` to `no_contest` with the reason, and the duel goes back to the host, who picks the winner. The event log marks that as a host decision.
 

@@ -6,7 +6,7 @@ There are three kinds of game, built differently:
 
 - Runtime games (six, below): a pure `GameDefinition` run by one runtime. This is the platform, and most of this page.
 - The two party games, Sketch-Off and Whack-an-Elf: an older, simpler shape that the whole table plays. See "The party games".
-- AI Draw Off: a duel game with its own small state machine and a server-side AI call. See `docs/games/ai-draw-off.md`.
+- AI Art Critic: a duel game with its own small state machine and a server-side AI call. See `docs/games/ai-draw-off.md`.
 
 | Game | Id | Page |
 |---|---|---|
@@ -18,7 +18,7 @@ There are three kinds of game, built differently:
 | Elf Tower Wars | `elf_tower_wars` | `docs/games/towers.md` |
 | Sketch-Off (party) | `sketch_off` | `docs/games/sketch-off.md` |
 | Whack-an-Elf (party) | `whack_elf` | `docs/games/whack-an-elf.md` |
-| AI Draw Off (duel game) | `draw_off` | `docs/games/ai-draw-off.md` |
+| AI Art Critic (duel game) | `draw_off` | `docs/games/ai-draw-off.md` |
 
 ## What a GameDefinition is
 
@@ -29,7 +29,7 @@ A definition (`web/src/core/minigames/contracts.ts`) is data plus pure functions
 | `id`, `version`, `label`, `emoji`, `rules` | Identity and a one-paragraph rules text (the fallback for the briefing). |
 | `categories` | Tags (`real_time_action`, `team_based`, and so on). |
 | `supportedModes` | Which `MatchMode`s it can be played in: `direct_duel`, `free_for_all`, `party_with_duelists`, `captain_teams`, `cooperative`. |
-| (remote play) | Not on the definition: how a game plays on a video call is rated in `web/src/core/minigames/remote.ts` (`remoteFitness`: `fine` through one shared call, `own-screen` when each home needs its own shared screen, `room` for the same room only), beside the party games, AI Draw Off and the room duels (`ON_CAMERA_ROOM_GAMES`), because `compatibility.environments` lists `remote` for every game and cannot say whether the shared screen is watched for timing. Setup's remote preset (`remotePreset` in `web/src/core/settings.ts`) and the guide `web/public/play-anywhere.html` read it. |
+| (remote play) | Not on the definition: how a game plays on a video call is rated in `web/src/core/minigames/remote.ts` (`remoteFitness`: `fine` through one shared call, `own-screen` when each home needs its own shared screen, `room` for the same room only), beside the party games, AI Art Critic and the room duels (`ON_CAMERA_ROOM_GAMES`), because `compatibility.environments` lists `remote` for every game and cannot say whether the shared screen is watched for timing. Setup's remote preset (`remotePreset` in `web/src/core/settings.ts`) and the guide `web/public/play-anywhere.html` read it. |
 | `compatibility` | A manifest (`CompatibilityManifest` in `web/src/core/minigames/stubs.ts`): environments, display role, topology, devices, player range, modes. `preflight()` turns it into reasons a game cannot run here. |
 | `validateConfig(raw)` | Turns untrusted config into a typed one, with defaults. |
 | `canAlwaysResolve(mode, config, players)` | With gift stakes, can this mode always end with one winning duelist (directly or by its own tiebreak)? |
@@ -108,6 +108,12 @@ A mode says who plays and who the duel is between:
 | `party_with_duelists` | Everyone, for themselves; the better-placed duelist wins the duel. | Two. |
 | `captain_teams` | Everyone, in two teams under the duelists as captains. | Two. |
 | `free_for_all`, `cooperative` | Everyone. Not used for a duel. | None. |
+
+**A table bigger than the game holds.** A game the table plays says how many it holds: `maxPlayers` on its `GameDefinition` (the two party games: `GAMES` in `web/src/core/party.ts`). `web/src/core/roster.ts` picks who plays: the duelists (or the tied bidders) always, then whoever has sat out the most games (`game.satOut`), people before bots, ties split by a steady hash so a pick replays the same. For a duel the roster is fixed when the game is picked or spun (`currentTurn.duelRoster`), so the people sitting out know before they call the winner, and `betsOpen(game, voter)` lets only them stake a chip. A phone that is not on the roster shows the watcher's card (`sitout-card` in `web/src/player/GameScreen.tsx`). The Game Lab is always everyone. A game where nobody waits on anybody (Whack-an-Elf, Reindeer Ring Toss) has no `maxPlayers`.
+
+**A series.** A team game with a fixed list of jobs also says `bestOf` (3: Mecha Santa Mayhem, The Great Gift Conveyor). At a table bigger than it holds the duel is a series (`currentTurn.duelSeries`, set with the roster): when a round's ending has been on the screens, `afterArena` in `web/src/core/duelgame.ts` either hands the duel its winner (`handoff`) or pays the round's Party points and starts the next round with a new roster, the duelists still captains. Every screen reads the round and the score from `arenaView.series` (`web/src/core/series.ts`): the opening names the round, the ending says whose round it was (`withSeries` in `web/src/core/minigames/ceremony.ts`), and the gift is only announced when the series is won. No chips are staked on a series.
+
+**A tied bid.** A tie's game comes from the same ticked list as a duel's (`web/src/core/tiegame.ts`). `settlesTie` says which fit: a party game or a runtime game with `ranksAll` (its free-for-all scores everyone) for any number tied; a team game, a two-player game or Pass the Gremlin for a tie of two, started with the tied pair as its `duelists`; never AI Art Critic. `startTieGame` starts it (`currentTurn.tieGame`, and `tieArena` for a runtime game). When its ending has been on the screens, `arenaOver` pays its Party points and takes the same step a party game's tie takes (`tieSettled` in `web/src/core/partyflow.ts`); a game that could not decide starts Whack-an-Elf. Screens read `arenaView.tie` and say "wins the tie" (`withTie`). `duelOptions` leaves the tie's game out of the duel that follows.
 
 `startArena` refuses a mode the game does not support. When there are duelists, it also asks `canAlwaysResolve`. A mode that can tie (two duelists can tie on taps) is refused at start with the game's reason, rather than ending with no winner. The duel picker (`web/src/core/duelgame.ts`, `whoPlays`) chooses the mode: `captain_teams` if the game supports it, `party_with_duelists` with three or more at the table if supported, else `direct_duel`.
 

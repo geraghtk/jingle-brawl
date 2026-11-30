@@ -151,22 +151,19 @@ describe('duel game: what gets played', () => {
   describe('whole-table games in regular duels (settings.duelTableGames)', () => {
     const apps = (g: Game) => G.duelOptions(g).filter((o) => o.kind === 'app').map((o) => o.app);
 
-    it('by default the team games come up, beside the room games, once the table is big enough for teams', () => {
+    it('by default every phone game but AI Art Critic comes up, beside the room games; team games wait for a table big enough', () => {
       const g = duel({ duelTableGames: undefined, duelGames: ['Thumb War'] });
-      expect(G.duelOptions(g)).toEqual([{ name: 'Thumb War', kind: 'table' }, { name: 'The Great Gift Conveyor', kind: 'app', app: 'gift_conveyor' }, { name: 'Mecha Santa Mayhem', kind: 'app', app: 'mecha_santa' }, { name: 'Elf Tower Wars', kind: 'app', app: 'elf_tower_wars' }]);
+      expect(G.duelOptions(g)[0]).toEqual({ name: 'Thumb War', kind: 'table' });
+      expect(apps(g).sort()).toEqual(['elf_tower_wars', 'gift_conveyor', 'mecha_santa', 'nutcracker_knockout', 'pass_the_gremlin', 'reindeer_ring_toss', 'sketch_off', 'whack_elf']);
       // three at the table: a captain would have no team
       delete g.players!.p4;
-      expect(apps(g)).toEqual([]);
+      expect(apps(g).sort()).toEqual(['nutcracker_knockout', 'pass_the_gremlin', 'reindeer_ring_toss', 'sketch_off', 'whack_elf']);
     });
 
-    it("'all' opens it to every game the whole table plays; 'off' to none; AI Draw Off is never automatic", () => {
-      expect(apps(duel({ duelTableGames: 'all' })).sort()).toEqual(['elf_tower_wars', 'gift_conveyor', 'mecha_santa', 'pass_the_gremlin', 'reindeer_ring_toss', 'sketch_off', 'whack_elf']);
+    it("'teams' keeps it to the team games; 'off' to none; AI Art Critic is never automatic", () => {
+      expect(apps(duel({ duelTableGames: 'teams' })).sort()).toEqual(['elf_tower_wars', 'gift_conveyor', 'mecha_santa']);
       expect(apps(duel({ duelTableGames: 'off' }))).toEqual([]);
       expect(apps(duel({ duelTableGames: 'all' }))).not.toContain('draw_off');
-      // three at the table: everyone-plays games still work, team games wait for a fourth
-      const three = duel({ duelTableGames: 'all' });
-      delete three.players!.p4;
-      expect(apps(three).sort()).toEqual(['pass_the_gremlin', 'reindeer_ring_toss', 'sketch_off', 'whack_elf']);
     });
 
     it("the host's own ticks win: exactly those games, whatever the table's default", () => {

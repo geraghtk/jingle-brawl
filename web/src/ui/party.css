@@ -103,6 +103,7 @@
 .wh-final { color: rgba(13, 16, 24, .5); -webkit-text-stroke: 10px rgba(255, 255, 255, .7); animation: whCount .95s ease-out both; }
 .pg .wh-race { width: 100%; box-sizing: border-box; min-width: 0; max-width: none; margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; justify-content: center; gap: 1vh; }
 .pg .wh-racer { margin: 0; gap: 12px; padding: 8px 14px; border-radius: 16px; background: rgba(255, 255, 255, .9); box-shadow: 0 2px 10px rgba(13, 16, 24, .1); font-size: clamp(16px, 2.6vh, 26px); transition: transform .25s; }
+.pg .wh-more { margin: 1vh 0 0; text-align: center; font: 800 clamp(14px, 2.2vh, 22px)/1.2 var(--f6-disp, system-ui); color: #5b6b82; }
 .pg .wh-racer.lead { box-shadow: 0 0 0 4px #ffc21a, 0 2px 10px rgba(13, 16, 24, .1); }
 .pg .wh-racer.tied { border-left: 8px solid var(--accent, #ff3366); }
 .wh-pos { width: 1.4em; font: 900 1.1em/1 var(--f6-disp, system-ui); color: var(--muted, #6a7180); }

@@ -193,5 +193,5 @@ const VERBS: Partial<Record<Offer['type'], string>> = {
   start_duel: 'starts the duel', start_yield_duel: 'starts the yield duel', host_spin: 'spins the wheel', close_voting: 'closes the voting',
   start_duel_app: 'starts the duel game', skip_party: 'moves the party game on', endgame: 'starts the Misfit Lottery',
   reveal_auction: 'reveals the auction bids', auction_duel: 'calls the auction duel', end: 'ends the game',
-  skip_bidding: 'closes bidding with no bids', skip_auction: 'closes the auction with no bids', complete_drawoff: 'moves on to the duel', drawoff_go: 'starts the Draw Off without waiting',
+  skip_bidding: 'closes bidding with no bids', skip_auction: 'closes the auction with no bids', complete_drawoff: 'moves on to the duel', drawoff_go: 'starts the AI Art Critic duel without waiting',
 };

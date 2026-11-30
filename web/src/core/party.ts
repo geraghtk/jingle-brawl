@@ -45,9 +45,10 @@ export interface PartyGame {
   stakes?: import('./stakes').DuelStakes;
 }
 
-export const GAMES: Record<PartyType, { label: string; emoji: string; introMs: number; playMs: number; voteMs?: number; rules: string }> = {
+/** `maxPlayers`: the most people it holds, when it has a limit; a bigger table takes turns (core/roster.ts). */
+export const GAMES: Record<PartyType, { label: string; emoji: string; introMs: number; playMs: number; voteMs?: number; maxPlayers?: number; rules: string }> = {
   sketch_off: {
-    label: 'Sketch-Off', emoji: '✏️', introMs: 7000, playMs: 60000, voteMs: 30000,
+    label: 'Sketch-Off', emoji: '✏️', introMs: 7000, playMs: 60000, voteMs: 30000, maxPlayers: 15,
     rules: 'Everyone draws the same prompt. Then everyone votes for their favourite (not your own!).',
   },
   whack_elf: {

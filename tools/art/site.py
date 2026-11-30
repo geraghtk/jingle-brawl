@@ -4,9 +4,10 @@
     python site.py out_dir --place knockout=2,mecha=1,...          the chosen takes into the site's folders
 
 The pieces are the four game stickers the rules page and the wheel lacked (Nutcracker Knockout, Mecha Santa
-Mayhem, the Great Gift Conveyor, AI Draw Off), in the icons' die-cut sticker style (prompts.json's `style`).
+Mayhem, the Great Gift Conveyor, AI Art Critic), in the icons' die-cut sticker style (prompts.json's `style`).
 The facts strip's phone is the app's own icon now (web/public/art/icons/phone.webp, 2026-11-28).
-Game stickers are saved at 320 px into web/public/site/ (the landing page's game cards)
+Game stickers are saved at 320 px into web/public/site/ (the landing page's game cards; the model's border
+peeled off by normalize.py, since a card's tint shows any of it left on one side)
 and at 160 px into web/public/art/icons/ (knockout.webp, mecha.webp, conveyor.webp, critic2.webp).
 "How a night works" has no pictures of its own any more: its four panels are built in web/index.html and
 web/public/site.css from the app's stickers, avatars and wheel art (the soft illustrations made here read as
@@ -17,6 +18,7 @@ import json, sys
 from pathlib import Path
 from PIL import Image, ImageDraw
 from gen import cut, render
+from normalize import peel, save
 
 ROOT = Path(__file__).resolve().parents[2]
 STICKER = json.loads((Path(__file__).parent / "prompts.json").read_text(encoding="utf-8"))["style"]
@@ -69,9 +71,10 @@ def place(out, picks):
         name, seed = pair.split("=")
         raw = Image.open(out / "raw" / f"{name}-{seed}.png").convert("RGB")
         im = tight(cut(raw, out=1024))
-        big = im.resize((320, 320), Image.LANCZOS)
+        # the card art sits on a tinted card with no rim: the model's own white border and grey backing go
+        big = peel(im.resize((320, 320), Image.LANCZOS))
         path = SITE / f"game-{name}.webp"
-        big.save(path, quality=86, method=6)
+        save(big, path)
         icon = ICONS / f"{ICON_NAME[name]}.webp"
         im.resize((160, 160), Image.LANCZOS).save(icon, quality=90, method=6)
         print(f"  {icon.name}: {icon.stat().st_size // 1024} KB")

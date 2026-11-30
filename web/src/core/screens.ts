@@ -42,6 +42,8 @@ export function tvScreen(full: Game, now: number): Screen {
   if (!t) return { title: game.phase === 'endgame' ? 'Misfit Lottery' : 'Between turns', lines: [...lines, ...holdings] };
   const mg = game.minigame as PartyGame | undefined;
   switch (t.phase) {
+    case 'unwrapping':
+      return { title: `${nm(game, t.openerId)} is unwrapping a gift`, lines: [...lines, 'The bidding opens when it is unwrapped', ...holdings] };
     case 'bidding': {
       const { sitter, bidders, sealed } = bidProgress(game, t);
       return { title: `${nm(game, sitter)} opened ${tableGift(game, t)}`, lines: [...lines, `Sealed bids: ${sealed.length} of ${bidders.length} in`, ...holdings] };

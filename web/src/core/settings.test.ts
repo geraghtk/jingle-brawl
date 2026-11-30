@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import * as A from './actions';
 import { CRITIC_IDS } from './critics';
-import { config, DEFAULT_DUEL_GAMES, DEFAULTS, LIMITS, remotePreset, sanitizeSettings } from './settings';
+import { config, DEFAULT_DUEL_GAMES, DEFAULTS, LIMITS, remotePreset, sanitizeSettings, MAX_ROOM_NOTES, ROOM_GAME_HOW, ROOM_GAME_NAME, roomGameHow } from './settings';
 import { ON_CAMERA_ROOM_GAMES, remoteFitness } from './minigames/remote';
 import { offers } from './table';
 import { apply, ctx, NOW, table } from './testkit';
@@ -14,7 +14,7 @@ describe('settings from the network', () => {
     const sent: Settings = {
       publicChips: true, maxReprisalDepth: 2, maxBid: 99, maxWinnerPayout: 3, loserDividendRule: 'everyone', spectatorBets: 1, voteWindow: 60,
       duelPick: 'wheel', duelTableGames: 'all', duelGames: 'Thumb War\nStaring Contest', duelAppGames: ['whack_elf', 'reindeer_ring_toss'], gremlinChallenges: 'quick_math',
-      taxThreshold: 99, baseCost: 0, tiebreakerMethod: 'sketch_off', partyPrize: 'points', aiCriticBackend: 'gemini', startingChips: 20,
+      taxThreshold: 99, baseCost: 0, partyPrize: 'points', aiCriticBackend: 'gemini', startingChips: 20,
     };
     expect(sanitizeSettings(sent)).toEqual(sent);
     expect(sanitizeSettings({ duelGames: '' })).toEqual({ duelGames: '' });          // an empty list stays empty
@@ -33,7 +33,7 @@ describe('settings from the network', () => {
     for (const junk of [null, undefined, 7, 'x', [1, 2], () => 1]) expect(sanitizeSettings(junk)).toEqual({});
   });
 
-  it("AI Draw Off's critic: one of the listed ids, else none; the operator endpoint's description is never taken from a request", () => {
+  it("AI Art Critic's judge: one of the listed ids, else none; the operator endpoint's description is never taken from a request", () => {
     for (const id of CRITIC_IDS) expect(sanitizeSettings({ aiCriticBackend: id }).aiCriticBackend).toBe(id);
     expect(sanitizeSettings({ aiCriticBackend: 'ollama' }).aiCriticBackend).toBe('ollama');   // (older games: the local critic)
     for (const junk of ['claude', 'OpenAI', 'https://evil.example/v1', '__proto__', 'toString', 7, null]) {
@@ -111,13 +111,13 @@ describe('the remote preset', () => {
   });
 
   it('says a line for each thing it changed and none for what it left', () => {
-    const relaxed = remotePreset({ pace: 'relaxed', duelGames: 'Rhyme Battle', duelAppGames: ['whack_elf'] });
+    const relaxed = remotePreset({ pace: 'relaxed', giftsAhead: true, duelGames: 'Rhyme Battle', duelAppGames: ['whack_elf'] });
     expect(relaxed.changes).toEqual([]);
-    expect(relaxed.settings).toEqual({ pace: 'relaxed', duelGames: 'Rhyme Battle', duelAppGames: ['whack_elf'] });
-    const onlyPace = remotePreset({ duelGames: 'Rhyme Battle', duelAppGames: ['whack_elf'] });
+    expect(relaxed.settings).toEqual({ pace: 'relaxed', giftsAhead: true, duelGames: 'Rhyme Battle', duelAppGames: ['whack_elf'] });
+    const onlyPace = remotePreset({ giftsAhead: true, duelGames: 'Rhyme Battle', duelAppGames: ['whack_elf'] });
     expect(onlyPace.changes).toHaveLength(1);
     expect(onlyPace.changes[0]).toMatch(/^Pace: relaxed/);
-    const games = remotePreset({ pace: 'relaxed', duelGames: 'Rhyme Battle', duelAppGames: ['whack_elf', 'reindeer_ring_toss'] }).changes;
+    const games = remotePreset({ pace: 'relaxed', giftsAhead: true, duelGames: 'Rhyme Battle', duelAppGames: ['whack_elf', 'reindeer_ring_toss'] }).changes;
     expect(games).toEqual(['Games on phones: took out Reindeer Ring Toss. They are played by watching the shared screen, and a call shows it late.', 'If every home opens its own shared screen, you can tick them back on.']);
   });
 
@@ -126,5 +126,42 @@ describe('the remote preset', () => {
       const out = remotePreset(s).settings;
       expect(sanitizeSettings(out)).toEqual(out);
     }
+  });
+});
+
+describe("the host's own room duels (Setup's card)", () => {
+  it('a name, a line and a yes or no are kept; anything else is dropped, and there is a limit', () => {
+    const got = sanitizeSettings({ roomGames: [
+      { name: '  Cracker Pull  ', how: ' The bigger half wins ', call: true, extra: 'x' },
+      { name: 'cracker pull', how: 'a second one of the same name' },
+      { name: 'x'.repeat(200), how: 'y'.repeat(500) },
+      { name: '', how: 'no name' }, 'text', null, 7, { how: 'no name either' },
+      { name: 'Sock Toss', call: 'yes' },
+    ] }).roomGames!;
+    expect(got[0]).toEqual({ name: 'Cracker Pull', how: 'The bigger half wins', call: true });
+    expect(got).toHaveLength(3);
+    expect(got[1].name).toHaveLength(ROOM_GAME_NAME);
+    expect(got[1].how).toHaveLength(ROOM_GAME_HOW);
+    expect(got[2]).toEqual({ name: 'Sock Toss' });
+    const many = sanitizeSettings({ roomGames: Array.from({ length: 40 }, (_, i) => ({ name: `Game ${i}` })) }).roomGames!;
+    expect(many).toHaveLength(MAX_ROOM_NOTES);
+    expect(sanitizeSettings({ roomGames: 'Thumb War' }).roomGames).toBeUndefined();
+    expect(sanitizeSettings({ roomGames: [] }).roomGames).toBeUndefined();
+  });
+  it('how a room duel is won: the host\'s own line, else the line of a game Setup offers, else nothing', () => {
+    const s = { roomGames: [{ name: 'Cracker Pull', how: 'The bigger half wins' }, { name: 'Thumb War', how: 'House rules: no nails' }] };
+    expect(roomGameHow(s, 'cracker pull')).toBe('The bigger half wins');
+    expect(roomGameHow(s, 'Thumb War')).toBe('House rules: no nails');
+    expect(roomGameHow({}, 'Thumb War')).toBe('Pin the other thumb for a count of three.');
+    expect(roomGameHow({}, 'Dance-Off')).toMatch(/Ten seconds each/);
+    expect(roomGameHow({}, 'Charades')).toBeUndefined();
+    expect(config(s).roomGames).toHaveLength(2);
+    expect(config({}).roomGames).toEqual([]);
+  });
+  it('the video-call switch keeps an own game that works on a call and takes out one that does not', () => {
+    const roomGames = [{ name: 'Cracker Pull', call: false }, { name: 'Riddle Me', call: true }, { name: 'Who Knows' }];
+    const { settings, changes } = remotePreset({ duelGames: 'Thumb War\nCracker Pull\nRiddle Me\nWho Knows', roomGames, duelAppGames: [] });
+    expect(settings.duelGames).toBe('Riddle Me\nWho Knows');           // (one the host said nothing about is left to them)
+    expect(changes.join(' ')).toContain('took out Thumb War and Cracker Pull');
   });
 });

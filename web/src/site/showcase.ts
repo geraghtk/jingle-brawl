@@ -20,41 +20,17 @@ export function revealSteps(doc: Document = document): void {
   for (const a of arts) seen.observe(a);
 }
 
-export function railArrows(doc: Document = document): void {
-  const rail = doc.querySelector<HTMLElement>('#hm-rail');
-  const nav = doc.querySelector<HTMLElement>('.hm-rail-nav');
-  if (!rail || !nav) return;
-  const [back, more] = [...nav.querySelectorAll<HTMLButtonElement>('.hm-arrow')];
-  if (!back || !more) return;
-  const step = () => {
-    const card = rail.querySelector('li');
-    const w = card ? card.getBoundingClientRect().width + 18 : 280;
-    return Math.max(w, Math.floor(rail.clientWidth / w) * w);
-  };
-  const sync = () => {
-    const end = rail.scrollWidth - rail.clientWidth;
-    nav.hidden = end <= 2;
-    back.disabled = rail.scrollLeft <= 2;
-    more.disabled = rail.scrollLeft >= end - 2;
-    rail.classList.toggle('has-more', !more.disabled);
-  };
-  for (const b of [back, more]) {
-    b.addEventListener('click', () => rail.scrollBy({ left: Number(b.dataset.dir) * step(), behavior: 'smooth' }));
-  }
-  rail.addEventListener('scroll', sync, { passive: true });
-  if (typeof ResizeObserver !== 'undefined') new ResizeObserver(sync).observe(rail);
-  sync();
-}
-
 type Observer = new (cb: IntersectionObserverCallback, opts?: IntersectionObserverInit) => Pick<IntersectionObserver, 'observe'>;
 
+/** The top bar is tall with the full logo while the page is at its top, and slim (.hm-small: the small mark and
+ *  the wordmark) once it has scrolled. A marker at the top of the page says which; no scroll listener. */
 export function brandBar(doc: Document = document, IO: Observer | undefined = globalThis.IntersectionObserver): void {
-  const logo = doc.querySelector<HTMLElement>('.hm-logo');
+  const top = doc.querySelector<HTMLElement>('.hm-top');
   const bar = doc.querySelector<HTMLElement>('.hm-bar');
-  if (!logo || !bar || !IO) return;
+  if (!top || !bar || !IO) return;
   doc.documentElement.classList.add('hm-js-brand');
   const io = new IO((entries) => {
-    for (const e of entries) bar.classList.toggle('hm-brand-on', !e.isIntersecting);
-  }, { rootMargin: '-64px 0px 0px 0px' });
-  io.observe(logo);
+    for (const e of entries) bar.classList.toggle('hm-small', !e.isIntersecting);
+  });
+  io.observe(top);
 }

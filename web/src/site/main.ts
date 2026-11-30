@@ -4,11 +4,10 @@
 // instead of a trip to the join page. The dev server has no /join route, so there it opens player.html.
 // It also shows the one-time notice about what this device keeps (site/notice.ts).
 import { showNotice } from './notice';
-import { brandBar, railArrows, revealSteps } from './showcase';
+import { brandBar, revealSteps } from './showcase';
 
 showNotice();
 revealSteps();
-railArrows();
 brandBar();
 
 const form = document.querySelector<HTMLFormElement>('#join-form');

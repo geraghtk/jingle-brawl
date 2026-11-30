@@ -14,8 +14,9 @@ html {
   /* one spacing scale for the page (pages.css's --space-xs..2xl are its first six steps) */
   --s-1: 4px; --s-2: 8px; --s-3: 12px; --s-4: 16px; --s-5: 24px; --s-6: 32px; --s-7: 48px; --s-8: 72px; --s-9: 112px;
   /* and the page's rhythm, fluid between a phone (390) and a wide screen (1920) */
-  --hm-sec: clamp(72px, 2.5rem + 5vw, 112px);     /* above every section heading; outside the coloured bands */
-  --hm-band: clamp(64px, 2.5rem + 4.4vw, 104px);  /* inside a coloured band, top and bottom alike */
+  --hm-sec: clamp(56px, 2rem + 4.4vw, 96px);     /* the top and the bottom of every band of the page: one number */
+  --hm-band: var(--hm-sec);
+  --hm-step: clamp(40px, 1.5rem + 2.4vw, 64px);  /* between the steps of the night */
   --hm-lead: clamp(32px, 1.5rem + 1.5vw, 48px);   /* a section's heading or intro to what it introduces */
   --hm-block: clamp(24px, 1rem + 1vw, 32px);      /* between the blocks of one section */
   --hm-gap: clamp(16px, 0.75rem + 1vw, 28px);     /* the gutter of every card grid */
@@ -26,26 +27,48 @@ html {
 .home { --pg-gutter: clamp(16px, 3.2vw, 40px); --hm-max: calc(1168px + 2 * var(--pg-gutter)); }
 .home .pg-foot-in { max-width: var(--hm-max); }
 
-/* ---------- the top bar: always there, Host a game always in reach ---------- */
+/* ---------- the top bar: always there, white, Host a game always in reach ----------
+   At the top of the page it is tall and carries the full logo with the tagline beside it; once the page scrolls
+   (site/showcase.ts brandBar marks it .hm-small) it draws down to a slimmer bar with the mark and the wordmark.
+   Fixed, with the page padded by its tall height, so the change of height never moves the page under it.
+   Without JS it stays tall. Either brand is hidden by visibility, never display:none: its text stays. */
+.home { --bar-h: 76px; --bar-tall: 104px; }
+.home main { padding-top: var(--bar-tall); }
+.hm-top { position: absolute; top: 0; left: 0; width: 1px; height: 24px; pointer-events: none; }
 .hm-bar {
-  position: sticky; top: 0; z-index: 60;
-  background: color-mix(in srgb, var(--surface) 90%, transparent);
+  position: fixed; top: 0; left: 0; right: 0; z-index: 60;
+  background: color-mix(in srgb, var(--surface) 94%, transparent);
   -webkit-backdrop-filter: saturate(1.4) blur(12px); backdrop-filter: saturate(1.4) blur(12px);
 }
-.hm-bar .pg-bar-in { max-width: var(--hm-max); }
+.hm-bar .pg-bar-in { max-width: var(--hm-max); height: var(--bar-tall); padding-top: 0; padding-bottom: 0; gap: var(--s-4); transition: height 0.34s var(--mo-out); }
+.hm-bar.hm-small .pg-bar-in { height: var(--bar-h); }
 .pg-links a { min-height: 44px; display: inline-flex; align-items: center; }
-.pg-home { min-height: 44px; }
-.hm-bar .hm-bar-host { margin-left: 8px; }
-/* one brand on the first screen: the hero's logo. Without JS the bar shows the wordmark alone (no mark); with it
-   (site/showcase.ts brandBar) the bar's brand, mark and all, waits out of sight until the hero logo has scrolled
-   away, then fades in. Hidden by visibility, never display:none: the brand's text stays in the page. */
-.hm-bar .pg-home img { display: none; }
-.hm-js-brand .hm-bar .pg-home img { display: block; }
-.hm-js-brand .hm-bar .pg-home {
-  opacity: 0; visibility: hidden; transform: translateY(-6px);
-  transition: opacity 0.25s ease, transform 0.35s var(--mo-out), visibility 0s linear 0.35s;
+.hm-bar .hm-bar-host { margin-left: 8px; white-space: nowrap; }
+.hm-brand { display: grid; align-items: center; justify-items: start; min-height: 44px; flex: none; }
+.hm-brand > * { grid-area: 1 / 1; }
+.hm-bar .hm-bar-logo {
+  width: auto; height: calc(var(--bar-tall) - 12px); margin-left: -8px; transform-origin: left center;
+  transition: height 0.34s var(--mo-out), opacity 0.2s ease, visibility 0s;
 }
-.hm-js-brand .hm-bar.hm-brand-on .pg-home { opacity: 1; visibility: visible; transform: none; transition: opacity 0.25s ease, transform 0.35s var(--mo-out), visibility 0s; }
+.hm-bar-small {
+  display: inline-flex; align-items: center; gap: 12px; opacity: 0; visibility: hidden; transform: translateY(6px);
+  transition: opacity 0.2s ease, transform 0.34s var(--mo-out), visibility 0s linear 0.34s;
+}
+.hm-bar .hm-bar-small img { width: 68px; height: 46px; }
+.hm-bar .pg-brand { font-size: 1.7rem; }
+.hm-small .hm-bar-logo { height: 46px; opacity: 0; visibility: hidden; transition: height 0.34s var(--mo-out), opacity 0.2s ease, visibility 0s linear 0.34s; }
+.hm-small .hm-bar-small { opacity: 1; visibility: visible; transform: none; transition: opacity 0.25s ease 0.08s, transform 0.34s var(--mo-out), visibility 0s; }
+/* the tagline, beside the logo while the bar is tall (on a narrower screen it sits under the headline instead) */
+.hm-bar-tag {
+  display: none; max-width: 16.5em; font: italic 500 0.98rem/1.3 var(--f6-body); color: var(--muted-bg);
+  transition: opacity 0.2s ease, visibility 0s;
+}
+.hm-bar-tag span { color: var(--pink-text); font-weight: 700; }
+.hm-small .hm-bar-tag { opacity: 0; visibility: hidden; transition: opacity 0.15s ease, visibility 0s linear 0.15s; }
+@media (min-width: 1100px) {
+  .hm-bar-tag { display: block; }
+  .hm-tag { display: none; }
+}
 .hm-skip {
   position: absolute; left: 12px; top: -60px; z-index: 70; padding: 10px 16px; border-radius: 12px;
   background: var(--ink); color: #fff; font-weight: 700; text-decoration: none;
@@ -58,11 +81,10 @@ html {
 .hm-hero { max-width: var(--hm-max); margin: 0 auto; padding: var(--s-6) var(--pg-gutter) clamp(32px, 1rem + 3.4vw, 64px); }
 .hm-hero-in { display: grid; grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr); gap: var(--s-7); align-items: center; }
 .hm-copy { display: flex; flex-direction: column; align-items: flex-start; }
-.hm-logo { width: 184px; height: auto; margin: -12px 0 6px -12px; animation: hm-drop 0.7s var(--mo-spring) both; }
 .hm-title {
   font-family: var(--f6-disp); font-weight: 700; color: var(--ink);
-  font-size: clamp(2.5rem, 5vw, 4.4rem); line-height: 0.98; letter-spacing: -0.04em;
-  max-width: 9.6em; text-wrap: balance;
+  font-size: clamp(2.4rem, 4.2vw, 3.75rem); line-height: 0.98; letter-spacing: -0.04em;
+  white-space: nowrap;   /* three words, one line, at every width */
   text-shadow: 3px 3px 0 color-mix(in srgb, var(--accent) 45%, transparent);
   animation: hm-rise 0.6s var(--mo-out) 0.08s both;
 }
@@ -73,7 +95,7 @@ html {
   animation: hm-rise 0.6s var(--mo-out) 0.16s both;
 }
 .hm-tag span { color: var(--pink-text); font-weight: 700; }
-.hm-lede { margin-top: var(--s-4); max-width: 31em; font-size: 1.12rem; line-height: 1.45; color: var(--ink2); animation: hm-rise 0.6s var(--mo-out) 0.22s both; }
+.hm-lede { margin-top: var(--s-4); max-width: 33em; font-size: 1.03rem; line-height: 1.45; color: var(--ink2); animation: hm-rise 0.6s var(--mo-out) 0.22s both; }
 .hm-actions { margin-top: var(--s-5); width: 100%; display: flex; flex-direction: column; align-items: flex-start; gap: var(--s-4); animation: hm-rise 0.6s var(--mo-out) 0.28s both; }
 .hm-host-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3) var(--s-5); }
 .hm-host { min-height: 56px; padding: 12px 28px; font-size: 1.08rem; border-radius: 18px; }
@@ -137,7 +159,9 @@ html {
 .hm-scrawl { display: block; font-family: var(--f6-mark); color: var(--pink-ink); font-size: 1.15rem; transform: rotate(-2deg); transform-origin: left; margin-bottom: 2px; }
 
 /* ---------- what it is: three stickers ---------- */
-.hm-facts { max-width: var(--hm-max); margin: 0 auto; padding: 0 var(--pg-gutter); }
+/* it straddles the seam between the hero's grey and the white band under it, so the two lock together */
+.home { --facts-lap: 54px; }
+.hm-facts { position: relative; z-index: 2; max-width: var(--hm-max); margin: 0 auto calc(-1 * var(--facts-lap)); padding: 0 var(--pg-gutter); }
 .hm-facts-in {
   list-style: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px;
   background: var(--surface); border: 1px solid var(--line); border-radius: 26px; box-shadow: var(--shadow-card); padding: var(--s-4) var(--s-5);
@@ -150,25 +174,50 @@ html {
 .hm-facts span { display: block; margin-top: 2px; font-size: 0.93rem; line-height: 1.45; color: var(--muted-bg); }
 
 /* ---------- section heads ---------- */
-.hm-sec { padding-top: var(--hm-sec); }
+.hm-sec { padding: var(--hm-sec) 0; }
+.hm-need { padding-bottom: 0; }   /* the closing card follows on the same ground, one section gap below */
+/* the night has its own ground: white, with a halftone corner, under the facts strip */
+.hm-night { position: relative; background: var(--surface); padding-top: calc(var(--hm-sec) + var(--facts-lap)); overflow: hidden; }
+.hm-night::before {
+  content: ""; position: absolute; top: 0; right: 0; width: 520px; height: 420px; pointer-events: none;
+  background-image: radial-gradient(rgba(13, 16, 24, 0.09) 1.6px, transparent 1.9px); background-size: 14px 14px;
+  -webkit-mask-image: radial-gradient(closest-side at 80% 20%, #000, transparent); mask-image: radial-gradient(closest-side at 80% 20%, #000, transparent);
+}
+.hm-night .hm-in { position: relative; }
 .hm-head { max-width: 40rem; }
 .hm-head h2, .hm-moments h2, .hm-close h2 {
   font-family: var(--f6-disp); font-weight: 700; color: var(--ink);
   font-size: clamp(2rem, 4.2vw, 3.1rem); line-height: 1.02; letter-spacing: -0.035em; text-wrap: balance;
 }
 .hm-sub { margin-top: var(--s-4); max-width: 32em; text-wrap: pretty; font-size: 1.12rem; line-height: 1.45; color: var(--ink2); }
-.hm-aside { margin-top: var(--s-3); font-family: var(--f6-mark); color: var(--pink-ink); font-size: 1.3rem; line-height: 1.3; transform: rotate(-1.5deg); transform-origin: left; }
+.hm-aside { margin-top: var(--s-3); font-family: var(--f6-mark); color: var(--pink-ink); font-size: 1.3rem; line-height: 1.15; transform: rotate(-1.5deg); transform-origin: left; }
 
 /* ---------- the night, step by step: four posters built from the game's own pieces ---------- */
 /* Each panel is a flat field of one Frost accent with a halftone, an ink edge and a hard ink shadow, like the
    Overheard cards. What is on it is the app's own: sticker icons and avatars, Bungee labels with a hard offset,
    the duel's corners, the wheel's art. Everything inside is sized in cqw (the panel is a size container), so a
    panel is the same picture at any width. */
-/* the four rows read as one sequence: a moderate gap between them, picture and text close enough to pair */
-.hm-steps { list-style: none; display: flex; flex-direction: column; gap: clamp(40px, 1.5rem + 2vw, 56px); margin-top: var(--hm-lead); }
-.hm-step { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: var(--s-5) clamp(32px, 1rem + 3.5vw, 64px); align-items: center; }
-.hm-step:nth-child(even) { grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); }
-.hm-step:nth-child(even) .hm-art { order: 2; }
+/* the four rows read as one sequence: picture, the step's number on a dashed spine down the middle, text; the
+   sides swap row by row and the spine ties them together */
+.hm-steps { list-style: none; display: flex; flex-direction: column; gap: var(--hm-step); margin-top: var(--hm-lead); }
+.hm-step {
+  position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 64px minmax(0, 1fr); grid-template-areas: "art n text";
+  column-gap: clamp(14px, 2.2vw, 30px); align-items: center;
+}
+.hm-step:nth-child(even) { grid-template-areas: "text n art"; }
+.hm-step > .hm-art { grid-area: art; }
+.hm-step > .hm-text { grid-area: text; }
+.hm-step:not(:last-child)::after {
+  content: ""; position: absolute; z-index: 0; left: 50%; top: 50%; height: calc(100% + var(--hm-step)); margin-left: -2px;
+  border-left: 4px dashed #cfd4de;
+}
+.hm-n {
+  grid-area: n; justify-self: center; position: relative; z-index: 1; display: grid; place-items: center;
+  width: 60px; height: 60px; border-radius: 18px; background: var(--accent-gold); color: var(--ink);
+  font: 400 1.9rem/1 var(--f6-zine); transform: rotate(-6deg); border: 3px solid var(--ink); box-shadow: 4px 4px 0 var(--ink);
+}
+.hm-step:nth-child(even) .hm-n { transform: rotate(5deg); }
+.hm-art { order: 2; }
 .hm-art {
   position: relative; aspect-ratio: 3 / 2; container-type: inline-size; overflow: hidden;
   border-radius: 28px; border: 3px solid var(--ink); box-shadow: 8px 8px 0 var(--ink);
@@ -183,11 +232,10 @@ html {
 .s-steal .hm-art { background: var(--accent-gold); }
 .s-steal .hm-art::before { background-image: radial-gradient(rgba(13, 16, 24, 0.13) 1.5px, transparent 1.8px); }
 .s-duel .hm-art { background: var(--bg2); }
-.s-duel .hm-n { top: auto; bottom: 3.2cqw; }   /* the corners' labels own the top edge */
 .hm-art .pc { position: absolute; z-index: 2; }
 .hm-art img { display: block; }
 
-/* the shared pieces: a Bungee sticker, an avatar tile, the step's number */
+/* the shared pieces: a Bungee sticker, an avatar tile */
 .stk {
   display: inline-block; white-space: nowrap; border-radius: 999px;
   font: 400 2.5cqw/1 var(--f6-zine); letter-spacing: 0.02em; padding: 1.3cqw 2.3cqw 1.1cqw;
@@ -202,11 +250,6 @@ html {
 .av img { width: 100%; height: 100%; object-fit: contain; }
 .c-purple { background: #a86bbd; } .c-green { background: #7bbf3a; } .c-teal { background: #2a9d8f; }
 .c-pink { background: var(--accent); } .c-yeti { background: #7fb7be; }
-.hm-n {
-  position: absolute; z-index: 5; top: 3.2cqw; left: 3.2cqw; display: grid; place-items: center;
-  width: 8.4cqw; height: 8.4cqw; border-radius: 2.4cqw; background: #fff; color: var(--ink);
-  font: 400 4.4cqw/1 var(--f6-zine); transform: rotate(-6deg); border: 0.5cqw solid var(--ink); box-shadow: 0.7cqw 0.7cqw 0 var(--ink);
-}
 
 /* 1, everyone joins: the lobby's room code and the faces piling in */
 .j-lobby { top: 4.6cqw; left: 50%; transform: translateX(-50%) rotate(-2deg); font-size: 2.8cqw; }
@@ -291,23 +334,30 @@ html {
 }
 .d-pick img { width: 5.2cqw; height: 5.2cqw; }
 
-/* 4, steal, strike back, take the crown: a Reprisal charges a gift, and the MVP's crown */
-.s-speed {
-  left: 3cqw; top: 31cqw; width: 24cqw; height: 18cqw;
-  background: repeating-linear-gradient(180deg, var(--ink) 0 1cqw, transparent 1cqw 3.8cqw);
-  -webkit-mask-image: linear-gradient(90deg, transparent, #000); mask-image: linear-gradient(90deg, transparent, #000);
+/* 4, steal, strike back, take the crown: three labelled cards in the order the heading says them */
+.s-card {
+  top: 15cqw; width: 26cqw; height: 40cqw; padding: 3cqw 1.5cqw 0; text-align: center;
+  display: flex; flex-direction: column; align-items: center;
+  background: #fff; border-radius: 4cqw; border: 0.5cqw solid var(--ink); box-shadow: 1.2cqw 1.2cqw 0 var(--ink);
 }
-.s-deer { left: 12cqw; top: 18cqw; width: 40cqw; height: auto; transform: rotate(-6deg); }
-.s-gift { left: 49cqw; top: 29cqw; width: 22cqw; height: auto; transform: rotate(14deg); }
-.s-bang { left: 30cqw; top: 11cqw; transform: rotate(-7deg); font-size: 3.8cqw; padding: 1.6cqw 3cqw 1.3cqw; }
-.s-mvp { right: 7cqw; top: 19cqw; width: 21cqw; }
-.s-mvp .av { width: 21cqw; border-radius: 5cqw; transform: rotate(4deg); }
-.s-crown { position: absolute; z-index: 1; left: 50%; top: -9cqw; width: 14cqw; height: auto; transform: translateX(-46%) rotate(12deg); }
-.s-mvp-l { position: absolute; left: 50%; bottom: -6.4cqw; transform: translateX(-50%) rotate(-4deg); font-size: 2.6cqw; }
+.s-c1 { left: 5.5cqw; transform: rotate(-3deg); }
+.s-c2 { left: 37cqw; top: 13cqw; transform: rotate(2deg); }
+.s-c3 { left: 68.5cqw; transform: rotate(-2deg); }
+.s-card > img { width: 21cqw; height: 21cqw; }
+.s-card b { margin-top: auto; padding-bottom: 5.4cqw; font: 700 3.1cqw/1.05 var(--f6-disp); letter-spacing: -0.02em; color: var(--ink); text-wrap: balance; }
+.s-card .stk { position: absolute; left: 50%; bottom: -2.4cqw; transform: translateX(-50%) rotate(-3deg); font-size: 2.3cqw; }
+.s-mvp { position: relative; margin-top: 4.4cqw; }
+.s-mvp .av { width: 16.5cqw; border-radius: 3.6cqw; transform: rotate(4deg); }
+.s-crown { position: absolute; z-index: 1; left: 50%; top: -6.6cqw; width: 10.5cqw; height: auto; transform: translateX(-46%) rotate(12deg); }
+.s-arrow { top: 31cqw; width: 5cqw; height: 5cqw; fill: none; stroke: var(--ink); stroke-width: 3.4; stroke-linecap: round; stroke-linejoin: round; }
+.s-ar1 { left: 31.6cqw; }
+.s-ar2 { left: 63.2cqw; }
 
 .hm-text h3 { font-family: var(--f6-disp); font-weight: 700; color: var(--ink); font-size: clamp(1.7rem, 3.1vw, 2.6rem); line-height: 1.08; letter-spacing: -0.03em; text-wrap: balance; }
 .hm-text p { margin-top: var(--s-4); max-width: 28em; font-size: 1.15rem; line-height: 1.5; }
-.hm-text .hm-aside { margin-top: var(--s-4); font-size: 1.45rem; }
+.hm-text .hm-aside { margin-top: var(--s-4); font-size: 1.45rem; line-height: 1.15; }
+.hm-moves { list-style: none; margin-top: var(--s-4); max-width: 28em; display: grid; gap: var(--s-2); font-size: 1.1rem; line-height: 1.45; }
+.hm-moves b { color: var(--ink); }
 
 /* the pieces land when the panel comes into view (site/main.ts adds .hm-js; without it they are just there) */
 .hm-js .hm-art .pc { opacity: 0; translate: 0 4cqw; scale: 0.8; transition: opacity 0.3s ease, translate 0.55s var(--mo-spring), scale 0.55s var(--mo-spring); }
@@ -320,7 +370,7 @@ html {
 .hm-js .hm-art.is-in .pc:nth-child(n+8) { transition-delay: 0.3s; }
 
 /* ---------- the games, on dark: settle it your way (in the room, or on the phones) ---------- */
-.hm-games-sec { margin-top: var(--hm-sec); padding: var(--hm-band) 0; background: var(--ink); color: var(--on-ink); position: relative; overflow: hidden; }
+.hm-games-sec { padding: var(--hm-band) 0; background: var(--ink); color: var(--on-ink); position: relative; overflow: hidden; }
 .hm-games-sec::before {
   content: ""; position: absolute; top: -40px; right: -60px; width: 520px; height: 360px; pointer-events: none;
   background-image: radial-gradient(rgba(255, 255, 255, 0.09) 1.6px, transparent 1.9px); background-size: 14px 14px;
@@ -348,71 +398,62 @@ html {
 .hm-way h3 { margin-top: var(--s-4); font-family: var(--f6-disp); font-weight: 700; color: #fff; font-size: clamp(1.9rem, 3.4vw, 2.7rem); line-height: 1.02; letter-spacing: -0.035em; }
 .hm-way-top p { margin-top: var(--s-3); font-size: 1.04rem; line-height: 1.5; color: var(--on-ink); max-width: 30em; }
 
-.hm-shot { margin: 0; display: flex; flex-direction: column; gap: var(--s-3); min-width: 0; }
-.hm-screen { background: #2b3142; border-radius: 16px; padding: 7px; box-shadow: 0 24px 50px rgba(0, 0, 0, 0.35); }
-.hm-screen img { width: 100%; height: auto; border-radius: 10px; }
-.hm-shot figcaption { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: 0.95rem; line-height: 1.4; }
-.hm-shot figcaption b { font-family: var(--f6-disp); color: #fff; font-size: 1.05rem; letter-spacing: -0.015em; }
-.hm-pair .hm-screen img { aspect-ratio: 16 / 9; object-fit: cover; }
-.hm-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-4); }
-
 /* the room's own games: the stickers the wheel uses, and a slot for the one only your family plays */
-.hm-own { list-style: none; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s-3); }
-.hm-own li {
-  display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; min-width: 0;
-  background: #fff; border-radius: 18px; padding: 12px 6px 12px; color: var(--ink);
-  font: 700 0.86rem/1.2 var(--f6-disp); letter-spacing: -0.01em;
+.hm-own { list-style: none; flex: 1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: 1fr; gap: var(--s-3); }
+.hm-own li, .hm-built a {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; text-align: center; min-width: 0;
+  background: #fff; border-radius: 18px; padding: 14px 6px; color: var(--ink);
+  font: 700 0.9rem/1.2 var(--f6-disp); letter-spacing: -0.01em;
 }
-.hm-own li:nth-child(odd) { transform: rotate(-1.5deg); }
-.hm-own li:nth-child(even) { transform: rotate(1.5deg); }
-.hm-own img { width: 56px; height: 56px; }
-.hm-own li.hm-own-yours { background: transparent; border: 2.5px dashed var(--accent-gold); color: var(--accent-gold); }
-.hm-own-slot { display: grid; place-items: center; width: 56px; height: 56px; }
+.hm-own li:nth-child(odd) { transform: rotate(-1.2deg); }
+.hm-own li:nth-child(even) { transform: rotate(1.2deg); }
+.hm-own img { width: 72px; height: 72px; object-fit: contain; }
+.hm-own li.hm-own-yours { grid-column: span 2; flex-direction: row; gap: var(--s-3); background: transparent; border: 2.5px dashed var(--accent-gold); color: var(--accent-gold); font-size: 1.05rem; }
+.hm-own-slot { display: grid; place-items: center; width: 72px; height: 72px; }
+/* the built-in nine: the same tiles, each a link to its rules, with who plays */
+.hm-built li { display: flex; align-items: stretch; padding: 0; background: none; }
+.hm-games-sec .hm-built a { flex: 1; color: var(--ink); text-decoration: none; transition: transform 0.25s var(--mo-spring), box-shadow 0.25s ease; }
+.hm-games-sec .hm-built a:hover, .hm-games-sec .hm-built a:focus-visible { color: var(--ink); transform: translateY(-4px) scale(1.03); box-shadow: 0 14px 28px rgba(0, 0, 0, 0.4); }
+.hm-built a:focus-visible { outline: 3px solid var(--accent-gold); outline-offset: 3px; }
+.hm-way-foot { font-size: 0.98rem; line-height: 1.4; color: var(--on-ink); }
+.way-room .hm-way-foot { font-family: var(--f6-mark); font-size: 1.25rem; line-height: 1.15; color: var(--accent-gold); transform: rotate(-1.5deg); transform-origin: left; }
 
 .hm-mix { margin-top: var(--hm-block); max-width: 34em; font-size: 1.08rem; line-height: 1.45; color: #fff; }
-.hm-mix .hm-scrawl { display: inline-block; margin: 0 8px 0 0; color: var(--accent-gold); font-size: 1.35rem; }
 
-.hm-rail-head { margin-top: var(--hm-lead); display: flex; align-items: center; justify-content: space-between; gap: var(--s-4); }
-.hm-rail-h { font-family: var(--f6-disp); font-weight: 700; color: #fff; font-size: 1.4rem; letter-spacing: -0.02em; }
-.hm-rail-nav { display: flex; gap: 8px; }
-.hm-rail-nav[hidden] { display: none; }
-.hm-arrow {
-  width: 48px; height: 48px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, 0.22); cursor: pointer;
-  background: rgba(255, 255, 255, 0.06); color: #fff; display: grid; place-items: center; padding: 0;
-  transition: background 0.15s, transform 0.15s, opacity 0.15s;
+.hm-games-sec a { color: #ff8fab; }
+.hm-games-sec a:hover { color: #fff; }
+
+/* ---------- together or apart: one room, or several homes on a call ---------- */
+.hm-wheres { margin-top: var(--hm-lead); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--hm-block) var(--hm-gap); }
+.hm-where .hm-art { aspect-ratio: 16 / 9; }
+.w-room .hm-art { background: var(--accent2); }
+.w-call .hm-art { background: #1a1f2b; }
+.w-call .hm-art::before { background-image: radial-gradient(rgba(255, 255, 255, 0.12) 1.5px, transparent 1.8px); }
+.hm-where h3 { margin-top: var(--s-5); font-family: var(--f6-disp); font-weight: 700; color: var(--ink); font-size: clamp(1.5rem, 2.4vw, 1.9rem); line-height: 1.1; letter-spacing: -0.03em; }
+.hm-where p { margin-top: var(--s-2); max-width: 30em; font-size: 1.06rem; line-height: 1.5; }
+.r-lab { top: 4cqw; left: 4cqw; transform: rotate(-3deg); font-size: 2.6cqw; }
+.w-room .r-lab { box-shadow: 0.7cqw 0.7cqw 0 #fff; }
+.r-screen { left: 50%; top: 3cqw; width: 31cqw; height: auto; margin-left: -15.5cqw; }
+.r-gift { left: 79cqw; top: 9cqw; width: 14cqw; height: auto; transform: rotate(9deg); }
+.w-room .av { top: 35.5cqw; width: 13.5cqw; border-radius: 3.2cqw; }
+.r-a1 { left: 8cqw; transform: rotate(-7deg); }
+.r-a2 { left: 25.6cqw; top: 38cqw !important; transform: rotate(4deg); }
+.r-a3 { left: 43.2cqw; top: 39cqw !important; transform: rotate(-3deg); }
+.r-a4 { left: 60.8cqw; top: 38cqw !important; transform: rotate(6deg); }
+.r-a5 { left: 78.5cqw; transform: rotate(-5deg); }
+.c-tile {
+  width: 27cqw; height: 17.4cqw; border-radius: 2.6cqw; background: #2b3345; border: 0.4cqw solid #414b62;
+  display: grid; place-items: center;
 }
-.hm-arrow:hover { background: var(--accent); border-color: var(--accent); }
-.hm-arrow:disabled { opacity: 0.3; cursor: default; background: rgba(255, 255, 255, 0.06); border-color: rgba(255, 255, 255, 0.22); }
-.hm-rail {
-  list-style: none; margin-top: var(--s-2);   /* + its own 8px top padding (room for a lifted card): 16 under the heading */
-  display: grid; grid-auto-flow: column; grid-auto-columns: 268px; gap: var(--hm-gap);
-  overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scroll-padding: 0 4px;
-  padding: var(--s-2) 4px var(--s-5); margin-left: -4px; margin-right: -4px;
-  scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, 0.28) transparent;
-}
-.hm-rail.has-more { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 72px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 72px), transparent); }
-.hm-rail:focus-visible { outline: 3px solid var(--accent-gold); outline-offset: 4px; border-radius: 22px; }
-.hm-rail li { scroll-snap-align: start; display: flex; }
-.hm-card {
-  flex: 1; display: flex; flex-direction: column; overflow: hidden; text-decoration: none; color: var(--ink2);
-  background: var(--surface); border-radius: var(--radius-lg);
-  transition: transform 0.3s var(--mo-spring), box-shadow 0.3s;
-}
-.hm-card:hover, .hm-card:focus-visible { color: var(--ink2); transform: translateY(-6px) rotate(-0.6deg); box-shadow: 0 22px 40px rgba(0, 0, 0, 0.4); }
-.hm-card:focus-visible { outline: 3px solid var(--accent-gold); outline-offset: 3px; }
-.hm-card-art { position: relative; height: 176px; display: grid; place-items: center; background: var(--bg2); }
-.hm-card.two .hm-card-art { background: var(--tint-two); }
-.hm-card.all .hm-card-art { background: var(--tint-all); }
-.hm-card.team .hm-card-art { background: var(--tint-team); }
-.hm-card-art img { width: auto; height: auto; max-height: 144px; max-width: 80%; object-fit: contain; transition: transform 0.35s var(--mo-spring); }
-.hm-card:hover .hm-card-art img, .hm-card:focus-visible .hm-card-art img { transform: scale(1.08) rotate(-4deg); }
-.hm-card-body { flex: 1; display: flex; flex-direction: column; gap: var(--s-2); padding: var(--hm-card-s); }
-.hm-card-body b { font-family: var(--f6-disp); font-weight: 700; color: var(--ink); font-size: 1.2rem; line-height: 1.15; letter-spacing: -0.015em; }
-.hm-card-body > span:not(.tag) { font-size: 0.95rem; line-height: 1.5; }
-.hm-card .tag { margin-top: auto; align-self: flex-start; }
-.hm-more { margin-top: 0; font-size: 0.98rem; color: var(--on-ink); }
-.hm-games-sec a:not(.hm-card) { color: #ff8fab; }
-.hm-games-sec a:not(.hm-card):hover { color: #fff; }
+.c-tile img { width: 12.4cqw; height: 12.4cqw; object-fit: contain; }
+.c-tile b { position: absolute; left: 1.5cqw; bottom: 1.2cqw; font: 700 1.9cqw/1 var(--f6-disp); color: #fff; }
+.c-t1 { left: 7cqw; top: 14cqw; } .c-t2 { left: 36.5cqw; top: 14cqw; } .c-t3 { left: 66cqw; top: 14cqw; }
+.c-t4 { left: 7cqw; top: 34cqw; } .c-t5 { left: 36.5cqw; top: 34cqw; } .c-t6 { left: 66cqw; top: 34cqw; }
+.c-share { background: #fff; border-color: var(--accent-gold); }
+.c-share img { width: 15cqw; height: 15cqw; }
+.c-share .stk { position: absolute; left: 50%; bottom: -1.6cqw; transform: translateX(-50%) rotate(-3deg); font-size: 1.7cqw; }
+.hm-apart-go { margin-top: var(--hm-block); min-height: 52px; padding: 12px 24px; }
+@media (min-width: 961px) { .hm-apart .hm-know { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--hm-gap); } }
 
 /* ---------- moments: the game's own lines, said large ---------- */
 .hm-moments { padding: var(--hm-band) 0; background: var(--accent); position: relative; overflow: hidden; }
@@ -423,6 +464,7 @@ html {
 }
 .hm-moments .hm-in { position: relative; }
 .hm-moments h2 { color: #fff; text-shadow: 3px 3px 0 var(--ink); }
+.hm-moments .hm-aside { color: #fff; font-size: 1.45rem; }
 /* a step more than the other grids: the cards lean and cast hard shadows */
 .hm-quotes { list-style: none; margin-top: var(--hm-lead); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: calc(var(--hm-gap) + var(--s-2)); }
 .hm-quotes li {
@@ -449,19 +491,9 @@ html {
 .hm-know > div { display: flex; gap: var(--s-4); align-items: flex-start; }
 .hm-know img { width: 48px; height: 48px; flex: none; }
 .hm-know p { font-size: 0.98rem; line-height: 1.55; }
-.hm-anywhere {
-  margin-top: var(--hm-block); display: flex; align-items: center; gap: var(--s-4); padding: var(--hm-card-s) var(--hm-card);
-  border-radius: var(--radius-lg); background: var(--tint-all); color: var(--ink2); text-decoration: none;
-  border: 1px solid color-mix(in srgb, var(--accent2) 28%, transparent);
-  transition: transform 0.2s var(--mo-out), box-shadow 0.2s;
-}
-.hm-anywhere:hover { color: var(--ink2); transform: translateY(-2px); box-shadow: 0 14px 30px color-mix(in srgb, var(--accent2) 18%, transparent); }
-.hm-anywhere img { width: 56px; height: 56px; flex: none; }
-.hm-anywhere > span { font-size: 1.02rem; line-height: 1.5; }
-.hm-anywhere-go { display: inline-block; margin-left: 4px; font-weight: 700; color: var(--ink-all); text-decoration: underline; text-underline-offset: 3px; }
 
 /* ---------- the last word ---------- */
-.hm-close { max-width: var(--hm-max); margin: 0 auto; padding: var(--hm-sec) var(--pg-gutter) var(--hm-band); }
+.hm-close { max-width: var(--hm-max); margin: 0 auto; padding: var(--hm-sec) var(--pg-gutter); }
 .hm-close-in {
   position: relative; overflow: hidden;
   display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--s-5) var(--s-6); align-items: center;
@@ -498,13 +530,15 @@ html {
 /* ---------- smaller screens ---------- */
 @media (max-width: 1100px) {
   .hm-needs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .hm-rail { grid-auto-columns: 248px; }
 }
 @media (max-width: 960px) {
   .hm-hero-in { grid-template-columns: minmax(0, 1fr); gap: var(--s-6); }
   .hm-show { max-width: 660px; width: 100%; }
   .hm-title { font-size: clamp(2.5rem, 7.4vw, 3.8rem); }
+  .home { --facts-lap: 0px; }
+  .hm-night { margin-top: var(--hm-lead); }
   .hm-facts-in { grid-template-columns: minmax(0, 1fr); gap: var(--s-1); padding: var(--s-3) var(--s-4); }
+  .hm-wheres { grid-template-columns: minmax(0, 1fr); max-width: 720px; }
   .hm-facts li + li { border-left: 0; border-top: 1px dashed var(--line); padding: var(--s-3) var(--s-2) var(--s-1); }
   .hm-text p { font-size: 1.05rem; }   /* two columns on a tablet: keeps 45+ characters a line */
   .hm-ways { grid-template-columns: minmax(0, 1fr); gap: var(--s-6); max-width: 720px; }
@@ -514,23 +548,25 @@ html {
   .hm-close-actions { grid-column: 1 / -1; }
 }
 @media (max-width: 760px) {
-  .hm-step, .hm-step:nth-child(even) { grid-template-columns: minmax(0, 1fr); }
-  .hm-step:nth-child(even) .hm-art { order: 0; }
+  .hm-step, .hm-step:nth-child(even) { grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "art art" "n text"; gap: var(--s-5) var(--s-4); align-items: start; }
+  .hm-step:not(:last-child)::after { display: none; }
+  .hm-n { width: 48px; height: 48px; border-radius: 14px; font-size: 1.5rem; box-shadow: 3px 3px 0 var(--ink); }
   .hm-steps { gap: var(--s-7); }
-  .hm-step { gap: var(--s-5); }
   .hm-art { border-radius: 22px; box-shadow: 6px 6px 0 var(--ink); }
   .hm-close-in { grid-template-columns: minmax(0, 1fr); }
   .hm-close-logo { width: 92px; }
 }
 @media (max-width: 640px) {
-  /* a phone: whoever lands here is usually joining, so the code box comes first */
   .hm-hero { padding-top: var(--s-5); }
-  .hm-logo { width: 164px; margin: -4px 0 6px -10px; }
-  .hm-title { font-size: clamp(2.2rem, 10.4vw, 2.7rem); }
+  .home { --bar-tall: 88px; --bar-h: 64px; }
+  .hm-bar .hm-bar-small img { width: 54px; height: 36px; }
+  .hm-bar .pg-brand { font-size: 1.35rem; }
+  .hm-title { font-size: clamp(1.9rem, 10.2vw, 2.7rem); }
   .hm-tag { margin-top: var(--s-3); font-size: 1.1rem; }
-  .hm-actions { order: 1; margin-top: var(--s-5); gap: var(--s-3); align-items: stretch; }
-  .hm-lede { order: 2; margin-top: var(--s-5); font-size: 1.04rem; }
-  .hm-join { order: -1; max-width: none; }
+  /* a phone: what it is first, then host, then the code box */
+  .hm-actions { margin-top: var(--s-5); gap: var(--s-4); align-items: stretch; }
+  .hm-lede { font-size: 1.04rem; }
+  .hm-join { max-width: none; }
   .hm-host-row { flex-direction: column; align-items: stretch; gap: var(--s-2); }
   .hm-host { width: 100%; }
   .hm-free { align-self: center; }
@@ -547,19 +583,16 @@ html {
   .hm-text p { font-size: 1.02rem; }
   .hm-way { border-radius: 22px; box-shadow: 5px 5px 0 var(--way); gap: var(--s-4); }
   .hm-own { gap: var(--s-2); }
-  .hm-own li { padding: 10px 4px; border-radius: 14px; font-size: 0.74rem; }
-  .hm-own img, .hm-own-slot { width: 44px; height: 44px; }
-  .hm-pair { gap: var(--s-3); }
-  .hm-shot figcaption b { font-size: 0.95rem; }
-  .hm-rail { grid-auto-columns: 78%; }
+  .hm-own li, .hm-built a { padding: 10px 4px; border-radius: 14px; font-size: 0.76rem; }
+  .hm-own li.hm-own-yours { font-size: 0.9rem; }
+  .hm-own img, .hm-own-slot { width: 46px; height: 46px; }
   .hm-quotes li { padding-left: 84px; min-height: 0; margin-right: 6px; box-shadow: 4px 4px 0 var(--ink); transform: rotate(-0.6deg); }
   .hm-quotes li:nth-child(even) { transform: rotate(0.6deg); }
   .hm-quotes img { width: 64px; height: 64px; left: 10px; margin-top: -36px; }
   .hm-needs { grid-template-columns: minmax(0, 1fr); gap: var(--s-3); }
   .hm-needs li { display: grid; grid-template-columns: 48px minmax(0, 1fr); gap: 0 var(--s-4); }
   .hm-needs img { width: 48px; height: 48px; margin: 0; grid-row: span 2; }
-  .hm-anywhere { align-items: flex-start; }
-  .hm-anywhere img { width: 44px; height: 44px; }
+  .hm-apart-go { width: 100%; }
   .hm-close-actions { flex-direction: column; }
   .hm-close-actions .btn { width: 100%; }
 }

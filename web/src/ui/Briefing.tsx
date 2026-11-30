@@ -88,6 +88,9 @@ export function PracticeRibbon({ endsAt, now }: { endsAt?: number; now: number }
   );
 }
 
+/** The waiting line names this many people, then counts the rest (a big table is a long list). */
+export const MAX_NAMED = 8;
+
 export interface BriefingProps {
   game: Game;
   av: ArenaView;
@@ -111,6 +114,11 @@ export function Briefing({ game, av, label, emoji, rules, now, me, onReady, onSt
   const count = b.goAt ? Math.max(1, secsLeft(b.goAt, now)) : 0;
   const mine = !!me && av.participants.includes(me);
   const iAmReady = !!me && isReady(me);
+  // a series: which round this is and the score (core/series.ts)
+  const sv = av.series, duo = av.duelists;
+  const nm = (id: string) => game.players?.[id]?.name || 'Someone';
+  const series = !sv || !duo ? '' : sv.round === 1 ? `Best of ${sv.of}, with a new crew each round`
+    : `Round ${sv.round} of ${sv.of}: ${nm(duo[0])} ${sv.wins[duo[0]] || 0}, ${nm(duo[1])} ${sv.wins[duo[1]] || 0}`;
 
   // the TV counts the last three seconds out loud
   const said = useRef(0);
@@ -139,7 +147,7 @@ export function Briefing({ game, av, label, emoji, rules, now, me, onReady, onSt
     return (
       <div className={`brief brief-${where} brief-counting`} role="dialog" aria-label={`${label} is starting`} data-testid="arena-briefing">
         <div className="brief-card">
-          <p className="brief-kicker mo-down">{av.practice ? 'A practice round first' : 'Everyone is ready'}</p>
+          <p className="brief-kicker mo-down">{av.practice ? 'A practice round first' : series || 'Everyone is ready'}</p>
           <h2 className="brief-title"><Glyphs>{emoji}</Glyphs> {label}</h2>
           <div className="brief-count" key={count} role="status" data-testid="briefing-count">{count}</div>
         </div>
@@ -148,8 +156,9 @@ export function Briefing({ game, av, label, emoji, rules, now, me, onReady, onSt
   }
 
   return (
-    <div className={`brief brief-${where}${lines.length >= 5 ? " brief-long" : ""}`} role="dialog" aria-label={`How to play ${label}`} data-testid="arena-briefing">
+    <div className={`brief brief-${where}${lines.length >= 5 ? " brief-long" : ""}${people.length > 24 ? " brief-crowd brief-mob" : people.length > 12 ? " brief-crowd" : ""}`} role="dialog" aria-label={`How to play ${label}`} data-testid="arena-briefing">
       <div className="brief-card">
+        {series && <p className="brief-kicker mo-down" data-testid="briefing-series">{series}</p>}
         <h2 className="brief-title"><Glyphs>{emoji}</Glyphs> {label}</h2>
         <ol className="brief-how" data-testid="briefing-how">
           {lines.map((line, i) => <li key={i} style={{ ['--i']: i } as CSSProperties}><span className="brief-n">{i + 1}</span><span>{line}</span></li>)}
@@ -169,7 +178,7 @@ export function Briefing({ game, av, label, emoji, rules, now, me, onReady, onSt
         ) : (
           <p className="brief-wait" role="status" data-testid="briefing-wait">
             {where === 'phone' && !mine ? 'You are watching this one: eyes on the shared screen.'
-              : waiting.length ? `${where === 'phone' ? 'Ready! ' : ''}Waiting for ${waiting.map((x) => x.p!.name || 'someone').join(', ')}${where === 'phone' ? '' : ': press Ready on your phone'}`
+              : waiting.length ? `${where === 'phone' ? 'Ready! ' : ''}Waiting for ${waiting.slice(0, MAX_NAMED).map((x) => x.p!.name || 'someone').join(', ')}${waiting.length > MAX_NAMED ? ` and ${waiting.length - MAX_NAMED} more` : ''}${where === 'phone' ? '' : ': press Ready on your phone'}`
               : 'Everyone is ready…'}
           </p>
         )}

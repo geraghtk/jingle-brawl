@@ -84,7 +84,10 @@ An **action** is a function `(game, ...) => Plan`. A `Plan` is a set of path upd
 | `duel.ts` | `resolveDuel` (the one place a duel moves chips and gifts), yields, the Misfit Lottery |
 | `duelgame.ts`, `duelready.ts`, `voting.ts` | which game a duel is, the wheel, Ready from both duellists, the table's call |
 | `party.ts`, `partyflow.ts` | Sketch-Off and Whack-an-Elf |
-| `drawoff.ts` | AI Draw Off |
+| `pledge.ts` | a video-call night's gifts (`settings.giftsAhead`): entered in the lobby (`pledgeGift`), dealt at the start so nobody opens their own (`dealPledges`), unwrapped on every screen when a name is drawn (the `unwrapping` step, then `finishUnwrap`), and who gave what kept from every view until the end (`projection.ts`) |
+| `tiegame.ts` | which of the night's phone games settles a tied bid, and the way from its ending to the duel |
+| `roster.ts`, `series.ts` | who plays a game that holds fewer than the table, and a duel played best of three with a new crew each round |
+| `drawoff.ts` | AI Art Critic |
 | `minigames/` | the mini-game platform and its games (`docs/MINIGAMES.md`) |
 | `table.ts`, `intents.ts` | who may press what, and the wire shape of each press |
 | `hostauto.ts`, `scheduler.ts` | every automatic step, as data |
@@ -100,9 +103,9 @@ An **action** is a function `(game, ...) => Plan`. A `Plan` is a set of path upd
 ### The turn
 
 ```
-lobby → main ─┬─ (draw) → naming → bidding → reveal ─┬─ no bids: opener keeps
+lobby → main ─┬─ (draw) → naming (or unwrapping: gifts entered beforehand) → bidding → reveal ─┬─ no bids: opener keeps
               │                                       ├─ one top bid: duel_pending / yield_pending → duel
-              │                                       └─ tied top bid: tiebreaker_pending → minigame_party → duel
+              │                                       └─ tied top bid: tiebreaker_pending → its game (minigame_party or minigame_arena) → duel
               │        duel → [minigame_arena | minigame_party | minigame_draw_off] → verdict → reprisal?
               └─ every gift open, someone without one → endgame (endgame_choice → steal duel | endgame_bidding → endgame_reveal)
         → ended  (→ lobby again with "play again")
@@ -123,11 +126,11 @@ list on a virtual clock.
 |---|---|
 | `autodraw`, `autoend` | between turns with `settings.autoDraw`: draw the next name, or end the night when everyone has a gift |
 | `reveal` | a moment after the last connected bidder is in |
-| `tie` | a tied top bid starts its party game |
+| `tie` | a tied top bid starts its game |
 | `spin`, `vote`, `toss` | the wheel picks the duel game; the table's call opens; a bot's room duel is a coin toss |
 | `duelgo` | both duellists pressed Ready (`duelready.ts`; a bot is always ready, a dropped phone is not waited for) |
 | `appgo`, `app` | an in-app duel game starts itself, and its winner settles the duel |
-| `party`, `draw` | each phase of a party game and of AI Draw Off |
+| `party`, `draw` | each phase of a party game and of AI Art Critic |
 | `arena` | a runtime mini-game's deadlines, briefing, practice hand-over and hand-off |
 | `endgame`, `lottery` | the Misfit Lottery begins, and draws its next player |
 
@@ -182,15 +185,15 @@ Clocks: screens never trust their own. `useServerNow` gives the room's time (fro
 
 | Folder | Holds |
 |---|---|
-| `room/actor.ts` | one room's referee (above). Knows no sockets or files: it is given a `Clock`, a `Store` and connections, so it runs the same under Node, in tests on a fake clock, or behind another runtime. Also presence (a dropped phone is "away" after a grace period), bots on a tick, and AI Draw Off's critic calls |
+| `room/actor.ts` | one room's referee (above). Knows no sockets or files: it is given a `Clock`, a `Store` and connections, so it runs the same under Node, in tests on a fake clock, or behind another runtime. Also presence (a dropped phone is "away" after a grace period), bots on a tick, and AI Art Critic's judge calls |
 | `room/rooms.ts` | the registry: create, load on demand, the token secret, limits on live rooms, `purge` (a room is deleted 2 h after it ends or after 24 h idle) |
 | `room/replay.ts` | rebuilds a room from its event log |
 | `store/` | `Store` interface; SQLite through `node:sqlite` (`sqlite.ts`) or memory |
 | `auth/tokens.ts` | HMAC-signed host and player tokens; each carries the room's `born` time, so a token for an earlier room with the same code is refused |
-| `node/http.ts` | the site and the app (`/` is the landing page, `/join` the phone page, an unknown page gets `404.html`; text is sent compressed; fonts, icons and the manifest come from our own server), `POST /api/rooms`, `GET /api/rooms/:code/lobby`, `POST /api/rooms/:code/join`, `/healthz`, `/metrics`, `/api/info`, `/api/client-error`, security headers and CSP, and `/debug` (only with `--debug-api`, only from this machine) |
+| `node/http.ts` | the site and the app (`/` is the landing page, `/join` the phone page, an unknown page gets `404.html`; text is sent compressed; fonts, icons and the manifest come from our own server), `POST /api/rooms`, `GET /api/rooms/:code/lobby`, `POST /api/rooms/:code/join`, `/healthz`, `/metrics`, `/api/info`, `/api/client-error`, `POST /api/critic-check` (Setup asks whether an AI critic key is good; the key is kept nowhere), security headers and CSP, and `/debug` (only with `--debug-api`, only from this machine) |
 | `node/ws.ts` | the WebSocket at `/ws` |
 | `node/limits.ts`, `node/log.ts` | per-address limits; JSON logs and metrics that never contain names, drawings, keys or addresses |
-| `critic/` | AI Draw Off's judge: Claude, OpenAI, Gemini or an OpenAI-compatible service (OpenRouter, Groq, Together AI, Mistral AI) with the host's own key (held in memory only), the local critic, the operator's own endpoint from the environment, a fake one for tests; the fixed addresses in `providers.ts` |
+| `critic/` | AI Art Critic's judge: Claude, OpenAI, Gemini or an OpenAI-compatible service (OpenRouter, Groq, Together AI, Mistral AI) with the host's own key (held in memory only), the local critic, the operator's own endpoint from the environment, a fake one for tests; the fixed addresses in `providers.ts` |
 
 ## Trust
 
@@ -198,7 +201,7 @@ Anyone can create a room, so the host console is untrusted input like any phone.
 intents are parsed and bounded, refused unless offered to that person, and applied one at a time. Tokens are signed
 by the server. Secrets stay off screens through projections. No user or AI text goes through
 `dangerouslySetInnerHTML`. Pages run under a CSP with no inline scripts or handlers. A host's AI key is never saved,
-logged or put in a view, and is forgotten when the game ends. AI Draw Off sends a drawing to another company only after its
+logged or put in a view, and is forgotten when the game ends. AI Art Critic sends a drawing to another company only after its
 duellist has said yes on their phone (`drawoff_consent`), and never a name: the critic sees "Player A" and "Player B".
 The host can delete the room at once (`delete_room` on the host's socket, `Rooms.deleteNow`: the store's rows go and every
 screen gets a fatal `ROOM_DELETED`). The landing page, the join screen and Setup show a one-time notice of what the device

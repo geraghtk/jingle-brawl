@@ -41,3 +41,11 @@
 .modal-overlay.active { transition: opacity 0.2s ease, visibility 0s; }
 .dlg .dlg-actions .btn { white-space: nowrap; }
 @media (max-width: 640px) { .dlg .dlg-actions .btn { padding-left: 10px; padding-right: 10px; } }
+
+/* Setup's "Add your own game" */
+.dlg-roomgame { align-items: stretch; text-align: left; gap: 6px; }
+.dlg-roomgame .dlg-title, .dlg-roomgame .dlg-body { text-align: center; align-self: center; }
+.dlg-roomgame .dlg-label { margin-top: 8px; font-size: .86rem; font-weight: 700; color: var(--ink); }
+.dlg-roomgame .dlg-hint { margin: 0; font-size: .8rem; color: var(--muted); }
+.dlg-roomgame .dlg-check { display: flex; align-items: center; gap: 10px; margin-top: 10px; font-weight: 700; cursor: pointer; }
+.dlg-roomgame .dlg-check input { width: 18px; height: 18px; accent-color: var(--accent); }

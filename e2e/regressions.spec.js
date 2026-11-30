@@ -350,10 +350,10 @@ test.describe('Regressions (2026-10 review)', () => {
     }
   });
 
-  test('a game saved with the retired Counterfeit Canvas setting runs a Sketch-Off (exactly once)', async ({ browser }) => {
-    const { host, roomCode, pages, cleanup, assertNoPageErrors } = await setup(browser);
+  test('a game saved with a retired tie setting: the setting decides nothing, the ticked game settles the tie (exactly once)', async ({ browser }) => {
+    const { host, roomCode, pages, cleanup, assertNoPageErrors } = await setup(browser, { 'duel-app-sketch_off': 'on' });
     try {
-      await H.dbPatch(roomCode, { 'settings/tiebreakerMethod': 'minigame' });
+      await H.dbPatch(roomCode, { 'settings/tiebreakerMethod': 'whack_elf' });   // what an old room still carries
       const turn = await H.drawGift(host, roomCode, 'Legacy Gift');
       const opener = H.openerNameOf(turn, await H.playersByName(roomCode));
       const [c1, c2] = NAMES.filter((n) => n !== opener);

@@ -1,4 +1,4 @@
-// AI Draw Off, the duel game: the two duellists draw, the critic's higher score wins the duel;
+// AI Art Critic, the duel game: the two duellists draw, the critic's higher score wins the duel;
 // when the critic can't decide, nobody wins by default and the host picks.
 import { describe, expect, it } from 'vitest';
 import * as DO from './drawoff';
@@ -14,7 +14,7 @@ import { chipsOf } from './testkit';
 
 const ctx = (now = NOW, seed = 3) => ({ now, rng: rng(seed) });
 
-/** A duel the wheel turned into AI Draw Off (the only game on, unless `settings` adds others); the duellists not yet asked. */
+/** A duel the wheel turned into AI Art Critic (the only game on, unless `settings` adds others); the duellists not yet asked. */
 function startedDrawOff(settings: Settings = {}, tweak: (g: Game) => void = () => {}): Game {
   const g = table(4, { duelPick: 'wheel', duelGames: [], duelAppGames: ['draw_off'], voteWindow: 0, aiCriticBackend: 'openai', ...settings });
   g.gifts = { gA: { name: 'Gift A', ownerId: 'p1', naughtyLevel: 0 } };
@@ -52,7 +52,7 @@ function drawn(): Game {
   return g;
 }
 
-describe('AI Draw Off as a duel game', () => {
+describe('AI Art Critic as a duel game', () => {
   it('the higher score wins the duel, and it resolves like any duel game', () => {
     let g = drawn();
     g = apply(g, DO.judged(g, { scores: { p2: { rating: 81 }, p1: { rating: 64 } }, verdict: 'P2 by a reindeer nose.' }, NOW));
@@ -98,7 +98,7 @@ describe('AI Draw Off as a duel game', () => {
   });
 });
 
-describe('AI Draw Off asks each duellist before a drawing goes to another company', () => {
+describe('AI Art Critic asks each duellist before a drawing goes to another company', () => {
   const yes = { type: 'drawoff_consent', ok: true } as const;
   const no = { type: 'drawoff_consent', ok: false } as const;
   const types = (g: Game, who: string, now = NOW) => offers(g, who, now).map((o) => o.type);
@@ -129,7 +129,7 @@ describe('AI Draw Off asks each duellist before a drawing goes to another compan
     expect(g.minigame).toBeUndefined();
     expect(g.currentTurn).toMatchObject({ phase: 'duel', drawOffDeclined: 'p1', duelGame: { kind: 'table', via: 'wheel' } });
     expect(g.currentTurn?.duelAppStartedAt).toBeUndefined();
-    expect(g.currentTurn?.wheel?.options.map((o) => o.name)).toEqual(['Thumb War', 'Arm Wrestle']);   // AI Draw Off is not on it again
+    expect(g.currentTurn?.wheel?.options.map((o) => o.name)).toEqual(['Thumb War', 'Arm Wrestle']);   // AI Art Critic is not on it again
     expect([chipsOf(g), JSON.stringify(g.gifts), g.lastDuel ?? null]).toEqual([chips, gifts, null]);
     expect(types(g, 'p2')).not.toContain('drawoff_consent');
     // a duel in the room: once the wheel has stopped, the host calls it as usual
@@ -168,7 +168,7 @@ describe('AI Draw Off asks each duellist before a drawing goes to another compan
     expect(mgOf(g).phase).toBe('prompt_reveal');
   });
 
-  it('only AI Draw Off was on: after a no the host picks the winner, marked as their decision', () => {
+  it('only AI Art Critic was on: after a no the host picks the winner, marked as their decision', () => {
     let g = startedDrawOff();
     g = apply(g, perform(g, 'p1', no, ctx()));
     expect(g.currentTurn).toMatchObject({ phase: 'duel', duelGame: { app: 'draw_off' }, duelGameOutcome: { status: 'no_contest' } });

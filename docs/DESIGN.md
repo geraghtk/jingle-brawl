@@ -95,12 +95,15 @@ A name is never broken mid-word, never ends in "...", and never pushes its neigh
 - One rule per family. Each is made by `python tools/art/normalize.py all web/public/art` (`FAMILIES` and `OVERRIDES` in that file):
   - **Stickers (avatars, icons): one even white rim, made by us.** The subject is everything inside and including its dark outline. Round it goes a white rim of the same width all the way round, with round joins and no shadow. Avatars: 2.34% of the side (6 px at 256). Icons: 3.75% (6 px at 160). Both come to about 0.8 px at their use sizes (an avatar's picture is about 35 px on a 40 px tile, an icon about 22 px), so they match side by side. The sticker fills 94% of the canvas, centred. The image model never draws the rim. Asked for "a white sticker border", Flux drew it as an offset backing with a shadow, and the cut kept a grey crescent on one side only (bottom right) of about half the avatars and icons. That was the one-sided outline. The prompt now says "no white border, no backing". Reason: on a coloured avatar tile and on the pink and ink surfaces, the rim is what makes a sticker read as a sticker, and an even rim reads as finished.
   - **Game art (gremlin, whack, towers, wheel, ringtoss): no white rim, no grey fringe, clean edges.** The Gremlin and the Whack-an-Elf pop-ups have the model's border peeled and the outline anti-aliased onto transparency (`peel`). Towers, the wheel and the reindeer keep their exact alpha, size and place, because code measures them (`defringe`: only edge colours are cleaned). Baked floor shadows stay on the tower pieces: they stand on the snow field, anchored at their bottom edge.
+  - **The landing page's game cards (`web/public/site/game-*.webp`): the same sticker drawings with no rim.** They sit on a tinted card, where any of the model's border shows as an outline down one side, so `tools/art/site.py` peels it; `audit.py --check` covers them.
 - After adding or changing any picture, run `python tools/art/audit.py --check` (exit 1 on a break: wrong size, an uneven or missing rim on a sticker, content touching the canvas edge, grey fringe, stray specks, a white rim on a game picture). `python tools/art/audit.py <outDir>` writes contact sheets (use size and 3x, on white, the app's grey and the tile colour) and `report.json`. `--compare` lays before and after side by side. Look at the sheets; the check cannot judge taste.
 - `<Icon name>` draws an icon. `<Glyphs>` draws text with the emoji it knows as icons (`web/src/ui/icons.tsx`: the `ICONS` table maps an emoji to a name). The alt text is the emoji, so button names, screen readers and tests read the same.
 - A new avatar needs a line in `web/src/core/avatars.ts`. A new icon needs its emoji mapped in `web/src/ui/icons.tsx`. Unit tests check every avatar and icon has its picture.
 - Game art lives in folders by game: `web/public/art/gremlin/`, `ringtoss/`, `towers/`, `whack/`. Each has a generator in `tools/art/`. Where code measures the art (Ring Toss pegs, tower pieces, the whack hole's 384 px canvas), move the art and the numbers together.
 - The Grump is an original character: a sour purple troll in a top hat with holly. Never name or describe other people's characters in art prompts or copy.
 - Logos: `web/public/ydlogo3.png` is the full logo, for big spots (Setup, the join screen). `web/public/ydmark.png` is the same mark with the tag left blank (`tools/art/blank_tag.py`), for small spots (top bars, tab icons). Do not use the full logo small.
+- The landing page's top bar is white and holds the logo: tall with the full logo and the tagline beside it at the top of the page, slimmer with the mark and the wordmark once the page scrolls (`brandBar` in `web/src/site/showcase.ts`). The hero carries no logo of its own; on a narrow screen the tagline sits under the headline instead. The headline says what you do ("Unwrap. Bid. Duel."), the tagline is the fun line: both stay.
+- The landing page's rhythm (`web/public/site.css`): every band has the same gap at its top and bottom (`--hm-sec`), a heading leads its content by `--hm-lead`, and the steps of the night are `--hm-step` apart. Each band has its own ground (grey, white, ink, pink) so sections read apart. A step's number sits on the dashed spine between its picture and its text, never inside the picture. Handwritten notes are sparing: one for a step, one for a section. For the shared screen in site pages use `web/public/art/icons/screen.webp`, for a player's device `web/public/art/icons/phone.webp` (a phone in front of a tablet); the eye is the Staring Contest.
 
 ## Mascots
 
@@ -115,7 +118,7 @@ Santa, an elf and a reindeer pop up with a one-liner at game moments (`web/src/u
 
 A line a player sees every turn is a pool, not a string, so a table does not read the same words all night.
 
-- The pools are plain data: `web/src/ui/quips/screenPools.ts` (`SCREEN_LINES`: one pool per spot, each with a comment naming the file and the character limit its layout allows; `AWARD_BLURBS`), `web/src/ui/quips/mascotPools.ts` (`MASCOT_LINES` by moment, `OVERHEARD_LINES`) and `web/src/core/botPools.ts` (bot names and gifts, more Sketch-Off and AI Draw Off prompts). The first line of each screen pool is the line the app used before pools existed.
+- The pools are plain data: `web/src/ui/quips/screenPools.ts` (`SCREEN_LINES`: one pool per spot, each with a comment naming the file and the character limit its layout allows; `AWARD_BLURBS`), `web/src/ui/quips/mascotPools.ts` (`MASCOT_LINES` by moment, `OVERHEARD_LINES`) and `web/src/core/botPools.ts` (bot names and gifts, more Sketch-Off and AI Art Critic prompts). The first line of each screen pool is the line the app used before pools existed.
 - `web/src/ui/quips/pick.ts` picks the line: `quip(pool, seed, step)` walks a shuffled order of the pool (the shuffle is seeded, so each room has its own order), one line further for each `step`. The same seed and step always give the same line, so the shared screen, the console and every phone show the same line for the same moment, and a reloaded screen shows the line it showed. Any `pool.length` steps in a row are all different. Nothing is stored.
 - A screen asks `screenLine(spot, game, salt?)`. The seed is the room (`game.createdAt`) and the spot; the step is the turn (gifts opened, counting the one being named) or, for the duel spots (verdicts, mini-game endings, the three `{name}` titles), the duels settled so far. Neither changes while a turn goes on, so a line never changes under a player. A line seen on one phone only (the verdict, the sealed-bid words) may add the player's id as `salt`. A component that must not re-word itself when a count moves on later (the mini-game ending card, the verdict) words its lines once, as it comes up.
 - Mascots walk their pool the same way, one further each time a moment comes round on that screen (`line()` in `web/src/ui/mascots.ts`).
@@ -189,3 +192,17 @@ A checklist before calling a screen done:
 3. Try long and short names together.
 4. Check the console and the TV agree.
 5. Run `npm run test:unit` (layout sums, copy, CSS braces) and the matching Playwright spec.
+
+## The Setup screen
+
+- The house rules are four groups, closed until opened, each with a one-line summary: Games, Duels, Chips and bids, Winnings.
+- Games is organised by when a game is played, because a first-time host cannot tell a "mini-game" from a "tie" setting: what a duel can be (in the room, on your phones), then one note on what settles a tied bid.
+- Games are ticked, never typed. A host's own room duel is added through a card (name, how it is won, works on a video call), not a text box.
+- The games on phones are grouped by who plays (the whole table, two teams, just the two), in plain words.
+
+## The unwrap
+
+- On a video-call night a gift is unwrapped on every screen by one shared scene (`web/src/ui/Unwrap.tsx`): the wrapped box bobs, then the paper is off and the gift's name and photo land with paper falling. It runs on the room's clock, so every screen opens it at the same moment.
+- It uses the motion kit only. The shared screen says it with one sound; the phones are quiet.
+- A gift's photo is its giver's own picture, shrunk on their phone. It is drawn as an image and never as markup, and it then shows wherever that gift is on the table.
+- Who gave a gift is not hinted at anywhere until the night is over.

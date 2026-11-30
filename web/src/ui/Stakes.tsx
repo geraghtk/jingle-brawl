@@ -1,6 +1,6 @@
 // What a duel was for, as an in-app game's ending says it (so nothing announces the duel again afterwards):
 // what the winner takes, what it means for the loser, the small print. The words are core/stakes.ts, worked
-// out by the room from resolveDuel itself; the ceremony card and AI Draw Off's results both show this.
+// out by the room from resolveDuel itself; the ceremony card and AI Art Critic's results both show this.
 import type { CSSProperties } from 'react';
 import { nameOf } from '../core/names';
 import { stakesWords } from '../core/stakes';

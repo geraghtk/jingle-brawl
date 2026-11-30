@@ -4,6 +4,7 @@
 // dispatch turns it into the plan the click runs, refusing anything not on that person's screen.
 import * as A from './actions';
 import * as Admin from './admin';
+import { isPhoto } from './pledge';
 import type { Rng } from './rng';
 import { HOST, perform } from './table';
 import type { Offer, Who } from './table';
@@ -28,7 +29,7 @@ export type Intent = Offer | AdminIntent;
 
 // --- parsing ------------------------------------------------------------------------------------
 
-type Field = 'id' | 'id?' | 'idOrNull' | 'text' | 'text?' | 'int' | 'int?' | 'bool' | 'bool?' | 'drawing?' | 'path' | 'action' | 'ids' | 'ids?' | 'mode?';
+type Field = 'photo?' | 'id' | 'id?' | 'idOrNull' | 'text' | 'text?' | 'int' | 'int?' | 'bool' | 'bool?' | 'drawing?' | 'path' | 'action' | 'ids' | 'ids?' | 'mode?';
 const INT: Record<string, [number, number]> = {
   amount: [0, 999], index: [0, 50], v: [0, 1e9], score: [-1000, 1000], chips: [0, 9999], naughtyLevel: [0, 20], seed: [-(2 ** 31), 2 ** 32],
 };
@@ -36,7 +37,7 @@ const SHAPES: Record<Intent['type'], Record<string, Field>> = {
   bid: { amount: 'int' }, keep: {}, gambit: { giftId: 'id' }, fight: {}, yield: {},
   pick_duel: { index: 'int', name: 'text?' }, spin: {}, call_duel: { pick: 'id' },
   reprisal: { giftId: 'id' }, skip_reprisal: {}, path: { path: 'path' }, steal: { giftId: 'id' }, cancel_steal: {},
-  nobids_defender: { playerId: 'id' }, duel_ready: {}, name_gift: { name: 'text?' }, whack: { score: 'int?', final: 'bool?' }, party_ready: {}, sketch: { drawing: 'drawing?' }, drawoff_consent: { ok: 'bool' }, sketch_live: { drawing: 'drawing?' },
+  nobids_defender: { playerId: 'id' }, duel_ready: {}, name_gift: { name: 'text?' }, pledge_gift: { name: 'text', photo: 'photo?' }, skip_unwrap: {}, whack: { score: 'int?', final: 'bool?' }, party_ready: {}, sketch: { drawing: 'drawing?' }, drawoff_consent: { ok: 'bool' }, sketch_live: { drawing: 'drawing?' },
   vote_sketch: { pick: 'id' }, arena: { action: 'action', aid: 'id?', v: 'int?' },
   start: {}, draw: { giftName: 'text?', seed: 'int?' }, reveal: {}, skip_bidding: {}, start_duel: {}, start_yield_duel: {},
   host_spin: {}, close_voting: {}, start_duel_app: {}, duel_winner: { id: 'id' }, skip_party: {}, endgame: {},
@@ -65,6 +66,7 @@ function fieldOk(kind: Field, key: string, v: unknown): boolean {
       return Number.isInteger(v) && (v as number) >= lo && (v as number) <= hi;
     }
     case 'bool': return typeof v === 'boolean';
+    case 'photo': return isPhoto(v);
     case 'drawing': return typeof v === 'string' && v.length <= MAX_DRAWING && /^data:(image\/(png|jpeg|webp)(;base64)?)?,/.test(v);
     case 'path': return v === 'steal' || v === 'auction';
     case 'ids': return Array.isArray(v) && v.length >= 1 && v.length <= 50 && v.every((x) => typeof x === 'string' && ID.test(x));

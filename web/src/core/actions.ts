@@ -2,7 +2,7 @@
 // The room server runs these for every screen (core/intents.ts dispatch) and applies the plan.
 // Ported rule-for-rule from the original host.html / player.html.
 import { avatarOf, freeAvatar, isAvatar } from './avatars';
-import { config, minCost, partyGameFor, variableStartingChips } from './settings';
+import { config, minCost, variableStartingChips } from './settings';
 import type { Config } from './settings';
 import type { Rng } from './rng';
 import { pick, shuffle } from './rng';
@@ -11,12 +11,16 @@ import { sitterOf } from './turn';
 import { nameOf } from './names';
 import { refuse, Tx } from './tx';
 import type { Game, Plan, Player, PlayerId, Settings, Turn } from './types';
-import { startPartyGame } from './partyflow';
+import { startTieGame } from './tiegame';
+import { dealPledges, giftsAhead, missingPledges, startUnwrap } from './pledge';
+import { rng as seededFrom_ } from './rng';
 import { voteStatus } from './voting';
 import { betsOpen, duelGameStep } from './duelgame';
 import { BETS } from './scoring';
 
 export interface Ctx { now: number; rng: Rng }
+/** A steady rng from some text (for a caller that has none: the same table deals the same way). */
+const seededFrom = (text: string): Rng => { let h = 2166136261; for (let i = 0; i < text.length; i++) { h ^= text.charCodeAt(i); h = Math.imul(h, 16777619); } return seededFrom_((h >>> 0) || 1); };
 
 const cfgOf = (game: Game): Config => config(game.settings);
 const name = (game: Game, id: PlayerId | undefined) => nameOf(game, id, 'Someone');
@@ -62,7 +66,7 @@ export function joinPlayer(game: Game, p: { playerId: PlayerId; name: string; ui
   return new Tx(game).set(`players/${p.playerId}`, player).plan();
 }
 
-export function startGame(game: Game): Plan {
+export function startGame(game: Game, r?: Rng): Plan {
   // bots added in the lobby stay and play the whole game (core/botplay.ts; Kevin, 2026-11-24: a full game with himself
   // and bots). They used to leave here. A table still needs a real person, and two seats.
   const all = Object.entries(game.players || {});
@@ -70,7 +74,11 @@ export function startGame(game: Game): Plan {
   if (ids.length < 2) return refuse('Need at least 2 players to start!');
   if (!all.some(([, p]) => !p.isBot)) return refuse('A game needs at least one real player');
   if (game.currentTurn) return refuse('Finish the Game Lab game first');
+  // gifts entered beforehand: nobody starts without one, and everyone is dealt someone else's to open
+  const waiting = giftsAhead(game) ? missingPledges(game) : [];
+  if (waiting.length) return refuse(`Waiting for a gift from ${waiting.map((id) => name(game, id)).join(', ')}`);
   const tx = new Tx(game).set('phase', 'main');
+  if (giftsAhead(game)) dealPledges(tx, r ?? seededFrom(ids.join('|')));
   // Rules: 10 chips for up to 10 players, 12 for larger groups — for EVERYONE (joiners
   // used to get 10 or 12 depending on how many had joined before them).
   const cfg = cfgOf(game);
@@ -91,7 +99,7 @@ export function playAgain(game: Game): Plan {
   const ids = Object.keys(game.players || {});
   const chips = cfg.startingChips ?? variableStartingChips(ids.length);
   const tx = new Tx(game);
-  for (const key of ['gifts', 'currentTurn', 'minigame', 'arena', 'lastDuel', 'betPool', 'undo', 'teamPairs', 'triedGames'] as const) tx.set(key, null);
+  for (const key of ['gifts', 'currentTurn', 'minigame', 'arena', 'lastDuel', 'betPool', 'undo', 'teamPairs', 'triedGames', 'satOut', 'pledges', 'pledgeFor', 'giftPhotos', 'givers'] as const) tx.set(key, null);
   for (const id of ids) {
     const p = game.players![id];
     const fresh: Player = { name: p.name, chips, connected: p.connected !== false, ...(p.joinedAt != null ? { joinedAt: p.joinedAt } : {}), ...(p.ownerUid ? { ownerUid: p.ownerUid } : {}),
@@ -109,6 +117,7 @@ export function drawGift(game: Game, giftName: string, giftId: string, ctx: Ctx)
   if (game.currentTurn) return refuse('Finish the current turn first');
   const nm = giftName.trim();
   if (!nm) return refuse('Name the gift');
+  if (giftsAhead(game)) return drawPlayer(game, ctx);   // the gift is already known: it is unwrapped on screen
   const opener = pick(bag, ctx.rng);
   return new Tx(game)
     .set(`gifts/${giftId}`, { name: nm, naughtyLevel: 0, ownerId: opener, createdAt: ctx.now })
@@ -126,6 +135,10 @@ export function drawPlayer(game: Game, ctx: Ctx): Plan {
   if (!bag.length) return refuse('No players left in the bag!');
   if (game.currentTurn) return refuse('Finish the current turn first');
   const opener = pick(bag, ctx.rng);
+  if (giftsAhead(game)) {
+    const tx = new Tx(game);
+    if (startUnwrap(tx, opener, ctx.now)) return tx.plan();
+  }
   return new Tx(game).set('currentTurn', { phase: 'naming', activePlayerId: opener, openerId: opener })
     .event(`🎅 ${name(game, opener)} drawn from the bag!`, 'gift').plan();
 }
@@ -315,10 +328,10 @@ export function randomTiebreaker(game: Game, r: Rng): Plan {
   return new Tx(game).set('currentTurn/phase', 'yield_choice').set('currentTurn/selectedC1', c1).set('currentTurn/selectedC2', c2).plan();
 }
 
-/** Hand a tie to a whole-table party game (the house's pick, or one at random per tie). */
+/** Hand a tie to one of the night's phone games that fits how many are tied (core/tiegame.ts). */
 function startMinigameTiebreakTx(tx: Tx, goal: 'pick_one' | 'pick_two', tied: PlayerId[], choice: 'fight' | 'yield', ctx: Ctx) {
   tx.set('currentTurn/openerChoice', choice).set('currentTurn/minigameGoal', goal).set('currentTurn/tiedBidders', tied);
-  startPartyGame(tx, partyGameFor(cfgOf(tx.game).tiebreakerMethod, ctx.rng), goal, tied, ctx);
+  startTieGame(tx, goal, tied, ctx);
 }
 
 /** Spectator vote on someone else's duel (it stakes a chip when bets are open on this duel: duelgame betsOpen). */
@@ -331,7 +344,7 @@ export function voteOnDuel(game: Game, voterId: PlayerId, votedFor: PlayerId, no
   if (duelGameStep(game)) return refuse('Wait until the duel is picked');
   if (!voteStatus(game, now).accepting) return refuse('Voting has closed');
   const chips = game.players?.[voterId]?.chips || 0;
-  const stake = betsOpen(game) && chips >= BETS.stake ? BETS.stake : 0;
+  const stake = betsOpen(game, voterId) && chips >= BETS.stake ? BETS.stake : 0;
   return new Tx(game).set(`currentTurn/duelVotes/${voterId}`, { playerId: voterId, votedFor, stake, timestamp: now }).plan();
 }
 

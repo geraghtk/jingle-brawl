@@ -2,7 +2,7 @@
 // they take, so nothing has to announce the duel a second time afterwards. It is worked out by running
 // resolveDuel itself on the game as it stands and reading off what changed, so the promise cannot differ
 // from what the hand-off then does. The room server works it out (it knows every chip) and sends it with
-// the view (core/projection.ts): `arenaView.stakes`, or `minigame.stakes` for a party game / AI Draw Off
+// the view (core/projection.ts): `arenaView.stakes`, or `minigame.stakes` for a party game / AI Art Critic
 // that is deciding a duel.
 import { resolveDuel } from './duel';
 import { applyUpdates } from './tx';

@@ -118,6 +118,32 @@ test('the front door, the terms and the 404 page: clean under the CSP, and the w
     expect(await violations(home)).toEqual([]);
 
     await home.goto(`${H.BASE}/`);
+    // the games: two matching cards of tiles, the nine built-in ones each a link to its rules; no sideways rail
+    await expect(home.locator('.way-app')).toContainText('On your devices');
+    await expect(home.locator('.hm-built a')).toHaveCount(9);
+    for (const href of await home.locator('.hm-built a').evaluateAll((as) => as.map((a) => a.getAttribute('href')))) expect(href).toMatch(/^\/rules\.html#game-\w+$/);
+    await expect(home.locator('.way-room .hm-own li')).toHaveCount(8);
+    await expect(home.locator('.hm-rail')).toHaveCount(0);
+    await expect(home.locator('.s-steal .s-card')).toHaveText([/Grump's Gambit\s*Steal a gift/i, /Reindeer Reprisal\s*Strike back/i, /Party MVP\s*The G\.O\.A\.T\./i]);
+    await expect(home.locator('.hm-built .tag')).toHaveCount(0);
+    // playing together or apart has its own section, with the way to the guide
+    await expect(home.locator('#anywhere')).toContainText('On a video call');
+    await expect(home.locator('#anywhere a.btn')).toHaveAttribute('href', '/play-anywhere.html');
+    await expect(home.locator('.hm-step > .hm-n')).toHaveText(['1', '2', '3', '4']);
+    // the top bar: white, tall with the full logo at the top of the page, slimmer with the wordmark once it scrolls, and back
+    const bar = home.locator('.hm-bar');
+    await expect(bar).not.toHaveClass(/hm-small/);
+    expect(await bar.evaluate((b) => getComputedStyle(b).backgroundColor)).not.toMatch(/^(transparent|rgba\(0, 0, 0, 0\))$/);
+    await expect(bar.locator('.hm-bar-logo')).toBeVisible();
+    await expect(bar.locator('.pg-brand')).toBeHidden();
+    const tall = (await bar.boundingBox()).height;
+    await home.evaluate(() => scrollTo(0, 600));
+    await expect(bar).toHaveClass(/hm-small/);
+    await expect(bar.locator('.pg-brand')).toBeVisible();
+    await expect(bar.locator('.hm-bar-logo')).toBeHidden();
+    await expect.poll(async () => (await bar.boundingBox()).height).toBeLessThan(tall - 10);
+    await home.evaluate(() => scrollTo(0, 0));
+    await expect(bar).not.toHaveClass(/hm-small/);
     await home.locator('.hm-hero').getByRole('link', { name: 'Host a game' }).click();
     await home.waitForURL(/\/host\.html$/);
 

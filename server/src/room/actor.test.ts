@@ -88,7 +88,7 @@ describe('a room', () => {
   });
 
   it('after the first whole view a screen is sent only what changed: a drawing goes over the wire once', () => {
-    const t = setup(4, { tiebreakerMethod: 'sketch_off' });
+    const t = setup(4, { duelAppGames: ['sketch_off'] });
     const opener = revealed(t);
     t.press(opener, { type: 'fight' });
     t.clock.advance(0);
@@ -107,7 +107,7 @@ describe('a room', () => {
   });
 
   it('runs the automatic steps on its own clock: a tie becomes a party game, which plays through and pays once', () => {
-    const t = setup(4, { tiebreakerMethod: 'whack_elf' });
+    const t = setup(4, { duelAppGames: ['whack_elf'] });
     const opener = revealed(t);
     expect(t.press(opener, { type: 'fight' })).toEqual({ ok: true });
     t.clock.advance(0);                                                    // the tie step is due now
@@ -123,7 +123,7 @@ describe('a room', () => {
   });
 
   it('a deadline beats a late press, even if the timer never got to run', () => {
-    const t = setup(4, { tiebreakerMethod: 'whack_elf' });
+    const t = setup(4, { duelAppGames: ['whack_elf'] });
     const opener = revealed(t);
     t.press(opener, { type: 'fight' });
     t.clock.advance(0);
@@ -135,7 +135,7 @@ describe('a room', () => {
   });
 
   it('a deadline applied by a late press is shown to every screen, though the press itself is refused', () => {
-    const t = setup(4, { tiebreakerMethod: 'whack_elf' });
+    const t = setup(4, { duelAppGames: ['whack_elf'] });
     const opener = revealed(t);
     t.press(opener, { type: 'fight' });
     t.clock.advance(0);
@@ -153,7 +153,7 @@ describe('a room', () => {
   });
 
   it('a restart picks the room up where it was: timers come back from the state, nothing is paid twice', () => {
-    const t = setup(4, { tiebreakerMethod: 'whack_elf' });
+    const t = setup(4, { duelAppGames: ['whack_elf'] });
     const opener = revealed(t);
     t.press(opener, { type: 'fight' });
     t.clock.advance(0);
@@ -171,7 +171,7 @@ describe('a room', () => {
   });
 
   it('the log replays to the saved state', () => {
-    const t = setup(4, { tiebreakerMethod: 'whack_elf' });
+    const t = setup(4, { duelAppGames: ['whack_elf'] });
     const opener = revealed(t);
     t.press(opener, { type: 'fight' });
     t.clock.advance(120_000);
@@ -323,7 +323,7 @@ describe('a save that fails (the disk is full, the database is locked)', () => {
   });
 
   it('an automatic step whose save fails is not lost: it runs again, once', () => {
-    const t = setup(4, { tiebreakerMethod: 'whack_elf' });
+    const t = setup(4, { duelAppGames: ['whack_elf'] });
     const opener = revealed(t);
     expect(t.press(opener, { type: 'fight' })).toEqual({ ok: true });
     failing(t);

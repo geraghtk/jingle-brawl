@@ -8,7 +8,7 @@
 //                 phone's field allows 40), no brands. The first nine are kept from the old list.
 // SKETCH_PROMPTS_MORE  more Sketch-Off prompts in the style of SKETCH_PROMPTS (core/party.ts): drawable
 //                 on a phone in 45 seconds, funny when drawn badly. None repeats one of those.
-// DRAW_PROMPTS_MORE    more AI Draw Off prompts in the style of DRAW_OFF_PROMPTS (core/drawoff.ts): one
+// DRAW_PROMPTS_MORE    more AI Art Critic prompts in the style of DRAW_OFF_PROMPTS (core/drawoff.ts): one
 //                 sentence, a scene and its twist. None repeats one of those.
 //
 // No em dashes, no emoji, the Grump and no one else's characters, family-safe.

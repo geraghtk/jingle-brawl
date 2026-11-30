@@ -1,4 +1,4 @@
-// AI Draw Off, an in-app duel game: the two duelists draw the same prompt on their phones, the
+// AI Art Critic, an in-app duel game: the two duelists draw the same prompt on their phones, the
 // room watches on the TV, and the AI Art Critic scores both drawings; the higher score wins the
 // duel. The critic is called by the room server (with the room's own key, never stored); this
 // module is the pure part. If the critic can't decide (no key, an error, a tie), nobody wins by
@@ -185,8 +185,8 @@ export function startDrawOff(tx: Tx, duelists: [PlayerId, PlayerId], ctx: { now:
     if (consentAwaited(game, { ...mg, phase: 'consent' }).length) { mg.phase = 'consent'; mg.promptRevealEndTime = 0; }
   }
   tx.set('minigame', mg).set('currentTurn/phase', 'minigame_draw_off');
-  if (mg.phase === 'consent') tx.event(`🎨 AI Draw Off: first the duellists are asked, as their drawings would go to ${criticPlace(mg)}`, 'duel');
-  else tx.event(`🎨 AI Draw Off: draw "${prompt}"!`, 'duel');
+  if (mg.phase === 'consent') tx.event(`🎨 AI Art Critic: first the duellists are asked, as their drawings would go to ${criticPlace(mg)}`, 'duel');
+  else tx.event(`🎨 AI Art Critic: draw "${prompt}"!`, 'duel');
 }
 
 /** A duellist's answer. Yes: once nobody is left to ask, the prompt comes up and the clock starts after it. No: the
@@ -208,20 +208,20 @@ export function drawOffGo(game: Game, now: number): Plan {
   if (mg?.phase !== 'consent') return refuse('Nobody is being asked');
   const tx = new Tx(game).claim('minigame/claims/consent', true);
   begin(tx, mg, now);
-  return tx.event('⏩ The host started the Draw Off without waiting', 'duel').plan();
+  return tx.event('⏩ The host started the AI Art Critic duel without waiting', 'duel').plan();
 }
 
 function begin(tx: Tx, mg: DrawOff, now: number) {
   tx.set('minigame/phase', 'prompt_reveal').set('minigame/promptRevealEndTime', now + PROMPT_REVEAL_MS)
-    .event(`🎨 AI Draw Off: draw "${mg.prompt}"!`, 'duel');
+    .event(`🎨 AI Art Critic: draw "${mg.prompt}"!`, 'duel');
 }
 
 /** A duellist said no: nobody wins the Draw Off and nothing moves. The wheel picks the duel again from the room's
- *  other games; with none (only AI Draw Off was on), a bot's duel is a coin toss and anyone else's is the host's call. */
+ *  other games; with none (only AI Art Critic was on), a bot's duel is a coin toss and anyone else's is the host's call. */
 function callOff(game: Game, mg: DrawOff, pid: PlayerId, ctx: { now: number; rng: Rng }): Plan {
   const tx = new Tx(game).claim('currentTurn/drawOffDeclined', pid)
     .set('minigame', null).set('currentTurn/phase', 'duel').set('currentTurn/duelAppStartedAt', null)
-    .event(`🎨 ${nameOf(game, pid, 'A duellist')} would rather not send a drawing to ${criticPlace(mg)}, so the AI Draw Off is off`, 'duel');
+    .event(`🎨 ${nameOf(game, pid, 'A duellist')} would rather not send a drawing to ${criticPlace(mg)}, so the AI Art Critic is off`, 'duel');
   let others = duelOptions(game).filter((o) => o.app !== 'draw_off');
   if (!others.length && botDuel(game)) others = [{ name: COIN_TOSS, kind: 'table' }];
   if (!others.length) {
@@ -276,7 +276,7 @@ export function judged(game: Game, result: { scores: Record<PlayerId, DrawOffSco
 export function completeDrawOff(game: Game): Plan {
   const mg = drawOffOf(game);
   const t = game.currentTurn;
-  if (mg?.phase !== 'results' || !t) return refuse('No Draw Off results yet');
+  if (mg?.phase !== 'results' || !t) return refuse('No AI Art Critic results yet');
   const tx = new Tx(game).claim('minigame/claims/results', true).set('minigame', null).set('currentTurn/phase', 'duel');
   const winner = mg.winners?.[0];
   if (winner) tx.set('currentTurn/duelGameWinner', winner).set('currentTurn/duelAnnounced', winner);   // the results said who won and what they take

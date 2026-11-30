@@ -19,7 +19,8 @@ Measurements (report.json + a printed table), per picture:
   shadow   half-transparent dark grey pixels under the subject (a baked floor shadow)
 --check fails on: a sticker whose rim is uneven (min direction < 55% of the median, or a direction with no
 rim), a sticker whose rim width is off the family's target, content touching the canvas edge (stickers),
-grey fringe, specks, a picture at the wrong size.
+grey fringe, specks, a picture at the wrong size, a landing-page game card (web/public/site/game-*.webp) with
+the model's border left on it.
 """
 import json, math, re, sys
 from pathlib import Path
@@ -36,6 +37,7 @@ SIZES = {"avatars": (256, 256), "icons": (160, 160)}
 STICKERS = {"avatars", "icons"}
 # the family's rim, as a share of the canvas side (normalize.py FAMILIES makes it; --check holds it)
 RIM = {"avatars": 0.0234, "icons": 0.0375}
+SITE_PEELED = {"game-knockout", "game-mecha", "game-conveyor", "game-critic"}   # web/public/site: card art, peeled
 EXCEPT_SIZE = {"icons/naughty.webp": (256, 256)}     # the imp avatar reused as an icon
 
 
@@ -275,6 +277,10 @@ def check(art):
                         bad.append(f"{key}: rim {r['median']} px, the family's is {target:.1f}")
             elif m.get("white", 0) > 0.5 and folder in ("gremlin", "whack") and not f.stem.startswith("hole"):
                 bad.append(f"{key}: a white rim on game art (white {m['white']})")
+    # the landing page's game cards (tools/art/site.py): no rim, so none of the model's border or backing may be left
+    for f in sorted((art.parent / "site").glob("game-*.webp")):
+        if f.stem in SITE_PEELED and measure(f).get("fringe_px", 0) > 40:
+            bad.append(f"site/{f.name}: the model's border is still on it (grey fringe {measure(f)['fringe_px']} px)")
     for b in bad:
         print("FAIL", b)
     print(f"{len(bad)} problem(s)")

@@ -15,7 +15,7 @@ The game is a `PartyGame` of type `sketch_off` (`web/src/core/party.ts`). It mov
 
 Each phase change is one write by `advanceParty` (`web/src/core/partyflow.ts`). It claims `minigame/claims/{phase}`, so the phase timer, an early finish and the host's Skip ahead cannot both pay rewards. The room's timers come from `hostAuto` (`web/src/core/hostauto.ts`): one step per phase, with a grace of 250 ms after the clock.
 
-A tie reaches Sketch-Off through `startMinigameTiebreakTx` (`web/src/core/actions.ts`), which asks `partyGameFor` for a game (`party_mix` picks Sketch-Off or Whack-an-Elf by coin). A duel reaches it through the duel picker (`web/src/core/duelgame.ts`). The Game Lab starts it with goal `lab` (practice: no prize, results stay up until the host leaves).
+A tie reaches Sketch-Off through `startTieGame` (`web/src/core/tiegame.ts`), which picks one of the ticked phone games that fits the tie. A duel reaches it through the duel picker (`web/src/core/duelgame.ts`). The Game Lab starts it with goal `lab` (practice: no prize, results stay up until the host leaves).
 
 ## Files
 

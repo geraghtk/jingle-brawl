@@ -1,4 +1,4 @@
-// Admin edits and the AI Draw Off flow keep gifts and players consistent.
+// Admin edits and the AI Art Critic flow keep gifts and players consistent.
 import { describe, expect, it } from 'vitest';
 import * as Admin from './admin';
 import { apply, NOW, table } from './testkit';

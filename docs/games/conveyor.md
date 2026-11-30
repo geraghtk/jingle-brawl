@@ -17,6 +17,8 @@ The stages are `running`, `overtime` and `done` (`ConveyorState.stage`).
 7. Speed. A belt's level is its own team's deliveries divided by `perLevel`, plus one for each `timeLevelMs` of the round's age, up to `maxLevel`. Its speed is `baseSpeed * (1 + speedStep * level)`.
 8. The end. See scoring: first to `quota`, else the bell (`roundMs`), then overtime (`overtimeMs`).
 
+It holds 8 (`maxPlayers`): two crews of four. At a bigger table a duel is best of three (`bestOf`) with a new crew each round, the duelists captain every round, and the first to win two rounds wins the duel (see "A series" in `docs/MINIGAMES.md`).
+
 ## Files
 
 | File | What it holds |

@@ -1,7 +1,8 @@
 // What the duellists play, on the shared screen and the console: the defender picking (with a host override),
 // the wheel spinning and then held where it landed, then the duel itself. The winner buttons wait until it's known.
+import { roomGameHow } from '../core/settings';
 import { useState } from 'react';
-import { duelAppInfo, duelGameStep, duelOptions, duelPicker, SPIN_MS, UNDER, WHEEL_HOLD_MS, whoPlays } from '../core/duelgame';
+import { duelAppInfo, duelGameStep, duelOptions, duelPicker, SPIN_MS, UNDER, WHEEL_HOLD_MS, maxPlayers, seriesOf, whoPlays } from '../core/duelgame';
 import { nameOf } from '../core/names';
 import { useServerOffset } from '../net/hooks';
 import { DuelWheel, iconMissing, useWheelPhase } from '../ui/DuelWheel';
@@ -41,7 +42,8 @@ export function DuelGameStage({ compact = false }: { compact?: boolean }) {
         <div className="dgs-options">
           {duelOptions(game).map((o) => {
             const who = whoPlays(o.app, Object.keys(game.players || {}).length);
-            return <span key={o.name} className="dgs-option">{o.kind === 'app' && o.app && <><Glyphs>{duelAppInfo(o.app)?.emoji}</Glyphs> </>}{o.name}{who && who !== 'duelists' && <small className="dgs-who"> · {who === 'teams' ? 'teams' : 'everyone'}</small>}</span>;
+            const capped = (app?: string) => (maxPlayers(app) ?? Infinity) < Object.keys(game.players || {}).length;
+            return <span key={o.name} className="dgs-option">{o.kind === 'app' && o.app && <><Glyphs>{duelAppInfo(o.app)?.emoji}</Glyphs> </>}{o.name}{who && who !== 'duelists' && <small className="dgs-who"> · {who === 'teams' ? 'teams' : 'everyone'}{capped(o.app) ? (seriesOf(o.app) ? `, best of ${seriesOf(o.app)}` : `, ${maxPlayers(o.app)} at a time`) : ''}</small>}</span>;
           })}
         </div>
         {!tv && <button className="vote-gate-close" data-testid="host-spin" onClick={() => send({ type: 'host_spin' })}>
@@ -74,6 +76,7 @@ function ChosenDuel({ by, spunAt }: { by: string; spunAt?: unknown }) {
       {fresh && tv && <div className="dgs-confetti"><Confetti n={70} seed={Number(spunAt) % 997} /></div>}
       <span className={`dgs-k${fresh ? ' mo-fade' : ''}`}>The duel</span>
       <span className={`dgs-game f6-disp${fresh ? ' mo-slam' : ''}`} data-testid="duel-game-name"><img className="yd-icon" src={wheelIcon(choice)} alt="" draggable={false} onError={iconMissing} /> {choice.name}</span>
+      {choice.kind === 'table' && roomGameHow(game.settings, choice.name) && <span className={`dgs-how${fresh ? ' mo-fade' : ''}`} data-testid="duel-game-how">{roomGameHow(game.settings, choice.name)}</span>}
       <span className={`dgs-by${fresh ? ' mo-fade' : ''}`}>{by}</span>
     </div>
   );

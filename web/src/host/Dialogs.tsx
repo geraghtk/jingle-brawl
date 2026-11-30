@@ -1,5 +1,6 @@
 // The console's own dialogs (no native prompt / confirm / alert boxes): a confirm, a notice, and
 // the gift's name, asked every turn. They are shown in the host's modal (Modal.tsx).
+import { giftsAhead } from '../core/pledge';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { FormEvent, ReactNode, RefObject } from 'react';
 import { pick, rng } from '../core/rng';
@@ -127,10 +128,12 @@ export function GiftDialog({ pid, seed, onClose }: { pid: string | undefined; se
  *  with). The Controls card has the button, and so has the "Ready to draw!" panel itself: on a phone the controls are
  *  a long way down the page and a host could not see how to start a turn (Kevin, 2026-11-24). */
 export function useDrawGift(): () => void {
-  const { game } = useHost();
+  const { game, send } = useHost();
   const setModal = useModal();
   return () => {
     const seed = Date.now() ^ Math.floor(Math.random() * 1e9);
+    // gifts entered beforehand: there is nothing to type, the drawn player's gift is unwrapped on screen
+    if (giftsAhead(game)) { void send({ type: 'draw', seed }); return; }
     setModal(<GiftDialog key={seed} pid={pick(giftless(game), rng(seed))} seed={seed} onClose={() => setModal(null)} />);
   };
 }

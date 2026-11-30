@@ -163,7 +163,7 @@ describe('the music: which track when', () => {
     expect(trackFor(arena('briefing', {}, { stage: 'running', endsAt: NOW + 1000 }), NOW)).toBe('lobby');
   });
 
-  it('the party games and AI Draw Off follow their own phases', () => {
+  it('the party games and AI Art Critic follow their own phases', () => {
     expect(trackFor(party('intro', { awaiting: true }), NOW)).toBe('lobby');
     expect(trackFor(party('playing'), NOW)).toBe('game');
     expect(trackFor(party('playing', { phaseEndsAt: NOW + 5000 }), NOW)).toBe('tense');

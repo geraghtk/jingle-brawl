@@ -1,4 +1,4 @@
-// Where each AI Draw Off critic lives: the fixed addresses and default models the room server may call. The ids and
+// Where each AI Art Critic critic lives: the fixed addresses and default models the room server may call. The ids and
 // the company names players are told come from web/src/core/critics.ts (one list); this file adds what only the
 // server needs. A room picks an id, never an address: the only address that is not on this list is the operator's
 // own endpoint, read from the server's environment at startup (`operatorCritic`).

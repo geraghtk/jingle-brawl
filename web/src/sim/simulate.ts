@@ -107,7 +107,7 @@ export function* steps(o: StepOptions): Generator<Decision, GameResult, unknown>
   const taste: number[][] = Array.from({ length: n }, () => Array.from({ length: n }, () => (r() + r() + r() - 1.5) * 2));
   const valueOf = (seat: number, giftIdx: number) => Math.max(0, Math.min(12, quality[giftIdx] + taste[seat][giftIdx]));
 
-  let g: Game = A.newGame({ hostId: 'h', hostUid: null, settings: { duelPick: 'off', voteWindow: 0, ...o.settings }, now: NOW });
+  let g: Game = A.newGame({ hostId: 'h', hostUid: null, settings: { duelPick: 'off', voteWindow: 0, duelAppGames: ['whack_elf', 'sketch_off'], ...o.settings }, now: NOW });
   const ids = Array.from({ length: n }, (_, i) => `p${i}`);
   for (const id of ids) g = apply(g, A.joinPlayer(g, { playerId: id, name: id.toUpperCase(), uid: null, now: NOW }));
   g = apply(g, A.startGame(g));

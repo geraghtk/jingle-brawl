@@ -18,7 +18,7 @@ function tied(settings = {}): Game {
 
 describe('hostAuto', () => {
   it('a tie starts its party game straight away; the party then runs on its phase clock', () => {
-    let g = tied({ tiebreakerMethod: 'whack_elf' });
+    let g = tied({ duelAppGames: ['whack_elf'] });
     const tie = hostAuto(g).find((s) => s.key.startsWith('tie|'));
     expect(tie?.at).toBe(0);
     g = apply(g, tie!.run(g, ctx(3)));
@@ -31,7 +31,7 @@ describe('hostAuto', () => {
   });
 
   it('Sketch-Off moves on as soon as every drawing is in (a new key, due now)', () => {
-    let g = tied({ tiebreakerMethod: 'sketch_off' });
+    let g = tied({ duelAppGames: ['sketch_off'] });
     g = apply(g, hostAuto(g)[0].run(g, ctx(3)));
     g = apply(g, hostAuto(g)[0].run(g, ctx(3)));                                         // → playing
     const before = hostAuto(g)[0];

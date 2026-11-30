@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-AI Art Critic - Local vision model server for YuleDuel's AI Draw Off.
+AI Art Critic - Local vision model server for YuleDuel's AI Art Critic duels.
 
 Uses Ollama with a vision model (e.g., llava) to:
 1. Describe what was drawn in the collaborative canvas

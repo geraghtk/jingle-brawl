@@ -62,7 +62,7 @@
 .cer-phone { place-items: safe center; }
 .cer-phone .cer-card { margin: auto 0; }
 
-/* AI Draw Off's results carry the stakes too (its three screens are its own: a block under the result) */
+/* AI Art Critic's results carry the stakes too (its three screens are its own: a block under the result) */
 .drawoff-stakes { display: grid; justify-items: center; margin: 0 0 12px; }
 /* the big screen: whatever a game has to say, the card stays on the screen */
 .cer-tv:not(.cer-inline) .cer-card { max-height: 92vh; overflow: hidden; }

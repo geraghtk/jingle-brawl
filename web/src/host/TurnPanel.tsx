@@ -1,4 +1,6 @@
 // The TV's turn panel: what's happening now, the bids/party/Draw Off area, and the host's buttons.
+import { giftsAhead, missingPledges } from '../core/pledge';
+import { Unwrap } from '../ui/Unwrap';
 import { MAX_BOTS } from '../core/bots';
 import { canStart } from '../core/botplay';
 import { DuelGameStage, useDuelGame } from './DuelGameStage';
@@ -72,12 +74,20 @@ export function PanelButtons() {
   return <>{p.buttons}</>;
 }
 
+/** The unwrap, on the console too (ui/Unwrap.tsx). */
+function UnwrapHere({ t }: { t: Turn }) {
+  const { game } = useHost();
+  const now = useServerNow(200);
+  return <Unwrap game={game} t={t} now={now} where="console" />;
+}
+
 // --- the lobby ------------------------------------------------------------------------------
 
 function LobbyHero() {
   const { game, room, send, cfg, tv } = useHost();
   const players = Object.entries(game.players || {});
   const real = players.filter(([, p]) => !p.isBot).length, bots = players.length - real;
+  const waitingGifts = giftsAhead(game) ? missingPledges(game) : [];   // gifts entered beforehand: nobody starts without one
   const ready = canStart(game);                               // one real person and a table of two (bots are seats now: they play the game)
   const url = useJoinUrl(room);
   const svg = useQrSvg(url, { cellSize: 4, margin: 4 });
@@ -95,11 +105,11 @@ function LobbyHero() {
             <div className="f6-cap">Room code</div>
             <div className="room-code" id="room-code-display">{room}</div>
           </div>
-          {!tv && <button className="btn btn-primary lobby-start-btn" id="btn-start-game" aria-label="Start Game" disabled={!ready}
+          {!tv && <button className="btn btn-primary lobby-start-btn" id="btn-start-game" aria-label="Start Game" disabled={!ready || waitingGifts.length > 0}
             onClick={() => send({ type: 'start' })}>Start →</button>}
         </div>
         <div className="join-url" id="join-url">{url}</div>
-        <p className="lobby-start-hint" id="lobby-start-hint">{!ready ? 'Need at least 2 players to start' : tv ? 'Everyone in? The host starts the game.' : 'Everyone in? Hit Start.'}</p>
+        <p className="lobby-start-hint" id="lobby-start-hint">{!ready ? 'Need at least 2 players to start' : waitingGifts.length ? `Waiting for a gift from ${waitingGifts.slice(0, 6).map((id) => nm(game, id)).join(', ')}${waitingGifts.length > 6 ? ` and ${waitingGifts.length - 6} more` : ''}` : tv ? 'Everyone in? The host starts the game.' : 'Everyone in? Hit Start.'}</p>
         {/* the room does not say whether a shared screen is watching, so this is always there in the lobby, small */}
         {!tv && (
           <p className="lobby-start-hint" data-testid="lobby-screen-hint" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '6px 10px', marginTop: 6 }}>
@@ -325,6 +335,14 @@ function usePanel(host: ReturnType<typeof useHost>, setModal: ReturnType<typeof 
   }
 
   switch (t.phase) {
+    case 'unwrapping':
+      return {
+        badge: '🎁 UNWRAPPING', badgeClass: 'bidding',
+        action: <>{nm(game, t.openerId)} was drawn from the sack</>,
+        details: <>Their gift is being unwrapped on every screen. The bidding opens by itself.</>,
+        buttons: <button className="btn btn-secondary" data-testid="skip-unwrap" onClick={() => send({ type: 'skip_unwrap' })}>On to the bids</button>,
+        area: <UnwrapHere t={t} />,
+      };
     case 'naming':
       return {
         badge: '🎁 UNWRAPPING', badgeClass: 'bidding',
@@ -649,7 +667,7 @@ function finalTally(game: Game): Panel {
 
 function drawOffPanel(game: Game, send: ReturnType<typeof useHost>['send']): Panel {
   const mg = game.minigame as DrawOff | undefined;
-  if (!mg || mg.type !== 'draw_off') return { badge: '🎨 DRAW OFF', badgeClass: 'reveal', action: 'AI Draw Off', details: 'Loading...' };
+  if (!mg || mg.type !== 'draw_off') return { badge: '🎨 DRAW OFF', badgeClass: 'reveal', action: 'AI Art Critic', details: 'Loading...' };
   const players = game.players || {};
   const card = (pid: string, children: ReactNode, winner = false) => (
     <div key={pid} className={`drawoff-card${winner ? ' winner' : ''}`}>
@@ -683,7 +701,7 @@ function drawOffPanel(game: Game, send: ReturnType<typeof useHost>['send']): Pan
     case 'results': {
       const winners = new Set(mg.winners || []);
       return {
-        badge: '🏆 RESULTS', badgeClass: 'reveal', action: mg.winners?.length ? `${players[mg.winners[0]]?.name} wins the Draw Off!` : "The critic couldn't decide: the host picks",
+        badge: '🏆 RESULTS', badgeClass: 'reveal', action: mg.winners?.length ? `${players[mg.winners[0]]?.name} wins the drawing duel!` : "The critic couldn't decide: the host picks",
         details: <>
           <div className="drawoff-prompt f6-disp">“{mg.prompt}”</div>
           {mg.wittyVerdict && <div style={{ background: 'linear-gradient(135deg, rgba(255, 197, 61,0.12) 0%, var(--bg-card-hover) 100%)', borderLeft: '4px solid var(--accent-gold)', padding: '1rem', borderRadius: 8, marginBottom: '1rem', fontStyle: 'italic' }}><Icon name="masks" /> <strong>Art Critic's Verdict:</strong> {mg.wittyVerdict}</div>}

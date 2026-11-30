@@ -193,6 +193,8 @@ export const conveyor: GameDefinition<ConveyorConfig, ConveyorState, ConveyorAct
   rules: 'The duellists captain two teams, each with a conveyor on the shared screen. Unfinished toys roll past your station: fit the piece each one asks for before it has gone by. Finished toys go on the sleigh; first team to fill it wins. The better you do, the faster your belt runs. Shoo off any raccoon!',
   categories: ['team_based', 'cross_device', 'real_time_action'],
   supportedModes: ['captain_teams'],
+  maxPlayers: 8,
+  bestOf: 3,
   compatibility: {
     version: 1, environments: ['in_person', 'remote', 'hybrid'], displayRole: 'required_shared_world', topology: ['phone_to_shared_display'],
     devices: [{ feature: 'touch', required: false, fallback: 'buttons work with a mouse or keyboard' }], players: { min: 2, max: 40 }, modes: ['captain_teams'],

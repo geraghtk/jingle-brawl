@@ -52,7 +52,7 @@ See [`TESTING.md`](TESTING.md). Every fix and every new code path ships with a t
 |---|---|
 | Phones can't open the join link | same Wi-Fi as the PC? Is the firewall allowing Node on private networks? |
 | "please reload: the game was updated" | the page is older than the server: reload it |
-| AI Draw Off cannot be judged | give the console a key, or start the local critic ([`AI_ART_CRITIC.md`](AI_ART_CRITIC.md)) |
+| AI Art Critic cannot be judged | give the console a key, or start the local critic ([`AI_ART_CRITIC.md`](AI_ART_CRITIC.md)) |
 
 Hosting it online: [`DEPLOY.md`](DEPLOY.md). What a game keeps and for how long: `web/public/privacy.html`.
 

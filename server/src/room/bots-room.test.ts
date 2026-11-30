@@ -119,7 +119,9 @@ describe('practice bots', () => {
     const withTurn = (turn: Record<string, unknown>) => ({ ...g0, currentTurn: turn }) as unknown as typeof g0;
     const duel = { phase: 'duel', challengerId: a, defenderId: bot, giftId: 'g1', pot: 2, isTiebreak: true };
     expect(duelOptions(withTurn(duel)).map((o) => o.name)).toEqual([COIN_TOSS]);
-    expect(duelOptions(withTurn({ ...duel, isTiebreak: false })).filter((o) => o.kind === 'table').map((o) => o.name)).toEqual([COIN_TOSS]);   // (three at the table: no team games, so the coin again; never thumb war)
+    const real = duelOptions(withTurn({ ...duel, isTiebreak: false }));   // a real duel: the app's games, and never thumb war
+    expect(real.filter((o) => o.kind === 'table')).toEqual([]);
+    expect(real.length).toBeGreaterThan(0);
     expect(duelOptions(withTurn({ ...duel, defenderId: t.pids[1] })).some((o) => o.kind === 'table')).toBe(true);   // two people: the room's duels are back
     // and the room tosses it once, by itself
     const toss = hostAuto(withTurn({ ...duel, duelGame: { name: COIN_TOSS, kind: 'table' } })).filter((s) => s.key.startsWith('toss|'));

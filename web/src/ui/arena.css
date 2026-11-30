@@ -78,6 +78,18 @@
 .brief-tv.brief-long .brief-roster .f6-avatar { width: 6vh !important; height: 6vh !important; }
 .brief-tv.brief-long .brief-roster li { padding: .7vh .8vw .5vh; }
 .brief-tv.brief-long .brief-count { font-size: clamp(90px, 16vh, 200px); }
+/* a big table (more than 12 in the game, `brief-mob`: more than 24): the roster shrinks so the card stays on the screen */
+.brief-crowd .brief-roster { gap: 5px; }
+.brief-crowd .brief-roster li { min-width: 0; padding: 4px 5px 3px; border-radius: 10px; }
+.brief-crowd .brief-roster .f6-avatar { width: 30px !important; height: 30px !important; }
+.brief-crowd .brief-name { font-size: 11px; }
+.brief-tv.brief-crowd .brief-card { max-width: min(1500px, 92vw); }
+.brief-tv.brief-crowd .brief-roster { gap: .5vw; }
+.brief-tv.brief-crowd .brief-roster li { padding: .6vh .5vw .4vh; min-width: 0; border-radius: 1.4vh; }
+.brief-tv.brief-crowd .brief-roster .f6-avatar { width: 4.8vh !important; height: 4.8vh !important; }
+.brief-tv.brief-crowd .brief-name { font-size: 1.7vh; }
+.brief-tv.brief-crowd .brief-mark { width: 2.4vh; height: 2.4vh; font-size: 1.4vh; top: -.6vh; right: -.6vh; }
+.brief-mob .brief-name { display: none; }
 /* the console in full-screen view: the instructions lie over the stage (the bar above stays usable) */
 .arena-full .brief-console { position: fixed; inset: 60px 0 0 0; z-index: 50; margin: 0; display: grid; place-items: center; padding: 16px; background: rgba(13, 16, 24, .45); backdrop-filter: blur(4px); overflow-y: auto; }
 /* a party game's intro waiting for the table (ui/PartyReady.tsx) */

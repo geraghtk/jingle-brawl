@@ -12,7 +12,7 @@ import { Glyphs } from '../ui/icons';
 import { PartyReady } from '../ui/PartyReady';
 import { PartyCeremony } from '../ui/Ceremony';
 import { play } from '../ui/sound';
-import { WhackHole, WhackLegend, preloadWhackArt } from '../ui/whack';
+import { RACE_ROWS, raceRows, WhackHole, WhackLegend, preloadWhackArt } from '../ui/whack';
 import type { HoleState } from '../ui/whack';
 import '../ui/arena.css';
 import '../ui/motion.css';
@@ -120,7 +120,8 @@ export function WhackStage({ mg }: { mg: PartyGame }) {
           <p className="wh-side-word">Tap the elves,<br />not the Grump!</p>
         </div>
       <ol className="wh-race pg-bars" aria-label="Scores so far">
-        {order.map((id, i) => {
+        {raceRows(order, tied).map(({ id, pos }) => {
+          const i = pos - 1;
           const p = game.players?.[id];
           const s = scores[id] || 0;
           return (
@@ -134,6 +135,7 @@ export function WhackStage({ mg }: { mg: PartyGame }) {
           );
         })}
       </ol>
+      {order.length > RACE_ROWS && <p className="wh-more" data-testid="whack-more">and {order.length - RACE_ROWS} more, tapping away</p>}
       </div>
     </div>
   );

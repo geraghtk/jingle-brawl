@@ -45,7 +45,7 @@ describe('a whole party on the virtual clock', () => {
   it('a tie is a whole-table party game: people outside the tie play it too', () => {
     let played = 0;
     for (let seed = 1; seed <= 12 && !played; seed++) {
-      const t = party(seed, { tiebreakerMethod: 'whack_elf' });
+      const t = party(seed, { duelAppGames: ['whack_elf'] });
       const whackers = t.people.filter((p) => t.did[p.id]?.whack);
       played = whackers.length;
     }

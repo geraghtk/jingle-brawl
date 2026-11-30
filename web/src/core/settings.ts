@@ -1,8 +1,8 @@
 import { isCriticId } from './critics';
 import type { DuelApp } from './duelgame';
-import { ON_CAMERA_ROOM_GAMES, REMOTE_GAMES, remoteFitness, remoteLabel, roomGameFitness } from './minigames/remote';
+import { ON_CAMERA_ROOM_GAMES, REMOTE_GAMES, remoteFitness, remoteLabel, roomGameFitness, roomSample } from './minigames/remote';
 // House settings: defaults + reading what a game stored.
-import type { DividendRule, DuelTableGames, GremlinChallenges, PartyPrize, Settings } from './types';
+import type { DividendRule, DuelTableGames, GremlinChallenges, PartyPrize, RoomGameNote, Settings } from './types';
 
 export interface Config {
   publicChips: boolean;
@@ -14,11 +14,12 @@ export interface Config {
   loserDividendRule: DividendRule;
   taxThreshold: number;
   baseCost: number;
-  tiebreakerMethod: 'party_mix' | 'sketch_off' | 'whack_elf';
   partyPrize: PartyPrize;
   spectatorBets: number;
   voteWindow: number;
   duelGames: string[];
+  /** The host's notes on their own room duels: how each is won, and whether it works on a call. */
+  roomGames: RoomGameNote[];
   duelAppGames: DuelApp[];        // the in-app games the host ticked
   duelAppsGiven: boolean;         // the host chose the list themselves (else: duelTableGames decides)
   duelTableGames: DuelTableGames;
@@ -33,6 +34,8 @@ export interface Config {
   /** The room draws the next name when a turn is over (the drawn player names their gift on their phone) and ends the
    *  night when everyone has a gift (Kevin, 2026-11-27). Off: the host presses Draw and End Game. */
   autoDraw: boolean;
+  /** Gifts are entered in the lobby and unwrapped on screen: a video-call night (core/pledge.ts). */
+  giftsAhead: boolean;
 }
 
 export const DEFAULT_DUEL_GAMES = ['Rock, Paper, Scissors', 'Thumb War', 'Staring Contest', 'Odds & Evens', 'Arm Wrestle', 'Rhyme Battle'];
@@ -47,20 +50,21 @@ export const DEFAULTS: Config = {
   loserDividendRule: 'defenders',
   taxThreshold: 2,
   baseCost: 1,
-  tiebreakerMethod: 'party_mix',
   partyPrize: 'points_chips',
   spectatorBets: 0,
   voteWindow: 30,
   duelGames: DEFAULT_DUEL_GAMES,
+  roomGames: [],
   duelAppGames: [],
   duelAppsGiven: false,
-  duelTableGames: 'teams',
+  duelTableGames: 'all',
   duelPick: 'defender',
   gremlinChallenges: 'mixed',
   readyCheck: true,
   pace: 'normal',
   practiceRound: true,
   autoDraw: true,
+  giftsAhead: false,
 };
 
 /** How far each number may go (the setup screen offers far less; 99 is its "unlimited" / "never"). A
@@ -77,6 +81,8 @@ const within = (key: Numeric, v: unknown): number | undefined => {
 };
 const oneOf = <T extends string>(v: unknown, of: readonly T[]): T | undefined => of.find((x) => x === v);
 const MAX_DUEL_GAMES = 30, MAX_GAME_NAME = 80, MAX_APPS = 20;
+/** A host's own room duel (Setup's card): how long its name and its line may be, and how many there may be. */
+export const ROOM_GAME_NAME = 40, ROOM_GAME_HOW = 90, MAX_ROOM_NOTES = 12;
 const APP_ID = /^[a-z][a-z0-9_]{0,39}$/;   // a game's id: starts with a letter (so never __proto__)
 
 /** A room's settings as given by whoever created it (anyone can): only the settings there are, each of
@@ -91,8 +97,6 @@ export function sanitizeSettings(raw: unknown): Settings {
   }
   const rule = oneOf(r.loserDividendRule, ['everyone', 'defenders', 'nobody'] as const);
   if (rule) out.loserDividendRule = rule;
-  const method = oneOf(r.tiebreakerMethod, ['party_mix', 'sketch_off', 'whack_elf', 'random', 'draw_off', 'minigame'] as const);
-  if (method) out.tiebreakerMethod = method;
   const prize = oneOf(r.partyPrize, ['points_chips', 'points', 'none'] as const);
   if (prize) out.partyPrize = prize;
   const pick = oneOf(r.duelPick, ['defender', 'wheel', 'off'] as const);
@@ -104,6 +108,7 @@ export function sanitizeSettings(raw: unknown): Settings {
   if (typeof r.readyCheck === 'boolean') out.readyCheck = r.readyCheck;
   if (typeof r.practiceRound === 'boolean') out.practiceRound = r.practiceRound;
   if (typeof r.autoDraw === 'boolean') out.autoDraw = r.autoDraw;
+  if (typeof r.giftsAhead === 'boolean') out.giftsAhead = r.giftsAhead;
   const pace = oneOf(r.pace, ['normal', 'relaxed'] as const);
   if (pace) out.pace = pace;
   // one of the listed critics (an unknown id is no critic); the operator's endpoint's description is the server's to
@@ -115,10 +120,32 @@ export function sanitizeSettings(raw: unknown): Settings {
     const given: unknown[] = typeof r.duelGames === 'string' ? r.duelGames.slice(0, MAX_DUEL_GAMES * (MAX_GAME_NAME + 1)).split('\n') : r.duelGames;
     out.duelGames = given.filter((x): x is string => typeof x === 'string').map((x) => x.trim().slice(0, MAX_GAME_NAME)).filter(Boolean).slice(0, MAX_DUEL_GAMES).join('\n');
   }
+  // what the host said of their own room duels: a name, a line, a yes or no (text is drawn as text, never as markup)
+  if (Array.isArray(r.roomGames)) {
+    const notes: RoomGameNote[] = [];
+    for (const x of r.roomGames) {
+      const o = (x && typeof x === 'object' && !Array.isArray(x) ? x : {}) as Record<string, unknown>;
+      const name = typeof o.name === 'string' ? o.name.trim().slice(0, ROOM_GAME_NAME) : '';
+      if (!name || notes.some((n) => n.name.toLowerCase() === name.toLowerCase())) continue;
+      const how = typeof o.how === 'string' ? o.how.trim().slice(0, ROOM_GAME_HOW) : '';
+      notes.push({ name, ...(how ? { how } : {}), ...(typeof o.call === 'boolean' ? { call: o.call } : {}) });
+      if (notes.length >= MAX_ROOM_NOTES) break;
+    }
+    if (notes.length) out.roomGames = notes;
+  }
   if (Array.isArray(r.duelAppGames)) {
     out.duelAppGames = [...new Set(r.duelAppGames.filter((x): x is string => typeof x === 'string' && APP_ID.test(x)))].slice(0, MAX_APPS);
   }
   return out;
+}
+
+/** The host's notes on their room duels, as stored (a list comes back from storage as a list or as an object). */
+export const roomNotes = (s: Settings | undefined): RoomGameNote[] =>
+  (s?.roomGames ? Object.values(s.roomGames) : []).filter((n): n is RoomGameNote => !!n && typeof n.name === 'string');
+/** How a room duel is won, in one line: the host's own words for it, else Setup's line for a game it offers. */
+export function roomGameHow(s: Settings | undefined, name: string): string | undefined {
+  const mine = roomNotes(s).find((n) => n.name.trim().toLowerCase() === name.trim().toLowerCase());
+  return mine?.how || roomSample(name)?.how;
 }
 
 /** The challenge kinds a Gremlin game uses. */
@@ -127,7 +154,6 @@ export const gremlinKinds = (c: GremlinChallenges): string[] => (c === 'mixed' ?
 /** The settings in force for a game (`??`, never `||`: 0 is a real value, e.g. "0 + Naughty"). */
 export function config(settings: Settings | undefined): Config {
   const s = settings || {};
-  const method = s.tiebreakerMethod ?? DEFAULTS.tiebreakerMethod;
   return {
     publicChips: s.publicChips ?? DEFAULTS.publicChips,
     // numbers are read within LIMITS too (a room saved before settings were checked)
@@ -139,15 +165,13 @@ export function config(settings: Settings | undefined): Config {
     loserDividendRule: s.loserDividendRule ?? DEFAULTS.loserDividendRule,
     taxThreshold: within('taxThreshold', s.taxThreshold) ?? DEFAULTS.taxThreshold,
     baseCost: within('baseCost', s.baseCost) ?? DEFAULTS.baseCost,
-    // Ties are whole-table party games only. Older saved games: 'minigame' (the retired Counterfeit
-    // Canvas) → Sketch-Off; 'random' / 'draw_off' (two-player tiebreaks) → the party mix
-    tiebreakerMethod: method === 'minigame' ? 'sketch_off' : method === 'sketch_off' || method === 'whack_elf' ? method : 'party_mix',
     partyPrize: s.partyPrize ?? DEFAULTS.partyPrize,
     spectatorBets: within('spectatorBets', s.spectatorBets) ?? DEFAULTS.spectatorBets,
     voteWindow: within('voteWindow', s.voteWindow) ?? DEFAULTS.voteWindow,
     // Stored as text, one per line ("" = none); older games / RTDB may hand back an array or object
     duelGames: (typeof s.duelGames === 'string' ? s.duelGames.split('\n') : s.duelGames ? Object.values(s.duelGames) : DEFAULTS.duelGames)
       .map(String).map((x) => x.trim()).filter(Boolean),
+    roomGames: roomNotes(s),
     duelAppGames: s.duelAppGames ? Object.values(s.duelAppGames) : DEFAULTS.duelAppGames,
     duelAppsGiven: !!s.duelAppGames,
     duelTableGames: (['teams', 'all', 'off'] as const).find((x) => x === s.duelTableGames) ?? DEFAULTS.duelTableGames,
@@ -157,11 +181,12 @@ export function config(settings: Settings | undefined): Config {
     pace: s.pace === 'relaxed' ? 'relaxed' : DEFAULTS.pace,
     practiceRound: s.practiceRound ?? DEFAULTS.practiceRound,
     autoDraw: s.autoDraw ?? DEFAULTS.autoDraw,
+    giftsAhead: s.giftsAhead ?? DEFAULTS.giftsAhead,
   };
 }
 
 const andList = (xs: string[]) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`);
-/** The in-app games that fill an empty list on a call: the 'fine' ones, less AI Draw Off (it needs a critic set up). */
+/** The in-app games that fill an empty list on a call: the 'fine' ones, less AI Art Critic (it needs a critic set up). */
 const CALL_APPS = REMOTE_GAMES.filter((g) => g.remote === 'fine' && g.id !== 'draw_off').map((g) => g.id);
 
 /**
@@ -190,7 +215,7 @@ export function remotePreset(settings: Settings): { settings: Settings; changes:
   }
 
   const room = cfg.duelGames;
-  const onCamera = room.filter((g) => roomGameFitness(g) !== 'room');
+  const onCamera = room.filter((g) => roomGameFitness(g, roomNotes(settings)) !== 'room');
   const noDuels = !onCamera.length && !apps.length;
   const keep = onCamera.length || (!room.length && !noDuels) ? onCamera : ON_CAMERA_ROOM_GAMES;
   if (keep.length !== room.length || keep.some((g, i) => g !== room[i])) {
@@ -199,6 +224,11 @@ export function remotePreset(settings: Settings): { settings: Settings; changes:
     if (gone.length) changes.push(`Duels in the room: took out ${andList(gone)}. They need everyone in the same room.`);
     const added = keep.filter((g) => !room.includes(g));
     if (added.length) changes.push(`Duels in the room: put in ${andList(added)}, which work on camera.`);
+  }
+
+  if (!cfg.giftsAhead) {
+    out.giftsAhead = true;
+    changes.push('Gifts: everyone enters theirs on their phone before the start, and each is unwrapped on screen.');
   }
 
   if (cfg.pace !== 'relaxed') {
@@ -213,7 +243,3 @@ export const variableStartingChips = (playerCount: number) => (playerCount <= 10
 
 /** Minimum Cost for Gambits, Reprisals and Endgame Steals. */
 export const minCost = (cfg: Config, naughtyLevel: number) => cfg.baseCost + (naughtyLevel || 0);
-
-/** Which party game settles this tie ('party_mix' picks one per tie). */
-export const partyGameFor = (m: Config['tiebreakerMethod'], r: () => number): 'sketch_off' | 'whack_elf' =>
-  m === 'party_mix' ? (r() < 0.5 ? 'whack_elf' : 'sketch_off') : m;

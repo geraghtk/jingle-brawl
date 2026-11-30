@@ -15,3 +15,6 @@ export const lobby = (room: string) => call<LobbyRes>(`/api/rooms/${encodeURICom
  *  offers beyond the fixed list (its operator's own endpoint, by name). */
 export const serverInfo = () => call<{ ips: string[]; critics?: { custom?: import('../core/critics').CustomCritic } }>('/api/info');
 export const joinRoom = (room: string, req: JoinReq) => call<JoinRes>(`/api/rooms/${encodeURIComponent(room)}/join`, { method: 'POST', body: JSON.stringify(req) });
+/** Is this key good for this critic? The room server asks the provider once and keeps nothing. */
+export type KeyCheck = { ok: true } | { ok: false; refused: boolean; error: string };
+export const checkCriticKey = (backend: string, key: string) => call<KeyCheck>('/api/critic-check', { method: 'POST', body: JSON.stringify({ backend, key }) });

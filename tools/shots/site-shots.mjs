@@ -5,6 +5,8 @@
 // and practice bots: the TV a few seconds in and the phone at the same moment. PNGs; tools/shots/site-webp.py
 // turns the chosen ones into web/public/site/*.webp.
 import { chromium } from '@playwright/test';
+import { createRequire } from 'node:module';
+const { fillSetup } = createRequire(import.meta.url)('../../e2e/setup-form.js');
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -30,13 +32,7 @@ const page = async (w, h, scale = 1) => {
 async function createHost(settings = {}) {
   const host = await page(1440, 900);
   await host.goto(`${BASE}/host.html?mascots=0`);
-  await host.getByTestId('setup-open-all').click();
-  for (const [id, value] of Object.entries(settings)) {
-    const el = host.locator(`#setting-${id}`);
-    if (!(await el.count())) { console.log('no setting', id); continue; }
-    const kind = await el.evaluate((e) => (e.tagName === 'INPUT' ? e.type : e.tagName.toLowerCase()));
-    if (kind === 'select') await el.selectOption(value); else if (kind === 'checkbox') await el.setChecked(!!value); else await el.fill(String(value));
-  }
+  await fillSetup(host, settings);
   await host.getByRole('button', { name: /Create New Game/i }).click();
   await host.waitForSelector('#game-screen', { state: 'visible' });
   return { host, room: (await host.locator('#room-code-display').textContent()).trim() };
@@ -59,7 +55,7 @@ async function bid(p, amount, seal = true) {
 async function main() {
   // the host's own list of room duels, with one family tradition on it (the landing page's "bring your own")
   const duelGames = ['Rock, Paper, Scissors', 'Thumb War', 'Staring Contest', 'Arm Wrestle', 'Rhyme Battle', 'Sprout Eating Contest'].join('\n');
-  const settings = { 'vote-window': '30', 'duel-pick': 'wheel', 'duel-table-games': 'off', 'ready-check': 'off', 'practice-round': 'off', 'auto-draw': 'off', 'duel-games': duelGames };
+  const settings = { 'vote-window': '30', 'duel-pick': 'wheel', 'phone-games': 'none', 'ready-check': 'off', 'practice-round': 'off', 'auto-draw': 'off', 'duel-games': duelGames };
   const { host, room } = await createHost(settings);
   console.log('room', room);
   const tv = await page(1920, 1080);

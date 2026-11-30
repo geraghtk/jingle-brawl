@@ -163,6 +163,8 @@ export const mecha: GameDefinition<MechaConfig, MechaState, MechaAction> = {
   rules: 'The duellists captain two teams, each driving one giant wind-up Santa on the shared screen. One of you is the left leg, one the right, one keeps it upright, one works the arms. Every part moves whenever its player presses, so call it out: step in turn, smash the walls, jump the gaps together, climb the stacks and swing on the ropes. The course is new every race. First robot over the line wins.',
   categories: ['team_based', 'cross_device', 'real_time_action', 'asymmetric_cooperative'],
   supportedModes: ['captain_teams'],
+  maxPlayers: 8,
+  bestOf: 3,
   compatibility: {
     version: 1, environments: ['in_person', 'remote', 'hybrid'], displayRole: 'required_shared_world', topology: ['phone_to_shared_display', 'shared_object_multi_controller'],
     devices: [{ feature: 'touch', required: false, fallback: 'buttons work with a mouse or keyboard' }, { feature: 'haptics', required: false }], players: { min: 2, max: 40 }, modes: ['captain_teams'],

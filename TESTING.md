@@ -38,7 +38,7 @@ Other ways to simulate multiple devices:
 - **Duels**: Challenger vs defender; votes from other players
 - **Sketch-Off**: Everyone draws the prompt, votes (not for themselves); tie + party points
 - **Whack-an-Elf**: Everyone taps for 20 s; live TV leaderboard; Elf Bonus chip
-- **Draw Off**: Each player draws; AI critiques; witty verdict; duel
+- **AI Art Critic**: Each player draws; AI critiques; witty verdict; duel
 - **Reprisals**: Loser can target another gift
 - **Endgame**: Misfit lottery, steals
 
@@ -62,7 +62,7 @@ npm run test:e2e          # everything, headless: builds, then the room server s
 npm run test:flows        # just the game-flow permutations, list output
 npm run test:e2e:ui       # visual debugging
 npm run test:e2e:headed   # watch the browsers
-npx playwright test -g "Draw Off"   # one test by name
+npx playwright test -g "AI Art Critic"   # one test by name
 ```
 
 
@@ -73,7 +73,7 @@ npx playwright test -g "Draw Off"   # one test by name
 | `lobby-and-join.spec.js` | create, three join, start |
 | `bidding-and-duel.spec.js` | draw, bid, reveal, duel (smoke) |
 | `game-flows.spec.js` | every main-phase fork: no bids, single bidder win/loss, two bids fight/yield, ties fight/yield, reprisal offered, full game to the final tally |
-| `regressions.spec.js` | one test per bug fixed (the 2026-10 review and later): settings, duel voting, Gambit and Misfit targets, reprisals, verdicts, endgame auction, party-game ties and points, Draw Off, help text, rejoin |
+| `regressions.spec.js` | one test per bug fixed (the 2026-10 review and later): settings, duel voting, Gambit and Misfit targets, reprisals, verdicts, endgame auction, party-game ties and points, AI Art Critic, help text, rejoin |
 | `auto-host.spec.js` | the room moves the turn on: bids reveal themselves, a duel starts when both duellists press Ready; the console's buttons stay as overrides |
 | `avatars.spec.js` | picking an avatar on join, a free one when none is picked, taken ones greyed out, the TV shows them |
 | `console-dialogs.spec.js` | the console's own dialogs (never a native prompt, confirm or alert); Setup's closed groups and the Create button always in reach |
@@ -83,6 +83,10 @@ npx playwright test -g "Draw Off"   # one test by name
 | `security.spec.js` | the pages work under the Content-Security-Policy (no violations); the quick reference still prints |
 | `tv-view.spec.js` | the TV page: no controls, no secrets, a scene per phase, never scrolls, nothing leaves the picture (also at 1366x650) |
 | `duel-game.spec.js` | which duel is played: the defender's pick or the wheel; an in-app game settles the duel |
+| `tie-game.spec.js` | a tied bid settled by a ticked phone game in the arena: the tied pair play, the winner goes on to the duel |
+| `bigtable.spec.js` | a table bigger than a game holds: who sits out, and best of three with a new crew each round |
+| `critic-key.spec.js` | Setup checks the AI critic's key where it is typed |
+| `gifts-ahead.spec.js` | a video-call night: gifts entered in the lobby and kept from other screens, the unwrap, "send it to" at the end |
 | `ready.spec.js` | the Ready check before a mini-game (instructions, every phone's Ready, then 3, 2, 1; host can start without waiting) |
 | `polish.spec.js` | what every mini-game shares: the practice round, the results ceremony, Play again with the same people |
 | `lab.spec.js` | the Game Lab: a mini-game with no gift or chips at stake, the result stays up, back to the lobby and the real game |
@@ -151,6 +155,6 @@ For logic-only runs without browsers, `web/src/sim/` plays whole games through t
 **Trying one mini-game on its own: the Game Lab.** In the lobby, the console's Controls card has **🧪 Game Lab: try a mini-game**: pick the game, who plays (one player can practise alone: a free-for-all), how (head to head, everyone with two duelists, two captains' teams) and the duelists or captains, then **Start practice**. It runs on the real phones and the TV with nothing at stake (no gift, bids, chips or Party points); the result stays up until **Play again** or **Back to the lobby**, and the real game can't start until then. **On your own:** in the lab's picker, **Add a practice bot** (up to 8): bots play like a so-so guest on the room server's clock, so one person (or nobody: just watch the TV) can run any game, the team ones included. Whack-an-Elf and Sketch-Off are on the lab's list too. Bots stay when the real game starts and play it (one real person and two seats make a table: `canStart` in `core/bots.ts`). The quickest way to tune a game: the host on the PC (also "Join as a player too" for a second seat, or untick everyone else), your phone as a player. (`core/minigames/lab.ts`, `e2e/lab.spec.js`.)
 
 5. **Pass the Gremlin** (tick it at setup; Duel pick: wheel, no room duels; or the Game Lab): the holder's phone buzzes (Android; iPhone has no vibration API), the keypad is big enough, a wrong answer waits briefly, Random and named passes work, the TV never shows the answer; Pause / Resume on the console. With the challenge mix: the memory row is readable in the time it shows; the timing marker moves smoothly (no stutter on an older phone) and a tap that looks in the zone counts (if good taps miss, the phone's clock offset or touch latency needs a look); the sound switch works and is remembered; sounds play after the first tap (iPhone's silent switch mutes them).
-6. **AI Draw Off** (tick it, enter your key): both duellists draw; the TV hides drawings until judging; the critic decides; try a wrong key → the console says so without showing it.
+6. **AI Art Critic** (tick it, enter your key): both duellists draw; the TV hides drawings until judging; the critic decides; try a wrong key → the console says so without showing it.
 7. **Resilience:** lock a phone for 30 s and unlock (it reconnects, same screen; a "Reconnecting..." strip shows if it takes a moment); a dead phone: the host's "A phone died?" link seats that player on another phone; turn Wi-Fi off/on mid-game; reload the host console; restart `npm run dev` mid-Gremlin (it comes back paused).
 8. **Accessibility:** text zoom keeps the keypad usable. (The game ignores the OS "Reduce motion" setting on purpose: its animations are the feedback; Kevin, 2026-11-12.)

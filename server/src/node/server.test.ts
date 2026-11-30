@@ -78,7 +78,7 @@ async function connect(base: string, room: string, token?: string) {
 describe('the room server', () => {
   it('a party over WebSockets: create, join, play to the end; each screen pressing only what its own view offers', async () => {
     const { clock, base } = await boot();
-    const { code, token } = await post<CreateRoomRes>(`${base}/api/rooms`, { settings: { duelPick: 'off', voteWindow: 0, tiebreakerMethod: 'whack_elf', autoDraw: false } });
+    const { code, token } = await post<CreateRoomRes>(`${base}/api/rooms`, { settings: { duelPick: 'off', voteWindow: 0, duelAppGames: ['whack_elf'], autoDraw: false } });
     expect(code).toMatch(/^[A-Z2-9]{4}$/);
     const host = await connect(base, code, token);
     const tv = await connect(base, code);

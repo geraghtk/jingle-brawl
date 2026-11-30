@@ -1,5 +1,5 @@
 // Pictures of a Game Lab game played by practice bots, against the dev server (npm run dev):
-//   node tools/shots/lab-shots.mjs gift_conveyor out_dir [--bots 4] [--at 6,20,45] [--base http://localhost:5173] [--phone]
+//   node tools/shots/lab-shots.mjs gift_conveyor out_dir [--bots 4] [--at 6,20,45] [--base http://localhost:5173] [--phone] [--crowd 16]
 // Opens the host console, makes a room, adds bots, starts the game and saves the TV (1920 x 1080) at each
 // of the `--at` seconds (and the console, and with --phone one joined phone that plays alongside nobody).
 import { chromium } from '@playwright/test';
@@ -36,6 +36,19 @@ if (args.includes('--phone')) {
   await host.locator('#lobby-roster-list .roster-row').first().waitFor();
 }
 
+// --crowd N: N more guests join on phones nobody touches, so a full table can be photographed (bots stop at 8)
+const CROWD = ['Aoife', 'Bartholomew', 'Cat', 'Dmitri', 'Esperanza', 'Finn', 'Guinevere', 'Hugo', 'Ines', 'Jamal', 'Kiki', 'Leopold', 'Mei', 'Nikolai',
+  'Oona', 'Priya', 'Quentin', 'Rosalind', 'Stu', 'Tallulah', 'Umberto', 'Vi', 'Wolfgang', 'Xanthe', 'Yusuf', 'Zelda', 'Abe', 'Bea', 'Cy', 'Dot'];
+const crowd = Number(opt('crowd', 0));
+const guests = [];
+for (let i = 0; i < crowd; i++) {
+  const p = await (await browser.newContext({ viewport: { width: 320, height: 568 } })).newPage();
+  await p.goto(`${base}/player.html?room=${room}&testId=${100 + i}&name=${CROWD[i % CROWD.length]}`);
+  await p.getByRole('button', { name: /join/i }).first().click().catch(() => {});
+  guests.push(p);
+}
+if (crowd) await host.locator('#lobby-roster-list .roster-row').nth(crowd - 1).waitFor({ timeout: 30000 });
+
 await host.getByTestId('lab-open').click();
 for (let i = 0; i < bots; i++) { await host.getByTestId('lab-add-bot').click(); await host.waitForTimeout(250); }
 await host.screenshot({ path: join(out, `${gameId}-lab.png`) });
@@ -52,6 +65,7 @@ if (await brief.first().waitFor({ timeout: 4000 }).then(() => true, () => false)
     await phone.screenshot({ path: join(out, `${gameId}-phone-ready.png`) });
     await phone.getByTestId('briefing-ready').or(phone.getByTestId('party-ready-btn')).first().click().catch(() => {});
   }
+  for (const p of guests) await p.getByTestId('briefing-ready').or(p.getByTestId('party-ready-btn')).first().click({ timeout: 3000 }).catch(() => {});
   await brief.first().waitFor({ state: 'detached', timeout: 15000 }).catch(() => {});
 }
 const t0 = Date.now();

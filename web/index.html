@@ -4,10 +4,10 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>YuleDuel: a party game for your gift exchange</title>
-    <meta name="description" content="YuleDuel turns a gift exchange into a party game. Everyone bids on the gifts in secret on their phone or tablet, and the top bidder duels for each one in a mini-game on the shared screen. Free, nothing to install.">
+    <meta name="description" content="YuleDuel turns a gift exchange into a party game. Everyone bids on the gifts in secret on their phone or tablet, and the top bidder duels for each one in a mini-game on the shared screen. Nothing to install.">
     <meta name="theme-color" content="#eceef2">
     <meta property="og:title" content="YuleDuel: a party game for your gift exchange">
-    <meta property="og:description" content="Unwrap it, bid on it in secret, duel for it on the shared screen. Everyone plays on their own phone or tablet. Free, nothing to install.">
+    <meta property="og:description" content="Unwrap, bid in secret, duel for every gift. In one room or on a video call, everyone on their own phone or tablet. Nothing to install.">
     <meta property="og:image" content="/og.png">
     <meta property="og:type" content="website">
     <meta name="twitter:card" content="summary_large_image">
@@ -25,10 +25,15 @@
 <a class="hm-skip" href="#main">Skip to the page</a>
 <header class="pg-bar hm-bar">
     <div class="pg-bar-in">
-        <a class="pg-home hm-brand" href="/" aria-label="YuleDuel home"><img src="/site/mark.webp" alt="" width="38" height="38"><span class="pg-brand">Yule<span>Duel</span></span></a>
+        <a class="pg-home hm-brand" href="/" aria-label="YuleDuel home">
+            <img class="hm-bar-logo" src="/site/logo.webp" alt="" width="420" height="275" fetchpriority="high">
+            <span class="hm-bar-small"><img src="/site/mark.webp" alt="" width="38" height="38"><span class="pg-brand">Yule<span>Duel</span></span></span>
+        </a>
+        <p class="hm-bar-tag">A game of <span>high stakes</span>, <span>low blows</span>, and <span>questionable gifts</span>.</p>
         <nav class="pg-links" aria-label="Site">
             <a href="#how">How it works</a>
             <a href="#games">The games</a>
+            <a href="#anywhere">Play anywhere</a>
             <a href="/rules.html">Rules</a>
             <a class="hm-bar-join" href="#join-form">Join</a>
             <a class="pg-join hm-bar-host" href="/host.html">Host a game</a>
@@ -37,19 +42,19 @@
 </header>
 
 <main id="main">
+<div class="hm-top" aria-hidden="true"></div>
 
 <!-- the hero: what it is, the two ways in, and the game itself on a shared screen and a phone -->
 <section class="hm-hero" aria-labelledby="hm-title">
     <div class="hm-hero-in">
         <div class="hm-copy">
-            <img class="hm-logo" src="/site/logo.webp" alt="YuleDuel: an elephant popping out of a gift box" width="420" height="275" fetchpriority="high">
-            <h1 class="hm-title fz-riso" id="hm-title">Unwrap it. Bid on it. Duel for it.</h1>
+            <h1 class="hm-title fz-riso" id="hm-title">Unwrap. Bid. Duel.</h1>
             <p class="hm-tag">A game of <span>high stakes</span>, <span>low blows</span>, and <span>questionable gifts</span>.</p>
-            <p class="hm-lede">The party game for your gift exchange. Everyone bids in secret on their own phone or tablet, and the top bidder duels for the gift: a mini-game on the shared screen, or any game you like in the room.</p>
+            <p class="hm-lede">The party game for your gift exchange. Everyone bids in secret on their own phone or tablet, and the top bidder duels for the gift: a mini-game on the shared screen, or any game you like. In one room, or on a video call.</p>
             <div class="hm-actions">
                 <div class="hm-host-row">
                     <a class="btn btn-primary hm-host" href="/host.html"><img src="/art/icons/crown.webp" alt="" width="160" height="160">Host a game</a>
-                    <p class="hm-free">Free, and nothing to install.</p>
+                    <p class="hm-free">Nothing to install.</p>
                 </div>
                 <form class="hm-join" id="join-form" action="/join" method="get" novalidate>
                     <label class="hm-join-label" for="join-code">Got a code? It is on the shared screen.</label>
@@ -79,9 +84,9 @@
 <!-- what it is, in three stickers -->
 <section class="hm-facts" aria-label="What YuleDuel is">
     <ul class="hm-facts-in">
-        <li><img src="/art/icons/phone.webp" alt="" width="160" height="160"><div><b>Your phone or tablet is the controller</b><span>No app, no account. Scan, pick a face, play.</span></div></li>
-        <li><img src="/art/icons/eye.webp" alt="" width="160" height="160"><div><b>One shared screen</b><span>A TV, a laptop or a projector: anything the room can see.</span></div></li>
-        <li><img src="/art/icons/gift.webp" alt="" width="160" height="160"><div><b>Real gifts, really fought over</b><span>Everyone brings one, wrapped. Nobody keeps it safe.</span></div></li>
+        <li><img src="/art/icons/phone.webp" alt="" width="160" height="160"><div><b>No app, no account</b><span>Scan the code with a phone or tablet, pick a face, play.</span></div></li>
+        <li><img src="/art/icons/crown.webp" alt="" width="160" height="160"><div><b>The room runs the night</b><span>It keeps the score and moves the turns, so the host plays too.</span></div></li>
+        <li><img src="/art/icons/gift.webp" alt="" width="160" height="160"><div><b>Real gifts, really fought over</b><span>Everyone brings one, wrapped. Nobody's is safe.</span></div></li>
     </ul>
 </section>
 
@@ -89,13 +94,13 @@
 <section class="hm-sec hm-night" id="how" aria-labelledby="how-h">
     <div class="hm-in">
         <div class="hm-head">
-            <h2 id="how-h">How a night works</h2>
-            <p class="hm-sub">One screen everyone can see, and a phone or tablet in every hand. The room keeps the score and runs the turns, so the host gets to play too.</p>
+            <h2 id="how-h">How the night works</h2>
+            <p class="hm-sub">One screen everyone can see, and a phone or tablet in every hand. Four moves, round and round, until every gift has a home.</p>
         </div>
         <ol class="hm-steps">
             <li class="hm-step s-join">
+                <span class="hm-n" aria-hidden="true">1</span>
                 <div class="hm-art" aria-hidden="true">
-                    <span class="hm-n">1</span>
                     <span class="pc stk ink j-lobby">Lobby</span>
                     <div class="pc j-code">
                         <span class="j-code-l">Room code</span>
@@ -116,8 +121,8 @@
                 </div>
             </li>
             <li class="hm-step s-bid">
+                <span class="hm-n" aria-hidden="true">2</span>
                 <div class="hm-art" aria-hidden="true">
-                    <span class="hm-n">2</span>
                     <div class="pc b-gift">
                         <span class="stk pink b-tag">Contested</span>
                         <img src="/art/icons/gift.webp" alt="" width="160" height="160" loading="lazy">
@@ -132,12 +137,12 @@
                 <div class="hm-text">
                     <h3>Someone unwraps, everyone bids</h3>
                     <p>A name is drawn and they open a gift. Everyone else seals a bid for it in Jingle Chips, in secret, on their phone.</p>
-                    <p class="hm-aside">Bid it. Mean it.</p>
+                    <p class="hm-aside">Ten chips. Zero mercy.</p>
                 </div>
             </li>
             <li class="hm-step s-duel">
+                <span class="hm-n" aria-hidden="true">3</span>
                 <div class="hm-art" aria-hidden="true">
-                    <span class="hm-n">3</span>
                     <span class="d-red"></span><span class="d-green"></span>
                     <span class="pc stk ink d-lab d-lab-r">Red corner</span>
                     <span class="pc stk ink d-lab d-lab-g">Green corner</span>
@@ -169,26 +174,26 @@
                 </div>
                 <div class="hm-text">
                     <h3>The top bid duels for it</h3>
-                    <p>The top bidder takes on whoever holds the gift. The Defender picks the duel or spins the wheel: a mini-game on the shared screen, or a Thumb War right there in the room.</p>
+                    <p>The top bidder takes on whoever is holding the gift. The holder picks the game, or lets the wheel decide: a mini-game on the shared screen, or a Thumb War right there in the room.</p>
                     <p class="hm-aside">Gloves off!</p>
                 </div>
             </li>
             <li class="hm-step s-steal">
+                <span class="hm-n" aria-hidden="true">4</span>
                 <div class="hm-art" aria-hidden="true">
-                    <span class="hm-n">4</span>
-                    <span class="pc s-speed"></span>
-                    <img class="pc s-deer" src="/art/icons/reprisal.webp" alt="" width="160" height="160" loading="lazy">
-                    <img class="pc s-gift" src="/art/icons/gambit.webp" alt="" width="160" height="160" loading="lazy">
-                    <span class="pc stk pink s-bang">Reprisal!</span>
-                    <span class="pc s-mvp">
-                        <img class="s-crown" src="/art/icons/crown.webp" alt="" width="160" height="160" loading="lazy">
-                        <span class="av c-yeti"><img src="/art/avatars/yeti.webp" alt="" width="256" height="256" loading="lazy"></span>
-                        <span class="stk ink s-mvp-l">Party MVP</span>
-                    </span>
+                    <div class="pc s-card s-c1"><img src="/art/icons/gambit.webp" alt="" width="160" height="160" loading="lazy"><b>Grump's Gambit</b><span class="stk pink">Steal a gift</span></div>
+                    <svg class="pc s-arrow s-ar1" viewBox="0 0 24 24" focusable="false"><path d="M4 12h15M13 5l7 7-7 7"/></svg>
+                    <div class="pc s-card s-c2"><img src="/art/icons/reprisal.webp" alt="" width="160" height="160" loading="lazy"><b>Reindeer Reprisal</b><span class="stk">Strike back</span></div>
+                    <svg class="pc s-arrow s-ar2" viewBox="0 0 24 24" focusable="false"><path d="M4 12h15M13 5l7 7-7 7"/></svg>
+                    <div class="pc s-card s-c3"><span class="s-mvp"><img class="s-crown" src="/art/icons/crown.webp" alt="" width="160" height="160" loading="lazy"><span class="av c-yeti"><img src="/art/avatars/yeti.webp" alt="" width="256" height="256" loading="lazy"></span></span><b>Party MVP</b><span class="stk gold">The G.O.A.T.</span></div>
                 </div>
                 <div class="hm-text">
-                    <h3>Steal, strike back, take the crown</h3>
-                    <p>Grump's Gambit goes after someone else's gift, a Reindeer Reprisal kicks back, and the best player of the night is crowned Party MVP.</p>
+                    <h3>Steal, strike back, become the G.O.A.T.</h3>
+                    <ul class="hm-moves">
+                        <li><b>Grump's Gambit.</b> Nobody bid on your gift? Duel for someone else's.</li>
+                        <li><b>Reindeer Reprisal.</b> Lost a duel? Strike straight back at another gift.</li>
+                        <li><b>Party MVP.</b> The best player of the night becomes the G.O.A.T.</li>
+                    </ul>
                     <p class="hm-aside">Revenge is a dish best served with carrots.</p>
                 </div>
             </li>
@@ -201,8 +206,7 @@
     <div class="hm-in">
         <div class="hm-head">
             <h2 id="games-h">Settle it your way</h2>
-            <p class="hm-sub">A duel can be any game at all. Play it in the room, play it on the phones, or mix the two in one night: the host sets the list in Setup.</p>
-            <p class="hm-aside">Friendships tested. Mostly survived.</p>
+            <p class="hm-sub">A duel can be any game at all. Play it in the room, play it on your devices, or mix the two in one night: the host picks the list.</p>
         </div>
 
         <div class="hm-ways">
@@ -210,11 +214,8 @@
                 <div class="hm-way-top">
                     <span class="stk pink">In the room</span>
                     <h3 id="way-room-h">Bring your own</h3>
-                    <p>Rock, Paper, Scissors, a Thumb War, an arm wrestle, a rhyme battle, a staring contest, or your own daft tradition, the one your family and friends argue about every year. The host types any game into the list, the Defender picks one or spins the wheel, the room watches, and the host crowns the winner.</p>
+                    <p>A Thumb War, a rhyme battle, or the daft tradition your family and friends argue about every year. The host types any game into the list, the room watches, and the host crowns the winner.</p>
                 </div>
-                <figure class="hm-shot">
-                    <div class="hm-screen"><img src="/site/tv-wheel.webp" alt="The duel wheel on the shared screen, landed on Arm Wrestle from the host's own list (Sprout Eating Contest is on it too), Marisol in the red corner and Holly in the green" width="1280" height="720" loading="lazy"></div>
-                </figure>
                 <ul class="hm-own" aria-label="Games people play in the room">
                     <li><img src="/art/icons/rps.webp" alt="" width="160" height="160" loading="lazy"><span>Rock, Paper, Scissors</span></li>
                     <li><img src="/art/icons/thumb.webp" alt="" width="160" height="160" loading="lazy"><span>Thumb War</span></li>
@@ -225,51 +226,75 @@
                     <li><img src="/art/icons/chip.webp" alt="" width="160" height="160" loading="lazy"><span>Coin Toss</span></li>
                     <li class="hm-own-yours"><span class="hm-own-slot"><img src="/art/icons/pencil.webp" alt="" width="160" height="160" loading="lazy"></span><span>Your game here</span></li>
                 </ul>
+                <p class="hm-way-foot">The wheel does not judge.</p>
             </article>
 
             <article class="hm-way way-app" aria-labelledby="way-app-h">
                 <div class="hm-way-top">
-                    <span class="stk green">On the phones</span>
+                    <span class="stk green">On your devices</span>
                     <h3 id="way-app-h">Nine built in</h3>
-                    <p>Mini-games on the shared screen, played on your phone, and the game decides who won. Some are for the two duellists, some for the whole table, and some split the room into two teams the duellists captain.</p>
+                    <p>Mini-games on the shared screen, played from your phone or tablet, and the game decides who won. Some are just the two of you. Some drag the whole room in. Some split it into teams.</p>
                 </div>
-                <figure class="hm-shot">
-                    <div class="hm-screen"><img src="/site/tv-ringtoss.webp" alt="Reindeer Ring Toss on the shared screen: rings flying at a reindeer's antlers, every player's score along the bottom" width="1280" height="685" loading="lazy"></div>
-                    <figcaption><b>Reindeer Ring Toss</b><span class="tag all">Everyone plays</span></figcaption>
-                </figure>
-                <div class="hm-pair">
-                    <figure class="hm-shot">
-                        <div class="hm-screen"><img src="/site/tv-knockout.webp" alt="Nutcracker Knockout on the shared screen: two wind-up robots boxing in a ring" width="1280" height="685" loading="lazy"></div>
-                        <figcaption><b>Nutcracker Knockout</b><span class="tag two">Just the two</span></figcaption>
-                    </figure>
-                    <figure class="hm-shot">
-                        <div class="hm-screen"><img src="/site/tv-mecha.webp" alt="Mecha Santa Mayhem on the shared screen: two teams' giant wind-up Santas racing over the rooftops" width="960" height="540" loading="lazy"></div>
-                        <figcaption><b>Mecha Santa Mayhem</b><span class="tag team">Teams</span></figcaption>
-                    </figure>
-                </div>
+                <ul class="hm-own hm-built" aria-label="The nine built-in games">
+                    <li><a href="/rules.html#game-gremlin"><img src="/art/gremlin/calm.webp" alt="" width="256" height="256" loading="lazy"><span>Pass the Gremlin</span></a></li>
+                    <li><a href="/rules.html#game-ringtoss"><img src="/site/game-ringtoss.webp" alt="" width="400" height="291" loading="lazy"><span>Reindeer Ring Toss</span></a></li>
+                    <li><a href="/rules.html#game-whack"><img src="/art/whack/elf.webp" alt="" width="384" height="384" loading="lazy"><span>Whack-an-Elf</span></a></li>
+                    <li><a href="/rules.html#game-sketch"><img src="/art/icons/palette.webp" alt="" width="160" height="160" loading="lazy"><span>Sketch-Off</span></a></li>
+                    <li><a href="/rules.html#game-knockout"><img src="/site/game-knockout.webp" alt="" width="320" height="320" loading="lazy"><span>Nutcracker Knockout</span></a></li>
+                    <li><a href="/rules.html#game-drawoff"><img src="/site/game-critic.webp" alt="" width="320" height="320" loading="lazy"><span>AI Art Critic</span></a></li>
+                    <li><a href="/rules.html#game-mecha"><img src="/site/game-mecha.webp" alt="" width="320" height="320" loading="lazy"><span>Mecha Santa Mayhem</span></a></li>
+                    <li><a href="/rules.html#game-conveyor"><img src="/site/game-conveyor.webp" alt="" width="320" height="320" loading="lazy"><span>The Great Gift Conveyor</span></a></li>
+                    <li><a href="/rules.html#game-towers"><img src="/site/game-towers.webp" alt="" width="320" height="276" loading="lazy"><span>Elf Tower Wars</span></a></li>
+                </ul>
+                <p class="hm-way-foot"><a href="/rules.html#games">Every game's rules</a></p>
             </article>
         </div>
-        <p class="hm-mix"><span class="hm-scrawl">Mix and match.</span> One night can have both: a Thumb War for the socks, Mecha Santa for the good blender.</p>
+        <p class="hm-mix">Mix them in one night: a Thumb War for the socks, Mecha Santa for the good blender.</p>
+    </div>
+</section>
 
-        <div class="hm-rail-head">
-            <h3 class="hm-rail-h">The nine on the phones</h3>
-            <div class="hm-rail-nav" hidden>
-                <button class="hm-arrow" type="button" data-dir="-1" aria-label="Previous games" aria-controls="hm-rail"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-                <button class="hm-arrow" type="button" data-dir="1" aria-label="More games" aria-controls="hm-rail"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-            </div>
+<!-- together or apart: one room, or several homes on a call -->
+<section class="hm-sec hm-apart" id="anywhere" aria-labelledby="anywhere-h">
+    <div class="hm-in">
+        <div class="hm-head">
+            <h2 id="anywhere-h">Same sofa, or six time zones</h2>
+            <p class="hm-sub">YuleDuel plays in one room, or across as many homes as your video call can hold.</p>
         </div>
-        <ul class="hm-rail" id="hm-rail" tabindex="0" aria-label="Every game, scrolls sideways">
-            <li><a class="hm-card all" href="/rules.html#game-gremlin"><span class="hm-card-art"><img src="/art/gremlin/calm.webp" alt="" width="256" height="256" loading="lazy"></span><span class="hm-card-body"><b>Pass the Gremlin</b><span>Solve a quick task to pass it on, before it goes berserk in your hands.</span><span class="tag all">Everyone plays</span></span></a></li>
-            <li><a class="hm-card all" href="/rules.html#game-ringtoss"><span class="hm-card-art"><img src="/site/game-ringtoss.webp" alt="" width="400" height="291" loading="lazy"></span><span class="hm-card-body"><b>Reindeer Ring Toss</b><span>Flick up on your phone to ring the antlers on the shared screen.</span><span class="tag all">Everyone plays</span></span></a></li>
-            <li><a class="hm-card two" href="/rules.html#game-knockout"><span class="hm-card-art"><img src="/site/game-knockout.webp" alt="" width="320" height="320" loading="lazy"></span><span class="hm-card-body"><b>Nutcracker Knockout</b><span>Box wind-up robots: jab, haymaker, block and dodge. Best of three.</span><span class="tag two">Just the two</span></span></a></li>
-            <li><a class="hm-card team" href="/rules.html#game-mecha"><span class="hm-card-art"><img src="/site/game-mecha.webp" alt="" width="320" height="320" loading="lazy"></span><span class="hm-card-body"><b>Mecha Santa Mayhem</b><span>Each team drives one giant Santa over the rooftops. You are a leg, the balance or the arms.</span><span class="tag team">Teams of 4 or more</span></span></a></li>
-            <li><a class="hm-card team" href="/rules.html#game-conveyor"><span class="hm-card-art"><img src="/site/game-conveyor.webp" alt="" width="320" height="320" loading="lazy"></span><span class="hm-card-body"><b>The Great Gift Conveyor</b><span>Fit the right part as each toy rolls past your station. Shoo the raccoon!</span><span class="tag team">Teams of 4 or more</span></span></a></li>
-            <li><a class="hm-card team" href="/rules.html#game-towers"><span class="hm-card-art"><img src="/site/game-towers.webp" alt="" width="320" height="276" loading="lazy"></span><span class="hm-card-body"><b>Elf Tower Wars</b><span>Plan together, then march toy armies at the other workshop.</span><span class="tag team">Teams of 4 or more</span></span></a></li>
-            <li><a class="hm-card all" href="/rules.html#game-sketch"><span class="hm-card-art"><img src="/art/icons/palette.webp" alt="" width="160" height="160" loading="lazy"></span><span class="hm-card-body"><b>Sketch-Off</b><span>Everyone draws the same prompt, then the table votes for the best. Talent optional.</span><span class="tag all">Everyone plays</span></span></a></li>
-            <li><a class="hm-card all" href="/rules.html#game-whack"><span class="hm-card-art"><img src="/art/whack/elf.webp" alt="" width="384" height="384" loading="lazy"></span><span class="hm-card-body"><b>Whack-an-Elf</b><span>Tap the elves as fast as they pop up. Never tap the Grump.</span><span class="tag all">Everyone plays</span></span></a></li>
-            <li><a class="hm-card two" href="/rules.html#game-drawoff"><span class="hm-card-art"><img src="/site/game-critic.webp" alt="" width="320" height="320" loading="lazy"></span><span class="hm-card-body"><b>AI Draw Off</b><span>The two duellists draw the same prompt, and an AI art critic picks the winner.</span><span class="tag two">Just the two</span></span></a></li>
-        </ul>
-        <p class="hm-more"><a href="/rules.html#games">Every game's rules</a></p>
+        <div class="hm-wheres">
+            <article class="hm-where w-room">
+                <div class="hm-art" aria-hidden="true">
+                    <span class="pc stk ink r-lab">One room</span>
+                    <img class="pc r-screen" src="/art/icons/screen.webp" alt="" width="160" height="160" loading="lazy">
+                    <img class="pc r-gift" src="/art/icons/gift.webp" alt="" width="160" height="160" loading="lazy">
+                    <span class="pc av c-purple r-a1"><img src="/art/avatars/owl.webp" alt="" width="256" height="256" loading="lazy"></span>
+                    <span class="pc av c-teal r-a2"><img src="/art/avatars/gnome.webp" alt="" width="256" height="256" loading="lazy"></span>
+                    <span class="pc av c-pink r-a3"><img src="/art/avatars/penguin.webp" alt="" width="256" height="256" loading="lazy"></span>
+                    <span class="pc av c-yeti r-a4"><img src="/art/avatars/yeti.webp" alt="" width="256" height="256" loading="lazy"></span>
+                    <span class="pc av c-green r-a5"><img src="/art/avatars/sprout.webp" alt="" width="256" height="256" loading="lazy"></span>
+                </div>
+                <h3>In one room</h3>
+                <p>One screen everyone can see, a phone or tablet in every hand, and the gifts in a pile within lunging distance.</p>
+            </article>
+            <article class="hm-where w-call">
+                <div class="hm-art" aria-hidden="true">
+                    <span class="pc stk pink r-lab">Video call</span>
+                    <span class="pc c-tile c-t1 c-share"><img src="/art/icons/screen.webp" alt="" width="160" height="160" loading="lazy"><span class="stk gold">Shared screen</span></span>
+                    <span class="pc c-tile c-t2"><img src="/art/avatars/owl.webp" alt="" width="256" height="256" loading="lazy"><b>Holly</b></span>
+                    <span class="pc c-tile c-t3"><img src="/art/avatars/polarbear.webp" alt="" width="256" height="256" loading="lazy"><b>Sam</b></span>
+                    <span class="pc c-tile c-t4"><img src="/art/avatars/fox.webp" alt="" width="256" height="256" loading="lazy"><b>Marisol</b></span>
+                    <span class="pc c-tile c-t5"><img src="/art/avatars/penguin.webp" alt="" width="256" height="256" loading="lazy"><b>Priya</b></span>
+                    <span class="pc c-tile c-t6"><img src="/art/avatars/gnome.webp" alt="" width="256" height="256" loading="lazy"><b>Nico</b></span>
+                </div>
+                <h3>On a video call</h3>
+                <p>Each home opens the shared screen, or one person shares theirs on the call. Tell Setup you are on a call and it picks the games that work through one.</p>
+            </article>
+        </div>
+        <div class="hm-know">
+            <div><img src="/art/icons/gift.webp" alt="" width="160" height="160" loading="lazy"><p><b>The gifts still get opened.</b> Unwrap your own on camera, then post it to whoever wins it.</p></div>
+            <div><img src="/art/icons/check.webp" alt="" width="160" height="160" loading="lazy"><p><b>Every game is rated.</b> The guide says which duels play well through a call.</p></div>
+            <div><img src="/art/icons/envelope.webp" alt="" width="160" height="160" loading="lazy"><p><b>Agree on postage first.</b> Your gift may end the night in another country.</p></div>
+        </div>
+        <a class="btn btn-primary hm-apart-go" href="/play-anywhere.html">How to play anywhere</a>
     </div>
 </section>
 
@@ -277,6 +302,7 @@
 <section class="hm-moments" aria-labelledby="moments-h">
     <div class="hm-in">
         <h2 id="moments-h">Overheard at a YuleDuel</h2>
+        <p class="hm-aside">Friendships tested. Mostly survived.</p>
         <ul class="hm-quotes">
             <li class="q-santa"><img src="/art/icons/santa.webp" alt="" width="160" height="160" loading="lazy"><blockquote><p>&ldquo;4 chips?! That's either love or spite.&rdquo;</p></blockquote><span class="hm-who">Santa, at the reveal</span></li>
             <li class="q-pile"><img src="/art/avatars/gift.webp" alt="" width="256" height="256" loading="lazy"><blockquote><p>&ldquo;It's either socks or a lawsuit.&rdquo;</p></blockquote><span class="hm-who">Someone at the gift pile</span></li>
@@ -293,21 +319,15 @@
             <h2 id="need-h">What you need</h2>
         </div>
         <ul class="hm-needs">
-            <li><img src="/art/icons/eye.webp" alt="" width="160" height="160" loading="lazy"><b>A screen for the room</b><span>A TV, a laptop, a projector or a tablet. It just opens a web page.</span></li>
+            <li><img src="/art/icons/screen.webp" alt="" width="160" height="160" loading="lazy"><b>A screen for the room</b><span>A TV, a laptop, a projector or a tablet. It just opens a web page.</span></li>
             <li><img src="/art/icons/phone.webp" alt="" width="160" height="160" loading="lazy"><b>A phone or tablet each</b><span>Anything with a touch screen and a web browser. There is nothing to download.</span></li>
-            <li><img src="/art/icons/gift.webp" alt="" width="160" height="160" loading="lazy"><b>A wrapped gift each</b><span>Brought by every player, as at any gift exchange.</span></li>
-            <li><img src="/art/icons/party.webp" alt="" width="160" height="160" loading="lazy"><b>Your people</b><span>Best with 4 to 15 players. The team games start at 4, and a room holds up to 50.</span></li>
+            <li><img src="/art/icons/gift.webp" alt="" width="160" height="160" loading="lazy"><b>A wrapped gift each</b><span>Everyone brings one. Set a price limit. Expect creative accounting.</span></li>
+            <li><img src="/art/icons/people.webp" alt="" width="160" height="160" loading="lazy"><b>Your people</b><span>Best with 4 to 15 players. A bigger crowd takes turns in the games, and the rest back a side.</span></li>
         </ul>
         <div class="hm-know">
-            <div><img src="/art/icons/crown.webp" alt="" width="160" height="160" loading="lazy"><p><b>The host plays too.</b> The host's console sits in a second tab on their phone, beside their own game.</p></div>
-            <div><img src="/art/icons/masks.webp" alt="" width="160" height="160" loading="lazy"><p><b>Bots fill the seats.</b> Add bots that bid, duel and play, or try any game on your own in the Game Lab.</p></div>
-            <div><img src="/art/icons/dice.webp" alt="" width="160" height="160" loading="lazy"><p><b>Your own games count.</b> Type any duel into the host's list, from Thumb War to the one your family and friends swear by. The wheel does not judge.</p></div>
+            <div><img src="/art/icons/masks.webp" alt="" width="160" height="160" loading="lazy"><p><b>Short a guest? Bots fill the seats.</b> Add bots that bid, duel and play, or try any game on your own in the Game Lab.</p></div>
             <div><img src="/art/icons/lock.webp" alt="" width="160" height="160" loading="lazy"><p><b>Gone after the party.</b> No accounts, ads or tracking. Each game is deleted two hours after it ends. <a href="/privacy.html">Privacy</a></p></div>
         </div>
-        <a class="hm-anywhere" href="/play-anywhere.html">
-            <img src="/art/icons/tree.webp" alt="" width="160" height="160" loading="lazy">
-            <span><b>Family and friends in other homes?</b> Play on a video call: each home opens its own shared screen. <span class="hm-anywhere-go">How to play anywhere</span></span>
-        </a>
     </div>
 </section>
 

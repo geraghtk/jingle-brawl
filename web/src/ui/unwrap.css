@@ -1,0 +1,49 @@
+/* The unwrap (ui/Unwrap.tsx): one scene on the shared screen, the console and the phones. Sized in em, so each
+   place sets one font size and the whole scene follows. Movement is the motion kit's (motion.css). */
+.unw { position: relative; display: grid; justify-items: center; align-content: center; gap: 1em; width: 100%; min-height: 15em; padding: 1em; box-sizing: border-box; text-align: center; font-size: 16px; overflow: hidden; }
+.unw-who { display: flex; align-items: center; justify-content: center; gap: .6em; flex-wrap: wrap; }
+.unw-who-line { font: 700 1.25em/1.2 var(--f6-disp, system-ui); letter-spacing: -0.01em; overflow-wrap: anywhere; }
+.unw-box { display: grid; place-items: center; width: 8em; height: 8em; }
+.unw-box .f6-gift { width: 7em; height: 7em; }
+.unw-gift { position: relative; display: grid; justify-items: center; gap: .6em; width: 100%; }
+.unw-photo { width: min(11em, 60%); aspect-ratio: 1; object-fit: cover; border-radius: 1.1em; box-shadow: 0 0 0 .3em #fff, 0 .6em 1.6em rgba(13, 16, 24, .28); background: #fff; }
+.unw-name { font-size: 2.1em; line-height: 1.08; letter-spacing: -0.02em; overflow-wrap: anywhere; max-width: 100%; }
+.unw-next { font-size: .95em; font-weight: 600; opacity: .7; }
+.unw-phone { font-size: 15px; }
+.unw-console { font-size: 15px; min-height: 13em; }
+.unw-tv { font-size: calc(var(--tvu, 1vh) * 3.3); height: 100%; gap: 1.2em; color: var(--ink, #0d1018); }
+.unw-tv .unw-who-line { font-size: 1.5em; }
+.unw-tv .unw-box { width: 9.5em; height: 9.5em; }
+.unw-tv .unw-box .f6-gift { width: 8.5em; height: 8.5em; }
+.unw-tv .unw-photo { width: 8.5em; }
+.unw-tv .unw-name { font-size: 2.6em; }
+
+/* a gift's own photo where the gift is shown afterwards (the card on the shared screen, the tile on a phone) */
+.gift-photo { display: block; object-fit: cover; border-radius: 14px; background: #fff; }
+.tvs-giftcard-box .gift-photo { width: 100%; height: 100%; border-radius: calc(var(--tvu, 1vh) * 1.6); box-shadow: 0 0 0 calc(var(--tvu, 1vh) * .4) #fff; }
+.gift-being-bid .gift-photo { width: 48px; height: 48px; flex: none; border-radius: 12px; }
+
+/* the lobby on a night of gifts entered beforehand: this phone's own gift */
+.pledge { display: grid; gap: 10px; margin: 14px 0 4px; padding: 14px; border-radius: 18px; background: color-mix(in srgb, var(--accent2, #18b88a) 9%, var(--surface, #fff)); border: 2px solid color-mix(in srgb, var(--accent2, #18b88a) 40%, transparent); text-align: left; }
+.pledge.done { background: var(--surface, #fff); }
+.pledge-title { font: 700 1.1rem/1.2 var(--f6-disp, system-ui); }
+.pledge-line { margin: 0; font-size: .9rem; line-height: 1.4; color: var(--muted, #5b6b82); }
+.pledge-row { display: flex; gap: 10px; align-items: center; }
+.pledge-row .input { flex: 1; min-width: 0; min-height: 48px; padding: 10px 14px; border: 2px solid var(--line, #d5dde8); border-radius: 14px; background: #fff; color: var(--ink, #0d1018); font: 600 1.05rem var(--f6-body, system-ui); box-sizing: border-box; }
+.pledge-row .input:focus-visible { outline: 3px solid var(--accent, #ff3366); outline-offset: 1px; }
+.pledge-pic { width: 64px; height: 64px; flex: none; border-radius: 14px; object-fit: cover; background: #eef1f6; }
+.pledge-pic.none { display: grid; place-items: center; font-size: 26px; }
+.pledge-acts { display: flex; flex-wrap: wrap; gap: 8px; }
+.pledge-acts .btn { flex: 1 1 0; min-width: 0; padding: 12px 10px; white-space: nowrap; }
+.pledge-file { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.pledge-saved { margin: 0; font-weight: 700; color: #0d8a63; }
+.pledge-error { margin: 0; font-weight: 700; color: #c8102e; }
+
+/* the ending: who sends what to whom */
+.send-list { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 6px; text-align: left; }
+.send-list li { padding: 8px 12px; border-radius: 12px; background: var(--bg2, #f1f4f8); font-size: .92rem; line-height: 1.35; overflow-wrap: anywhere; }
+.send-mine { margin: 12px 0 0; padding: 12px 14px; border-radius: 14px; background: color-mix(in srgb, var(--accent2, #18b88a) 12%, var(--surface, #fff)); font-weight: 700; line-height: 1.4; text-align: left; }
+.tvs-send { list-style: none; margin: calc(var(--tvu) * 2) auto 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: calc(var(--tvu) * .8) calc(var(--tvu) * 2); max-width: calc(var(--tvu) * 150); text-align: left; }
+.tvs-send:has(li:only-child) { grid-template-columns: minmax(0, auto); justify-content: center; }
+.tvs-send li { padding: calc(var(--tvu) * .8) calc(var(--tvu) * 1.6); border-radius: calc(var(--tvu) * 1.4); background: #fff; box-shadow: 0 0 0 calc(var(--tvu) * .2) var(--line, #d5dde8); font-size: calc(var(--tvu) * 2.2); line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tvs-send-more { margin: calc(var(--tvu) * 1.2) 0 0; font-size: calc(var(--tvu) * 2); opacity: .8; }

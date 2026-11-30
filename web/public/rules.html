@@ -47,7 +47,7 @@
 <section class="night" id="night" aria-labelledby="night-h">
     <h2 class="night-h" id="night-h">How a night goes</h2>
     <ol>
-        <li><span class="n">1</span><img src="art/icons/eye.webp" alt=""><b>Join</b>Scan the code on the shared screen, pick an avatar.</li>
+        <li><span class="n">1</span><img src="art/icons/screen.webp" alt=""><b>Join</b>Scan the code on the shared screen, pick an avatar.</li>
         <li><span class="n">2</span><img src="art/icons/gift.webp" alt=""><b>Unwrap</b>A name is drawn. They open a gift and name it.</li>
         <li><span class="n">3</span><img src="art/icons/bid.webp" alt=""><b>Bid</b>Everyone else seals a bid in chips.</li>
         <li><span class="n">4</span><img src="art/icons/duel.webp" alt=""><b>Duel</b>The top bidder takes on the opener.</li>
@@ -125,7 +125,7 @@
                 </div>
                 <div class="card">
                     <ol class="steps">
-                        <li><b>The draw</b>The room draws a name from everyone without a gift (the bag). That player is the <b>Opener</b>. They unwrap a gift and type what it is on their phone; the host can name it for them. The gift starts at Naughty 0. With "The host presses Draw" set, the host draws and names it.</li>
+                        <li><b>The draw</b>The room draws a name from everyone without a gift (the bag). That player is the <b>Opener</b>. They unwrap a gift and type what it is on their phone; the host can name it for them. The gift starts at Naughty 0. With "The host presses Draw" set, the host draws and names it. On a video-call night nobody unwraps at the table: every player enters their gift on their phone before the start, each one is unwrapped on screen when a name is drawn, and who gave what is told at the end.</li>
                         <li><b>Sealed bids</b>Everyone but the Opener seals a bid on their phone: 0 (a pass) up to <b>4 chips</b>, never more than they have. A bid can be changed until the reveal. A phone that has dropped out is not waited for.</li>
                         <li><b>No bids</b>The Opener keeps the gift, or plays <a href="#special">Grump's Gambit</a>.</li>
                         <li><b>One top bid</b>A single bidder duels the Opener. With two or more bidders and one clear top bid, the Opener chooses:
@@ -134,11 +134,11 @@
                                 <li><b>Yield</b>: the Opener steps aside, and the top two bidders duel each other for the gift.</li>
                             </ul>
                         </li>
-                        <li><b>A tied top bid</b>The Opener still chooses Fight or Yield, and a party game the whole table plays settles who duels: Sketch-Off or Whack-an-Elf.
+                        <li><b>A tied top bid</b>The Opener still chooses Fight or Yield, and one of the night's phone games settles who duels: one the host ticked, that fits how many are tied. A whole-table game with scores (Whack-an-Elf, Sketch-Off, Ring Toss) settles any tie; a team game, Knockout or the Gremlin settles a tie of two. Nothing fits: Whack-an-Elf.
                             <ul class="ticks">
                                 <li>Fight: the best-placed tied bidder duels the Opener.</li>
                                 <li>Yield, two tied: the two tied bidders duel each other.</li>
-                                <li>Yield, three or more tied: the best two of them in the party game duel each other.</li>
+                                <li>Yield, three or more tied: the best two of them in the game duel each other.</li>
                             </ul>
                         </li>
                         <li><b>The pot</b>Against the Opener, the challenger pays their whole bid into the pot. In a yield duel both challengers pay half their bid, rounded down (bid 5 pays 2, bid 4 pays 2). Santa Tax comes off, and the winner takes the pot.</li>
@@ -168,6 +168,8 @@
                         <ul class="ticks">
                             <li><b>Room duels</b>: the host's list, such as Rock, Paper, Scissors, Thumb War, Staring Contest, Odds &amp; Evens, Arm Wrestle and Rhyme Battle. The host presses the winner.</li>
                             <li><b>Games on the phones</b>: by default the team games, once four or more are playing. The room starts it and the game decides.</li>
+                            <li><b>A big table takes turns</b>: Whack-an-Elf and Ring Toss take everyone. The other games hold 8 to 15 people. With more at the table, the two duellists always play, the other places go to whoever has sat out the most, and the rest watch and call the winner.</li>
+                            <li><b>Best of three</b>: at a table bigger than 8, Mecha Santa and the Gift Conveyor are played best of three with a new crew each round. The duellists captain every round, and the first to win two takes the duel.</li>
                             <li>A game that cannot decide (a tie, a failed critic, a cancel) goes back to the host, who picks.</li>
                         </ul>
                     </div>
@@ -313,7 +315,7 @@
                     <article class="game two" id="game-drawoff">
                         <div class="game-art"><img src="art/icons/critic.webp" alt="The art critic"></div>
                         <div class="game-body">
-                            <h3>AI Draw Off</h3>
+                            <h3>AI Art Critic</h3>
                             <div class="tags"><span class="tag two">Just the two</span></div>
                             <ul>
                                 <li>The two duellists draw the same prompt on their phones for 90 seconds. Nobody sees the other drawing until the end.</li>
@@ -459,7 +461,7 @@
                         <li>The North Pole Fund adds <b>1 chip</b>, laid at a line from the two duellists' records tonight. The pool also gets that duel's Santa Tax.</li>
                         <li>The winner's backers share the pool, at most <b>3 chips back</b> for each chip staked. Whatever is left waits for the next duel's pool.</li>
                         <li>If nobody backed the winner, every stake goes back.</li>
-                        <li>With fewer than 4 spectators, or in a game the spectators play themselves (a team game, or one everyone plays), calls are free.</li>
+                        <li>With fewer than 4 spectators, or in a game the spectators play themselves (a team game, or one everyone plays), calls are free. At a table bigger than the game holds, the people sitting it out stake a chip once there are 4 or more of them.</li>
                         <li>A right call earns its Party point either way.</li>
                     </ul>
                 </div>
@@ -477,29 +479,30 @@
                             <tr data-setting="maxBid"><td><span class="lbl">Highest bid</span><span class="key">maxBid</span></td><td data-label="Default" class="def">4 chips</td><td data-label="Options">3, 4, 5, unlimited</td><td>The most one sealed bid can be.</td></tr>
                             <tr data-setting="baseCost"><td><span class="lbl">Cost of a challenge</span><span class="key">baseCost</span></td><td data-label="Default" class="def">1 + Naughty</td><td data-label="Options">0, 1, 2 or 3 + Naughty</td><td>The Minimum Cost.</td></tr>
                             <tr data-setting="autoDraw"><td><span class="lbl">Each turn</span><span class="key">autoDraw</span></td><td data-label="Default" class="def">The room draws</td><td data-label="Options">The room draws, or the host presses Draw</td><td>Who draws the next name and names the gift, and who ends the night.</td></tr>
+                            <tr data-setting="giftsAhead"><td><span class="lbl">We're playing on a video call</span><span class="key">giftsAhead</span></td><td data-label="Default" class="def">Off</td><td data-label="Options">Off, on (with the video-call switch)</td><td>Everyone enters their gift on their phone before the start, and each one is unwrapped on screen when a name is drawn.</td></tr>
                             <tr data-setting="publicChips"><td><span class="lbl">Show everyone's chip counts</span><span class="key">publicChips</span></td><td data-label="Default" class="def">Off</td><td data-label="Options">On, off</td><td>Every phone and the shared screen show all chip counts.</td></tr>
                             <tr data-setting="duelPick"><td><span class="lbl">Who picks the duel</span><span class="key">duelPick</span></td><td data-label="Default" class="def">The defender</td><td data-label="Options">The defender (or a spin), always the wheel, off</td><td>Off: the duellists agree on a game; no list, no wheel, no phone games.</td></tr>
                             <tr data-setting="voteWindow"><td><span class="lbl">Calling the winner</span><span class="key">voteWindow</span></td><td data-label="Default" class="def">Up to 30 s</td><td data-label="Options">30 s, 60 s, don't wait</td><td>How long a duel waits for the table's calls.</td></tr>
                             <tr data-setting="maxReprisalDepth"><td><span class="lbl">Reprisals</span><span class="key">maxReprisalDepth</span></td><td data-label="Default" class="def">One</td><td data-label="Options">None, one, chain to 2, chain to 3</td><td>How many Reprisals can follow each other.</td></tr>
                             <tr data-setting="spectatorBets"><td><span class="lbl">Spectator bets</span><span class="key">spectatorBets</span></td><td data-label="Default" class="def">Off</td><td data-label="Options">Off, on</td><td>Calls stake a chip into <a href="#bets">the pool</a>.</td></tr>
-                            <tr data-setting="duelGames"><td><span class="lbl">Duels you'll play in the room</span><span class="key">duelGames</span></td><td data-label="Default" class="def">Six classics</td><td data-label="Options">Any list, one per line</td><td>The room duels on the list and the wheel.</td></tr>
+                            <tr data-setting="duelGames"><td><span class="lbl">In the room (the ticks)</span><span class="key">duelGames</span></td><td data-label="Default" class="def">Six classics</td><td data-label="Options">The games Setup lists, and your own</td><td>The room duels on the list and the wheel.</td></tr>
+                            <tr data-setting="roomGames"><td><span class="lbl">Add your own game</span><span class="key">roomGames</span></td><td data-label="Default" class="def">None</td><td data-label="Options">A name, how it is won, works on a video call</td><td>Your own room duels: the line shown when one comes up.</td></tr>
                             <tr data-setting="maxWinnerPayout"><td><span class="lbl">Most a duel winner is paid</span><span class="key">maxWinnerPayout</span></td><td data-label="Default" class="def">2 chips</td><td data-label="Options">1, 2, 3, no tax</td><td>The Santa Tax cap.</td></tr>
                             <tr data-setting="taxThreshold"><td><span class="lbl">Santa Tax threshold</span><span class="key">taxThreshold</span></td><td data-label="Default" class="def">2+ chips</td><td data-label="Options">2, 3, 4, never</td><td>The pot at which Santa Tax starts.</td></tr>
                             <tr data-setting="loserDividendRule"><td><span class="lbl">Loser Dividend</span><span class="key">loserDividendRule</span></td><td data-label="Default" class="def">Defenders only</td><td data-label="Options">Everyone who loses, defenders only, nobody</td><td>Who gets the chip for losing.</td></tr>
                             <tr data-setting="loserDividend"><td><span class="lbl">(fixed)</span><span class="key">loserDividend</span></td><td data-label="Default" class="def">1 chip</td><td data-label="Options">Not a choice</td><td>The size of the Loser's Dividend.</td></tr>
-                            <tr data-setting="duelTableGames"><td><span class="lbl">Games on phones as duels</span><span class="key">duelTableGames</span></td><td data-label="Default" class="def">Team games</td><td data-label="Options">Team games, every game the whole table plays, only the ones I tick</td><td>Which phone games come up as duels. A team game waits for four players.</td></tr>
-                            <tr data-setting="duelAppGames"><td><span class="lbl">The tick beside each game</span><span class="key">duelAppGames</span></td><td data-label="Default" class="def">The team games</td><td data-label="Options">Any of the nine games</td><td>The exact list of phone games for duels. Nutcracker Knockout and AI Draw Off come up only when ticked.</td></tr>
+                            <tr data-setting="duelTableGames"><td><span class="lbl">(not on the Setup screen)</span><span class="key">duelTableGames</span></td><td data-label="Default" class="def">Every game but AI Art Critic</td><td data-label="Options">Team games, every game, none</td><td>The phone games of a room made without a ticked list. Setup always sends the ticks.</td></tr>
+                            <tr data-setting="duelAppGames"><td><span class="lbl">The tick beside each game</span><span class="key">duelAppGames</span></td><td data-label="Default" class="def">The team games</td><td data-label="Options">Any of the nine games</td><td>The exact list of phone games for duels. Nutcracker Knockout and AI Art Critic come up only when ticked.</td></tr>
                             <tr data-setting="duelAppsGiven"><td><span class="lbl">(set by the ticks)</span><span class="key">duelAppsGiven</span></td><td data-label="Default" class="def">Off</td><td data-label="Options">Not a choice</td><td>Says the ticks are the list. Setup always sends them.</td></tr>
                             <tr data-setting="gremlinChallenges"><td><span class="lbl">The Gremlin's challenges</span><span class="key">gremlinChallenges</span></td><td data-label="Default" class="def">A mix</td><td data-label="Options">Math, memory, timing, or the mix</td><td>What the Gremlin's holder must do.</td></tr>
                             <tr data-setting="readyCheck"><td><span class="lbl">Before a mini-game</span><span class="key">readyCheck</span></td><td data-label="Default" class="def">Everyone ready</td><td data-label="Options">Instructions then Ready, or start straight away</td><td>The how-to-play screen with Ready.</td></tr>
                             <tr data-setting="practiceRound"><td><span class="lbl">The first time a game comes up</span><span class="key">practiceRound</span></td><td data-label="Default" class="def">Practice first</td><td data-label="Options">A practice round first, or straight in</td><td>The 25-second practice.</td></tr>
                             <tr data-setting="pace"><td><span class="lbl">Pace</span><span class="key">pace</span></td><td data-label="Default" class="def">Normal</td><td data-label="Options">Normal, relaxed</td><td>More time in every game.</td></tr>
-                            <tr data-setting="tiebreakerMethod"><td><span class="lbl">A tied top bid is settled by</span><span class="key">tiebreakerMethod</span></td><td data-label="Default" class="def">Mix it up</td><td data-label="Options">A random party game, Whack-an-Elf, Sketch-Off</td><td>Which party game settles a tie.</td></tr>
                             <tr data-setting="partyPrize"><td><span class="lbl">Party game prizes</span><span class="key">partyPrize</span></td><td data-label="Default" class="def">Points + Elf Bonus</td><td data-label="Options">Points and the Elf Bonus chip, points only, no prizes</td><td>What the party games pay.</td></tr>
                         </tbody>
                     </table>
                 </div>
-                <p class="callout"><b>AI Draw Off's critic.</b> With AI Draw Off ticked, Setup also asks for the critic: Claude (Anthropic), OpenAI or Google Gemini, or under More services OpenRouter, Groq, Together AI or Mistral AI, each with the host's own key (kept in the server's memory for that game only, never saved); or the local critic on the PC running the game; or, when the server's operator has set one up, the server's own AI. Setup says where the drawings go: with a company, the two drawings and the prompt are sent to that company only (OpenRouter passes them on to the model's maker), never the players' names.</p>
+                <p class="callout"><b>Who judges AI Art Critic.</b> With AI Art Critic ticked, Setup also asks for the critic: Claude (Anthropic), OpenAI or Google Gemini, or under More services OpenRouter, Groq, Together AI or Mistral AI, each with the host's own key (kept in the server's memory for that game only, never saved); or the local critic on the PC running the game; or, when the server's operator has set one up, the server's own AI. Setup says where the drawings go: with a company, the two drawings and the prompt are sent to that company only (OpenRouter passes them on to the model's maker), never the players' names.</p>
             </section>
 
             <!-- Bots, Game Lab, play again -->

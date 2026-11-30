@@ -4,7 +4,7 @@
 //   - sealed bids: until the reveal, others' bids are { amount: 0, sealed: true } (the host too:
 //     the host often plays; after the console's Peek, logged for the table, the host sees them)
 //   - chips: with publicChips off, phones and the TV see only their own until the game ends
-//   - AI Draw Off drawings: nobody sees the other's while drawing, the TV included (the duellists
+//   - AI Art Critic drawings: nobody sees the other's while drawing, the TV included (the duellists
 //     can see the TV; who's done still shows). Sketch-Off: no phone sees another's; the TV and the
 //     console show them growing on a wall, shuffled and nameless (`minigame.wall`)
 //   - accounts and Undo: ownerUid / hostUid never leave the server; Undo is the host's
@@ -12,7 +12,10 @@ import { arenaView } from './minigames/runtime';
 import { wallOrder, wallSlot } from './party';
 import type { PartyGame } from './party';
 import { config } from './settings';
+import { seriesView } from './series';
 import { duelStakes } from './stakes';
+import { tieView } from './tiegame';
+import { unwrapView } from './pledge';
 import type { Game, PlayerId } from './types';
 
 export type Viewer = { kind: 'host' } | { kind: 'tv' } | { kind: 'phone'; pid: PlayerId };
@@ -28,6 +31,7 @@ export function announcedWinner(game: Game): PlayerId | null {
   const a = game.arena;
   if (a) {
     if (t.phase !== 'minigame_arena' || a.practice || a.endedAt == null || a.result?.status !== 'resolved') return null;
+    if (t.duelSeries && !seriesView(game)?.over) return null;          // a round of a series: the duel is not won yet
     const w = a.result.duel?.winningDuelistId;
     return w && a.duelists?.includes(w) ? duelist(w) : null;
   }
@@ -51,6 +55,14 @@ export function projectGame(game: Game, viewer: Viewer, now = Date.now()): Game 
     if (hideChips && id !== me) delete (p as { chips?: number }).chips;
   }
 
+  // gifts entered beforehand (core/pledge.ts): a gift not yet opened is its giver's own business (the others, the
+  // shared screen and the console only see that it is in); who opens whose is nobody's; who gave what waits for the end
+  if (g.pledges) for (const id of Object.keys(g.pledges)) if (id !== me) g.pledges[id] = { in: true };
+  delete g.pledgeFor;
+  if (g.phase !== 'ended') delete g.givers;
+  // the gift being unwrapped: every screen gets its name and photo, and not whose it is
+  if (g.currentTurn?.phase === 'unwrapping') g.currentTurn.unwrap = unwrapView(game) ?? {};
+
   const t = g.currentTurn;
   if (t?.bids && SEALED_PHASES.has(t.phase) && !(viewer.kind === 'host' && t.hostPeeked)) {
     for (const [id, b] of Object.entries(t.bids)) {
@@ -58,7 +70,13 @@ export function projectGame(game: Game, viewer: Viewer, now = Date.now()): Game 
     }
   }
 
-  if (g.arena) { g.arenaView = arenaView(g.arena, viewer, now); delete g.arena; }   // a game's secrets stay with it
+  if (g.arena) {
+    g.arenaView = arenaView(g.arena, viewer, now); delete g.arena;
+    const series = game.currentTurn?.phase === 'minigame_arena' ? seriesView(game) : null;
+    if (series) g.arenaView.series = series;
+    const tie = tieView(game);
+    if (tie) g.arenaView.tie = tie;
+  }   // a game's secrets stay with it
 
   // an in-app game has named the duel's winner: its ending says what they take too (the room knows every
   // chip, so it works that out here, from the same resolveDuel that then settles it). Never for a practice
@@ -74,7 +92,7 @@ export function projectGame(game: Game, viewer: Viewer, now = Date.now()): Game 
   const drawing = mg && 'type' in mg && ((mg.type === 'sketch_off' && mg.phase === 'playing')
     || (mg.type === 'draw_off' && (mg.phase === 'prompt_reveal' || mg.phase === 'drawing')));
   // Sketch-Off: the TV and the console get the drawings as they grow, shuffled and without names
-  // (Kevin, 2026-11-18: fun to watch); phones get nobody's but their own. AI Draw Off stays hidden.
+  // (Kevin, 2026-11-18: fun to watch); phones get nobody's but their own. AI Art Critic stays hidden.
   if (mg && 'type' in mg && mg.type === 'sketch_off') {
     const party = mg as PartyGame;
     if (party.phase === 'playing' && viewer.kind !== 'phone') {

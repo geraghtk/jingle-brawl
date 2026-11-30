@@ -115,7 +115,7 @@ function SeatCard() {
   );
 }
 
-/** AI Draw Off's critic: is it ready, and the host's own key (sent to the room's memory, never stored). */
+/** AI Art Critic's judge: is it ready, and the host's own key (sent to the room's memory, never stored). */
 function CriticCard() {
   const { game, cfg, client } = useHost();
   const [key, setKey] = useState('');
@@ -127,7 +127,7 @@ function CriticCard() {
     <div className="card" id="critic-card" data-testid="critic-card">
       <div className="card-title"><Icon name="critic" /> AI critic</div>
       <div data-testid="critic-status" style={{ marginBottom: '0.5rem', fontSize: '0.9rem' }}>
-        {c?.ready ? <>Ready ({readyName(c.backend)})</> : c?.error ? <>Not working: {c.error}</> : c ? 'Checking the key…' : 'No key: AI Draw Off falls back to you picking the winner'}
+        {c?.ready ? <>Ready ({readyName(c.backend)})</> : c?.error ? <>Not working: {c.error}</> : c ? 'Checking the key…' : 'No key: AI Art Critic falls back to you picking the winner'}
       </div>
       {backend && criticInfo(backend).takesKey && (
         <div style={{ display: 'flex', gap: '0.5rem' }}>

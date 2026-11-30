@@ -1495,6 +1495,7 @@
 .dgs-option { padding: 4px 11px; border-radius: 999px; background: var(--bg2); border: 1px solid var(--line); font-weight: 700; font-size: 13px; }
 .dgs-k { font-size: 13px; font-weight: 700; color: var(--muted); }
 .dgs-game { font-size: 26px; font-weight: 700; letter-spacing: -0.02em; }
+.dgs-how { font-size: 15px; font-weight: 600; color: var(--text-muted); max-width: 46ch; text-align: center; overflow-wrap: anywhere; }
 .dgs-by { font-size: 13px; color: var(--muted); }
 .duel-app-btn { background: var(--ink); color: #fff; }
 .dgs-rule { font: 600 14px var(--f6-body); color: var(--accent); }

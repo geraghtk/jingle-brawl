@@ -1,6 +1,8 @@
 // The TV's main game, a scene per moment (host/TvStage.tsx picks one): the lobby, between turns, sealed
-// bids, the reveal, who faces whom, a player deciding, AI Draw Off. Each fills the picture's middle;
+// bids, the reveal, who faces whom, a player deciding, AI Art Critic. Each fills the picture's middle;
 // nothing here has a control, and everything comes from the public view the TV is sent.
+import { giftsAhead, sendList } from '../core/pledge';
+import { GiftPhoto, Unwrap } from '../ui/Unwrap';
 import type { ReactNode } from 'react';
 import type { DrawOff } from '../core/drawoff';
 import { consentLine, judgedBy } from '../core/drawoff';
@@ -103,7 +105,7 @@ function Roster({ players, grid }: { players: [string, { name: string; isBot?: b
           <div className="roster-row tvs-roster-tile mo-pop" key={id} data-player-id={id}>
             <Av id={id} size={grid.tile * 0.58} />
             <Fit text={p.name} row={players.map(([, x]) => x.name)} width={grid.tile - 1} max={Math.min(3.4, grid.tile * 0.17)} min={1.1} lines={1} boxH={grid.tile * 0.2} className="tvs-roster-name" />
-            {p.isBot && <div className="tvs-roster-sub">Bot</div>}
+            {p.isBot ? <div className="tvs-roster-sub">Bot</div> : giftsAhead(game) && <div className={`tvs-roster-sub${game.pledges?.[id] ? ' in' : ''}`} data-testid={`tv-pledge-${id}`}>{game.pledges?.[id] ? 'Gift in' : 'No gift yet'}</div>}
           </div>
         ))}
       </div>
@@ -181,14 +183,34 @@ export function EndgameIdleScene() {
   );
 }
 
+/** A gift entered beforehand is unwrapped for the room (ui/Unwrap.tsx): the same scene as on every phone. */
+export function UnwrapScene({ t }: { t: Turn }) {
+  const { game } = useHost();
+  const now = useServerNow(200);
+  return <Unwrap game={game} t={t} now={now} where="tv" />;
+}
+
+/** The most "who sends what" rows the final picture holds (the rest are on each phone). */
+const SEND_ROWS = 12;
+
 export function EndedScene() {
   const { game } = useHost();
+  const sent = sendList(game).filter((r) => r.to && r.to !== r.from);
+  const who = (id: PlayerId | null) => nameOf(game, id);
   return (
     <div className="tvs-spot">
       <div className="tvs-spot-txt wide center">
         <span className="fz-sticker tvs-sticker big">{screenLine('finalKicker', game).toUpperCase()}</span>
         <h1 className="tvs-h1 f6-disp mo-slam">{screenLine('finalTitle', game)}</h1>
         <p className="tvs-sub">{screenLine('thanks', game)}</p>
+        {sent.length > 0 && (
+          <>
+            <ul className="tvs-send" aria-label="Who sends what to whom" data-testid="tv-send-list">
+              {sent.slice(0, SEND_ROWS).map((r) => <li key={r.giftId}><strong>{who(r.from)}</strong> sends {r.gift} to <strong>{who(r.to)}</strong></li>)}
+            </ul>
+            {sent.length > SEND_ROWS && <p className="tvs-send-more">and {sent.length - SEND_ROWS} more: each phone says where its gift goes</p>}
+          </>
+        )}
       </div>
     </div>
   );
@@ -208,7 +230,7 @@ function GiftCard({ t, small = false, help }: { t: Turn; small?: boolean; help?:
     <section className={`tvs-giftcard${small ? ' small' : ''} mo-right`}>
       <div className="fz-halftone tvs-halftone" />
       <span className="fz-sticker tvs-sticker tvs-giftcard-sticker">{gift.misfit ? 'THE MISFIT' : 'CONTESTED'}</span>
-      <div className="tvs-giftcard-box"><GiftBox name={name} size={small ? 15 : 19} /></div>
+      <div className="tvs-giftcard-box">{t.giftId && game.giftPhotos?.[t.giftId] && !gift.misfit ? <GiftPhoto game={game} giftId={t.giftId} /> : <GiftBox name={name} size={small ? 15 : 19} />}</div>
       <Fit key={name} text={name} width={w} max={small ? 4.6 : 5.6} min={2.4} lines={2} className="tvs-giftcard-name f6-disp mo-slam" testid="tv-gift-name" />
       <div className="tvs-giftcard-meta"><Naughty level={gift.naughty} /><span className="tvs-min">min bid {cost}</span></div>
       {sitter && (
@@ -415,7 +437,7 @@ export function Paths({ who }: { who: string }) {
   );
 }
 
-// --- AI Draw Off (the two duellists draw, an AI critic picks) ---------------------------------------------
+// --- AI Art Critic (the two duellists draw, an AI critic picks) ---------------------------------------------
 
 export function DrawOffScene() {
   const { game } = useHost();
@@ -431,7 +453,7 @@ export function DrawOffScene() {
     : mg.phase === 'prompt_reveal' ? 'Drawing starts in a moment…'
     : mg.phase === 'drawing' ? `${drawOffDone(mg).done} of ${drawOffDone(mg).total} done`
     : mg.phase === 'judging' ? screenLine('drawOffJudging', game)
-    : mg.winners?.length ? `${nameOf(game, mg.winners[0])} wins the Draw Off!` : 'The critic could not decide: the host picks';
+    : mg.winners?.length ? `${nameOf(game, mg.winners[0])} wins the drawing duel!` : 'The critic could not decide: the host picks';
   return (
     <div className={`tvs-drawoff ${mg.phase}`}>
       <header className="tvs-drawoff-head">

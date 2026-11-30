@@ -18,7 +18,7 @@ const ALL: DuelGameOption[] = [
   { name: 'Mecha Santa Mayhem', kind: 'app', app: 'mecha_santa' }, { name: 'Pass the Gremlin', kind: 'app', app: 'pass_the_gremlin' },
   { name: 'Elf Tower Wars', kind: 'app', app: 'elf_tower_wars' }, { name: 'Reindeer Ring Toss', kind: 'app', app: 'reindeer_ring_toss' },
   { name: 'Whack-an-Elf', kind: 'app', app: 'whack_elf' }, { name: 'Sketch-Off', kind: 'app', app: 'sketch_off' },
-  { name: 'Staring Contest', kind: 'table' }, { name: 'AI Draw Off', kind: 'app', app: 'draw_off' },
+  { name: 'Staring Contest', kind: 'table' }, { name: 'AI Art Critic', kind: 'app', app: 'draw_off' },
   { name: 'Arm Wrestle', kind: 'table' }, { name: 'Odds & Evens', kind: 'table' }, { name: 'Coin toss', kind: 'table' }, { name: 'Hot Potato', kind: 'table' },
 ];
 

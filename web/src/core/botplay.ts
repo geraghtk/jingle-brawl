@@ -92,7 +92,7 @@ export function choose(game: Game, id: PlayerId, can: Offer[], rng: Rng): Offer 
   if (of('nobids_defender').length) return any(of('nobids_defender'));
   // drawn from the sack: it says what it unwrapped
   if (of('name_gift').length) return { type: 'name_gift', name: botGift(game, rng) };
-  // AI Draw Off: a scribble
+  // AI Art Critic: a scribble
   if (of('sketch').length) return { type: 'sketch', drawing: doodle(rng) };
   return null;
 }

@@ -1,4 +1,4 @@
-// AI Draw Off on the phone: the two duellists read the prompt, draw against the clock and see how
+// AI Art Critic on the phone: the two duellists read the prompt, draw against the clock and see how
 // the critic rated them; everyone else watches the TV.
 import { screenLine } from '../ui/quips/pick';
 import { useEffect, useRef, useState } from 'react';
@@ -61,7 +61,7 @@ export function DrawOffCard() {
   };
 
   if (!mg || mg.type !== 'draw_off') {
-    return <div className="card minigame-card" id="minigame-card"><div id="minigame-status" style={{ textAlign: 'center' }}><Icon name="wait" /> Initializing AI Draw Off...</div></div>;
+    return <div className="card minigame-card" id="minigame-card"><div id="minigame-status" style={{ textAlign: 'center' }}><Icon name="wait" /> Initializing AI Art Critic...</div></div>;
   }
   const answer = async (ok: boolean) => {
     setAnswering(true);
@@ -71,7 +71,7 @@ export function DrawOffCard() {
   if (mayConsent(mg, me)) {
     return (
       <div className="card minigame-card drawoff-ask" id="minigame-card" data-testid="drawoff-consent">
-        <div className="card-title"><Icon name="palette" /> AI Draw Off</div>
+        <div className="card-title"><Icon name="palette" /> AI Art Critic</div>
         <p className="drawoff-ask-text">{consentAsk(mg)} Your name is not sent.</p>
         <div className="drawoff-ask-actions">
           <button className="btn btn-primary" data-testid="drawoff-consent-ok" disabled={answering} onClick={() => answer(true)}><Icon name="palette" /> Draw</button>
@@ -86,7 +86,7 @@ export function DrawOffCard() {
   const winner = mg.winners?.[0];
   return (
     <div className="card minigame-card" id="minigame-card" data-testid="drawoff-card">
-      <div className="card-title" id="minigame-card-title"><Icon name="palette" /> AI Draw Off</div>
+      <div className="card-title" id="minigame-card-title"><Icon name="palette" /> AI Art Critic</div>
       <div id="minigame-status" style={{ textAlign: 'center', marginBottom: '1rem', color: 'var(--text-secondary)', fontSize: '0.9rem' }}>
         {mg.phase === 'consent' && <div data-testid="drawoff-consent-wait">{consentLine(game, mg)}{participant ? '' : '. Watch the shared screen!'}</div>}
         {mg.phase === 'prompt_reveal' && <>
@@ -114,7 +114,7 @@ export function DrawOffCard() {
           <div style={{ fontSize: '1.1rem', fontWeight: 700, color: 'var(--accent-gold)', marginBottom: '0.5rem' }}>Draw: "{mg.prompt}"</div>
           {mg.wittyVerdict && <div style={{ background: 'var(--bg-card-hover)', borderLeft: '4px solid var(--accent-gold)', padding: '0.75rem', borderRadius: 8, marginBottom: '0.75rem', fontStyle: 'italic' }}><Icon name="masks" /> {mg.wittyVerdict}</div>}
           <div style={{ fontWeight: 700, marginBottom: '0.5rem' }} data-testid="drawoff-result">
-            {winner ? (winner === me ? 'You win the Draw Off!' : `${game.players?.[winner]?.name || 'Your rival'} wins the Draw Off`) : "The critic couldn't decide: the host picks the winner"}
+            {winner ? (winner === me ? 'You win the drawing duel!' : `${game.players?.[winner]?.name || 'Your rival'} wins the drawing duel`) : "The critic couldn't decide: the host picks the winner"}
           </div>
           {winner && <div className="drawoff-stakes"><StakesLines stakes={mg.stakes} game={game} /></div>}
           {participant && myScore && <div style={{ marginBottom: '0.25rem' }}>Your score: {myScore.rating}/100</div>}

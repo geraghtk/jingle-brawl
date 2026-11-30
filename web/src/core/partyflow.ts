@@ -1,4 +1,5 @@
 // Party mini-game flow: intro → playing → (voting) → results → the duel.
+import { fairRoster, recordSatOut } from './roster';
 import { pacedMs } from './minigames/pace';
 import type { Rng } from './rng';
 import { GAMES, MAX_LIVE, RESULTS_MS, SKETCH_PROMPTS, results as partyResults, whackBounds } from './party';
@@ -46,9 +47,13 @@ export function partyAllReady(game: Game, now: number): Plan {
 /** Start a party game for a tie (called inside a tie action's Tx). */
 export function startPartyGame(tx: Tx, type: PartyType, goal: PartyGame['minigameGoal'], tied: PlayerId[], ctx: { now: number; rng: Rng }, players?: PlayerId[]) {
   const g = GAMES[type];
+  // a table bigger than the game holds takes turns: the tied always play (the Game Lab is everyone)
+  const roster = players ?? (goal === 'lab' ? null : fairRoster(tx.game, tied, g.maxPlayers));
+  if (roster && goal !== 'lab') recordSatOut(tx, roster);
+  const all = !roster || roster.length >= Object.keys(tx.game.players || {}).length;
   const mg: PartyGame = {
     type, phase: 'intro', seed: Math.floor(ctx.rng() * 2147483646) + 1,
-    participants: players ?? Object.keys(tx.game.players || {}), tiedBidders: tied, minigameGoal: goal,
+    participants: roster ?? Object.keys(tx.game.players || {}), tiedBidders: tied, minigameGoal: goal,
     prize: goal === 'lab' ? 'none' : config(tx.game.settings).partyPrize,   // the Game Lab: practice, nothing is won
     startedAt: ctx.now, phaseEndsAt: ctx.now + g.introMs,
     ...(type === 'sketch_off' ? { prompt: pick(SKETCH_PROMPTS, ctx.rng) } : {}),
@@ -57,8 +62,8 @@ export function startPartyGame(tx: Tx, type: PartyType, goal: PartyGame['minigam
   if (config(tx.game.settings).readyCheck && partyAwaited(tx.game, { ...mg, awaiting: true }).length) { mg.awaiting = true; mg.phaseEndsAt = ctx.now + WAIT_MS; }
   tx.set('minigame', mg).set('currentTurn/phase', 'minigame_party').set('currentTurn/minigameStatus', `${g.emoji} ${g.label}`)
     .event(goal === 'lab' ? `${g.emoji} ${g.label}: practice` : goal === 'duel'
-      ? `${g.emoji} ${g.label} decides ${tied.map((id) => name(tx.game, id)).join(' vs ')}. Everyone plays!`
-      : `${g.emoji} ${g.label}! Everyone plays. Tied: ${tied.map((id) => name(tx.game, id)).join(', ')}`, 'bid');
+      ? `${g.emoji} ${g.label} decides ${tied.map((id) => name(tx.game, id)).join(' vs ')}. ${all ? 'Everyone plays!' : `${roster!.length} play, the rest watch.`}`
+      : `${g.emoji} ${g.label}! ${all ? 'Everyone plays' : `${roster!.length} play`}. Tied: ${tied.map((id) => name(tx.game, id)).join(', ')}`, 'bid');
 }
 
 /**
@@ -89,14 +94,20 @@ export function advanceParty(game: Game, fromPhase: PartyGame['phase'], now: num
 /** Results are in: the tie winner duels the Opener (or the two winners duel after a yield). */
 function completeTx(tx: Tx, mg: PartyGame) {
   const winners = mg.results?.winners || partyResults(mg).winners;
-  const t = tx.game.currentTurn!;
   tx.set('minigame', null);
   if (mg.minigameGoal === 'duel') {
     // Back to the duel with its winner; the host resolves it (pot, gift, votes) as usual
     // (its results said who won and what they take: the duel is not announced a second time)
     return tx.set('currentTurn/phase', 'duel').set('currentTurn/duelGameWinner', winners[0]).set('currentTurn/duelAnnounced', winners[0]);
   }
-  if (mg.minigameGoal === 'pick_two') {
+  return tieSettled(tx, winners, mg.minigameGoal === 'pick_two' ? 'pick_two' : 'pick_one');
+}
+
+/** A tie's game is over: its winner pays their bid and duels the Opener, or (after a yield) the two best pay half
+ *  and duel each other. The same step whichever game settled it (core/tiegame.ts). */
+export function tieSettled(tx: Tx, winners: PlayerId[], goal: 'pick_one' | 'pick_two'): Tx {
+  const t = tx.game.currentTurn!;
+  if (goal === 'pick_two') {
     const [c1, c2] = winners;
     const pay1 = yieldPayment(t.bids?.[c1]?.amount || 0);
     const pay2 = yieldPayment(t.bids?.[c2]?.amount || 0);

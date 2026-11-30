@@ -4,13 +4,12 @@ import { duelAppInfo } from './duelgame';
 import type { DrawOff } from './drawoff';
 import { GAMES } from './party';
 import type { PartyGame } from './party';
-import { config } from './settings';
+
 import type { Game } from './types';
 
-/** What the tie will be settled with, for "Starting ...": the table's party game, or the one the host chose. */
-export function tiebreakLabel(game: Game): string {
-  const method = config(game.settings).tiebreakerMethod;
-  return method === 'party_mix' || !(method in GAMES) ? 'a party game' : GAMES[method as keyof typeof GAMES].label;
+/** What the tie will be settled with, for "Starting ...": one of the night's games, picked as it starts (core/tiegame.ts). */
+export function tiebreakLabel(_game: Game): string {
+  return 'a mini-game';
 }
 
 /** What players and hosts call the screen the whole room watches (the code calls it `tv`). One place, so the wording cannot drift. */

@@ -18,7 +18,7 @@ function server(store = new MemoryStore(), at?: number) {
 
 /** A room with four players at a tied bid: its party game is about to start by itself. */
 function tied(rooms: Rooms) {
-  const { code } = rooms.create({ duelPick: 'off', tiebreakerMethod: 'whack_elf', autoDraw: false });
+  const { code } = rooms.create({ duelPick: 'off', duelAppGames: ['whack_elf'], autoDraw: false });
   const room = rooms.get(code)!;
   const pids = ['Ada', 'Bo', 'Cy', 'Di'].map((name) => (room.join({ name }) as { pid: string }).pid);
   let n = 0;

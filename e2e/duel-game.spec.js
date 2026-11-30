@@ -51,7 +51,7 @@ test('the wheel spins on the TV and on every phone and lands on the same duel', 
     await expect(host.getByTestId(`modal-winner-${p[opener].id}`)).toBeDisabled(); // until it stops
     const turn = await H.waitForGame(s.roomCode, (g) => g.currentTurn?.duelGame && g.currentTurn, { label: 'duel game' });
     expect(turn.duelGame.via).toBe('wheel');
-    expect(turn.wheel.options.map((o) => o.name)).toEqual(['Thumb War', 'Staring Contest', 'Arm Wrestle', 'Odds & Evens']);
+    expect(turn.wheel.options.map((o) => o.name)).toEqual(['Thumb War', 'Staring Contest', 'Odds & Evens', 'Arm Wrestle']);   // (in the order Setup lists them)
     await expect(host.getByTestId('duel-game-name')).toHaveText(turn.duelGame.name, { timeout: 8000 });
     for (const n of [opener, bidder, spectator]) await expect(pages[n].getByTestId('phone-duel-game')).toContainText(turn.duelGame.name);
     await expect(host.getByTestId(`modal-winner-${p[opener].id}`)).toBeEnabled();
@@ -187,13 +187,13 @@ async function drawAndSubmit(page, strokes) {
   await page.getByTestId('drawoff-submit').click();
 }
 
-test('AI Draw Off settles the duel: the two duellists draw, the critic, with the host key, picks the higher score', async ({ browser }) => {
+test('AI Art Critic settles the duel: the two duellists draw, the critic, with the host key, picks the higher score', async ({ browser }) => {
   test.setTimeout(90000);
   // the server runs with JB_FAKE_CRITIC=1 in tests: scores come from the drawings, no network, no key spent
   const s = await setup(browser, { 'duel-pick': 'wheel', 'duel-games': '', 'duel-app-draw_off': 'on', 'ai-critic-key': 'sk-e2e-secret-key' });
   try {
     const { host, roomCode, pages, p, opener, bidder, spectator } = s;
-    await expect(host.getByTestId('duel-game-name')).toContainText('AI Draw Off', { timeout: 8000 });
+    await expect(host.getByTestId('duel-game-name')).toContainText('AI Art Critic', { timeout: 8000 });
     await expect(host.getByTestId('critic-status')).toContainText('Ready');
     await expect(host.locator('body')).not.toContainText('sk-e2e-secret-key');
     await H.startDuelApp(host);
@@ -224,11 +224,11 @@ test('AI Draw Off settles the duel: the two duellists draw, the critic, with the
 test('team games come up for a regular duel by default: the picker says who plays, and everyone is dealt onto a team', async ({ browser }) => {
   test.setTimeout(120000);
   const four = ['Alice', 'Bob', 'Charlie', 'Dana'];
-  // the setup screen as a host finds it: "Team games" is its default (the suite's helper otherwise turns it off)
+  // the three team games ticked (the suite's helper otherwise ticks none)
   const { host, hostCtx, roomCode, errors } = await H.createGame(browser, { 'vote-window': '0', 'duel-pick': 'defender', 'duel-table-games': 'teams', 'duel-games': 'Thumb War' });
   const { pages, contexts, errors: phoneErrors } = await H.joinPlayers(browser, roomCode, four);
   try {
-    expect((await H.dbGet(roomCode, 'settings')).duelTableGames).toBe('teams');
+    expect([...(await H.dbGet(roomCode, 'settings')).duelAppGames].sort()).toEqual(['elf_tower_wars', 'gift_conveyor', 'mecha_santa']);
     await H.startGame(host, roomCode);
     const turn = await H.drawGift(host, roomCode, 'Team Gift');
     const p = await H.playersByName(roomCode);
@@ -265,28 +265,110 @@ test('team games come up for a regular duel by default: the picker says who play
   }
 });
 
-test('"Every game the whole table plays" ticks them all on the setup screen; "Only the ones I tick" none', async ({ browser }) => {
+test('Setup, the games on phones: every one but AI Art Critic is ticked to begin with; Clear and Tick all; the ticks are what the room gets', async ({ browser }) => {
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   const host = await ctx.newPage();
   try {
     await host.goto(`${H.BASE}/host.html`);
-    await host.getByTestId('setup-group-minigames').click();                  // the settings are in groups: this one holds the games
+    await host.getByTestId('setup-group-games').click();                  // the settings are in groups: this one holds the games
     const box = (id) => host.locator(`#setting-duel-app-${id}`);
-    await expect(host.locator('#setting-duel-table-games')).toHaveValue('teams');
-    await expect(box('gift_conveyor')).toBeChecked();
-    await expect(box('reindeer_ring_toss')).not.toBeChecked();
-    await host.locator('#setting-duel-table-games').selectOption('all');
-    for (const id of ['gift_conveyor', 'reindeer_ring_toss', 'pass_the_gremlin', 'whack_elf', 'sketch_off']) await expect(box(id)).toBeChecked();
-    await expect(box('draw_off')).not.toBeChecked();                          // needs a key: never automatic
-    await host.locator('#setting-duel-table-games').selectOption('off');
-    for (const id of ['gift_conveyor', 'reindeer_ring_toss', 'whack_elf']) await expect(box(id)).not.toBeChecked();
+    const ALL = ['whack_elf', 'sketch_off', 'pass_the_gremlin', 'reindeer_ring_toss', 'gift_conveyor', 'mecha_santa', 'elf_tower_wars', 'nutcracker_knockout'];
+    for (const id of ALL) await expect(box(id), id).toBeChecked();
+    await expect(box('draw_off')).not.toBeChecked();                          // needs a judge set up: never automatic
+    await expect(host.getByTestId('setup-summary-games')).toContainText('6 in the room · 8 on your phones');
+    // grouped by who plays, so a first-time host can tell them apart
+    await expect(host.locator('[data-kind="everyone"] input[type=checkbox]')).toHaveCount(4);
+    await expect(host.locator('[data-kind="teams"] input[type=checkbox]')).toHaveCount(3);
+    await expect(host.locator('[data-kind="two"] input[type=checkbox]')).toHaveCount(2);
+    await expect(host.getByTestId('setup-tie-note')).toContainText('one of the phone games you ticked');
+    await host.getByTestId('phone-games-none').click();
+    for (const id of ALL) await expect(box(id), id).not.toBeChecked();
+    await box('draw_off').check();
+    await host.getByTestId('phone-games-all').click();                        // (Tick all leaves AI Art Critic as the host set it)
+    for (const id of [...ALL, 'draw_off']) await expect(box(id), id).toBeChecked();
+    await host.getByTestId('phone-games-none').click();
     // the ticks are the fine control: one game added by hand is what the room gets
     await box('reindeer_ring_toss').check();
     await host.getByRole('button', { name: /Create New Game/i }).click();
     await host.waitForSelector('#game-screen', { state: 'visible' });
     const room = (await host.locator('#room-code-display').textContent()).trim();
-    expect((await H.dbGet(room, 'settings')).duelAppGames).toEqual(['reindeer_ring_toss']);
+    const settings = await H.dbGet(room, 'settings');
+    expect(settings.duelAppGames).toEqual(['reindeer_ring_toss']);
+    expect(settings.duelTableGames).toBeUndefined();
+    expect(settings.tiebreakerMethod).toBeUndefined();
   } finally {
     await ctx.close();
   }
+});
+
+test('Setup, the duels in the room: ticked from a list, and your own added, changed and removed through a card', async ({ browser }) => {
+  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const host = await ctx.newPage();
+  const errors = [];
+  host.on('pageerror', (e) => errors.push(e.message));
+  try {
+    await host.goto(`${H.BASE}/host.html`);
+    await host.getByTestId('setup-group-games').click();
+    const tick = (name) => host.locator(`[data-room-game="${name}"]`);
+    for (const name of ['Rock, Paper, Scissors', 'Thumb War', 'Staring Contest', 'Odds & Evens', 'Arm Wrestle', 'Rhyme Battle']) await expect(tick(name), name).toBeChecked();
+    for (const name of ['Tongue Twister', 'Dance-Off', 'Trivia Showdown', 'Paper Plane Throw']) await expect(tick(name), name).not.toBeChecked();
+    await expect(host.getByTestId('room-games')).toContainText('Pin the other thumb for a count of three.');   // each says how it is won
+    // only Thumb War and one of the extra ones tonight
+    for (const name of ['Rock, Paper, Scissors', 'Staring Contest', 'Odds & Evens', 'Arm Wrestle', 'Rhyme Battle']) await tick(name).uncheck();
+    await tick('Dance-Off').check();
+
+    // your own: a card, not a text box
+    await host.getByTestId('room-game-add').click();
+    const card = host.getByTestId('room-game-card');
+    await expect(card).toBeVisible();
+    await expect(host.getByTestId('room-game-name')).toBeFocused();
+    await expect(host.getByTestId('room-game-save')).toBeDisabled();           // it needs a name
+    await host.getByTestId('room-game-name').fill('thumb war');
+    await expect(host.getByTestId('room-game-clash')).toBeVisible();           // not one that is already there
+    await expect(host.getByTestId('room-game-save')).toBeDisabled();
+    await host.getByTestId('room-game-name').fill('Cracker Pull');
+    await host.getByTestId('room-game-how').fill('The bigger half wins');
+    if (process.env.SHOT_DIR) { await host.waitForTimeout(400); await host.screenshot({ path: `${process.env.SHOT_DIR}/setup-own-game-card.png` }); }
+    await host.getByTestId('room-game-save').click();
+    await expect(card).toHaveCount(0);
+    await expect(tick('Cracker Pull')).toBeChecked();
+    await expect(host.getByTestId('setup-summary-games')).toContainText('3 in the room');
+    // change it, cancel a second one with Escape, add and remove a third
+    await host.getByTestId('room-game-edit-0').click();
+    await expect(host.getByTestId('room-game-name')).toHaveValue('Cracker Pull');
+    await host.getByTestId('room-game-how').fill('The bigger half of the cracker wins');
+    await host.getByTestId('room-game-call').check();
+    await host.getByTestId('room-game-save').click();
+    await expect(host.getByTestId('room-games')).toContainText('The bigger half of the cracker wins');
+    await host.getByTestId('room-game-add').click();
+    await host.getByTestId('room-game-name').fill('Never Mind');
+    await host.keyboard.press('Escape');
+    await expect(card).toHaveCount(0);
+    await expect(tick('Never Mind')).toHaveCount(0);
+    await host.getByTestId('room-game-add').click();
+    await host.getByTestId('room-game-name').fill('Sock Toss');
+    await host.getByTestId('room-game-save').click();
+    await host.getByTestId('room-game-remove-1').click();
+    await expect(tick('Sock Toss')).toHaveCount(0);
+
+    await host.getByRole('button', { name: /Create New Game/i }).click();
+    await host.waitForSelector('#game-screen', { state: 'visible' });
+    const room = (await host.locator('#room-code-display').textContent()).trim();
+    const settings = await H.dbGet(room, 'settings');
+    expect(settings.duelGames).toBe('Thumb War\nDance-Off\nCracker Pull');
+    expect(settings.roomGames).toEqual([{ name: 'Cracker Pull', how: 'The bigger half of the cracker wins', call: true }]);
+    expect(errors).toEqual([]);
+  } finally {
+    await ctx.close();
+  }
+});
+
+test('a duel in the room says how it is won under its name, on the console and the phones', async ({ browser }) => {
+  const s = await setup(browser, { 'duel-pick': 'wheel', 'duel-games': 'Thumb War' });
+  try {
+    await expect(s.host.getByTestId('duel-game-name')).toContainText('Thumb War', { timeout: 15000 });
+    await expect(s.host.getByTestId('duel-game-how')).toHaveText('Pin the other thumb for a count of three.');
+    await expect(s.pages[s.spectator].getByTestId('phone-duel-how')).toHaveText('Pin the other thumb for a count of three.', { timeout: 15000 });
+    s.noErrors();
+  } finally { await s.cleanup(); }
 });

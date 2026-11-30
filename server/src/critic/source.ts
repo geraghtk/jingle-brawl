@@ -12,7 +12,7 @@ import { isFixedProvider, operatorCritic, PROVIDERS } from './providers';
 export function criticSource(env: NodeJS.ProcessEnv = process.env): CriticSource {
   const own = operatorCritic(env);
   const offer = (): { custom?: CustomCritic } => (own ? { custom: { name: own.name, local: own.local } } : {});
-  if (env.JB_FAKE_CRITIC === '1') return { make: () => fakeCritic(), fallback: () => fakeCritic(), offer };
+  if (env.JB_FAKE_CRITIC === '1') return { make: (_provider, key) => fakeCritic(key), fallback: () => fakeCritic(), offer };
   return {
     make: (provider, key) => makeCritic(provider, key, env),
     fallback(provider) {

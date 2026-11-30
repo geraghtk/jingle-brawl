@@ -160,6 +160,7 @@ export const ringToss: GameDefinition<RingConfig, RingState, RingAction> = {
   rules: 'Swipe rings from your phone onto the reindeer on the shared screen: every antler tip and the hat tip is 1, a ring on all five is a full set, +5. Throw as many as you can before time runs out (a short reload every 5). A few practice throws first.',
   categories: ['real_time_action', 'physical_coordination', 'cross_device'],
   supportedModes: ['direct_duel', 'party_with_duelists', 'free_for_all'],
+  ranksAll: true,
   compatibility: {
     version: 1, environments: ['in_person', 'remote', 'hybrid'], displayRole: 'required_shared_world', topology: ['phone_to_shared_display'],
     devices: [{ feature: 'touch', required: false, fallback: 'aim and hold-to-charge buttons' }, { feature: 'pointer', required: false }],

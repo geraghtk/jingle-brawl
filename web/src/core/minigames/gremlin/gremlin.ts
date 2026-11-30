@@ -117,6 +117,7 @@ export const gremlin: GameDefinition<GremlinConfig, GremlinState, GremlinAction>
   rules: "Holding the Gremlin? Solve the problem, then pass it on. It goes berserk at a secret moment: don't be holding it!",
   categories: ['real_time_action', 'party_social', 'cross_device'],
   supportedModes: ['direct_duel', 'party_with_duelists', 'free_for_all'],
+  maxPlayers: 8,
   compatibility: {
     version: 1, environments: ['in_person', 'remote', 'hybrid'], displayRole: 'optional_status', topology: ['independent_phone', 'phone_to_phone'],
     devices: [{ feature: 'touch', required: true }, { feature: 'haptics', required: false }, { feature: 'audio', required: false }],

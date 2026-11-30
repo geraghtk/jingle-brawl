@@ -81,7 +81,7 @@ describe('a bot in the main game', () => {
       expect(can).toContainEqual(pick);
     }
     const sketch = choose(g, 'p4', [{ type: 'sketch' }], rng(1)) as Extract<Offer, { type: 'sketch' }>;
-    expect(sketch.drawing).toMatch(/^data:image\/png;base64,/);            // AI Draw Off: a scribble of its own
+    expect(sketch.drawing).toMatch(/^data:image\/png;base64,/);            // AI Art Critic: a scribble of its own
     expect(choose(g, 'p4', [], rng(1))).toBeNull();
   });
 

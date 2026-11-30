@@ -20,6 +20,9 @@ import { usePlayer } from './PlayerContext';
 import { ReprisalCard } from './ReprisalCard';
 import { StatusCard } from './StatusCard';
 import { getDef } from '../core/minigames/registry';
+import { GAMES } from '../core/party';
+import type { PartyGame } from '../core/party';
+import { ArenaWatch } from '../ui/ArenaWatch';
 import { useServerNow } from '../net/hooks';
 import { Briefing, GoFlash, OWN_OPENING, PracticeRibbon, useGo } from '../ui/Briefing';
 import { Ceremony } from '../ui/Ceremony';
@@ -80,12 +83,17 @@ export function GameScreen({ onLeave }: { onLeave: () => void }) {
   const iBid = t && ((t.phase === 'bidding' && t.openerId !== me) || (t.phase === 'endgame_bidding' && t.activePlayerId !== me));
   const myReprisal = t?.phase === 'reprisal' && t.reprisalPlayerId === me;
   const party = t?.phase === 'minigame_party';
-  const drawOff = t?.phase === 'minigame_draw_off'; // AI Draw Off, a duel game
+  const drawOff = t?.phase === 'minigame_draw_off'; // AI Art Critic, a duel game
   const arenaGame = t?.phase === 'minigame_arena' ? game.arenaView?.gameId : undefined;
   const arena = !!arenaGame;
   const ArenaCard = arenaGame ? ARENA_CARDS[arenaGame] : undefined;
   const briefing = arena && game.arenaView?.lifecycle === 'briefing' && !!ArenaCard;   // the instructions, before the game's own card
   const showStatus = !iBid && !myReprisal && !party && !drawOff && !arena;
+  // the table is bigger than this game holds and I am not one of its players this time (core/roster.ts)
+  const partyGame = party ? game.minigame as PartyGame | undefined : undefined;
+  const sitting = arena ? game.arenaView!.mode !== 'direct_duel' && !game.arenaView!.participants.includes(me)
+    : !!partyGame && !!GAMES[partyGame.type] && !(partyGame.participants || []).includes(me);
+  const sittingTitle = arena ? getDef(arenaGame!)?.label : partyGame && GAMES[partyGame.type]?.label;
   const go = useGo(game.arenaView?.lifecycle, game.arenaView?.instanceId);
   useEffect(() => { if (go) buzz(30); }, [go]);
   useWakeLock(!!(party || drawOff || arena));          // a phone must not doze off in the middle of a mini-game
@@ -108,9 +116,10 @@ export function GameScreen({ onLeave }: { onLeave: () => void }) {
       {showStatus && <StatusCard />}
       {iBid && <BidPanel key={`${t!.phase}|${t!.giftId || t!.misfitId}`} />}
       {myReprisal && <ReprisalCard />}
-      {party && <PartyCard />}
+      {party && !sitting && <PartyCard />}
+      {sitting && <ArenaWatch testid="sitout-card" title={sittingTitle || 'Mini-game'} line={game.arenaView?.series ? 'You are sitting this round out. Watch the shared screen: a new crew plays each round.' : 'You are sitting this one out. Watch the shared screen: your turn to play is coming.'} />}
       {drawOff && <DrawOffCard />}
-      {arena && briefing ? <ArenaBriefing />
+      {arena && sitting ? null : arena && briefing ? <ArenaBriefing />
         : arena && (ArenaCard ? <ArenaCard />
         // a game this page doesn't know (the room is newer than the page)
         : <div className="card" role="status" data-testid="arena-unknown"><p>This game needs a newer app. Reload this page to play.</p></div>)}

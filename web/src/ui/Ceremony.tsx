@@ -2,7 +2,7 @@
 // earned count up. It comes up a moment after the game's own ending (which stays behind it) and stays
 // until the room moves on. What it says is core/minigames/ceremony.ts; this only draws it.
 import { useEffect, useRef } from 'react';
-import { CEREMONY_DELAY_MS, ceremonyFor, myEnding, myPartyEnding, partyCeremony } from '../core/minigames/ceremony';
+import { CEREMONY_DELAY_MS, ceremonyFor, myEnding, myPartyEnding, partyCeremony, withSeries, withTie } from '../core/minigames/ceremony';
 import type { ArenaView } from '../core/minigames/runtime';
 import type { PartyGame } from '../core/party';
 import { nameOf } from '../core/names';
@@ -17,9 +17,15 @@ import './arena.css';
 export function Ceremony({ game, av, now, where, me }: { game: Game; av: ArenaView; now: number; where: 'tv' | 'console' | 'phone'; me?: string }) {
   const name = (id: string) => nameOf(game, id, 'Someone');
   const practice = !!game.currentTurn?.lab;
-  const c = av.practice ? null : ceremonyFor(av.result, name, practice);   // a practice round decided nothing: no announcement
+  const said = av.practice ? null : ceremonyFor(av.result, name, practice);   // a practice round decided nothing: no announcement
+  const onTable = giftOnTable(game, game.currentTurn);
+  const c = !said ? said
+    : av.tie ? withTie(said, av.tie, name, { opener: av.tie.openerId ? name(av.tie.openerId) : undefined, gift: !onTable.misfit && onTable.named ? theGift(onTable.named) : undefined })
+    : av.series && av.duelists ? withSeries(said, av.series, av.duelists, name) : said;
   const up = !!c && av.endedAt != null && now >= av.endedAt + CEREMONY_DELAY_MS;
-  const mine = me ? myEnding(av.result, me, av.participants) : 'watched';
+  // (a tie's game: it went well for whoever goes on, badly for the other tied bidders; the rest played for points)
+  const mine = !me ? 'watched' : av.tie ? (av.tie.winners.includes(me) ? 'won' : av.tie.tied.includes(me) && av.tie.winners.length ? 'lost' : 'watched')
+    : myEnding(av.result, me, av.participants);
 
   // once, as it comes up: the points land with a chime on the TV, a phone that won buzzes
   const rung = useRef(false);

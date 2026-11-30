@@ -1,3 +1,5 @@
+# The landing page uses tv-reveal, phone-bid, wheel-rim, game-ringtoss and game-towers. It no longer shows
+# tv-wheel, tv-ringtoss, tv-knockout or tv-mecha (its game cards are sticker tiles): do not add those to web/public/site.
 """The landing page's pictures: crops and shrinks the PNGs tools/shots/site-shots.mjs made into
 web/public/site/*.webp.
     python tools/shots/site-webp.py <rawDir>

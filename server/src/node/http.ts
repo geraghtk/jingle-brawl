@@ -228,6 +228,17 @@ export function createAppServer({ rooms, staticDir, debugApi, limits, trustProxy
         return res.end();
       }
 
+      // Setup checks an AI critic key where it is typed. The key is passed to the provider once and kept nowhere:
+      // never logged, never in a metric's label; the answer carries no part of it (critic.ts: scrub)
+      if (url.pathname === '/api/critic-check' && req.method === 'POST') {
+        const wait = over('critic', req);
+        if (wait) return tooMany(res, wait);
+        const b = ((await body(req)) || {}) as { backend?: unknown; key?: unknown };
+        const out = await rooms.checkCriticKey(b.backend, b.key);
+        metrics.inc('jb_critic_checks_total', { result: out.ok ? 'ok' : out.refused ? 'refused' : 'failed' });
+        return json(res, 200, out);
+      }
+
       if (parts[0] === 'api' && parts[1] === 'rooms') {
         if (parts.length === 2 && req.method === 'POST') {
           const wait = over('create', req);

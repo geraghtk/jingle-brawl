@@ -1,4 +1,4 @@
-// AI Draw Off's critics as players and hosts read them: who each one is, and whether a drawing leaves the server
+// AI Art Critic's judges as players and hosts read them: who each one is, and whether a drawing leaves the server
 // for it. The one list of names: the room server (server/src/critic/providers.ts) adds the addresses and models to
 // these ids and reads the company names from here, so a phone, the console and the server always agree.
 // No web addresses here: the app never names another site (web/src/ui/compliance.test.ts).
@@ -88,7 +88,7 @@ export function criticWhere(id: CriticId, custom?: CustomCritic | null): string 
   }
   const tail = "Players' names are not sent, and each duellist is asked on their phone first.";
   const company = criticCompanyName(id, custom);
-  if (id === 'custom') return `In each Draw Off the two drawings and the drawing prompt are sent to ${company}, a service this server's operator set up, to be judged. ${tail}`;
+  if (id === 'custom') return `In each AI Art Critic duel the two drawings and the drawing prompt are sent to ${company}, a service this server's operator set up, to be judged. ${tail}`;
   const via = criticInfo(id).passesOn ? `${company}, which passes them to the model's maker,` : company;
-  return `In each Draw Off the two drawings and the drawing prompt are sent to ${via} to be judged, and handled under ${possessive(company)} own terms${criticInfo(id).passesOn ? " and the model maker's" : ''}. ${tail}`;
+  return `In each AI Art Critic duel the two drawings and the drawing prompt are sent to ${via} to be judged, and handled under ${possessive(company)} own terms${criticInfo(id).passesOn ? " and the model maker's" : ''}. ${tail}`;
 }

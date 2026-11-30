@@ -219,10 +219,10 @@ describe('sealed-bid duels', () => {
 });
 
 describe('ties', () => {
-  it('a tie is always a whole-table party game: the default mixes Whack-an-Elf and Sketch-Off, never a two-player tiebreak duel', () => {
+  it('a tie is settled by a game from the ticked list (here the two party games), never by a two-player tiebreak duel', () => {
     const types = new Set<string>();
     for (let seed = 1; seed <= 12; seed++) {
-      let g = opened(table(4));
+      let g = opened(table(4, { duelAppGames: ['whack_elf', 'sketch_off'] }));
       g = bid(g, { p2: 2, p3: 2, p4: 0 });
       g = apply(g, A.openerFight(g, 'p2', 'p3', true, ctx(seed).rng));
       g = apply(g, A.startTiebreaker(g, 'p2', 'p3', ctx(seed)));
@@ -234,17 +234,8 @@ describe('ties', () => {
     expect(types).toEqual(new Set(['whack_elf', 'sketch_off']));
   });
 
-  it('games saved with the retired methods ("random", "draw_off") now settle ties with a party game too', () => {
-    for (const tiebreakerMethod of ['random', 'draw_off'] as const) {
-      let g = opened(table(3, { tiebreakerMethod }));
-      g = bid(g, { p2: 2, p3: 2 });
-      g = apply(g, A.hostTieFight(g, ctx()));
-      expect(g.currentTurn?.phase, tiebreakerMethod).toBe('minigame_party');
-    }
-  });
-
   it('Whack-an-Elf: everyone plays, the better tied bidder wins, the best other player gets the Elf Bonus', () => {
-    let g = opened(table(3, { tiebreakerMethod: 'whack_elf' }));
+    let g = opened(table(3, { duelAppGames: ['whack_elf'] }));
     g = bid(g, { p2: 2, p3: 2 });
     g = apply(g, A.hostTieFight(g, ctx()));
     expect(g.currentTurn!.phase).toBe('minigame_party');
@@ -262,7 +253,7 @@ describe('ties', () => {
   });
 
   it('Sketch-Off after a yield (3-way tie): the two most-voted tied bidders duel each other', () => {
-    let g = opened(table(4, { tiebreakerMethod: 'sketch_off' }));
+    let g = opened(table(4, { duelAppGames: ['sketch_off'] }));
     g = bid(g, { p2: 2, p3: 2, p4: 2 });
     g = apply(g, A.startYieldDuel(g, 'p2', 'p3', false, ctx()));
     expect(g.minigame).toMatchObject({ type: 'sketch_off', minigameGoal: 'pick_two' });

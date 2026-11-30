@@ -12,6 +12,7 @@ export interface Limits {
   lobby: Rate;           // GET /api/rooms/:code/lobby (also what guessing room codes would use)
   connect: Rate;         // WebSocket handshakes
   report: Rate;          // POST /api/client-error (a browser's error reports)
+  critic: Rate;          // POST /api/critic-check (Setup checks an AI critic key; each one is a call to the provider)
   socketsPerIp: number;  // open WebSockets at once
 }
 
@@ -21,6 +22,7 @@ export const DEFAULT_LIMITS: Limits = {
   lobby: { burst: 60, perMinute: 60 },
   connect: { burst: 120, perMinute: 120 },
   report: { burst: 20, perMinute: 10 },
+  critic: { burst: 8, perMinute: 4 },
   socketsPerIp: 150,
 };
 
@@ -50,7 +52,7 @@ class Buckets {
   }
 }
 
-export type Kind = 'create' | 'join' | 'lobby' | 'connect' | 'report';
+export type Kind = 'create' | 'join' | 'lobby' | 'connect' | 'report' | 'critic';
 
 export class Limiter {
   private buckets: Record<Kind, Buckets>;
@@ -61,7 +63,7 @@ export class Limiter {
     this.limits = { ...DEFAULT_LIMITS, ...limits };
     this.buckets = {
       create: new Buckets(this.limits.create), join: new Buckets(this.limits.join),
-      lobby: new Buckets(this.limits.lobby), connect: new Buckets(this.limits.connect), report: new Buckets(this.limits.report),
+      lobby: new Buckets(this.limits.lobby), connect: new Buckets(this.limits.connect), report: new Buckets(this.limits.report), critic: new Buckets(this.limits.critic),
     };
   }
 

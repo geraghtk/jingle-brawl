@@ -61,7 +61,7 @@ describe('the docs match the repo', () => {
     const dash = String.fromCharCode(0x2014);
     const RETIRED: [string, RegExp][] = [
       ['Firebase', /firebase/i], ['the old product names', /Jingle Brawl|Yuel|Yule Duel/], ['the old villain', /grinch/i],
-      ['an em dash', new RegExp(dash)], ['the retired pages', /JingleBrawlV2|\b6600\b/],
+      ['an em dash', new RegExp(dash)], ['the retired pages', /JingleBrawlV2|\b6600\b/], ['the old name of AI Art Critic', /AI Draw Off/],
     ];
     const hits = DOCS.flatMap((f) => RETIRED.filter(([, re]) => re.test(read(f))).map(([what]) => `${f}: ${what}`));
     expect(hits).toEqual([]);

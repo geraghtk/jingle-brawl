@@ -1,4 +1,5 @@
 // Sealed bid on the opened gift (main game) or the Misfit (endgame auction).
+import { GiftPhoto } from '../ui/Unwrap';
 import { useState } from 'react';
 import { bidProgress, giftOnTable } from '../core/turn';
 import { avatarColor } from '../ui/avatar';
@@ -35,7 +36,7 @@ export function BidPanel() {
       <div className="bid-kicker f6-cap">Sealed bid</div>
       <div className="bid-title f6-disp" data-testid="bid-title">{screenLine('bidTitle', game)}</div>
       <div className="gift-being-bid">
-        <GiftBox mini hidden id="bid-gift-tile" color={avatarColor(giftName)} />
+        {t.giftId && game.giftPhotos?.[t.giftId] ? <GiftPhoto game={game} giftId={t.giftId} /> : <GiftBox mini hidden id="bid-gift-tile" color={avatarColor(giftName)} />}
         <div className="gift-lines">
           <div className="name" id="bid-gift-name">{giftName}</div>
           <div className="opener-info" id="bid-opener-info">

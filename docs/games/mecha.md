@@ -24,6 +24,8 @@ Each team's view says what it is coming up to (`ahead`, `comingUp` within 12 cou
 
 A new course is laid out for every race (`web/src/core/minigames/mecha/course.ts`, `makeCourse`). Both teams run the same course and get the same kicks (`chance(course.seed, i)`).
 
+It holds 8 (`maxPlayers`): two crews of four. At a bigger table a duel is best of three (`bestOf`) with a new crew each round, the duelists captain every round, and the first to win two rounds wins the duel (see "A series" in `docs/MINIGAMES.md`).
+
 ## Files
 
 | File | What it holds |

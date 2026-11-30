@@ -1,4 +1,4 @@
-// The AI Art Critic, called by the room server for an AI Draw Off duel. Each room brings its own
+// The judge of an AI Art Critic duel, called by the room server. Each room brings its own
 // key (BYO): it is handed in here and never stored. One adapter per kind of API (providers.ts lists who is
 // behind each): Anthropic's Messages API, Gemini, the OpenAI-style chat completions that OpenAI, OpenRouter,
 // Groq, Together AI, Mistral AI and an operator's own endpoint speak, the local critic (ai_art_critic.py,
@@ -223,11 +223,13 @@ export function localCritic(url: string): Critic {
   };
 }
 
+/** The one key the fake critic refuses (so a test can see a refused key without a network). */
+export const FAKE_REFUSED_KEY = 'sk-refuse-me';
 /** Tests: a drawing's score is its length (so a test can choose the winner), no network. */
-export function fakeCritic(): Critic {
+export function fakeCritic(key = ''): Critic {
   return {
     backend: 'fake',
-    async check() {},
+    async check() { if (key === FAKE_REFUSED_KEY) throw new Error('The fake critic refused that key'); },
     async judge(image) { return { rating: image.length % 101, description: 'a drawing', critique: 'Bold lines.', backend: 'fake', model: 'fake' }; },
     async verdict(_p, winner) { return `${winner} wins it, by a whisker.`; },
   };
@@ -255,6 +257,20 @@ export function makeCritic(provider: Provider, key: string, env: NodeJS.ProcessE
   if (e.kind === 'anthropic') return anthropicCritic(key, e.model, e);
   if (e.kind === 'gemini') return geminiCritic(key, e.model);
   return compatCritic(e, key);
+}
+
+/** Is this key good for this provider, asked once of the provider itself (Setup asks as the key is typed, before any
+ *  room exists). `refused`: the provider said no to the key; otherwise the check itself could not be made. The key
+ *  is used for this one request and kept nowhere. */
+export type KeyCheck = { ok: true } | { ok: false; refused: boolean; error: string };
+export async function checkKeyWith(make: (key: string) => Critic, key: string): Promise<KeyCheck> {
+  const k = key.trim().slice(0, 300);
+  if (!k) return { ok: false, refused: true, error: 'No key given' };
+  try { await make(k).check(); return { ok: true }; }
+  catch (e) {
+    const error = scrub((e as Error).message, k);
+    return { ok: false, refused: /refused that key/i.test(error), error };
+  }
 }
 
 /** An error to show the host, without any key in it (providers echo part of a bad key back). The key itself goes,

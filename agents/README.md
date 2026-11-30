@@ -50,7 +50,7 @@ settings, not from the rules (not re-run since the room took over the turn).
 
 - **Can:** the main game (bids, fight or yield, Gambit, Reprisal, steals, the Misfit Lottery) and the
   two party games that settle ties or serve as an in-app duel game: Whack-an-Elf and Sketch-Off.
-- **Cannot:** AI Draw Off (needs the AI critic), and every runtime mini-game (`core/minigames/`: Pass
+- **Cannot:** AI Art Critic (needs the AI critic), and every runtime mini-game (`core/minigames/`: Pass
   the Gremlin, Reindeer Ring Toss, the Great Gift Conveyor, Nutcracker Knockout, Mecha Santa Mayhem,
   Elf Tower Wars): a duel that picks one stalls the agents. Keep them out with `duel-table-games=off`
   and unticked games, or test them with the Playwright specs, the Game Lab and `web/src/sim/` (bots

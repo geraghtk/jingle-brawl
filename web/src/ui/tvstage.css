@@ -224,7 +224,7 @@ html:has(.tv-screen), html:has(.tv-screen) body { overflow: hidden; height: 100%
 .tvs-versus-stage .duel-wheel { width: calc(var(--tvu) * 32) !important; }
 .tvs-versus-stage .wheel-result { margin-top: calc(var(--tvu) * 1); padding: calc(var(--tvu) * .5) calc(var(--tvu) * 2.2) calc(var(--tvu) * .5) calc(var(--tvu) * 1.6); font-size: calc(var(--tvu) * 2.6); box-shadow: calc(var(--tvu) * .35) calc(var(--tvu) * .35) 0 var(--accent); }
 
-/* AI Draw Off */
+/* AI Art Critic */
 .tvs-drawoff { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: calc(var(--tvu) * 1.8); justify-items: center; }
 .tvs-drawoff-head { display: grid; justify-items: center; gap: calc(var(--tvu) * 1.2); text-align: center; }
 .tvs-drawoff-prompt { letter-spacing: -.02em; font-weight: 700; }
@@ -270,6 +270,7 @@ html:has(.tv-screen), html:has(.tv-screen) body { overflow: hidden; height: 100%
 .tv-screen ~ #duel-modal-overlay .dgs-option { font-size: calc(var(--tvu) * 2.2); padding: calc(var(--tvu) * .5) calc(var(--tvu) * 1.6); }
 .tv-screen ~ #duel-modal-overlay .dgs-k, .tv-screen ~ #duel-modal-overlay .dgs-by, .tv-screen ~ #duel-modal-overlay .dgs-rule { font-size: calc(var(--tvu) * 2.3); }
 .tv-screen ~ #duel-modal-overlay .dgs-game { font-size: calc(var(--tvu) * 5.4); }
+.tv-screen ~ #duel-modal-overlay .dgs-how { font-size: calc(var(--tvu) * 2.4); }
 .tv-screen ~ #duel-modal-overlay .vote-gate { padding: calc(var(--tvu) * 1.4) calc(var(--tvu) * 3); gap: calc(var(--tvu) * 1.2) calc(var(--tvu) * 2.4); flex-shrink: 0; }
 .tv-screen ~ #duel-modal-overlay .vote-gate-head { gap: calc(var(--tvu) * 1.4); }
 .tv-screen ~ #duel-modal-overlay .vote-gate-title, .tv-screen ~ #duel-modal-overlay .vote-gate-count { font-size: calc(var(--tvu) * 2.8); }

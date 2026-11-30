@@ -30,7 +30,7 @@ export class RoomClient {
   offset = 0;
   /** A reason the room won't have this screen (no such room, not your token): stop trying. */
   fatal: string | null = null;
-  /** The host's view of AI Draw Off's critic (null: the game has none). */
+  /** The host's view of AI Art Critic's judge (null: the game has none). */
   critic: { ready: boolean; backend?: string; error?: string } | null = null;
   private criticKey: string | null | undefined = undefined;   // waiting to be sent (memory only)
 

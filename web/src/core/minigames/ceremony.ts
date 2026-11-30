@@ -65,6 +65,28 @@ export function ceremonyFor(r: GameResult | null | undefined, name: (id: PlayerI
   return { tone: 'win', headline, sub: reason, stars: winners.map(row), also, scores };
 }
 
+/** A round of a series (core/series.ts): the round's winner and the score so far, or, when the series is won, the duel's. */
+export function withSeries(c: Ceremony, s: { round: number; of: number; toWin: number; wins: Record<PlayerId, number>; over: boolean },
+  duelists: [PlayerId, PlayerId], name: (id: PlayerId) => string): Ceremony {
+  const lead = c.stars[0]?.id;
+  if (c.tone !== 'win' || !lead) return c;
+  const score = `${name(duelists[0])} ${s.wins[duelists[0]] || 0}, ${name(duelists[1])} ${s.wins[duelists[1]] || 0}`;
+  if (s.over) return { ...c, headline: `${name(lead)}'s team wins the duel!`, sub: `Best of ${s.of}: ${score}.` };
+  return { ...c, headline: `Round ${s.round} to ${name(lead)}'s team!`, sub: `${score}. First to ${s.toWin} wins the duel. New crews for round ${s.round + 1}!` };
+}
+
+/** A tied bid's game (core/tiegame.ts): who won the tie and what comes next, in a party game's words. Nothing to
+ *  say yet when the game could not decide (the table plays another). */
+export function withTie(c: Ceremony, tie: { goal: 'pick_one' | 'pick_two'; winners: PlayerId[] }, name: (id: PlayerId) => string, next: { opener?: string; gift?: string } = {}): Ceremony {
+  const w = tie.winners;
+  if (!w.length) return { ...c, tone: 'level', headline: 'Too close to call!', sub: 'One more game settles the tie.', stars: [] };
+  const forGift = next.gift ? ` for ${next.gift}` : ' for the gift';
+  const row = (id: PlayerId): CeremonyRow => [...c.stars, ...c.also, ...c.scores].find((r) => r.id === id) ?? { id, points: 0 };
+  const also = [...c.stars, ...c.also].filter((r) => !w.includes(r.id) && r.points > 0);
+  if (tie.goal === 'pick_two') return { ...c, tone: 'win', headline: `${list(w.map(name))} win the tie!`, sub: `Now they duel each other${forGift}.`, stars: w.map(row), also };
+  return { ...c, tone: 'win', headline: `${name(w[0])} wins the tie!`, sub: `Next: a duel with ${next.opener || 'the Opener'}${forGift}.`, stars: w.map(row), also };
+}
+
 /** How it went for the person holding this phone. */
 export function myEnding(r: GameResult | null | undefined, me: PlayerId, participants: PlayerId[]): 'won' | 'lost' | 'safe' | 'level' | 'watched' {
   if (!r || !participants.includes(me)) return 'watched';

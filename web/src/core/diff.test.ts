@@ -46,7 +46,7 @@ describe('diff', () => {
   });
   it('replays a whole simulated party exactly, step by step', () => {
     const people = Array.from({ length: 5 }, (_, i) => ({ id: `p${i}`, name: `G${i}`, skills: { duel: 0.5, whack: 0.5, sketch: 0.5 } }));
-    const t = new Table({ seed: 3, people, settings: { tiebreakerMethod: 'sketch_off' }, autoHost: { paceMs: 4000 } });
+    const t = new Table({ seed: 3, people, settings: { duelAppGames: ['sketch_off'] }, autoHost: { paceMs: 4000 } });
     const r = rng(3);
     let prev = t.game;
     let steps = 0;

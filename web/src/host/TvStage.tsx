@@ -16,7 +16,7 @@ import '../ui/tvstage.css';
 import { useHost } from './HostContext';
 import { MusicToggle } from './Music';
 import { GiftTiles, nameOf, Rail } from './TvParts';
-import { BetweenScene, BiddingScene, DrawOffScene, EndedScene, EndgameIdleScene, LobbyScene, Paths, RevealScene, SpotScene, TiebreakDuelScene, VersusScene } from './TvScenes';
+import { BetweenScene, BiddingScene, DrawOffScene, EndedScene, EndgameIdleScene, LobbyScene, Paths, RevealScene, SpotScene, TiebreakDuelScene, UnwrapScene, VersusScene } from './TvScenes';
 import { fill, screenLine } from '../ui/quips/pick';
 
 interface Scene { key: string; badge: string; body: ReactNode; focus?: (PlayerId | undefined)[] }
@@ -34,6 +34,8 @@ function sceneOf(game: Game, tiebreakLabel: string): Scene {
   const gift = onTable.misfit ? undefined : onTable.named;   // (a duel over the Misfit says so on its own card)
   const fightingFor = gift ? <>Fighting for <strong>{gift}</strong></> : undefined;
   switch (t.phase) {
+    case 'unwrapping':
+      return { key: `unwrap|${t.giftId}`, badge: '🎁 UNWRAPPING', focus: [t.openerId], body: <UnwrapScene t={t} /> };
     case 'naming':
       return {
         key: `naming|${t.openerId}`, badge: '🎁 UNWRAPPING', focus: [t.openerId],

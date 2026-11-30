@@ -8,32 +8,72 @@ function fakeEl() {
   return { classList: { add: (c: string) => set.add(c), toggle: (c: string, on: boolean) => (on ? set.add(c) : set.delete(c)), has: (c: string) => set.has(c) } };
 }
 
-describe('the top bar and the hero logo: one brand on the first screen', () => {
-  it('hides the bar brand while the hero logo is in view and shows it once the logo has scrolled away', () => {
-    const logo = fakeEl(), bar = fakeEl(), root = fakeEl();
-    const doc = { documentElement: root, querySelector: (s: string) => (s === '.hm-logo' ? logo : s === '.hm-bar' ? bar : null) } as unknown as Document;
+describe('the top bar: tall with the full logo at the top of the page, slim once it scrolls', () => {
+  it('is tall while the top of the page is in view and slim once it has scrolled away', () => {
+    const top = fakeEl(), bar = fakeEl(), root = fakeEl();
+    const doc = { documentElement: root, querySelector: (s: string) => (s === '.hm-top' ? top : s === '.hm-bar' ? bar : null) } as unknown as Document;
     let fire: IntersectionObserverCallback = () => {};
     class IO { constructor(cb: IntersectionObserverCallback) { fire = cb; } observe() {} }
     brandBar(doc, IO);
     expect(root.classList.has('hm-js-brand')).toBe(true);
     const at = (isIntersecting: boolean) => fire([{ isIntersecting } as IntersectionObserverEntry], {} as IntersectionObserver);
     at(true);
-    expect(bar.classList.has('hm-brand-on')).toBe(false);
+    expect(bar.classList.has('hm-small')).toBe(false);
     at(false);
-    expect(bar.classList.has('hm-brand-on')).toBe(true);
+    expect(bar.classList.has('hm-small')).toBe(true);
     at(true);
-    expect(bar.classList.has('hm-brand-on')).toBe(false);
+    expect(bar.classList.has('hm-small')).toBe(false);
   });
-  it('without IntersectionObserver the page is left as it is (the wordmark shows)', () => {
+  it('without IntersectionObserver the page is left as it is (the tall, solid bar)', () => {
     const root = fakeEl();
     const doc = { documentElement: root, querySelector: () => fakeEl() } as unknown as Document;
     brandBar(doc, undefined);
     expect(root.classList.has('hm-js-brand')).toBe(false);
   });
-  it('the bar brand is hidden only by visibility, never display:none (the e2e specs read its text)', () => {
+  it('the page has the marker, one full logo (in the bar, not the hero) and both brands in the bar', () => {
+    const html = readFileSync('web/index.html', 'utf8');
+    expect(html).toContain('class="hm-top"');
+    expect(html.match(/\/site\/logo\.webp/g)?.length).toBe(1);
+    expect(html).toMatch(/class="pg-home hm-brand"[\s\S]*?hm-bar-logo[\s\S]*?hm-bar-small[\s\S]*?<\/a>/);
+  });
+  it('either brand is hidden only by visibility, never display:none (the e2e specs read its text)', () => {
     const css = readFileSync('web/public/site.css', 'utf8');
-    const rules = css.split('}').filter((r) => r.includes('.pg-home') && !r.includes('img'));
+    const rules = css.split('}').filter((r) => /\.hm-bar-(small|logo)/.test(r.split('{')[0] ?? ''));
     expect(rules.some((r) => /visibility:\s*hidden/.test(r))).toBe(true);
     expect(rules.some((r) => /display:\s*none/.test(r))).toBe(false);
+  });
+});
+
+describe('the landing page: one tagline place, no tags on the game tiles, playing apart has a section', () => {
+  const html = readFileSync('web/index.html', 'utf8');
+  const css = readFileSync('web/public/site.css', 'utf8');
+  it('the bar is white in both states: no rule makes it transparent', () => {
+    const rules = css.split('}').filter((r) => /\.hm-bar\b/.test(r.split('{')[0] ?? ''));
+    expect(rules.length).toBeGreaterThan(0);
+    expect(rules.some((r) => /background(-color)?:\s*transparent/.test(r))).toBe(false);
+  });
+  it('the tagline is beside the logo in the bar and under the headline, and the styles show only one at a time', () => {
+    expect(html).toMatch(/class="hm-bar-tag">A game of <span>high stakes<\/span>, <span>low blows<\/span>, and <span>questionable gifts<\/span>\.<\/p>/);
+    expect(html).toMatch(/class="hm-tag">A game of/);
+    expect(css).toMatch(/@media \(min-width: 1100px\) \{\s*\.hm-bar-tag \{ display: block; \}\s*\.hm-tag \{ display: none; \}/);
+  });
+  it('the built-in game tiles carry no who-plays tags', () => {
+    const built = html.slice(html.indexOf('hm-built'), html.indexOf('hm-way-foot', html.indexOf('hm-built')));
+    expect(built.match(/<li>/g)?.length).toBe(9);
+    expect(built).not.toContain('class="tag');
+  });
+  it('each step has its number beside its picture, not inside it', () => {
+    expect(html.match(/<span class="hm-n" aria-hidden="true">\d<\/span>\s*<div class="hm-art"/g)?.length).toBe(4);
+  });
+  it('playing together or apart is a section of its own, linked from the bar and to the guide', () => {
+    const sec = html.slice(html.indexOf('id="anywhere"'), html.indexOf('hm-moments'));
+    expect(sec).toContain('In one room');
+    expect(sec).toContain('On a video call');
+    expect(sec).toContain('href="/play-anywhere.html"');
+    expect(html).toContain('<a href="#anywhere">Play anywhere</a>');
+  });
+  it('the games section has one handwritten note, not three', () => {
+    const sec = html.slice(html.indexOf('id="games"'), html.indexOf('id="anywhere"'));
+    expect((sec.match(/hm-aside|hm-scrawl|way-room[\s\S]*?hm-way-foot/g) ?? []).length).toBe(1);
   });
 });

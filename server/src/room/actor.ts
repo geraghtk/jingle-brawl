@@ -40,7 +40,7 @@ export interface Clock {
 /** A screen's connection; close() drops it (the screen reconnects), as a restart would. */
 export interface Conn { viewer: Viewer; send(msg: ServerMsg): void; close?(): void }
 
-/** Where AI Draw Off's critic comes from: the host's own key (make), or a default (local critic, an env key, tests). */
+/** Where AI Art Critic's judge comes from: the host's own key (make), or a default (local critic, an env key, tests). */
 export interface CriticSource {
   make(provider: Provider, key: string): Critic;
   /** A critic without a key from the host (the local critic, or the server's own env key), if any. */
@@ -69,7 +69,7 @@ export class RoomActor {
   private closed = false;
   /** What each screen was last sent (its view and the version), so the next send is only what changed. */
   private sent = new WeakMap<Conn, { view: Game; version: number }>();
-  /** AI Draw Off's critic. Only in memory: never saved, logged, or put in any view. */
+  /** AI Art Critic's judge. Only in memory: never saved, logged, or put in any view. */
   private critic: { c: Critic; ready: boolean; error?: string; own: boolean } | null = null;
   private judgingFor: number | null = null;
   private criticCalls: number[] = [];
@@ -361,7 +361,7 @@ export class RoomActor {
     return this.deps.seed ? this.deps.seed() : randomInt(2 ** 31);
   }
 
-  // --- AI Draw Off's critic ----------------------------------------------------------------------
+  // --- AI Art Critic's judge ----------------------------------------------------------------------
 
   private provider(): Provider | null {
     return criticIdOf(this.game.settings?.aiCriticBackend);

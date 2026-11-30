@@ -1,5 +1,5 @@
 // What the site tells people and asks them: the one-time notice (landing page, join screen, Setup; never in a game
-// or on the shared screen), AI Draw Off asking each duellist before their drawing goes to another company, and the
+// or on the shared screen), AI Art Critic asking each duellist before their drawing goes to another company, and the
 // host deleting the room at once.
 const { test, expect } = require('@playwright/test');
 const H = require('./helpers');
@@ -59,12 +59,12 @@ test('the join screen at 360x640: the notice never sits over Join; it is gone in
   }
 });
 
-/** A duel the wheel makes an AI Draw Off (the only game on), the critic OpenAI's (the fake critic stands in: no network). */
+/** A duel the wheel makes an AI Art Critic (the only game on), the critic OpenAI's (the fake critic stands in: no network). */
 async function drawOffDuel(browser) {
   const { host, hostCtx, roomCode } = await H.createGame(browser, { 'vote-window': '0', 'duel-pick': 'wheel', 'duel-games': '', 'duel-app-draw_off': 'on', 'ai-critic-key': 'sk-e2e-secret-key' });
   const { pages, contexts } = await H.joinPlayers(browser, roomCode, NAMES);
   const { p, opener, bidder, spectator } = await H.bidIntoDuel(host, roomCode, pages, NAMES, 'Consent Gift');
-  await expect(host.getByTestId('duel-game-name')).toContainText('AI Draw Off', { timeout: 8000 });
+  await expect(host.getByTestId('duel-game-name')).toContainText('AI Art Critic', { timeout: 8000 });
   await H.startDuelApp(host);
   await H.waitForGame(roomCode, (g) => (g.minigame?.phase === 'consent' ? g : false), { label: 'asking the duellists' });
   const { ctx: tvCtx, tv } = await H.openTv(browser, roomCode);
@@ -72,7 +72,7 @@ async function drawOffDuel(browser) {
     close: async () => { await tvCtx.close(); await hostCtx.close(); for (const c of contexts) await c.close(); } };
 }
 
-test('AI Draw Off asks each duellist first: no clock until both say yes, the shared screen says who it waits for', async ({ browser }) => {
+test('AI Art Critic asks each duellist first: no clock until both say yes, the shared screen says who it waits for', async ({ browser }) => {
   test.setTimeout(90000);
   const s = await drawOffDuel(browser);
   try {
@@ -96,7 +96,7 @@ test('AI Draw Off asks each duellist first: no clock until both say yes, the sha
   }
 });
 
-test("a duellist who would rather not: the Draw Off is off, nothing is sent or paid, and the host picks", async ({ browser }) => {
+test("a duellist who would rather not: the AI Art Critic duel is off, nothing is sent or paid, and the host picks", async ({ browser }) => {
   test.setTimeout(90000);
   const s = await drawOffDuel(browser);
   try {
@@ -108,7 +108,7 @@ test("a duellist who would rather not: the Draw Off is off, nothing is sent or p
     expect(g.currentTurn.duelGameOutcome).toMatchObject({ status: 'no_contest' });
     expect(g.lastDuel ?? null).toBeNull();
     expect(Object.fromEntries(Object.entries(g.players).map(([id, x]) => [id, x.chips]))).toEqual(chips);
-    // the only game on was AI Draw Off: the host calls the duel
+    // the only game on was AI Art Critic: the host calls the duel
     await expect(host.getByTestId(`modal-winner-${p[opener].id}`)).toBeEnabled({ timeout: 10000 });
     await H.declareWinner(host, opener);
     await H.waitForGame(roomCode, (x) => (x.lastDuel?.winnerId === p[opener].id ? x : false), { label: 'host picked' });

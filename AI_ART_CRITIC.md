@@ -1,6 +1,6 @@
-# AI Art Critic (AI Draw Off)
+# AI Art Critic
 
-AI Draw Off is an in-app **duel game**: the two duellists get the same prompt and draw on their
+AI Art Critic is an in-app **duel game**: the two duellists get the same prompt and draw on their
 phones, the room watches on the TV, and an AI art critic scores both drawings. The higher score
 wins the duel; a short witty verdict names the winner (flavour only: it can't overrule the
 scores). The room server calls the critic (`server/src/critic/`); no screen ever talks to an AI
@@ -8,7 +8,7 @@ provider.
 
 ## Turning it on
 
-At setup, in the **Duels** group, tick **🎨 AI Draw Off** (in the list of games on phones) and choose **AI Draw Off's critic**:
+At setup, in the **Games** group, tick **🎨 AI Art Critic** (under On your phones, Just the two duellists) and choose **Who judges AI Art Critic**:
 
 | Critic | What you need |
 |---|---|
@@ -53,10 +53,14 @@ every reply (`parseCritique`, `noDashes`, the length caps, a score clamped to 0 
 
 ## Your key (BYO)
 
-- It goes from the host's screen to the room server **once**, over the host's own connection.
+- Setup checks it where you type it (on leaving the field, with **Check key**, or when you press Create): the room
+  server asks the provider once (`POST /api/critic-check`, limited per address) and keeps nothing. The line under the
+  field says accepted or refused. A refused key does not go into a game: fix it, or clear the field and judge the
+  drawings yourself. If the check cannot be made (the provider is down), the game can still be created.
+- For the game it goes from the host's screen to the room server **once**, over the host's own connection.
 - The server keeps it **in memory only**, for that room: never in the game, the database
   (`rooms.db`), the event log, or any screen's view. The host console shows only "Ready".
-- It is checked once with the provider; a refused key is reported without the key in the message
+- The room checks it again with the provider; a refused key is reported without the key in the message
   (`scrub` in `server/src/critic/critic.ts` also hides anything shaped like a key: `sk-`, `AIza`, `gsk_`,
   `tgp_`, any long unbroken token).
 - It is **forgotten** when the game ends, when the room has been idle for 2 hours, when the host

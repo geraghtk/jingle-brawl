@@ -49,7 +49,7 @@ async function wholeGame() {
 async function whackOnce() {
   // everyone bids the same on the first gift: a tie, so the whole table plays Whack-an-Elf
   const people = ['Ada', 'Bo', 'Cy', 'Di'].map((name) => ({ id: name.toLowerCase(), name }));
-  const t = await LiveTable.open({ seed: 2, people, settings: { voteWindow: 0, duelPick: 'off', tiebreakerMethod: 'whack_elf' }, autoHost: brisk });
+  const t = await LiveTable.open({ seed: 2, people, settings: { voteWindow: 0, duelPick: 'off', duelAppGames: ['whack_elf'] }, autoHost: brisk });
   try {
     const until = (ms: number, fn: () => boolean) => (async () => { const end = Date.now() + ms; while (Date.now() < end) { await t.advance(300); if (fn()) return true; } return false; })();
     await until(30000, () => t.game.currentTurn?.phase === 'bidding');

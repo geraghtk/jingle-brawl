@@ -163,7 +163,7 @@ test.describe('Setup: the settings in groups', () => {
       try {
         await host.goto(`${H.BASE}/host.html`);
         const create = host.getByTestId('create-game');
-        const groups = ['chips', 'duels', 'winnings', 'minigames', 'ties'];
+        const groups = ['games', 'duels', 'chips', 'winnings'];
         await expect(create).toBeInViewport({ ratio: 1 });
         for (const g of groups) {
           await expect(host.getByTestId(`setup-group-${g}`)).toHaveAttribute('aria-expanded', 'false');
@@ -196,8 +196,8 @@ test.describe('Setup: the settings in groups', () => {
 
         // every setting is still there
         await host.getByTestId('setup-open-all').click();
-        for (const id of ['starting-chips', 'max-bid', 'base-cost', 'public-chips', 'duel-pick', 'vote-window', 'reprisal-depth', 'spectator-bets', 'duel-games',
-          'max-payout', 'tax-threshold', 'loser-dividend', 'duel-table-games', 'ready-check', 'practice-round', 'pace', 'tiebreaker-method', 'party-prize',
+        for (const id of ['starting-chips', 'max-bid', 'base-cost', 'public-chips', 'duel-pick', 'vote-window', 'reprisal-depth', 'spectator-bets',
+          'max-payout', 'tax-threshold', 'loser-dividend', 'ready-check', 'practice-round', 'pace', 'party-prize',
           'duel-app-whack_elf', 'duel-app-sketch_off', 'duel-app-draw_off', 'duel-app-pass_the_gremlin', 'duel-app-reindeer_ring_toss', 'duel-app-gift_conveyor',
           'duel-app-nutcracker_knockout', 'duel-app-mecha_santa', 'duel-app-elf_tower_wars']) {
           await expect(host.locator(`#setting-${id}`), id).toBeVisible();
@@ -235,9 +235,13 @@ test.describe('Setup: the settings in groups', () => {
       const s = await H.dbGet(room, 'settings');
       expect(s).toMatchObject({
         maxReprisalDepth: 1, maxBid: 4, maxWinnerPayout: 2, loserDividendRule: 'defenders', spectatorBets: 0, voteWindow: 30,
-        readyCheck: true, practiceRound: true, pace: 'normal', duelPick: 'defender', duelTableGames: 'teams', taxThreshold: 2, baseCost: 1,
-        tiebreakerMethod: 'party_mix', partyPrize: 'points_chips',
+        readyCheck: true, practiceRound: true, pace: 'normal', duelPick: 'defender', taxThreshold: 2, baseCost: 1,
+        partyPrize: 'points_chips',
       });
+      // every game on phones but AI Art Critic, the six room duels, and no setting of its own for a tie
+      expect([...s.duelAppGames].sort()).toEqual(['elf_tower_wars', 'gift_conveyor', 'mecha_santa', 'nutcracker_knockout', 'pass_the_gremlin', 'reindeer_ring_toss', 'sketch_off', 'whack_elf']);
+      expect(s.duelGames.split('\n')).toHaveLength(6);
+      expect(s.tiebreakerMethod).toBeUndefined();
       expect(s.startingChips ?? null).toBeNull();
       expect(!!s.publicChips).toBe(false);
     } finally {

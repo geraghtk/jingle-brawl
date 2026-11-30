@@ -4,6 +4,39 @@ What was built and decided, newest first. This is the only place the project's h
 docs describe the code as it is. Dates are when the work was done; "Kevin" is the owner and his calls are
 marked as such. The product was renamed YuleDuel on 2026-11-23 (the repo folder is still `jingle-brawl`).
 
+## 2026-11-29
+
+- The landing page, a further sweep with Kevin: the top bar is white in both states, with the tagline beside the
+  logo while it is tall and a larger mark and wordmark once scrolled; "How the night works" on its own white band,
+  each step's number on a dashed spine between picture and text, step 4 as three short lines ending "becomes the
+  G.O.A.T."; one top-and-bottom gap for every band; the who-plays tags off the game tiles; a section for playing
+  in one room or on a video call ("Same sofa, or six time zones") in place of the strip under "What you need";
+  the copy tightened and the handwritten notes thinned. New stickers: Grump's Gambit (his words: "needs work"),
+  the phone and tablet ("looks like a bandaid"), and a huddle of guests for "Your people".
+- A big table takes turns (Kevin: "we need games to have max participants"; his choices: fair rotation, and the
+  rest watch and back a side). Each game the table plays holds 8 or 10; the duellists always play, the other
+  places go to whoever has sat out the most, people before bots; the roster is fixed when the duel's game is
+  known, the phones of those sitting out say so, and they may stake a chip where bets are on. The same for a party
+  game that settles a tied bid. The landing page no longer says a room holds 50.
+- The limits, thought through with Kevin: Whack-an-Elf and Ring Toss take the whole table (nobody waits on anybody),
+  Sketch-Off 15 (his number), Mecha Santa and the Conveyor 8 (four jobs a team). His idea for those two: at a
+  bigger table the duel is best of three with a new crew each round, first to two.
+- "AI Draw Off" is now "AI Art Critic" everywhere it is read (Kevin). File and code names keep `draw_off`.
+- The AI critic's key is checked where it is typed (Kevin: "when entering the API key, it should be checked that
+  it's valid"): Setup asks the provider through `POST /api/critic-check`, says accepted or refused under the field,
+  and does not create a game with a refused key.
+- A crowd on the shared screen, photographed at 24 and 30: the ready roster shrinks above 12 players, and
+  Whack-an-Elf's live race shows eight rows (the leaders and the duelists) and counts the rest.
+- Setup reworked after Kevin's review ("it's not clear what/when games are being selected for"): one Games
+  group (room duels ticked from a list, your own added through a card with how it is won; phone games grouped
+  by who plays), no Mini-games or Ties groups. A tied bid is settled by one of the ticked phone games that
+  fits the number tied (his rule: a two-captain game only for a tie of two); every game but AI Art Critic is
+  ticked to begin with.
+- A video-call night (Kevin: "presents will need to be input by each player before hand"): with the video-call
+  switch on, each player enters their gift on their phone in the lobby (a name and a photo), nobody else sees
+  it, everyone is dealt somebody else's to open, and a drawn gift is unwrapped on every screen with nothing to
+  type. Givers are told only at the end ("send it to"). His choices: name and photo first, the shop link later.
+
 ## 2026-11-28
 
 - AI Draw Off's critic can be Claude (Anthropic), or OpenRouter, Groq, Together AI or Mistral AI through one
@@ -55,6 +88,19 @@ marked as such. The product was renamed YuleDuel on 2026-11-23 (the repo folder 
   `tools/art/normalize.py`, game art has none, `tools/art/audit.py --check` holds it. New stickers: the room
   duels, a plain phone, four games; the Reprisal reindeer redrawn friendlier and the gingerbread avatar redrawn
   (both at his request).
+- Later the same day, from Kevin looking at the landing page: the top bar is tall and clear with the full logo
+  at the top of the page and draws down to the slim bar with the wordmark on scroll (the hero no longer carries
+  the logo); sections sit closer together; the game cards' pictures (`web/public/site/game-*.webp`) lost the image
+  model's leftover border ("the nutcracker" still showed it) and `audit.py --check` now covers them; the Reprisal
+  reindeer redrawn again, stern with a headband ("too happy looking: it's doing a reprisal"); a screen sticker
+  replaces the eye wherever it stood for the shared screen, and a phone-with-tablet sticker replaces the phone with
+  the red button.
+- And a flow review of the landing page at his request: the headline is "Unwrap. Bid. Duel." over the tagline;
+  "Settle it your way" is two matching cards of sticker tiles ("In the room: bring your own" and "On your devices:
+  nine built in", each of the nine a link to its rules with who plays), so the sideways rail of game cards and the
+  screenshots in the cards are gone; step 4 of "How a night works" is three labelled cards in order (Grump's
+  Gambit, Reindeer Reprisal, Party MVP) where it was three loose stickers; the strip under the hero says what makes
+  it easy and no longer repeats "What you need", which lost the two notes said elsewhere on the page.
 
 ## 2026-11-27
 

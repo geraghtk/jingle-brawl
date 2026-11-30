@@ -1,0 +1,58 @@
+// @ts-check
+// Filling in the host's Setup screen by its controls, for the browser tests and the tools that drive the real
+// pages (the photograph tools, the persona agents, the live table). `settings` maps a control to its value:
+//   '<id>': value           the <select>, tick box or text field `#setting-<id>`
+//   'duel-games': text      the duels played in the room, one per line ('' = none): the ones Setup offers are
+//                           ticked, anything else is added through "Add your own game"
+//   'phone-games': 'all' | 'none' | 'teams'   the games on phones, before any 'duel-app-<id>' tick
+//   'duel-app-<id>': 'on'   one game on phones
+//   'remote': 'on'          "We're playing on a video call" (set first: it lays its own choices on the lists)
+// Older names still work: 'duel-table-games' ('all' | 'off' | 'teams') is 'phone-games', and 'tiebreaker-method'
+// ticks that game (a tied bid is settled by a ticked phone game; with none ticked, by Whack-an-Elf).
+
+/** The team games (a tick each). */
+const TEAM_GAMES = ['gift_conveyor', 'mecha_santa', 'elf_tower_wars'];
+
+/** @param {import('@playwright/test').Page} host  @param {string} text */
+async function setRoomGames(host, text) {
+  const want = String(text).split('\n').map((x) => x.trim()).filter(Boolean);
+  const boxes = host.locator('[data-room-game]');
+  const offered = await boxes.evaluateAll((els) => els.map((e) => e.getAttribute('data-room-game') || ''));
+  const has = (name) => offered.find((o) => o.toLowerCase() === name.toLowerCase());
+  for (const name of offered) await host.locator(`[data-room-game="${name}"]`).setChecked(want.some((w) => w.toLowerCase() === name.toLowerCase()));
+  for (const name of want.filter((w) => !has(w))) {
+    await host.getByTestId('room-game-add').click();
+    await host.getByTestId('room-game-name').fill(name);
+    await host.getByTestId('room-game-save').click();
+    await host.getByTestId('room-game-card').waitFor({ state: 'detached' });
+  }
+}
+
+/** @param {import('@playwright/test').Page} host  @param {'all' | 'none' | 'off' | 'teams'} which */
+async function setPhoneGames(host, which) {
+  await host.getByTestId(which === 'all' ? 'phone-games-all' : 'phone-games-none').click();
+  if (which === 'teams') for (const id of TEAM_GAMES) await host.locator(`#setting-duel-app-${id}`).setChecked(true);
+}
+
+/** Open every group and set each control. A control that is not on the screen is skipped when `optional` lists it.
+ *  @param {import('@playwright/test').Page} host  @param {Record<string, unknown>} settings  @param {string[]} [optional] */
+async function fillSetup(host, settings, optional = []) {
+  if ((await host.getByTestId('setup-open-all').getAttribute('aria-pressed')) !== 'true') await host.getByTestId('setup-open-all').click();
+  const entries = Object.entries(settings);
+  // the whole lists first, then the single ticks laid over them
+  const order = (id) => (id === 'remote' ? -1 : id === 'duel-pick' ? 0 : id === 'phone-games' || id === 'duel-table-games' ? 1 : id === 'duel-games' ? 2 : 3);
+  entries.sort((a, b) => order(a[0]) - order(b[0]));
+  for (const [id, value] of entries) {
+    if (id === 'phone-games' || id === 'duel-table-games') { await setPhoneGames(host, /** @type {any} */ (value)); continue; }
+    if (id === 'duel-games') { if (await host.locator('[data-room-game]').count()) await setRoomGames(host, String(value)); continue; }
+    if (id === 'tiebreaker-method') { if (value === 'sketch_off' || value === 'whack_elf') await host.locator(`#setting-duel-app-${value}`).setChecked(true); continue; }
+    const el = host.locator(`#setting-${id}`);
+    if (optional.includes(id) && !(await el.count())) continue;
+    const kind = await el.evaluate((e) => (e.tagName === 'INPUT' ? /** @type {HTMLInputElement} */ (e).type : e.tagName.toLowerCase()));
+    if (kind === 'select') await el.selectOption(String(value));
+    else if (kind === 'checkbox') await el.setChecked(value === true || value === 'on');
+    else await el.fill(String(value));
+  }
+}
+
+module.exports = { fillSetup, setRoomGames, setPhoneGames, TEAM_GAMES };
