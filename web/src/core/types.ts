@@ -77,6 +77,8 @@ export interface Player {
   age?: number;                    // only for under-16s (the Under-16 Exception); adults aren't asked
   avatar?: string;                 // the avatar they picked (core/avatars.ts); else one follows from the name
   isBot?: boolean;
+  /** Only in what a screen is sent: a bot helping a short team in the game on now. It is never in the room's own players. */
+  fillIn?: boolean;
   duelWins?: number;
   duelLosses?: number;
   votingWins?: number;

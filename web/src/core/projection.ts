@@ -78,6 +78,10 @@ export function projectGame(game: Game, viewer: Viewer, now = Date.now()): Game 
     if (series) g.arenaView.series = series;
     const tie = tieView(game);
     if (tie) g.arenaView.tie = tie;
+    // a short team's bot: the shared screen and the phones draw it like a player while the game is on (the console
+    // lists who is at the table, and it is not)
+    const bot = game.arena?.fill?.bot;
+    if (bot && viewer.kind !== 'host') (g.players ||= {})[bot.id] = { name: bot.name, chips: 0, isBot: true, fillIn: true, connected: true };
   }   // a game's secrets stay with it
 
   // an in-app game has named the duel's winner: its ending says what they take too (the room knows every

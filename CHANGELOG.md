@@ -17,6 +17,9 @@ marked as such. The product was renamed YuleDuel on 2026-11-23 (the repo folder 
 - Bots are for the Game Lab: they leave when the night starts, unless the server keeps them (`JB_FULL_BOTS=1`,
   `fullBots`). The host sets how well they play (`botSkill`, a slider in the Game Lab); Ring Toss bots no longer
   hit every throw.
+- A team one short: the smaller team's captain chooses, while the instructions are up, between a bot helper and
+  playing one short (`arenaFill` in `web/src/core/minigames/runtime.ts`). The bot is in that game only, never a
+  player at the table, and never plays above the middle level (`FILL_IN_SKILL`).
 
 ## 2026-11-30
 

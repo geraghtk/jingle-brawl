@@ -52,8 +52,15 @@ export function standIns(game: Game): PlayerId[] {
   if (a?.lifecycle !== 'active' || a.mode !== 'captain_teams') return [];
   return a.participants.filter((id) => { const p = game.players?.[id]; return !!p && !p.isBot && p.connected === false; });
 }
-/** Everyone the room plays right now: the practice bots, and the stand-ins. */
-export const roomPlayed = (game: Game): PlayerId[] => [...botIds(game), ...standIns(game)];
+/** The bot a short team's captain took for the game on now (core/minigames/runtime.ts: `arenaFill`), if any. */
+export const fillInId = (game: Game): PlayerId | null => arenaOf(game)?.fill?.bot?.id ?? null;
+/** A fill-in never plays better than this, whatever the host set for the lab's bots: it makes up the numbers,
+ *  it does not carry the team. */
+export const FILL_IN_SKILL = 3;
+/** How well `id` plays, 0 to 1. */
+const skillOf = (game: Game, id: PlayerId) => (id === fillInId(game) ? (Math.min(botSkill(game), FILL_IN_SKILL) - 1) / (BOT_SKILLS - 1) : skill01(game));
+/** Everyone the room plays right now: the practice bots, the stand-ins, and a short team's fill-in. */
+export const roomPlayed = (game: Game): PlayerId[] => { const f = fillInId(game); return [...botIds(game), ...standIns(game), ...(f ? [f] : [])]; };
 
 /** A new bot in the lobby. */
 export function addBot(game: Game, ctx: { now: number; rng: Rng }): Plan {
@@ -87,6 +94,7 @@ export function removeBots(game: Game): Plan {
 /** Is there anything on that a bot plays (the room server keeps its tick going while there is)? */
 export function botsBusy(game: Game, now = 0): boolean {
   if (standIns(game).length) return true;
+  if (fillInId(game) && arenaOf(game)?.lifecycle === 'active') return true;
   const bots = botIds(game);
   if (!bots.length) return false;
   // the main game: a bot has a bid, a choice or a call to make (core/botplay.ts)
@@ -106,10 +114,10 @@ function knack(id: PlayerId, seed: number): number {
 
 /** What one bot does on this tick, if anything. */
 export function botMove(game: Game, id: PlayerId, ctx: { now: number; rng: Rng }): Plan | null {
-  if (!isBot(game, id) && !standIns(game).includes(id)) return null;
+  if (!isBot(game, id) && !standIns(game).includes(id) && id !== fillInId(game)) return null;
   const a = arenaOf(game);
   if (a?.lifecycle === 'active' && a.participants.includes(id)) {
-    const f = skill01(game);
+    const f = skillOf(game, id);
     if (ctx.rng() >= (PACE[a.gameId] ?? 0.2) * quick(f)) return null;
     const can = arenaOffers(game, id, ctx.now, ctx.rng) as { kind?: string; variant?: number }[];
     if (!can.length || ctx.rng() < dither(f)) return null;

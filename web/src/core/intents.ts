@@ -46,7 +46,7 @@ const SHAPES: Record<Intent['type'], Record<string, Field>> = {
   start: {}, draw: { giftName: 'text?', seed: 'int?' }, reveal: {}, skip_bidding: {}, start_duel: {}, start_yield_duel: {},
   host_spin: {}, close_voting: {}, start_duel_app: {}, duel_winner: { id: 'id' }, skip_party: {}, endgame: {},
   reveal_auction: {}, skip_auction: {}, auction_duel: {}, complete_drawoff: {}, drawoff_go: {}, end: {},
-  arena_pause: {}, arena_resume: {}, arena_cancel: {}, arena_no_contest: {}, arena_continue: {}, arena_ready: {}, arena_start_now: {}, arena_skip_practice: {},
+  arena_pause: {}, arena_resume: {}, arena_cancel: {}, arena_no_contest: {}, arena_continue: {}, arena_ready: {}, arena_fill: { bot: 'bool' }, arena_start_now: {}, arena_skip_practice: {},
   lab_start: { gameId: 'id', players: 'ids', mode: 'mode?', duelists: 'ids?' }, lab_end: {}, lab_add_bot: {}, lab_remove_bots: {}, bot_skill: { level: 'int' },
   admin_set_chips: { pid: 'id', chips: 'int' }, admin_add_gift: { name: 'text', ownerId: 'id' },
   admin_save_gift: { giftId: 'id', name: 'text?', naughtyLevel: 'int', ownerId: 'idOrNull' },

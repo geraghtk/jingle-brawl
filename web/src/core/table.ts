@@ -15,7 +15,7 @@ import * as D from './duel';
 import * as DO from './drawoff';
 import type { DrawOff } from './drawoff';
 import { chooseDuelGame, duelAppWinner, duelGameStep, duelOptions, duelPicker, SPIN_MS, spinDuelGame, startDuelApp } from './duelgame';
-import { arenaAct, arenaCountdown, arenaForReal, arenaOf, arenaOffers, arenaPause, arenaReady, arenaResume, arenaStop, canAct } from './minigames/runtime';
+import { arenaAct, arenaCountdown, arenaFill, arenaForReal, arenaOf, arenaOffers, arenaPause, arenaReady, arenaResume, arenaStop, canAct, fillOpen } from './minigames/runtime';
 import { endLab, inLab, startLab } from './minigames/lab';
 import { addBot, removeBots, setBotSkill } from './bots';
 import { canStart } from './botplay';
@@ -82,6 +82,7 @@ export type Offer =
   | { type: 'drawoff_go' }        // the host: start the Draw Off without waiting for a duellist's answer
   | { type: 'arena_pause' } | { type: 'arena_resume' } | { type: 'arena_cancel' } | { type: 'arena_no_contest' }
   | { type: 'arena_ready' }      // a player has read the instructions: ready to start
+  | { type: 'arena_fill'; bot: boolean }   // the short team's captain: a bot to make up the numbers, or play one short
   | { type: 'arena_start_now' }  // the host: start the countdown without waiting for the rest
   | { type: 'arena_continue' }   // a finished mini-game's ending is on screen: on to the duel now, without waiting it out
   | { type: 'arena_skip_practice' }   // the host: enough practice, start the real game now
@@ -188,6 +189,7 @@ function phoneOffers(game: Game, me: PlayerId, now: number): Offer[] {
     }
     case 'minigame_arena': {
       const a = arenaOf(game);
+      if (fillOpen(a) && a!.fill!.captainId === me) return [{ type: 'arena_fill', bot: true }, { type: 'arena_fill', bot: false }];
       if (a?.lifecycle === 'briefing') return a.participants.includes(me) && !a.briefing?.ready?.[me] ? [{ type: 'arena_ready' }] : [];
       return arenaOffers(game, me, now, seeded(now)).map((action): Offer => ({ type: 'arena', action }));
     }
@@ -361,6 +363,7 @@ export function perform(game: Game, who: Who, offer: Offer, ctx: { now: number; 
     case 'arena_cancel': return arenaStop(game, 'cancelled', ctx.now);
     case 'arena_no_contest': return arenaStop(game, 'no_contest', ctx.now);
     case 'arena_ready': return arenaReady(game, who as PlayerId, ctx.now);
+    case 'arena_fill': return arenaFill(game, who as PlayerId, offer.bot, ctx);
     case 'arena_start_now': return arenaCountdown(game, ctx.now, true);
     case 'arena_continue': return arenaOver(game, ctx);
     case 'arena_skip_practice': return arenaForReal(game, ctx, true);

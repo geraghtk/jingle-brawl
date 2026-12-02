@@ -51,7 +51,7 @@ export function ArenaNow() {
     ? `${name(av.duelists[0])} vs ${name(av.duelists[1])}${av.participants.length > 2 ? `, ${av.participants.length} playing` : ''}`
     : `${av.participants.length} playing`;
   const s = av.series && av.duelists ? av.series : null;
-  const ready = (id: string) => !!av.briefing?.ready.includes(id) || !!game.players?.[id]?.isBot;
+  const ready = (id: string) => !!av.briefing?.ready.includes(id) || !!game.players?.[id]?.isBot || id === av.fill?.bot?.id;   // (a short team's bot is not at the table, so the console has no player for it)
   const waiting = av.participants.filter((id) => !ready(id));
   const c = av.lifecycle === 'completed' || av.lifecycle === 'cancelled' ? arenaCeremony(game, av) : null;
   let state: string, clock: string | undefined, line: string | undefined;
@@ -59,6 +59,8 @@ export function ArenaNow() {
     state = av.briefing?.goAt ? 'Starting' : 'Instructions are up';
     clock = av.briefing?.goAt ? `${Math.max(1, secsLeft(av.briefing.goAt, now))}s` : undefined;
     line = waiting.length ? `Ready ${av.participants.length - waiting.length} of ${av.participants.length}. Waiting for ${some(waiting.map(name))} to press Ready` : 'Everyone is ready';
+    // uneven teams: the short team's captain is choosing between a bot and one short (runtime.ts: arenaFill)
+    if (av.fill && !av.fill.choice && !av.briefing?.goAt) line += `. ${name(av.fill.captainId)} is choosing: a bot helper, or one short`;
   } else if (av.lifecycle === 'active') {
     state = av.practice ? 'Practice round' : 'Playing';
     clock = av.practice?.endsAt ? `${secsLeft(av.practice.endsAt, now)}s` : undefined;

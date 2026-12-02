@@ -49,6 +49,16 @@
 .brief-ready:active { transform: translateY(4px); box-shadow: 0 2px 0 #0f8a66; }
 @keyframes briefPulse { 50% { filter: brightness(1.12); } }
 .brief-wait { margin: 0; font: 800 17px/1.3 var(--f6-disp, system-ui); }
+/* uneven teams: the short team's captain chooses a bot or one short (the note is what everyone else reads) */
+.brief-fill-note { margin: 0; padding: 8px 12px; border-radius: 12px; background: #fff4d6; box-shadow: inset 0 0 0 2px #f2c94c; font: 700 15px/1.35 var(--f6-body, system-ui); }
+.brief-tv .brief-fill-note { font-size: clamp(16px, 2.8vh, 32px); padding: 1.2vh 1.4vw; border-radius: 2vh; }
+.brief-fill { display: grid; gap: 10px; padding: 12px; border-radius: 18px; background: #fff4d6; box-shadow: inset 0 0 0 2px #f2c94c; }
+.brief-fill-q { margin: 0; font: 600 16px/1.35 var(--f6-body, system-ui); }
+.brief-fill-q b { display: block; font: 900 19px/1.2 var(--f6-disp, system-ui); margin-bottom: 2px; }
+.brief-fill-btn { width: 100%; min-height: 58px; border: 0; border-radius: 16px; background: #fff; color: #1d2a3a; font: 900 20px/1 var(--f6-disp, system-ui); box-shadow: inset 0 0 0 3px #1d2a3a, 0 4px 0 #1d2a3a; -webkit-tap-highlight-color: transparent; }
+.brief-fill-btn.brief-fill-bot { background: #18b88a; color: #fff; box-shadow: 0 5px 0 #0f8a66; }
+.brief-fill-btn:active { transform: translateY(3px); }
+.brief-phone .brief-fill { position: sticky; bottom: 10px; z-index: 2; margin-top: 10px; box-shadow: inset 0 0 0 2px #f2c94c, 0 0 0 10px #fff; }
 .brief-count { font: 900 96px/1 var(--f6-disp, system-ui); color: #ff3366; animation: briefCount .9s ease-out both; }
 @keyframes briefCount { 0% { opacity: 0; transform: scale(1.8); } 20% { opacity: 1; transform: scale(1); } 100% { opacity: .5; transform: scale(.85); } }
 /* the TV: the same card, sized for the room */

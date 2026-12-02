@@ -8,7 +8,9 @@ import type { Rng } from '../rng';
 import { refuse, Tx } from '../tx';
 import type { Game, Plan, PlayerId } from '../types';
 import type { Deadline, GameDefinition, GameResult, Lifecycle, MatchCtx, MatchMode, Transition } from './contracts';
+import { BOT_NAMES } from '../botPools';
 import { CEREMONY_DELAY_MS } from './ceremony';
+import { checkAssignment } from './engines/teams';
 import { getDef } from './registry';
 
 export interface ArenaInstance {
@@ -37,7 +39,14 @@ export interface ArenaInstance {
   /** A practice round (the first time a game comes up in a night): nothing it decides counts, and when its
    *  time is up (`endsAt`, set as it begins) or it ends by itself the same game starts again for real. */
   practice?: { on: true; endsAt?: number };
+  /** A team game whose teams are uneven: the short team's captain chooses, while the instructions are up, between
+   *  a bot to make up the numbers and playing one short (`arenaFill`). No choice made: one short. */
+  fill?: FillIn;
 }
+
+/** The short team's captain, what they chose, and the bot if they took one. The bot is in this game only: it is
+ *  never a player at the table (no chips, gift, bid or vote), and it goes when the game does. */
+export interface FillIn { captainId: PlayerId; choice?: 'bot' | 'short'; bot?: { id: PlayerId; name: string } }
 
 /** Once everyone is ready: 3, 2, 1 and the game starts. */
 export const READY_COUNT_MS = 3000;
@@ -64,6 +73,8 @@ export interface ArenaView {
   briefing?: { ready: PlayerId[]; goAt?: number; real?: true };
   /** A practice round is on: nothing counts; it ends at `endsAt` and the game starts again for real. */
   practice?: { on: true; endsAt?: number };
+  /** Uneven teams: the short team's captain, their choice, and the bot they took (if they did). */
+  fill?: FillIn;
   /** The game named the duel's winner: what they take when it is handed off (core/stakes.ts, added by the projection). */
   stakes?: import('../stakes').DuelStakes;
   /** The duel is a series (a new crew each round): the round and the score (core/series.ts, added by the projection). */
@@ -84,6 +95,9 @@ function ctxFor(game: Game, a: Pick<ArenaInstance, 'instanceId' | 'mode' | 'part
 
 /** Apply a transition: the new state, deadlines, result, events, one version up. */
 function commit(tx: Tx, a: ArenaInstance, tr: Transition<unknown>, now: number, extra: Partial<ArenaInstance> = {}) {
+  // a bot filling in on a short team earns nothing: it is not at the table
+  const bot = a.fill?.bot?.id;
+  if (bot && tr.result?.rewards) tr = { ...tr, result: { ...tr.result, rewards: tr.result.rewards.filter((r) => r.playerId !== bot) } };
   const next: ArenaInstance = {
     ...a, ...extra, state: tr.state, stateVersion: a.stateVersion + 1,
     deadlines: tr.result ? [] : tr.deadlines ?? a.deadlines,
@@ -94,7 +108,7 @@ function commit(tx: Tx, a: ArenaInstance, tr: Transition<unknown>, now: number, 
 }
 
 /** Start a game inside the caller's transaction. With duelists (gift stakes) the mode must always resolve them. */
-export function startArena(tx: Tx, gameId: string, o: { mode: MatchMode; participants: PlayerId[]; duelists?: [PlayerId, PlayerId]; config?: unknown; briefing?: boolean; practice?: boolean },
+export function startArena(tx: Tx, gameId: string, o: { mode: MatchMode; participants: PlayerId[]; duelists?: [PlayerId, PlayerId]; config?: unknown; briefing?: boolean; practice?: boolean; fill?: PlayerId },
   ctx: { now: number; rng: Rng }): { error?: string } {
   const def = getDef(gameId);
   if (!def) return { error: `no game ${gameId}` };
@@ -118,7 +132,7 @@ export function startArena(tx: Tx, gameId: string, o: { mode: MatchMode; partici
   if (o.briefing && made.lifecycle === 'active') {
     const left = Object.fromEntries(made.deadlines.map((d) => [d.id, Math.max(0, d.at - ctx.now)]));
     const ready = Object.fromEntries(o.participants.filter((id) => tx.game.players?.[id]?.isBot).map((id) => [id, true as const]));
-    const waiting: ArenaInstance = { ...made, lifecycle: 'briefing', paused: { at: ctx.now, left }, deadlines: [], briefing: { ready } };
+    const waiting: ArenaInstance = { ...made, lifecycle: 'briefing', paused: { at: ctx.now, left }, deadlines: [], briefing: { ready }, ...(o.fill ? { fill: { captainId: o.fill } } : {}) };
     tx.set('arena', awaited(tx.game, waiting).length ? waiting : { ...waiting, briefing: { ready, goAt: ctx.now + READY_COUNT_MS } });
   }
   tx.set('currentTurn/phase', 'minigame_arena').event(`${def.emoji} ${def.label}!`, 'duel');
@@ -137,9 +151,43 @@ export function arenaReady(game: Game, who: PlayerId, now: number): Plan {
   if (a?.lifecycle !== 'briefing') return refuse('The game has started');
   if (!a.participants.includes(who)) return refuse("You're not in this game");
   if (a.briefing?.ready?.[who]) return refuse('Already ready');
+  if (fillOpen(a) && who === a.fill!.captainId) return refuse('Choose first: a bot, or one short');
   const next: ArenaInstance = { ...a, stateVersion: a.stateVersion + 1, briefing: { ...a.briefing, ready: { ...(a.briefing?.ready || {}), [who]: true } } };
   if (!next.briefing!.goAt && !awaited(game, next).length) next.briefing!.goAt = now + READY_COUNT_MS;
   return new Tx(game).set('arena', next).plan();
+}
+
+/** Is the short team's captain still to choose (only while the instructions are up, before the count)? */
+export const fillOpen = (a: ArenaInstance | null | undefined): boolean => !!a?.fill && !a.fill.choice && a.lifecycle === 'briefing' && !a.briefing?.goAt;
+
+/** The short team's captain chooses: a bot to make up the numbers, or play one short. With a bot the game is set up
+ *  afresh with the bot on their team (nothing has started: the instructions are still up). */
+export function arenaFill(game: Game, who: PlayerId, bot: boolean, ctx: { now: number; rng: Rng }): Plan {
+  const a = arenaOf(game);
+  const def = getDef(a?.gameId);
+  if (!a || !def || !a.fill || a.lifecycle !== 'briefing') return refuse('Nothing to choose');
+  if (who !== a.fill.captainId) return refuse('The captain of the short team chooses');
+  if (a.fill.choice) return refuse('Already chosen');
+  if (a.briefing?.goAt) return refuse('The game is starting');
+  if (!bot) return new Tx(game).set('arena', { ...a, stateVersion: a.stateVersion + 1, fill: { ...a.fill, choice: 'short' } }).plan();
+  const cfg = (a.config || {}) as { teams?: unknown };
+  const deal = checkAssignment(cfg.teams, a.duelists);
+  const mine = deal?.teams.find((t) => t.captainId === who), theirs = deal?.teams.find((t) => t.captainId !== who);
+  if (!deal || !mine || !theirs || mine.memberIds.length >= theirs.memberIds.length) return refuse('Your team is not short');
+  let id = '';
+  do id = `fill_${Math.floor(ctx.rng() * 36 ** 6).toString(36).padStart(6, '0')}`; while (game.players?.[id] || a.participants.includes(id));
+  const taken = new Set(Object.values(game.players || {}).map((p) => p.name));
+  const start = parseInt(id.slice(5), 36) % BOT_NAMES.length;
+  const name = BOT_NAMES.map((_, i) => `Bot ${BOT_NAMES[(start + i) % BOT_NAMES.length]}`).find((n) => !taken.has(n)) ?? 'Bot Helper';
+  const teams = deal.teams.map((t) => (t === mine ? { ...t, memberIds: [...t.memberIds, id] } : t));
+  const config = { ...cfg, teams: { ...deal, teams } };
+  const instanceId = `${a.gameId}-${ctx.now.toString(36)}-${Math.floor(ctx.rng() * 1e6).toString(36)}`;
+  const base = { instanceId, mode: a.mode, participants: [...a.participants, id], duelists: a.duelists };
+  const tr = def.createInitialState(ctxFor(game, base, ctx.now, ctx.rng), config as never);
+  const left = Object.fromEntries((tr.deadlines || []).map((d) => [d.id, Math.max(0, d.at - ctx.now)]));
+  const next: ArenaInstance = { ...a, ...base, config, state: tr.state, stateVersion: a.stateVersion + 1, deadlines: [], paused: { at: ctx.now, left },
+    fill: { ...a.fill, choice: 'bot', bot: { id, name } } };
+  return new Tx(game).set('arena', next).event(`🤖 ${name} joins ${game.players?.[who]?.name || 'the short team'}'s team for this game`, 'duel').plan();
 }
 
 /** Start the countdown without waiting any longer: the host's button, and the room's own step when nobody is left to wait for. */
@@ -184,6 +232,7 @@ export function arenaForReal(game: Game, ctx: { now: number; rng: Rng }, byHost 
     ...base, gameId: a.gameId, defVersion: def.version, config: a.config, lifecycle: 'briefing', stateVersion: 0, state: tr.state, deadlines: [],
     paused: { at: ctx.now, left }, briefing: { ready, goAt: ctx.now + REAL_COUNT_MS, real: true }, recent: [],
     overrides: byHost && !due ? [{ at: ctx.now, what: 'practice cut short' }] : [], startedAt: ctx.now,
+    ...(a.fill ? { fill: a.fill } : {}),
   };
   return new Tx(game).set('arena', next).event(`${def.emoji} That was practice. Now for real!`, 'duel').plan();
 }
@@ -312,6 +361,6 @@ export function arenaView(a: ArenaInstance, viewer: { kind: 'host' } | { kind: '
   return { instanceId: a.instanceId, gameId: a.gameId, mode: a.mode, lifecycle: a.lifecycle, stateVersion: a.stateVersion, ...(pausedAt != null ? { pausedAt } : {}),
     ...(a.endedAt != null ? { endedAt: a.endedAt } : {}),
     ...(a.lifecycle === 'briefing' ? { briefing: { ready: Object.keys(a.briefing?.ready || {}), ...(a.briefing?.goAt ? { goAt: a.briefing.goAt } : {}), ...(a.briefing?.real ? { real: true as const } : {}) } } : {}),
-    ...(a.practice ? { practice: a.practice } : {}),
+    ...(a.practice ? { practice: a.practice } : {}), ...(a.fill ? { fill: a.fill } : {}),
     participants: a.participants, ...(a.duelists ? { duelists: a.duelists } : {}), ...(a.result ? { result: a.result } : {}), view };
 }

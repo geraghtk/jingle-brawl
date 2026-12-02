@@ -90,3 +90,61 @@ test('the host can start without waiting; Whack-an-Elf\'s intro waits for Ready 
     for (const c of contexts) await c.close();
   }
 });
+
+test('uneven teams: the short team captain takes a bot helper on their phone; it plays, and never sits at the table', async ({ browser }) => {
+  test.setTimeout(240000);
+  const names = ['Alice', 'Bob', 'Charlie', 'Dana', 'Eli'];
+  const t = await H.toArena(browser, {
+    names, gift: 'Team Gift', gameName: 'Conveyor',
+    settings: { 'ready-check': 'on', 'vote-window': '0', 'duel-pick': 'wheel', 'duel-games': '', 'duel-app-gift_conveyor': 'on' },
+  });
+  const shot = async (page, name) => { if (process.env.SHOT_DIR) { await page.waitForTimeout(900); await page.screenshot({ path: `${process.env.SHOT_DIR}/${name}.png` }); } };
+  try {
+    const arena = await H.dbGet(t.roomCode, 'arena');
+    expect(arena.lifecycle).toBe('briefing');
+    expect(arena.participants).toHaveLength(5);
+    const capName = names.find((n) => t.p[n].id === arena.fill.captainId);
+    expect([t.opener, t.bidder]).toContain(capName);
+    const cap = t.pages[capName];
+    const other = t.pages[names.find((n) => n !== capName)];
+
+    // the captain's phone asks; nobody else's does, and they read who is choosing
+    await expect(cap.getByTestId('briefing-fill')).toContainText('Your team is one short');
+    await expect(cap.getByTestId('briefing-ready')).toHaveCount(0);
+    await expect(other.getByTestId('briefing-fill')).toHaveCount(0);
+    await expect(other.getByTestId('briefing-fill-note')).toContainText(`${capName}'s team is one short`);
+    await expect(t.tv.getByTestId('briefing-fill-note')).toContainText(`${capName}'s team is one short`);
+    await expect(t.host.getByTestId('now-playing')).toContainText(`${capName} is choosing`);
+    await shot(cap, 'fill-captain-phone'); await shot(other, 'fill-other-phone'); await shot(t.tv, 'fill-tv'); await shot(t.host, 'fill-console');
+
+    // a bot helper: on the roster of every screen, ready; the captain then says Ready like anyone
+    await cap.getByTestId('briefing-fill-bot').click();
+    await expect(cap.getByTestId('briefing-fill')).toHaveCount(0);
+    await expect(t.tv.getByTestId('briefing-fill-note')).toHaveCount(0);
+    await expect(t.tv.locator('.brief-roster li')).toHaveCount(6);
+    await expect(t.tv.locator('.brief-roster li.ready')).toContainText('Bot ');
+    await expect(other.locator('.brief-roster li')).toHaveCount(6);
+    await shot(cap, 'fill-captain-after'); await shot(t.tv, 'fill-tv-after');
+    const after = await H.dbGet(t.roomCode, 'arena');
+    expect(after.participants).toHaveLength(6);
+    const bot = after.fill.bot.id;
+    // never at the table: the room's players are the five people, and the console's list has no bot
+    expect(Object.keys(await H.dbGet(t.roomCode, 'players'))).toHaveLength(5);
+    await expect(t.host.locator('#connected-count')).toHaveText('5');
+    await expect(t.host.getByTestId('now-playing')).not.toContainText('Someone');
+
+    for (const n of names) await t.pages[n].getByTestId('briefing-ready').click();
+    await H.waitForGame(t.roomCode, (g) => (g.arena?.lifecycle === 'active' ? g : false), { label: 'the game started', timeout: 15000 });
+    await expect(t.tv.getByTestId('conveyor-stage')).toBeVisible();
+    // the room plays the bot: the game moves on though no person has pressed anything
+    const v0 = (await H.dbGet(t.roomCode, 'arena')).stateVersion;
+    await H.waitForGame(t.roomCode, (g) => (g.arena?.stateVersion > v0 ? g : false), { label: 'the bot pressed something', timeout: 20000 });
+    await shot(t.tv, 'fill-tv-playing'); await shot(cap, 'fill-captain-playing');
+    // the host ends it: the bot goes with the game
+    await t.host.getByTestId('arena-cancel').click();
+    await t.host.getByTestId('dialog-confirm').click();
+    await H.waitForGame(t.roomCode, (g) => (!g.arena ? g : false), { label: 'the game is gone', timeout: 15000 });
+    expect(Object.keys(await H.dbGet(t.roomCode, 'players'))).not.toContain(bot);
+    expect([...t.errors, ...t.phoneErrors, ...t.tvErrors]).toEqual([]);
+  } finally { await t.close(); }
+});

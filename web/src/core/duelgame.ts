@@ -251,7 +251,13 @@ function startTeams(tx: Tx, game: Game, def: GameDefinition, duelists: [PlayerId
   const table = [...new Set([...duelists, ...players])];
   const deal = assignTeams(duelists, table, ctx.rng, { pairs: game.teamPairs || {} });
   tx.set('teamPairs', recordPairs(deal.teams, game.teamPairs || {}));
-  return startArena(tx, def.id, { mode: 'captain_teams', participants: table, duelists, config: pacedConfig(game.settings, def.id, { teams: deal }), ...o }, ctx);
+  // uneven teams: the short team's captain chooses between a bot and playing one short, while the instructions
+  // are up (a captain who is a bot, or whose phone has dropped, plays one short)
+  const [a, b] = deal.teams;
+  const short = a.memberIds.length < b.memberIds.length ? a : b.memberIds.length < a.memberIds.length ? b : null;
+  const cap = short ? game.players?.[short.captainId] : null;
+  const fill = o.briefing && short && cap && !cap.isBot && cap.connected !== false ? short.captainId : undefined;
+  return startArena(tx, def.id, { mode: 'captain_teams', participants: table, duelists, config: pacedConfig(game.settings, def.id, { teams: deal }), ...o, fill }, ctx);
 }
 
 /** A finished mini-game's ending has been on the screens: back to the duel (runtime handoff), or, in a series

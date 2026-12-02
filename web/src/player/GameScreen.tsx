@@ -69,7 +69,7 @@ function ArenaBriefing() {
   const av = game.arenaView!;
   const def = getDef(av.gameId);
   if (!def) return null;
-  return <Briefing game={game} av={av} label={def.label} emoji={def.emoji} rules={def.rules} now={now} me={me} where="phone" onReady={() => { buzz(20); void send({ type: 'arena_ready' }, { quiet: true }); }} />;
+  return <Briefing game={game} av={av} label={def.label} emoji={def.emoji} rules={def.rules} now={now} me={me} where="phone" onReady={() => { buzz(20); void send({ type: 'arena_ready' }, { quiet: true }); }} onFill={(bot) => { buzz(20); void send({ type: 'arena_fill', bot }); }} />;
 }
 
 export function GameScreen({ onLeave }: { onLeave: () => void }) {
