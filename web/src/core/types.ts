@@ -21,6 +21,8 @@ export interface RoomGameNote { name: string; how?: string; call?: boolean }
 
 export interface Settings {
   publicChips?: boolean;
+  /** The host lets each new name in, in the lobby too (after the start that is always so: core/door.ts). */
+  joinApproval?: boolean;
   startingChips?: number;          // absent = variable (10, or 12 for 11+ players)
   maxReprisalDepth?: number;
   maxBid?: number;
@@ -58,6 +60,9 @@ export interface Settings {
    *  (`sanitizeSettings` drops it). */
   aiCriticCustom?: import('./critics').CustomCritic;
 }
+
+/** A new name waiting for the host to let them in (core/door.ts). */
+export interface Knock { name: string; at: number; age?: number; avatar?: string }
 
 export interface Player {
   name: string;
@@ -201,6 +206,8 @@ export interface Game {
   currentTurn?: Turn | null;
   minigame?: import('./party').PartyGame | import('./drawoff').DrawOff | null;
   lastDuel?: LastDuel | null;
+  /** New names waiting at the door (core/door.ts). The host sees them all; a phone sees only its own. */
+  knocks?: Record<PlayerId, Knock> | null;
   /** The mini-games this table has already played tonight (so only the first go gets a practice round). */
   triedGames?: Record<string, true> | null;
   /** Spectator bets: chips left in the pool by earlier duels, waiting for the next one (scoring.ts). */

@@ -4,6 +4,17 @@ What was built and decided, newest first. This is the only place the project's h
 docs describe the code as it is. Dates are when the work was done; "Kevin" is the owner and his calls are
 marked as such. The product was renamed YuleDuel on 2026-11-23 (the repo folder is still `jingle-brawl`).
 
+## 2026-12-02
+
+- The rule pages' type is one scale (tokens in `web/public/pages.css`: four sizes of running text, two of card
+  headings, where there were about a dozen near-duplicates); the quick card reads at body size on a screen and
+  packs its cards in columns. The console's Rules button lost its underline.
+- Room codes are six characters (`web/src/core/roomcode.ts`), and wrong codes are limited per address on the lobby,
+  join and socket routes (`miss` in `server/src/node/limits.ts`).
+- The door (`web/src/core/door.ts`): once the night has started a new name waits until the host lets them in or
+  turns them away; Setup's "Ask me before anyone joins" does the same in the lobby. The host can remove a player
+  in the lobby and between turns (`removePlayer`).
+
 ## 2026-11-30
 
 - The under-16 tick is about one rule (an under-16 duellist picks the duel), not about who may host: the join

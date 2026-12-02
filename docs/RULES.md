@@ -6,7 +6,7 @@ This is the source text of the rules. The player pages say the same thing: `web/
 
 ## 1. How a night goes
 
-1. Everyone joins on their phone or tablet (anything with a touch screen; these rules say "phone" for both) with the room code (or the QR code on the shared screen, which can be a TV, a laptop, a projector or a tablet) and picks an avatar.
+1. Everyone joins on their phone or tablet (anything with a touch screen; these rules say "phone" for both) with the six-character room code (or the QR code on the shared screen, which can be a TV, a laptop, a projector or a tablet) and picks an avatar.
 2. The host starts the night. Everyone gets their Jingle Chips.
 3. A name is drawn. That player unwraps a gift and types what it is on their phone.
 4. Everyone else seals a bid. The top bidder duels the opener for the gift.
@@ -217,6 +217,7 @@ Set in Setup before the room is made. The defaults are the rules above (`core/se
 | Setting | In Setup | Default | Options | What it changes |
 |---|---|---|---|---|
 | `publicChips` | Show everyone's chip counts | Off | On, off | Every phone and the shared screen show all chip counts, not only your own. |
+| `joinApproval` | Ask me before anyone joins | Off | On, off | Each new name waits until the host lets them in. Once the game has started that is always so. |
 | `startingChips` | Starting chips | By the number of players | 8, 10, 12, 15, 20 | A fixed number for everyone instead of 10 or 12 by table size. |
 | `maxBid` | Highest bid | 4 chips | 3, 4, 5, unlimited | The most one sealed bid can be. |
 | `baseCost` | Cost of a challenge | 1 + Naughty | 0, 1, 2 or 3 + Naughty | The Minimum Cost. |
@@ -285,3 +286,5 @@ With AI Art Critic ticked, Setup also asks for the critic: Claude (Anthropic), O
 **What if a phone game ends in a tie?** Nobody wins by default: the host picks the winner.
 
 **Someone's phone died. Are they out?** No. Bids, Ready and calls are not waited for. In a team game the room plays their part until they are back. The host can press any of their buttons for them.
+
+**Can someone join after the game has started?** Yes, if the host lets them in. A new name waits on their phone until the host presses Let in on the console. The host can also remove a player, in the lobby or between turns; a removed player's gift goes to the Misfit pile.

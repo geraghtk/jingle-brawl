@@ -18,10 +18,14 @@ export const MAX_FRAME = 1_000_000;        // a drawing is the biggest thing a p
 const HELLO_WITHIN_MS = 10_000;
 const BURST = 40, PER_SECOND = 20;         // per socket: a phone tapping Whack-an-Elf stays well under
 
-export function wsServer(rooms: Rooms, { log = silentLogger, metrics = new Metrics() }: { log?: Logger; metrics?: Metrics } = {}) {
+/** Wrong room codes, counted per address by the HTTP side's limiter (http.ts): `wait` is the ms this caller must
+ *  wait before asking about any room, `miss` records one more wrong code. */
+export interface GuessGuard { wait(req: IncomingMessage): number; miss(req: IncomingMessage): void }
+
+export function wsServer(rooms: Rooms, { log = silentLogger, metrics = new Metrics(), guard }: { log?: Logger; metrics?: Metrics; guard?: GuessGuard } = {}) {
   const wss = new WebSocketServer({ noServer: true, maxPayload: MAX_FRAME });
 
-  wss.on('connection', (ws: WebSocket) => {
+  wss.on('connection', (ws: WebSocket, req: IncomingMessage) => {
     let room: RoomActor | null = null;
     let conn: Conn | null = null;
     let who: string | null = null;
@@ -52,13 +56,15 @@ export function wsServer(rooms: Rooms, { log = silentLogger, metrics = new Metri
         if (conn) return;
         clearTimeout(hello);
         if (msg.v !== PROTOCOL) return fail('please reload: the game was updated');
+        // (too many wrong codes from this address: not fatal, so a real screen behind the same router tries again)
+        if (guard?.wait(req)) { metrics.inc('jb_rate_limited_total', { kind: 'miss' }); send({ t: 'error', error: 'Too many tries. Please wait a moment and try again.' }); return ws.close(4002, 'too many tries'); }
         const r = rooms.get(msg.room);
-        if (!r) return fail('no such room');
+        if (!r) { guard?.miss(req); return fail('no such room'); }
         let viewer: Viewer = { kind: 'tv' };
         if (msg.token) {
           const c = verify(rooms.secret, msg.token);
           if (!c || c.room !== r.code || c.born !== r.born) return fail('not your room');
-          if (c.role === 'player' && !r.hasPlayer(c.pid)) return fail('you are not in this game any more');
+          if (c.role === 'player' && !r.hasSeat(c.pid)) return fail('you are not in this game any more');
           viewer = c.role === 'host' ? { kind: 'host' } : { kind: 'phone', pid: c.pid };
         }
         room = r;

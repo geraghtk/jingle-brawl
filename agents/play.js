@@ -60,7 +60,7 @@ function parseArgs(argv) {
     // Bare values, so `npm run agents:join ABCD` works in PowerShell too (it drops the `--`
     // before npm's args, and npm then swallows any --flags meant for this script)
     else if (/^https?:\/\//.test(a)) o.phones = a.replace(/\/$/, '');
-    else if (/^[a-z]{4}$/i.test(a)) o.join = a.toUpperCase();
+    else if (/^[a-z0-9]{6}$/i.test(a)) o.join = a.toUpperCase();
     else throw new Error(`Unknown option ${a}`);
   }
   return o;

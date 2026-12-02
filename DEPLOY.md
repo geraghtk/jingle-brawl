@@ -65,7 +65,7 @@ split a party across two servers).
 
 ## What it looks after by itself
 
-- **Abuse limits** per client address: making rooms, joining, looking up room codes, opening sockets
+- **Abuse limits** per client address: making rooms, joining, looking up room codes, opening sockets, sending feedback; eight wrong room codes, then one a minute, and while an address waits it gets no answer about any room
   (generous: a household shares one address), at most 150 open sockets per address, 2000 live rooms,
   50 players a game, a per-socket message rate and a 1 MB frame cap. Over a limit: `429` with
   `Retry-After`. Full: `503`.

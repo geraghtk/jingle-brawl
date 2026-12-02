@@ -125,3 +125,94 @@ describe.each([
     } finally { done(); }
   });
 });
+
+describe('wrong room codes', () => {
+  const lobby = (base: string, code: string) => fetch(`${base}/api/rooms/${code}/lobby`);
+  it('an address gets a few, then must wait before it may ask about any room, real or not', async () => {
+    const { base, clock } = await boot({ limits: {} });
+    const { code } = (await (await fetch(`${base}/api/rooms`, { method: 'POST', body: '{}' })).json()) as { code: string };
+    expect(code).toHaveLength(6);
+    expect(await (await lobby(base, code)).json()).toMatchObject({ exists: true });
+    for (let i = 0; i < 8; i++) expect(await (await lobby(base, `ZZZZZ${'23456789'[i]}`)).json()).toEqual({ exists: false });
+    // the ninth: no answer either way, and the real room cannot be told from a wrong one
+    expect((await lobby(base, 'ZZZZZA')).status).toBe(429);
+    expect((await lobby(base, code)).status).toBe(429);
+    expect((await fetch(`${base}/api/rooms/${code}/join`, { method: 'POST', body: JSON.stringify({ name: 'Ada' }) })).status).toBe(429);
+    clock.advance(61_000);
+    expect(await (await lobby(base, code)).json()).toMatchObject({ exists: true });   // right codes cost nothing
+    expect(await (await lobby(base, code)).json()).toMatchObject({ exists: true });
+    expect((await lobby(base, 'ZZZZZB')).status).toBe(200);
+    expect((await lobby(base, 'ZZZZZC')).status).toBe(429);                           // one more a minute
+  });
+  it('a socket asking for a room that is not there counts too', async () => {
+    const { default: WebSocket } = await import('ws');
+    const { base } = await boot({ limits: { miss: { burst: 1, perMinute: 1 } } });
+    const { PROTOCOL } = await import('../../../web/src/net/protocol');
+    const hello = (room: string) => new Promise<string>((done) => {
+      const ws = new WebSocket(`${base.replace('http', 'ws')}/ws`);
+      ws.once('open', () => ws.send(JSON.stringify({ t: 'hello', v: PROTOCOL, room })));
+      ws.once('message', (d) => { done(String(JSON.parse(String(d)).error || 'state')); ws.close(); });
+    });
+    expect(await hello('ZZZZZ2')).toBe('no such room');
+    expect(await hello('ZZZZZ3')).toMatch(/Too many tries/);
+  });
+});
+
+describe('the door (core/door.ts), over HTTP and a socket', () => {
+  it('after the start a new name waits: the host lets one in and turns one away, and each phone is told', async () => {
+    const { default: WebSocket } = await import('ws');
+    const { PROTOCOL } = await import('../../../web/src/net/protocol');
+    const { applyUpdates } = await import('../../../web/src/core/tx');
+    const { base } = await boot({ limits: false });
+    const post = async (path: string, body: unknown) => (await fetch(`${base}${path}`, { method: 'POST', body: JSON.stringify(body) })).json() as Promise<Record<string, any>>;
+    const made = await post('/api/rooms', { settings: { autoDraw: false } });
+    const screen = async (token?: string) => {
+      const ws = new WebSocket(`${base.replace('http', 'ws')}/ws`);
+      await new Promise((r) => ws.once('open', r));
+      const s = { ws, game: null as any, errors: [] as string[], n: 0, acks: new Map<string, (m: any) => void>() };
+      ws.on('message', (d) => {
+        const m = JSON.parse(String(d));
+        if (m.t === 'state') s.game = m.game;
+        else if (m.t === 'patch' && s.game) s.game = applyUpdates(s.game, m.updates, m.now);
+        else if (m.t === 'error') s.errors.push(m.error);
+        else if (m.t === 'ack') s.acks.get(m.id)?.(m);
+      });
+      ws.send(JSON.stringify({ t: 'hello', v: PROTOCOL, room: made.code, ...(token ? { token } : {}) }));
+      const until = async (ok: () => boolean) => { for (let i = 0; i < 200 && !ok(); i++) await new Promise((r) => setTimeout(r, 10)); expect(ok()).toBe(true); };
+      const send = (intent: unknown) => new Promise<any>((done) => { const id = `${token ? token.slice(-8) : 'tv'}-${++s.n}`; s.acks.set(id, done); ws.send(JSON.stringify({ t: 'intent', id, intent })); });
+      return { s, until, send };
+    };
+    const host = await screen(made.token);
+    await host.until(() => !!host.s.game);
+    // the lobby: straight in
+    for (const name of ['Ada', 'Bo']) expect((await post(`/api/rooms/${made.code}/join`, { name })).waiting).toBeUndefined();
+    await host.until(() => Object.keys(host.s.game.players || {}).length === 2);
+    expect((await host.send({ type: 'start' })).ok).toBe(true);
+    // the night has started: they wait
+    const cy = await post(`/api/rooms/${made.code}/join`, { name: 'Cy' });
+    const di = await post(`/api/rooms/${made.code}/join`, { name: 'Di' });
+    expect([cy.waiting, di.waiting]).toEqual([true, true]);
+    await host.until(() => Object.keys(host.s.game.knocks || {}).length === 2);
+    expect(Object.keys(host.s.game.players)).toHaveLength(2);
+    const [cyPhone, diPhone] = [await screen(cy.token), await screen(di.token)];
+    await cyPhone.until(() => !!cyPhone.s.game);
+    expect(Object.keys(cyPhone.s.game.knocks)).toEqual([cy.pid]);         // itself, not Di
+    expect((await cyPhone.send({ type: 'admin_admit', pid: cy.pid })).ok).toBe(false);   // nobody lets themselves in
+    expect((await host.send({ type: 'admin_admit', pid: cy.pid })).ok).toBe(true);
+    expect((await host.send({ type: 'admin_turn_away', pid: di.pid })).ok).toBe(true);
+    await cyPhone.until(() => !!cyPhone.s.game.players?.[cy.pid] && !cyPhone.s.game.knocks);
+    await diPhone.until(() => !!diPhone.s.game && !diPhone.s.game.knocks && !diPhone.s.game.players?.[di.pid]);
+    // the phone that was turned away has no way back in with its old token
+    diPhone.s.ws.close();
+    const again = await screen(di.token);
+    await again.until(() => again.s.errors.includes('you are not in this game any more'));
+    for (const x of [host, cyPhone, again]) x.s.ws.close();
+  });
+  it('with "Ask me before anyone joins", a name waits in the lobby too', async () => {
+    const { base } = await boot({ limits: false });
+    const made = (await (await fetch(`${base}/api/rooms`, { method: 'POST', body: JSON.stringify({ settings: { joinApproval: true } }) })).json()) as { code: string };
+    const out = (await (await fetch(`${base}/api/rooms/${made.code}/join`, { method: 'POST', body: JSON.stringify({ name: 'Ada' }) })).json()) as { waiting?: boolean };
+    expect(out.waiting).toBe(true);
+    expect(await (await fetch(`${base}/api/rooms/${made.code}/lobby`)).json()).toMatchObject({ exists: true, avatars: [] });
+  });
+});

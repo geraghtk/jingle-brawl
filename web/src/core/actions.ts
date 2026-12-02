@@ -99,7 +99,7 @@ export function playAgain(game: Game): Plan {
   const ids = Object.keys(game.players || {});
   const chips = cfg.startingChips ?? variableStartingChips(ids.length);
   const tx = new Tx(game);
-  for (const key of ['gifts', 'currentTurn', 'minigame', 'arena', 'lastDuel', 'betPool', 'undo', 'teamPairs', 'triedGames', 'satOut', 'pledges', 'pledgeFor', 'giftPhotos', 'givers'] as const) tx.set(key, null);
+  for (const key of ['gifts', 'currentTurn', 'minigame', 'arena', 'lastDuel', 'betPool', 'undo', 'teamPairs', 'triedGames', 'satOut', 'pledges', 'pledgeFor', 'giftPhotos', 'givers', 'knocks'] as const) tx.set(key, null);
   for (const id of ids) {
     const p = game.players![id];
     const fresh: Player = { name: p.name, chips, connected: p.connected !== false, ...(p.joinedAt != null ? { joinedAt: p.joinedAt } : {}), ...(p.ownerUid ? { ownerUid: p.ownerUid } : {}),

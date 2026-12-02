@@ -54,9 +54,8 @@ Together AI and Mistral AI, and the operator's own endpoint with Ollama (`AI_ART
 
 ## 1. Before the site is public
 
-1. **Seat control (security).** A 4-letter code is the only gate. Add: failed hellos counted against the address
-   limit, a "Lock the room" switch for the host, and removing a player's seat (`server/src/node/ws.ts`,
-   `server/src/node/limits.ts`, `web/src/core/actions.ts`, `web/src/host/Sidebar.tsx`).
+1. **Removing a player in the middle of a turn, or on a night with gifts entered beforehand.** The host can remove
+   someone in the lobby and between turns (`removePlayer` in `web/src/core/admin.ts`); the other cases are refused.
 2. **Drawings out of the game state (security, load).** A full room's drawings are cloned, projected and saved on
    every press. Store them by reference with a smaller cap; cap the event rows read when the host connects; a
    per-room intent budget (`server/src/room/actor.ts`, `server/src/store/sqlite.ts`).

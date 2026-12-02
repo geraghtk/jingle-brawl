@@ -22,7 +22,7 @@ test.describe('Bidding and Duel', () => {
 
     await expect(hostPage.locator('#game-screen')).toBeVisible();
     const roomCode = (await hostPage.locator('#room-code-display').textContent()).trim();
-    expect(roomCode).toMatch(/^[A-Z0-9]{4}$/);
+    expect(roomCode).toMatch(/^[A-Z0-9]{6}$/);
 
     // --- Players: Join ---
     const playerPages = await Promise.all(

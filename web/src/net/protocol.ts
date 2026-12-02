@@ -33,4 +33,5 @@ export type ServerMsg =
 export interface CreateRoomRes { code: string; token: string }
 export interface LobbyRes { exists: boolean; phase?: Game['phase']; names?: string[]; avatars?: string[] }
 export interface JoinReq { name: string; age?: number | null; avatar?: string | null }
-export interface JoinRes { pid: PlayerId; token: string }
+/** `waiting`: the door is shut, and this phone waits for the host to let it in (core/door.ts). */
+export interface JoinRes { pid: PlayerId; token: string; waiting?: boolean }

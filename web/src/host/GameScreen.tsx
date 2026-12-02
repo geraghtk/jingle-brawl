@@ -1,5 +1,6 @@
 // The host's console: top strip, turn panel, players / gifts / records, and the sidebar. The TV (tv.html)
 // gets its own stage for the main game instead (host/TvStage.tsx); the overlays below are shared.
+import { Door } from './Door';
 import { useState } from 'react';
 import { ArenaFull } from './ArenaFull';
 import { PartyFull, partyGameOn } from './WhackStage';
@@ -57,6 +58,7 @@ export function GameScreen({ onExit }: { onExit: () => void }) {
         <Strip />
         <div className="container">
           <div className="main-area">
+            <Door />
             <TurnPanel />
             {/* the mascots' own place (ui/mascots.ts): in the page's flow, so a bubble never lies over a control */}
             <div data-mascot-slot="console" />

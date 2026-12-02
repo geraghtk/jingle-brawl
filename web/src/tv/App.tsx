@@ -4,6 +4,7 @@
 // on a video call); `&big=1` is for one seen through the call: the lobby shows the code to type, large.
 import { useState } from 'react';
 import { HostProvider } from '../host/HostContext';
+import { cleanCode, CODE_LEN } from '../core/roomcode';
 import { GameScreen } from '../host/GameScreen';
 import { OffsetProvider, useRoom } from '../net/hooks';
 import { ConnectionBanner } from '../ui/ConnectionBanner';
@@ -20,8 +21,8 @@ export function App() {
     <div className="card" style={{ margin: '4rem auto', maxWidth: 420, textAlign: 'center' }} data-testid="tv-room-form">
       <h2>Show a game on this screen</h2>
       <p style={{ color: 'var(--text-secondary)' }}>Enter the room code from the host's phone.</p>
-      <input className="input room-code-input" maxLength={4} value={typed} onChange={(e) => setTyped(e.target.value.toUpperCase())} placeholder="ROOM" />
-      <button className="btn btn-primary" style={{ marginTop: '1rem', width: '100%' }} disabled={typed.trim().length !== 4}
+      <input className="input room-code-input" maxLength={CODE_LEN} value={typed} onChange={(e) => setTyped(cleanCode(e.target.value))} placeholder="CODE" />
+      <button className="btn btn-primary" style={{ marginTop: '1rem', width: '100%' }} disabled={typed.trim().length !== CODE_LEN}
         onClick={() => { history.replaceState(null, '', `?room=${typed.trim()}${bigJoin(location.search) ? '&big=1' : ''}`); setRoom(typed.trim()); }}>Show it</button>
     </div>
   );

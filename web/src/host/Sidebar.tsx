@@ -29,7 +29,7 @@ export function Sidebar({ onExit }: { onExit: () => void }) {
         ))}
       </div>
       <div className="sidebar-tab-panels">
-        <div id="tab-game" className={`sidebar-tab-panel${tab === 'game' ? ' active' : ''}`}><GameTab onExit={onExit} /><TvCard /><SeatCard /><CriticCard /></div>
+        <div id="tab-game" className={`sidebar-tab-panel${tab === 'game' ? ' active' : ''}`}><GameTab onExit={onExit} /><TvCard /><SeatCard /><RemoveCard /><CriticCard /></div>
         <div id="tab-events" className={`sidebar-tab-panel${tab === 'events' ? ' active' : ''}`}><EventLog /></div>
         <div id="tab-admin" className={`sidebar-tab-panel${tab === 'admin' ? ' active' : ''}`}><AdminPanel /></div>
       </div>
@@ -111,6 +111,34 @@ function SeatCard() {
           <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginTop: '0.4rem' }}>Scan it with {game.players?.[pid]?.name}'s new phone. Anyone with this link plays as them, so only show it to them.</div>
         </>
       )}
+    </div>
+  );
+}
+
+/** Take a player out of the game (core/admin.ts `removePlayer`): someone who should not be here, or who has gone home. */
+function RemoveCard() {
+  const { game, send } = useHost();
+  const dialogs = useDialogs();
+  const [pid, setPid] = useState('');
+  const players = Object.entries(game.players || {});
+  if (!players.length || game.phase === 'ended') return null;
+  const p = game.players?.[pid];
+  const busy = !!game.currentTurn;
+  return (
+    <div className="card" id="remove-card" data-testid="remove-card">
+      <div className="card-title"><Icon name="lock" /> Remove a player</div>
+      <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: '0.5rem' }}>
+        {busy ? 'Between turns you can take someone out of the game.' : 'Take someone out of the game. After that, anyone new waits for you to let them in.'}
+      </div>
+      <div style={{ display: 'flex', gap: '0.5rem' }}>
+        <select className="form-input" value={p ? pid : ''} onChange={(e) => setPid(e.target.value)} data-testid="remove-player" style={{ flex: 1 }} disabled={busy}>
+          <option value="">Who?</option>
+          {players.map(([id, q]) => <option key={id} value={id}>{q.name}</option>)}
+        </select>
+        <button className="btn btn-danger" disabled={!p || busy} data-testid="remove-go"
+          onClick={() => dialogs.confirm({ title: `Remove ${p!.name}?`, body: p!.giftId ? 'They leave the game and their gift goes to the Misfit pile.' : 'They leave the game.', confirm: 'Remove', danger: true,
+            onConfirm: () => { void send({ type: 'admin_remove_player', pid }); setPid(''); } })}>Remove</button>
+      </div>
     </div>
   );
 }

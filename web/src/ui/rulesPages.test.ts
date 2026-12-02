@@ -98,3 +98,16 @@ describe('the three rule texts name every game and every special rule', () => {
     for (const term of terms) expect(text, term).toContain(term);
   });
 });
+
+describe('the rule pages set type from one scale (pages.css)', () => {
+  const css = readFileSync('web/public/pages.css', 'utf8');
+  it('running text and card headings use the tokens, not one-off sizes', () => {
+    for (const t of ['--pg-t-label', '--pg-t-small', '--pg-t-body', '--pg-t-lead', '--pg-h3', '--pg-h4']) expect(css, t).toContain(`${t}:`);
+    // the near-duplicates the tokens replaced (14.1 to 14.9 px, 16.3 to 19.2 px)
+    expect(css.match(/font-size:\s*(0\.8[68]|0\.9\d?|1\.0[258]|1\.1[258]|1\.2|1\.22)rem/g)).toBeNull();
+  });
+  it('on a screen the quick card reads at body size and packs its cards in columns', () => {
+    expect(css).toMatch(/\.qr \{ columns: 3;/);
+    expect(css).toMatch(/\.qr \.card \{ font-size: var\(--pg-t-body\)/);
+  });
+});

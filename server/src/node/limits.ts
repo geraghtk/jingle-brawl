@@ -14,6 +14,7 @@ export interface Limits {
   report: Rate;          // POST /api/client-error (a browser's error reports)
   link: Rate;            // POST /api/rooms/:code/gift-link (a player's phone asks for a shop's page to be read)
   feedback: Rate;        // POST /api/feedback (the contact page's form)
+  miss: Rate;            // asking for a room that does not exist (a mistyped code, or someone guessing codes)
   critic: Rate;          // POST /api/critic-check (Setup checks an AI critic key; each one is a call to the provider)
   socketsPerIp: number;  // open WebSockets at once
 }
@@ -27,6 +28,7 @@ export const DEFAULT_LIMITS: Limits = {
   critic: { burst: 8, perMinute: 4 },
   link: { burst: 6, perMinute: 3 },
   feedback: { burst: 3, perMinute: 0.2 },
+  miss: { burst: 8, perMinute: 1 },
   socketsPerIp: 150,
 };
 
@@ -50,13 +52,22 @@ class Buckets {
     return 0;
   }
 
+  /** How many ms until `ip` has a token, without taking one (0: it has one now). */
+  wait(ip: string, now: number): number {
+    const b = this.m.get(ip);
+    if (!b) return 0;
+    const perMs = this.rate.perMinute / 60_000;
+    const tokens = Math.min(this.rate.burst, b.tokens + Math.max(0, now - b.at) * perMs);
+    return tokens >= 1 ? 0 : Math.ceil((1 - tokens) / perMs);
+  }
+
   private prune(now: number) {
     const perMs = this.rate.perMinute / 60_000;
     for (const [ip, b] of this.m) if (b.tokens + (now - b.at) * perMs >= this.rate.burst) this.m.delete(ip);
   }
 }
 
-export type Kind = 'create' | 'join' | 'lobby' | 'connect' | 'report' | 'critic' | 'link' | 'feedback';
+export type Kind = 'create' | 'join' | 'lobby' | 'connect' | 'report' | 'critic' | 'link' | 'feedback' | 'miss';
 
 export class Limiter {
   private buckets: Record<Kind, Buckets>;
@@ -67,13 +78,18 @@ export class Limiter {
     this.limits = { ...DEFAULT_LIMITS, ...limits };
     this.buckets = {
       create: new Buckets(this.limits.create), join: new Buckets(this.limits.join),
-      lobby: new Buckets(this.limits.lobby), connect: new Buckets(this.limits.connect), report: new Buckets(this.limits.report), critic: new Buckets(this.limits.critic), link: new Buckets(this.limits.link), feedback: new Buckets(this.limits.feedback),
+      lobby: new Buckets(this.limits.lobby), connect: new Buckets(this.limits.connect), report: new Buckets(this.limits.report), critic: new Buckets(this.limits.critic), link: new Buckets(this.limits.link), feedback: new Buckets(this.limits.feedback), miss: new Buckets(this.limits.miss),
     };
   }
 
   /** 0 = go ahead; else the ms to wait (for Retry-After). */
   take(kind: Kind, ip: string): number {
     return this.buckets[kind].take(ip, this.now());
+  }
+
+  /** Has this address used up its wrong room codes? The ms it must wait before asking about any room (0: ask). */
+  missWait(ip: string): number {
+    return this.buckets.miss.wait(ip, this.now());
   }
 
   /** A socket opens: false if this address already holds too many. */

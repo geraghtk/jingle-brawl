@@ -160,11 +160,11 @@ export function debugApiRefusal({ debugApi, trustProxy, nodeEnv }: { debugApi?: 
 
 export function createAppServer({ rooms, staticDir, debugApi, limits, trustProxy = false, log = silentLogger, metricsToken, giftLinks, feedbackToken }: ServerOpts) {
   const metrics = new Metrics();
-  const ws = wsServer(rooms, { log, metrics });
   metrics.gauge('jb_rooms_live', () => rooms.size);
   metrics.gauge('jb_sockets_open', () => ws.size);
   const root = staticDir ? resolve(staticDir) : null;
   const limiter = limits === false ? null : new Limiter(limits || {}, () => rooms.clock.now());
+  const ws = wsServer(rooms, { log, metrics, guard: { wait: (req) => (limiter ? limiter.missWait(clientIp(req, trustProxy)) : 0), miss: (req) => { if (limiter) limiter.take('miss', clientIp(req, trustProxy)); metrics.inc('jb_room_misses_total'); } } });
   /** ms to wait if this caller is over its `kind` limit, else 0 */
   const over = (kind: Kind, req: IncomingMessage) => {
     const wait = limiter ? limiter.take(kind, clientIp(req, trustProxy)) : 0;
@@ -176,6 +176,14 @@ export function createAppServer({ rooms, staticDir, debugApi, limits, trustProxy
     (!trustProxy && isLocal(req)) || (!!metricsToken && sameSecret(req.headers.authorization, `Bearer ${metricsToken}`));
   /** /debug: only with --debug-api, never through a proxy, only from this machine, asked for by its own name */
   const mayDebug = (req: IncomingMessage) => !!debugApi && !trustProxy && isLocal(req) && askedLocally(req);
+  /** Wrong room codes are counted per address, and an address that has used its allowance up is told to wait
+   *  before it may ask about ANY room: a guesser cannot tell a real code from a wrong one while it waits. */
+  const guessWait = (req: IncomingMessage) => {
+    const wait = limiter ? limiter.missWait(clientIp(req, trustProxy)) : 0;
+    if (wait) metrics.inc('jb_rate_limited_total', { kind: 'miss' });
+    return wait;
+  };
+  const missed = (req: IncomingMessage) => { if (limiter) limiter.take('miss', clientIp(req, trustProxy)); metrics.inc('jb_room_misses_total'); };
   const tooMany = (res: ServerResponse, wait: number) =>
     json(res, 429, { error: 'Too many tries. Please wait a moment and try again.' }, { 'Retry-After': String(Math.ceil(wait / 1000)) });
 
@@ -296,7 +304,9 @@ export function createAppServer({ rooms, staticDir, debugApi, limits, trustProxy
         if (parts[3] === 'lobby' && req.method === 'GET') {
           const wait = over('lobby', req);
           if (wait) return tooMany(res, wait);
-          if (!room) return json(res, 200, { exists: false } satisfies LobbyRes);
+          const hold = guessWait(req);
+          if (hold) return tooMany(res, hold);
+          if (!room) { missed(req); return json(res, 200, { exists: false } satisfies LobbyRes); }
           const g = room.state.game;
           return json(res, 200, {
             exists: true, phase: g.phase,
@@ -306,11 +316,13 @@ export function createAppServer({ rooms, staticDir, debugApi, limits, trustProxy
         if (parts[3] === 'join' && req.method === 'POST') {
           const wait = over('join', req);
           if (wait) return tooMany(res, wait);
-          if (!room) return json(res, 404, { error: 'Game not found! Check the room code.' });
+          const hold = guessWait(req);
+          if (hold) return tooMany(res, hold);
+          if (!room) { missed(req); return json(res, 404, { error: 'Game not found! Check the room code.' }); }
           const out = room.join(((await body(req)) || {}) as JoinReq);
           if ('error' in out) return json(res, 400, out);
           metrics.inc('jb_joins_total');
-          return json(res, 200, { pid: out.pid, token: rooms.token({ room: room.code, born: room.born, role: 'player', pid: out.pid }) });
+          return json(res, 200, { pid: out.pid, token: rooms.token({ room: room.code, born: room.born, role: 'player', pid: out.pid }), ...(out.waiting ? { waiting: true } : {}) });
         }
         // a player on a video-call night pastes a shop link for their gift: the server reads the page for them (and
         // only for them: a seat in this room, in its lobby). The link is not kept or logged; what comes back goes

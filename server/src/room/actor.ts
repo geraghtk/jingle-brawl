@@ -10,6 +10,7 @@ import * as A from '../../../web/src/core/actions';
 import { BOT_TICK_MS, botMove, botsBusy, roomPlayed } from '../../../web/src/core/bots';
 import { commitPlan } from '../../../web/src/core/commit';
 import { diff } from '../../../web/src/core/diff';
+import { doorShut, knock } from '../../../web/src/core/door';
 import { criticCompany, isDrawOff, judged, mayBeJudged } from '../../../web/src/core/drawoff';
 import { criticIdOf, criticInfo } from '../../../web/src/core/critics';
 import type { CustomCritic } from '../../../web/src/core/critics';
@@ -165,11 +166,20 @@ export class RoomActor {
   }
 
   /** A phone joining: the server picks the player id. */
-  join(req: JoinReq): { pid: string } | { error: string } {
+  join(req: JoinReq): { pid: string; waiting?: true } | { error: string } {
     if (this.closed) return { error: 'The room is restarting. Please try again.' };
     const pid = `p_${randomInt(36 ** 6).toString(36).padStart(6, '0')}`;
-    const plan = A.joinPlayer(this.game, { playerId: pid, name: String(req.name ?? ''), uid: null, now: this.now(),
-      age: typeof req.age === 'number' ? req.age : null, avatar: typeof req.avatar === 'string' ? req.avatar : null });
+    const asked = { playerId: pid, name: String(req.name ?? ''), now: this.now(),
+      age: typeof req.age === 'number' ? req.age : null, avatar: typeof req.avatar === 'string' ? req.avatar : null };
+    // the door is shut (the night has started, or the host lets each name in): they wait for the host (core/door.ts)
+    if (doorShut(this.game)) {
+      const waits = knock(this.game, asked);
+      if (waits.error) return { error: waits.error };
+      this.commit(waits, pid, 'system', { knock: { name: A.cleanName(asked.name) } });
+      this.afterChange();
+      return { pid, waiting: true };
+    }
+    const plan = A.joinPlayer(this.game, { ...asked, uid: null });
     if (plan.error) return { error: plan.error };
     // they join "away" until their phone's socket arrives
     const tx = new Tx(this.game);
@@ -183,6 +193,11 @@ export class RoomActor {
 
   hasPlayer(pid: string): boolean {
     return !!this.game.players?.[pid];
+  }
+
+  /** A seat at the table, or a place at the door waiting for one. */
+  hasSeat(pid: string): boolean {
+    return this.hasPlayer(pid) || !!this.game.knocks?.[pid];
   }
 
   // --- time ------------------------------------------------------------------------------------

@@ -109,12 +109,12 @@ test('the front door, the terms and the 404 page: clean under the CSP, and the w
     // a short code is answered on the page; a whole one (typed any way) goes to the join page
     await home.locator('#join-code').fill('ab');
     await home.locator('#join-form button[type=submit]').click();
-    await expect(home.locator('#join-note')).toContainText('four characters');
+    await expect(home.locator('#join-note')).toContainText('six characters');
     await expect(home).toHaveURL(`${H.BASE}/`);
     await home.locator('#join-code').fill('w3-x y9z');   // a code has digits too (the box once dropped them, so AB3D could not be joined)
-    await expect(home.locator('#join-code')).toHaveValue('W3XY');
+    await expect(home.locator('#join-code')).toHaveValue('W3XY9Z');
     await home.locator('#join-form button[type=submit]').click();
-    await home.waitForURL(/\/join\?room=W3XY$/);
+    await home.waitForURL(/\/join\?room=W3XY9Z$/);
     expect(await violations(home)).toEqual([]);
 
     await home.goto(`${H.BASE}/`);

@@ -4,6 +4,7 @@
 import { useEffect, useState } from 'react';
 import { cleanName, NAME_MAX } from '../core/actions';
 import { AVATARS } from '../core/avatars';
+import { cleanCode, CODE_LEN } from '../core/roomcode';
 import { joinRoom, lobby } from '../net/api';
 import { OffsetProvider, useRoom } from '../net/hooks';
 import { GameScreen } from './GameScreen';
@@ -62,14 +63,14 @@ export function App() {
   async function join(room: string, rawName: string, age: number | null, avatar: string | null = null) {
     room = room.trim().toUpperCase();
     const name = cleanName(rawName);
-    if (room.length !== 4) return toast('Please enter a valid 4-letter room code');
+    if (room.length !== CODE_LEN) return toast('A room code is six characters. It is on the shared screen.');
     if (!name) return toast('Please enter your name');
     try {
-      const { pid, token } = await joinRoom(room, { name, age, avatar });
+      const { pid, token, waiting } = await joinRoom(room, { name, age, avatar });
       const s = { room, playerId: pid, name, token };
       saveSession(s);
       setSession(s);
-      toast('Joined the game! 🎄');
+      if (!waiting) toast('Joined the game! 🎄');
     } catch (e) {
       toast((e as Error).message || 'Could not join. Please try again.');
     }
@@ -99,7 +100,7 @@ function Join({ onJoin }: { onJoin: (room: string, name: string, age: number | n
   // avatars already at the table (once the room code is in): one each, so they're greyed out
   const [taken, setTaken] = useState<Set<string>>(new Set());
   useEffect(() => {
-    if (room.trim().length !== 4) { setTaken(new Set()); return; }
+    if (room.trim().length !== CODE_LEN) { setTaken(new Set()); return; }
     let live = true;
     lobby(room.trim()).then((l) => l.avatars || []).then((list) => {
       if (!live) return;
@@ -116,8 +117,8 @@ function Join({ onJoin }: { onJoin: (room: string, name: string, age: number | n
     <div id="join-screen" className="join-screen">
       <Hero />
       <div className="join-form">
-        <input type="text" id="room-code-input" className="room-code-input" placeholder="ROOM" maxLength={4} autoComplete="off"
-          value={room} onChange={(e) => setRoom(e.target.value.toUpperCase())} />
+        <input type="text" id="room-code-input" className="room-code-input" placeholder="CODE" maxLength={CODE_LEN} autoComplete="off" autoCapitalize="characters" spellCheck={false}
+          value={room} onChange={(e) => setRoom(cleanCode(e.target.value))} />
         <input type="text" id="player-name-input" placeholder="Your name" autoComplete="off" maxLength={NAME_MAX} value={name} onChange={(e) => setName(e.target.value)} />
         <fieldset className="avatar-pick" data-testid="avatar-pick">
           <legend>Pick your avatar <small>{avatar ? AVATARS.find((a) => a.id === avatar)?.label : "or we'll pick one for you"}</small></legend>
@@ -178,12 +179,35 @@ function Rejoin({ s, other, onRejoin, onOther }: { s: Session; other: string; on
 function Playing({ session, toast }: { session: Session; toast: (m: string) => void }) {
   const { client, game, offset, fatal, status } = useRoom(session.room, session.token);
   const [leaving, setLeaving] = useState(false);
-  useEffect(() => { if (fatal) clearSession(); }, [fatal]);
+  // no seat and no place at the door: the host turned this phone away (or took its seat)
+  const out = !!game && !game.players?.[session.playerId] && !game.knocks?.[session.playerId];
+  useEffect(() => { if (fatal || out) clearSession(); }, [fatal, out]);
   if (fatal) {
     return <div className="card" style={{ margin: '2rem auto', maxWidth: 320, textAlign: 'center' }}><p>{fatal}</p><button className="btn btn-primary" onClick={() => location.reload()}>Join a game</button></div>;
   }
   const banner = <ConnectionBanner status={status} loaded={!!game} />;
   if (!game) return banner;
+  if (out) {
+    return (
+      <div className="card door-card" data-testid="door-out">
+        <h2>Not this time</h2>
+        <p>The host did not let this phone in, or took it out of the game. If that was a mistake, ask them and join again.</p>
+        <button className="btn btn-primary" onClick={() => { client.stop(); location.reload(); }}>Back to the start</button>
+      </div>
+    );
+  }
+  if (!game.players?.[session.playerId]) {
+    return (
+      <>
+        {banner}
+        <div className="card door-card" data-testid="door-waiting" role="status">
+          <h2>Waiting for the host</h2>
+          <p>{game.phase === 'lobby' ? 'The host is letting people in one by one.' : 'The game has started, so the host has to let you in.'} Tell them <b>{session.name}</b> is at the door.</p>
+          <button className="btn btn-secondary" onClick={() => { client.stop(); clearSession(); location.reload(); }}>Never mind</button>
+        </div>
+      </>
+    );
+  }
   const leave = () => {
     client.stop();
     clearSession();

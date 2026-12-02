@@ -1148,3 +1148,8 @@ button.callit-corner:focus-visible { outline: 3px solid var(--ink); outline-offs
 @keyframes seatPulse { 50% { transform: scale(1.35); } }
 .seat-host-panel { margin: 0 -16px; }
 .host-frame { display: block; width: 100%; height: calc(100dvh - 70px); border: 0; background: var(--bg, #eceef2); }
+
+/* Waiting at the door, or turned away (player/App.tsx; core/door.ts) */
+.door-card { margin: 2rem auto; max-width: 340px; text-align: center; display: grid; gap: 12px; justify-items: center; }
+.door-card h2 { font-size: 1.5rem; }
+.door-card .btn { min-height: 48px; }

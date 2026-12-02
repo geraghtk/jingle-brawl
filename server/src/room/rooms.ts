@@ -10,10 +10,10 @@ import { ROOM_DELETED } from '../../../web/src/net/protocol';
 import { newSecret, sign } from '../auth/tokens';
 import type { Claims } from '../auth/tokens';
 import type { Store } from '../store/store';
+import { newCode } from '../../../web/src/core/roomcode';
 import { RoomActor } from './actor';
 import type { Clock, CriticSource } from './actor';
 
-const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // no 0/O, 1/I: read off a TV across the room
 export const RECOVER_WITHIN_MS = 24 * 60 * 60 * 1000;
 export const MAX_LIVE_ROOMS = 2000;
 /** How long rooms are kept: deleted after a day untouched, or two hours after the game ended. */
@@ -61,7 +61,7 @@ export class Rooms {
   create(settings: Settings): { code: string; token: string } {
     if (this.live.size >= this.maxLive) throw new ServerFull();
     for (let tries = 0; tries < 50; tries++) {
-      const code = Array.from({ length: 4 }, () => CODE_CHARS[randomInt(CODE_CHARS.length)]).join('');
+      const code = newCode(randomInt);
       const room = RoomActor.create(code, sanitizeSettings(settings), this.deps());
       if (!room) continue;
       this.live.set(code, room);

@@ -1067,3 +1067,40 @@ test("the host's steal override lists only gifts the phone could steal: not one 
     await s.cleanup();
   }
 });
+
+test('the console\'s Rules button, a link, looks like the buttons beside it: no underline (2026-12-02)', async ({ browser }) => {
+  const { host, hostCtx } = await H.createGame(browser);
+  try {
+    const rules = host.getByTestId('rules-link');
+    await rules.waitFor({ state: 'attached' });
+    expect(await rules.evaluate((a) => getComputedStyle(a).textDecorationLine)).toBe('none');
+  } finally {
+    await hostCtx.close();
+  }
+});
+
+test('the console lobby on a phone: a six-character code, the door and Start all fit the width (2026-12-02)', async ({ browser }) => {
+  const { host, hostCtx, roomCode } = await H.createGame(browser, { 'join-approval': 'on' });
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  try {
+    const p = await ctx.newPage();
+    await p.goto(`${H.PLAYER_BASE}/player.html?room=${roomCode}&testId=77`);
+    await p.locator('#player-name-input').fill('Bartholomew-Alexander W');
+    await p.getByTestId('join').click();
+    await host.getByTestId('door').waitFor();
+    for (const width of [390, 360]) {
+      await host.setViewportSize({ width, height: 800 });
+      await host.waitForTimeout(300);
+      const wide = await host.evaluate((w) => [...document.querySelectorAll('body *')].filter((e) => e.getBoundingClientRect().right > w + 1 && e.getBoundingClientRect().width > 0).slice(0, 12).map((e) => `${e.tagName.toLowerCase()}#${e.id}.${String(e.className).slice(0, 40)} ${Math.round(e.getBoundingClientRect().left)}-${Math.round(e.getBoundingClientRect().right)}`), width);
+      expect(wide, `${width}: nothing is wider than the screen`).toEqual([]);
+      expect(await host.evaluate(() => document.documentElement.scrollWidth), `${width}: no sideways scroll`).toBeLessThanOrEqual(width);
+      for (const sel of ['#btn-start-game', '#room-code-display', '[data-testid^="turn-away-"]', '[data-testid^="admit-"]']) {
+        const b = await host.locator(sel).first().boundingBox();
+        expect(b.x >= 0 && b.x + b.width <= width + 0.5, `${width}: ${sel} is inside the screen`).toBe(true);
+      }
+    }
+  } finally {
+    await ctx.close();
+    await hostCtx.close();
+  }
+});

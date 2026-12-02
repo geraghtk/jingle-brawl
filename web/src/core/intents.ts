@@ -4,6 +4,7 @@
 // dispatch turns it into the plan the click runs, refusing anything not on that person's screen.
 import * as A from './actions';
 import * as Admin from './admin';
+import { admit, turnAway } from './door';
 import { isPhoto } from './pledge';
 import type { Rng } from './rng';
 import { HOST, perform } from './table';
@@ -23,7 +24,10 @@ export type AdminIntent =
   | { type: 'admin_undo_duel' }
   | { type: 'admin_end_game' }
   | { type: 'admin_play_again' }
-  | { type: 'admin_peek_bids' };
+  | { type: 'admin_peek_bids' }
+  | { type: 'admin_admit'; pid: string }       // the door (core/door.ts): let a waiting name in
+  | { type: 'admin_turn_away'; pid: string }
+  | { type: 'admin_remove_player'; pid: string };
 
 export type Intent = Offer | AdminIntent;
 
@@ -48,6 +52,7 @@ const SHAPES: Record<Intent['type'], Record<string, Field>> = {
   admin_save_gift: { giftId: 'id', name: 'text?', naughtyLevel: 'int', ownerId: 'idOrNull' },
   admin_move_misfit: { giftId: 'id' }, admin_delete_gift: { giftId: 'id' }, admin_remove_player_gift: { pid: 'id' },
   admin_reset_turn: {}, admin_undo_duel: {}, admin_end_game: {}, admin_play_again: {}, admin_peek_bids: {},
+  admin_admit: { pid: 'id' }, admin_turn_away: { pid: 'id' }, admin_remove_player: { pid: 'id' },
 };
 // an id is a key into players / gifts: never a name every object already has
 const ID = /^(?!(?:__proto__|constructor|prototype)$)[A-Za-z0-9_-]{1,64}$/;
@@ -109,5 +114,8 @@ export function dispatch(game: Game, who: Who, intent: Intent, ctx: { now: numbe
     case 'admin_end_game': return A.endGame(game);
     case 'admin_play_again': return A.playAgain(game);
     case 'admin_peek_bids': return Admin.peekBids(game);
+    case 'admin_admit': return admit(game, intent.pid, ctx.now);
+    case 'admin_turn_away': return turnAway(game, intent.pid);
+    case 'admin_remove_player': return Admin.removePlayer(game, intent.pid, ctx.now);
   }
 }

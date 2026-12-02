@@ -6,6 +6,7 @@ import type { DividendRule, DuelTableGames, GremlinChallenges, PartyPrize, RoomG
 
 export interface Config {
   publicChips: boolean;
+  joinApproval: boolean;
   startingChips: number | null;   // null = variable by table size
   maxReprisalDepth: number;
   maxBid: number;
@@ -42,6 +43,7 @@ export const DEFAULT_DUEL_GAMES = ['Rock, Paper, Scissors', 'Thumb War', 'Starin
 
 export const DEFAULTS: Config = {
   publicChips: false,
+  joinApproval: false,
   startingChips: null,
   maxReprisalDepth: 1,
   maxBid: 4,
@@ -91,6 +93,7 @@ export function sanitizeSettings(raw: unknown): Settings {
   const r = (raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {}) as Record<string, unknown>;
   const out: Settings = {};
   if (typeof r.publicChips === 'boolean') out.publicChips = r.publicChips;
+  if (typeof r.joinApproval === 'boolean') out.joinApproval = r.joinApproval;
   for (const k of Object.keys(LIMITS) as Numeric[]) {
     const n = within(k, r[k]);
     if (n !== undefined) out[k] = n;
@@ -156,6 +159,7 @@ export function config(settings: Settings | undefined): Config {
   const s = settings || {};
   return {
     publicChips: s.publicChips ?? DEFAULTS.publicChips,
+    joinApproval: s.joinApproval ?? DEFAULTS.joinApproval,
     // numbers are read within LIMITS too (a room saved before settings were checked)
     startingChips: within('startingChips', s.startingChips) ?? null,
     maxReprisalDepth: within('maxReprisalDepth', s.maxReprisalDepth) ?? DEFAULTS.maxReprisalDepth,

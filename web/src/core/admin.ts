@@ -2,6 +2,7 @@
 // player.giftId and gift.ownerId consistent (a Misfit always has ownerId 'misfit').
 import { own, refuse, Tx } from './tx';
 import { nameOf } from './names';
+import { config } from './settings';
 import type { Game, Plan, PlayerId } from './types';
 import { MISFIT } from './types';
 
@@ -26,6 +27,26 @@ export function removePlayerGift(game: Game, playerId: PlayerId, now: number): P
   const tx = new Tx(game).set(`players/${playerId}/giftId`, null);
   toMisfit(tx, giftId, now);
   return tx.event(`⚙️ Admin: Moved ${name(game, playerId)}'s gift to Misfit pile`, 'gift').plan();
+}
+
+/** The host takes a player out of the game: their phone loses its seat for good (core/door.ts keeps them out
+ *  after that). In the lobby at any time; once the night has started only between turns, so no bid, duel or game
+ *  is left without one of its people, and their gift goes to the Misfit pile. Not after the start of a night with
+ *  gifts entered beforehand: there every player is somebody's giver and somebody's opener. Removing someone in
+ *  the lobby shuts the door too: after it, each new name waits for the host. */
+export function removePlayer(game: Game, playerId: PlayerId, now: number): Plan {
+  if (!isPlayer(game, playerId)) return refuse('No such player');
+  if (game.phase === 'ended') return refuse('The game is over');
+  if (game.currentTurn) return refuse(game.phase === 'lobby' ? 'Finish the practice game first' : 'Finish this turn first, then remove them');
+  if (game.phase !== 'lobby' && config(game.settings).giftsAhead) return refuse('On a night with gifts entered beforehand, a player cannot be removed once the game has started');
+  const who = name(game, playerId);
+  const tx = new Tx(game);
+  const giftId = game.players![playerId].giftId;
+  if (giftId && isGift(game, giftId)) toMisfit(tx, giftId, now, game.gifts![giftId].naughtyLevel || 0);
+  for (const key of ['pledges', 'satOut'] as const) if (game[key] && own(game[key]!, playerId)) tx.set(`${key}/${playerId}`, null);
+  // someone had to be put out: from now on new names wait for the host, in the lobby too (or they walk straight back in)
+  if (game.phase === 'lobby') tx.set('settings/joinApproval', true);
+  return tx.set(`players/${playerId}`, null).event(`🚪 The host removed ${who} from the game${giftId ? '. Their gift went to the Misfit pile' : ''}`, 'gift').plan();
 }
 
 /** Rename / re-level / re-own a gift. newOwnerId null = Misfit pile. */

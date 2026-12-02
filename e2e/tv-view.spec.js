@@ -272,6 +272,10 @@ test('the shared screen for a video call: the code and the address to type, larg
           document.querySelectorAll('#tv-stage .tvs-pic *').forEach((e) => { const r = e.getBoundingClientRect(); if (r.width > 0 && (r.right > pic.right + 1 || r.bottom > pic.bottom + 1 || r.left < pic.left - 1 || r.top < pic.top - 1)) out.push(String(e.className)); });
           document.querySelectorAll('#tv-stage .tvs-fit').forEach((e) => { if (e.scrollWidth > e.clientWidth + 2 || e.scrollHeight > e.clientHeight + 3) out.push(`fit: ${e.textContent}`); });
           const code = document.querySelector('#room-code-display').getBoundingClientRect(), qr = document.querySelector('#qr-code').getBoundingClientRect();
+          // the code is six characters: it stays inside its card (measured on the text, which may be wider than its box)
+          const card = document.querySelector('.tvs-join-card').getBoundingClientRect(), ink = document.createRange();
+          ink.selectNodeContents(document.querySelector('#room-code-display'));
+          if (ink.getBoundingClientRect().right > card.right - 4) out.push('the code leaves its card');
           return { scrollH: document.documentElement.scrollHeight, scrollW: document.documentElement.scrollWidth, h: innerHeight, w: innerWidth, out,
             codeShare: code.height / pic.height, qrShare: qr.height / pic.height };
         });
@@ -279,7 +283,7 @@ test('the shared screen for a video call: the code and the address to type, larg
         expect(m.scrollH, `${label}: no vertical scroll`).toBeLessThanOrEqual(m.h);
         expect(m.scrollW, `${label}: no horizontal scroll`).toBeLessThanOrEqual(m.w);
         expect(m.out, `${label}: nothing leaves the picture`).toEqual([]);
-        expect(m.codeShare, `${label}: the code is large`).toBeGreaterThan(0.2);
+        expect(m.codeShare, `${label}: the code is large`).toBeGreaterThan(0.14);   // (six characters across the card: about a sixth of the picture's height)
         expect(m.qrShare, `${label}: the QR is small`).toBeLessThan(0.2);
         await expect(tv.locator('#tv-stage button:not([data-testid=music-toggle])'), `${label}: no controls`).toHaveCount(0);
       }

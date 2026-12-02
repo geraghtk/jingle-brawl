@@ -46,6 +46,8 @@ export function projectGame(game: Game, viewer: Viewer, now = Date.now()): Game 
   const g: Game = JSON.parse(JSON.stringify(game));
   const me = viewer.kind === 'phone' ? viewer.pid : null;
   delete g.hostUid;
+  // the door: the host sees who is waiting; a phone only itself; the shared screen nobody
+  if (g.knocks && viewer.kind !== 'host') { const mine = me ? g.knocks[me] : null; if (mine) g.knocks = { [me!]: mine }; else delete g.knocks; }
   if (viewer.kind !== 'host') delete g.undo;
   for (const p of Object.values(g.undo?.players || {})) delete p.ownerUid;
 

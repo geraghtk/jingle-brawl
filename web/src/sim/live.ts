@@ -35,6 +35,7 @@ export function setupFields(s: Settings): Record<string, string> {
   if (s.duelTableGames || s.duelAppGames) f['phone-games'] = s.duelAppGames || s.duelTableGames === 'off' ? 'none' : s.duelTableGames!;
   for (const a of s.duelAppGames || []) f[`duel-app-${a}`] = 'on';
   if (s.publicChips) f['public-chips'] = 'on';
+  if (s.joinApproval) f['join-approval'] = 'on';
   return f;
 }
 

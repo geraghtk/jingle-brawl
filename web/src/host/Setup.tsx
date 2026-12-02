@@ -153,6 +153,7 @@ export function Setup({ onCreate, error }: { onCreate: (settings: Settings, crit
     'gremlin-challenges': 'mixed', 'ready-check': 'on', 'practice-round': 'on', 'auto-draw': 'on', 'pace': 'normal',
   });
   const [publicChips, setPublicChips] = useState(false);
+  const [joinApproval, setJoinApproval] = useState(false);
   // the duels played in the room: the ones ticked (Setup's own, and the host's), and what the host said of theirs
   const [roomOn, setRoomOn] = useState<string[]>(DEFAULT_DUEL_GAMES);
   const [own, setOwn] = useState<RoomGameNote[]>([]);
@@ -235,6 +236,7 @@ export function Setup({ onCreate, error }: { onCreate: (settings: Settings, crit
     }
     const settings: Settings = {
       publicChips,
+      joinApproval,
       maxReprisalDepth: parseInt(s['reprisal-depth']),
       maxBid: parseInt(s['max-bid']),
       maxWinnerPayout: parseInt(s['max-payout']),
@@ -285,6 +287,7 @@ export function Setup({ onCreate, error }: { onCreate: (settings: Settings, crit
       s['max-bid'] === '99' ? 'any bid' : `bids up to ${s['max-bid']}`,
       `a challenge costs ${s['base-cost']} + Naughty`,
       ...(publicChips ? ['chip counts shown'] : []),
+      ...(joinApproval ? ['you let each player in'] : []),
       s['auto-draw'] === 'off' ? 'the host draws' : 'the room draws',
     ].join(' · '),
     winnings: [
@@ -497,6 +500,12 @@ export function Setup({ onCreate, error }: { onCreate: (settings: Settings, crit
               <label className="label">
                 <input type="checkbox" id="setting-public-chips" checked={publicChips} onChange={(e) => setPublicChips(e.target.checked)} />
                 <span><Icon name="eye" /> Show everyone's chip counts</span>
+              </label>
+            </div>
+            <div className="form-group sg-check">
+              <label className="label">
+                <input type="checkbox" id="setting-join-approval" checked={joinApproval} onChange={(e) => setJoinApproval(e.target.checked)} />
+                <span><Icon name="lock" /> Ask me before anyone joins</span>
               </label>
             </div>
           </div>

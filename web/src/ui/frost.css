@@ -51,6 +51,9 @@
 
 * { margin: 0; padding: 0; box-sizing: border-box; }
 
+/* a button that is a link (the console's Rules) looks like the buttons beside it */
+a.btn { text-decoration: none; }
+
 .btn:hover:not(:disabled) {
     transform: translateY(-1px);
     box-shadow: 0 12px 26px rgba(13,16,24,0.28);
