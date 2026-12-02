@@ -54,7 +54,7 @@ describe('entering a gift in the lobby', () => {
 
 describe('starting the night', () => {
   it('waits for every person; a bot brings one of its own', () => {
-    let g = lobby(3);
+    let g = lobby(3, { fullBots: true })   // (a server that keeps its bots for the night);
     g = apply(g, pledgeGift(g, 'p1', 'Socks', undefined));
     expect(missingPledges(g)).toEqual(['p2', 'p3']);
     expect(A.startGame(g, rng(1)).error).toBe('Waiting for a gift from P2, P3');

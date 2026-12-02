@@ -155,6 +155,9 @@ function advance(ctx: MatchCtx, s: RingState): Transition<RingState> {
   return finish(ctx, s, s.stage === 'tiebreak' ? 'after the extra rings' : 'all rings thrown');
 }
 
+/** How far a beginner bot's aim strays beyond an expert's (radians, and launch power): scaled by 1 - skill. */
+export const AIM_SPRAY = { angle: 0.08, power: 0.22 };
+
 export const ringToss: GameDefinition<RingConfig, RingState, RingAction> = {
   id: 'reindeer_ring_toss', version: '1', label: 'Reindeer Ring Toss', emoji: '🦌',
   rules: 'Swipe rings from your phone onto the reindeer on the shared screen: every antler tip and the hat tip is 1, a ring on all five is a full set, +5. Throw as many as you can before time runs out (a short reload every 5). A few practice throws first.',
@@ -247,7 +250,10 @@ export const ringToss: GameDefinition<RingConfig, RingState, RingAction> = {
     const need = PEGS.filter((p) => !(s.got[who] || []).includes(p.id));
     const peg = need[Math.floor(ctx.rng() * need.length)];
     const range = Math.hypot(peg.x, peg.z);
-    const launch: Launch = { angle: Math.atan2(peg.x, peg.z) + (ctx.rng() - 0.5) * 0.06, power: (range - s.cfg.flight.baseRange) / s.cfg.flight.rangePerPower + (ctx.rng() - 0.5) * 0.12 };
+    // (no skill given: the steady hand of the simulators. An expert bot is that hand; a beginner sprays)
+    const wild = ctx.skill == null ? 0 : 1 - ctx.skill;
+    const launch: Launch = { angle: Math.atan2(peg.x, peg.z) + (ctx.rng() - 0.5) * (0.06 + wild * AIM_SPRAY.angle),
+      power: (range - s.cfg.flight.baseRange) / s.cfg.flight.rangePerPower + (ctx.rng() - 0.5) * (0.12 + wild * AIM_SPRAY.power) };
     return [{ kind: 'throw', launch, via: 'swipe', path: pathFor(launch) } as RingAction];
   },
 

@@ -113,7 +113,9 @@ export function botTurnMove(game: Game, id: PlayerId, ctx: { now: number; rng: R
 /** May the room start a real game: somebody real, and a table of two (the bots count as seats). */
 export function canStart(game: Game): boolean {
   const all = Object.values(game.players || {});
-  return all.length >= 2 && all.some((p) => !p.isBot);
+  const real = all.filter((p) => !p.isBot).length;
+  // bots leave at the start unless this server keeps them for the night (`fullBots`): then they are seats
+  return config(game.settings).fullBots ? all.length >= 2 && real >= 1 : real >= 2;
 }
 
 /** (so a caller need not import settings for the one number) */

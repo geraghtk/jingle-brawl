@@ -7,6 +7,7 @@ import type { DividendRule, DuelTableGames, GremlinChallenges, PartyPrize, RoomG
 export interface Config {
   publicChips: boolean;
   joinApproval: boolean;
+  fullBots: boolean;
   startingChips: number | null;   // null = variable by table size
   maxReprisalDepth: number;
   maxBid: number;
@@ -44,6 +45,7 @@ export const DEFAULT_DUEL_GAMES = ['Rock, Paper, Scissors', 'Thumb War', 'Starin
 export const DEFAULTS: Config = {
   publicChips: false,
   joinApproval: false,
+  fullBots: false,
   startingChips: null,
   maxReprisalDepth: 1,
   maxBid: 4,
@@ -160,6 +162,7 @@ export function config(settings: Settings | undefined): Config {
   return {
     publicChips: s.publicChips ?? DEFAULTS.publicChips,
     joinApproval: s.joinApproval ?? DEFAULTS.joinApproval,
+    fullBots: s.fullBots === true,
     // numbers are read within LIMITS too (a room saved before settings were checked)
     startingChips: within('startingChips', s.startingChips) ?? null,
     maxReprisalDepth: within('maxReprisalDepth', s.maxReprisalDepth) ?? DEFAULTS.maxReprisalDepth,

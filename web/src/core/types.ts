@@ -23,6 +23,9 @@ export interface Settings {
   publicChips?: boolean;
   /** The host lets each new name in, in the lobby too (after the start that is always so: core/door.ts). */
   joinApproval?: boolean;
+  /** Bots stay for the whole night (they bid, open a made-up gift, call duels). Only the server sets it, from its
+   *  own configuration: it is for the person running the server, never something a room's creator can ask for. */
+  fullBots?: boolean;
   startingChips?: number;          // absent = variable (10, or 12 for 11+ players)
   maxReprisalDepth?: number;
   maxBid?: number;
@@ -208,6 +211,8 @@ export interface Game {
   lastDuel?: LastDuel | null;
   /** New names waiting at the door (core/door.ts). The host sees them all; a phone sees only its own. */
   knocks?: Record<PlayerId, Knock> | null;
+  /** How well the bots play, 1 (a beginner) to 5 (an expert); absent = 3 (core/bots.ts). The host sets it. */
+  botSkill?: number | null;
   /** The mini-games this table has already played tonight (so only the first go gets a practice round). */
   triedGames?: Record<string, true> | null;
   /** Spectator bets: chips left in the pool by earlier duels, waiting for the next one (scoring.ts). */

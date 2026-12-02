@@ -184,9 +184,18 @@ test('a whole game with bots: the host adds them on the lobby card, they stay at
       if (Date.now() > until) throw new Error(`the turn never finished: ${JSON.stringify(t).slice(0, 400)}`);
       // a duel starts when its duellists are ready: the bots always are, Kevin presses his own Ready
       const ready = pages.Kevin.getByTestId('duel-ready');
-      if (await ready.isVisible().catch(() => false)) await ready.click().catch(() => {});
-      else if (t.phase === 'reveal' && t.openerId === me && !pressed.has('k')) { pressed.add('k'); await H.openerKeeps(pages.Kevin).catch(() => H.openerFights(pages.Kevin)); }
-      else if (t.phase === 'reprisal' && t.reprisalPlayerId === me && !pressed.has('r')) { pressed.add('r'); await H.skipReprisal(pages.Kevin); }
+      if (await ready.isVisible().catch(() => false)) await ready.click({ timeout: 3000 }).catch(() => {});   // (a limit: the button goes when the duel starts)
+      // Kevin is the Opener: he presses whichever choice his phone offers (Keep with no bids, Fight with more than one;
+      // a single bidder's duel starts with no choice at all). Never a wait for a button the game is right not to show:
+      // that wait had no end, and timed this test out whenever Kevin was drawn and a bot bid.
+      else if (t.phase === 'reveal' && t.openerId === me && !pressed.has('k')) {
+        for (const name of [/Keep My Gift/i, /Fight/i]) {
+          const b = pages.Kevin.getByRole('button', { name }).first();
+          if (await b.isVisible().catch(() => false)) { pressed.add('k'); await b.click({ timeout: 3000 }).catch(() => pressed.delete('k')); break; }
+        }
+        await host.waitForTimeout(300);
+      }
+      else if (t.phase === 'reprisal' && t.reprisalPlayerId === me && !pressed.has('r')) { const b = pages.Kevin.getByRole('button', { name: /Skip Reprisal/i }); if (await b.isVisible().catch(() => false)) { pressed.add('r'); await b.click({ timeout: 3000 }).catch(() => pressed.delete('r')); } else await host.waitForTimeout(300); }
       else await host.waitForTimeout(300);
     }
     const g1 = await H.dbGet(roomCode, '');

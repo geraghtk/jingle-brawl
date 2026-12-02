@@ -14,6 +14,9 @@ marked as such. The product was renamed YuleDuel on 2026-11-23 (the repo folder 
 - The door (`web/src/core/door.ts`): once the night has started a new name waits until the host lets them in or
   turns them away; Setup's "Ask me before anyone joins" does the same in the lobby. The host can remove a player
   in the lobby and between turns (`removePlayer`).
+- Bots are for the Game Lab: they leave when the night starts, unless the server keeps them (`JB_FULL_BOTS=1`,
+  `fullBots`). The host sets how well they play (`botSkill`, a slider in the Game Lab); Ring Toss bots no longer
+  hit every throw.
 
 ## 2026-11-30
 

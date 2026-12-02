@@ -67,13 +67,25 @@ export function joinPlayer(game: Game, p: { playerId: PlayerId; name: string; ui
 }
 
 export function startGame(game: Game, r?: Rng): Plan {
-  // bots added in the lobby stay and play the whole game (core/botplay.ts; Kevin, 2026-11-24: a full game with himself
-  // and bots). They used to leave here. A table still needs a real person, and two seats.
+  // Bots are for trying a mini-game in the lobby: they leave when the night starts. On a server set up for it
+  // (`fullBots`, the operator's own switch) they stay and play the whole game (core/botplay.ts); a table still
+  // needs a real person, and two seats.
+  if (game.currentTurn) return refuse('Finish the Game Lab game first');
+  const leaving = cfgOf(game).fullBots ? [] : Object.keys(game.players || {}).filter((id) => game.players![id].isBot);
+  if (leaving.length) {
+    const without: Game = { ...game, players: Object.fromEntries(Object.entries(game.players || {}).filter(([id]) => !leaving.includes(id))) };
+    if (game.pledges) without.pledges = Object.fromEntries(Object.entries(game.pledges).filter(([id]) => !leaving.includes(id)));
+    const started = startGame(without, r);
+    if (started.error) return started;
+    const tx = new Tx(game);
+    for (const id of leaving) { tx.set(`players/${id}`, null); if (game.pledges?.[id]) tx.set(`pledges/${id}`, null); }
+    for (const [path, v] of Object.entries(started.updates)) tx.set(path, v);
+    return tx.event('🎄 Game started! Let the chaos begin!', 'gift').plan();
+  }
   const all = Object.entries(game.players || {});
   const ids = all.map(([id]) => id);
   if (ids.length < 2) return refuse('Need at least 2 players to start!');
   if (!all.some(([, p]) => !p.isBot)) return refuse('A game needs at least one real player');
-  if (game.currentTurn) return refuse('Finish the Game Lab game first');
   // gifts entered beforehand: nobody starts without one, and everyone is dealt someone else's to open
   const waiting = giftsAhead(game) ? missingPledges(game) : [];
   if (waiting.length) return refuse(`Waiting for a gift from ${waiting.map((id) => name(game, id)).join(', ')}`);

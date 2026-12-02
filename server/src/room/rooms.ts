@@ -31,13 +31,16 @@ export class Rooms {
 
   readonly maxLive: number;
 
-  constructor(readonly store: Store, readonly clock: Clock, opts: { secret?: string; seed?: () => number; critics?: CriticSource; maxLive?: number } = {}) {
+  constructor(readonly store: Store, readonly clock: Clock, opts: { secret?: string; seed?: () => number; critics?: CriticSource; maxLive?: number; fullBots?: boolean } = {}) {
     this.maxLive = opts.maxLive ?? MAX_LIVE_ROOMS;
     this.secret = opts.secret || store.meta('token_secret') || (() => { const s = newSecret(); store.setMeta('token_secret', s); return s; })();
     this.seedFn = opts.seed;
+    this.fullBots = !!opts.fullBots;
     this.critics = opts.critics;
   }
   private seedFn?: () => number;
+  /** Rooms made here keep their bots for the whole night (the operator's switch: `JB_FULL_BOTS=1`, or the debug API). */
+  readonly fullBots: boolean;
   private critics?: CriticSource;
 
   /** What Setup may offer beyond the fixed critics (the operator's own endpoint), for `/api/info`. */
@@ -62,7 +65,7 @@ export class Rooms {
     if (this.live.size >= this.maxLive) throw new ServerFull();
     for (let tries = 0; tries < 50; tries++) {
       const code = newCode(randomInt);
-      const room = RoomActor.create(code, sanitizeSettings(settings), this.deps());
+      const room = RoomActor.create(code, { ...sanitizeSettings(settings), ...(this.fullBots ? { fullBots: true } : {}) }, this.deps());
       if (!room) continue;
       this.live.set(code, room);
       return { code, token: this.token({ room: code, born: room.born, role: 'host' }) };

@@ -2,7 +2,7 @@
 // every Game Lab game (the runtime's and the two party games) runs to its end with nobody else at the
 // table, and since 2026-11-24 they stay for the real game and play it (core/botplay.ts).
 import { describe, expect, it } from 'vitest';
-import { BOT_TICK_MS, botIds } from '../../../web/src/core/bots';
+import { BOT_TICK_MS, botIds, botSkill, skill01 } from '../../../web/src/core/bots';
 import { arenaOf } from '../../../web/src/core/minigames/runtime';
 import type { PartyGame } from '../../../web/src/core/party';
 import { whackBounds } from '../../../web/src/core/party';
@@ -12,13 +12,16 @@ import { hostAuto } from '../../../web/src/core/hostauto';
 import { MemoryStore } from '../store/store';
 import { FakeClock } from '../testing/fakeClock';
 import { RoomActor } from './actor';
+import type { Settings } from '../../../web/src/core/types';
+import { sanitizeSettings } from '../../../web/src/core/settings';
 
-function room(bots: number, people = 0, seed = 1) {
+/** A room on a server that keeps its bots for the night (`fullBots`), unless `settings` says otherwise. */
+function room(bots: number, people = 0, seed = 1, settings: Settings = { fullBots: true }) {
   const store = new MemoryStore();
   const clock = new FakeClock();
   let s = seed, id = 0;
   const deps = { store, clock, seed: () => s++ };
-  const r = RoomActor.create('BOTS', {}, deps)!;
+  const r = RoomActor.create('BOTS', settings, deps)!;
   const press = (who: string, intent: unknown) => r.handle(who, `a${++id}`, intent);
   const pids: string[] = [];
   for (let i = 0; i < people; i++) { const j = r.join({ name: `P${i}` }); if ('pid' in j) pids.push(j.pid); }
@@ -27,6 +30,19 @@ function room(bots: number, people = 0, seed = 1) {
 }
 
 describe('practice bots', () => {
+  it('on a server that does not keep them, bots leave when the night starts, and Start needs two real people', () => {
+    const short = room(3, 1, 1, {});
+    expect(short.press(HOST, { type: 'start' })).toMatchObject({ ok: false });           // one person and bots: no table
+    const t = room(3, 2, 1, {});
+    expect(t.press(HOST, { type: 'start' })).toEqual({ ok: true });
+    expect(t.bots()).toHaveLength(0);
+    expect(Object.keys(t.game().players!)).toHaveLength(2);
+    expect(new Set(Object.values(t.game().players!).map((p) => p.chips))).toEqual(new Set([10]));
+    expect(t.game().phase).toBe('main');
+  });
+  it('a room cannot ask to keep its bots: only the server says so', () => {
+    expect(sanitizeSettings({ fullBots: true, publicChips: true })).toEqual({ publicChips: true });
+  });
   it('the host adds bots in the lobby: named, marked, here; and takes them away again', () => {
     const t = room(3);
     const bots = t.bots().map((id) => t.game().players![id]);
@@ -160,7 +176,7 @@ describe('practice bots', () => {
     t.clock.advance(15_000);
     expect(Math.max(...walked())).toBeGreaterThan(2);                                      // the stand-ins walk the robots on
     for (const pid of t.pids) present(pid, true);
-    t.clock.advance(1000);                                                                 // (a step already in the air lands)
+    t.clock.advance(3000);                                                                 // (a step already in the air lands)
     const there = walked();
     t.clock.advance(10_000);
     expect(walked()).toEqual(there);                                                       // back at their phones: it is theirs again
@@ -245,5 +261,35 @@ describe('practice bots', () => {
     t.r.close();
     const again = RoomActor.load('BOTS', t.deps)!;
     for (const id of botIds(again.state.game)) expect(again.state.game.players![id].connected).toBe(true);
+  });
+});
+
+describe('how well the bots play (the host sets a level, 1 to 5)', () => {
+  /** Three bots play Ring Toss at a level, over a few seeds: the points they scored between them. */
+  const ringPoints = (level: number) => {
+    let points = 0;
+    for (const seed of [3, 11, 29]) {
+      const t = room(3, 0, seed);
+      expect(t.press(HOST, { type: 'bot_skill', level })).toEqual({ ok: true });
+      expect(t.press(HOST, { type: 'lab_start', gameId: 'reindeer_ring_toss', players: t.bots() })).toEqual({ ok: true });
+      t.clock.advance(7 * 60_000);
+      const a = arenaOf(t.game())!;
+      expect(a.lifecycle).toBe('completed');
+      points += Object.values((a.state as { scores: Record<string, number> }).scores || {}).reduce((x, y) => x + y, 0);
+    }
+    return points;
+  };
+  it('Ring Toss: a beginner scores far less than the middle level, and the middle well under an expert', () => {
+    const [low, mid, high] = [1, 3, 5].map(ringPoints);
+    expect(low).toBeLessThan(mid * 0.6);
+    expect(mid).toBeLessThan(high * 0.75);
+  });
+  it('only the host sets it, to a whole level from 1 to 5; unset is the middle', () => {
+    const t = room(1, 1);
+    expect(botSkill(t.game())).toBe(3);
+    expect(t.press(t.pids[0], { type: 'bot_skill', level: 5 })).toMatchObject({ ok: false });
+    for (const level of [0, 6, 2.5]) expect(t.press(HOST, { type: 'bot_skill', level })).toMatchObject({ ok: false });
+    expect(t.press(HOST, { type: 'bot_skill', level: 1 })).toEqual({ ok: true });
+    expect([botSkill(t.game()), skill01(t.game())]).toEqual([1, 0]);
   });
 });

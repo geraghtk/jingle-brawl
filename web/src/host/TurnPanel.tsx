@@ -70,7 +70,7 @@ function LobbyHero() {
   const players = Object.entries(game.players || {});
   const real = players.filter(([, p]) => !p.isBot).length, bots = players.length - real;
   const waitingGifts = giftsAhead(game) ? missingPledges(game) : [];   // gifts entered beforehand: nobody starts without one
-  const ready = canStart(game);                               // one real person and a table of two (bots are seats now: they play the game)
+  const ready = canStart(game);                               // two real people (bots leave at the start, unless this server keeps them)
   const url = useJoinUrl(room);
   const svg = useQrSvg(url, { cellSize: 4, margin: 4 });
   return (
@@ -121,7 +121,9 @@ function LobbyHero() {
           <div className="lobby-bots">
             <button type="button" className="btn btn-secondary" data-testid="lobby-add-bot" disabled={!!game.currentTurn || bots >= MAX_BOTS} onClick={() => send({ type: 'lab_add_bot' })}><Glyphs>🤖 Add a bot</Glyphs></button>
             {bots > 0 && <button type="button" className="btn btn-secondary" data-testid="lobby-remove-bots" disabled={!!game.currentTurn} onClick={() => send({ type: 'lab_remove_bots' })}>Remove the bots</button>}
-            <p className="lobby-bots-hint">{bots > 0 ? 'Bots play the whole game: they bid, call duels and duel. Remove them for a real party.' : 'Short of people, or trying it alone? A bot takes a seat and plays.'}</p>
+            <p className="lobby-bots-hint" data-testid="lobby-bots-hint">{cfg.fullBots
+              ? (bots > 0 ? 'Bots play the whole game: they bid, call duels and duel. Remove them for a real party.' : 'Short of people, or trying it alone? A bot takes a seat and plays.')
+              : (bots > 0 ? 'Bots are for trying a game in the Game Lab. They leave when you start the night.' : 'Trying it alone? Add a bot or two, then open the Game Lab.')}</p>
           </div>
         )}
       </div>

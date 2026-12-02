@@ -91,6 +91,8 @@ describe('a bot in the main game', () => {
     const two = table(2);
     expect(canStart(two)).toBe(true);
     two.players!.p2 = { ...two.players!.p2, isBot: true };
+    expect(canStart(two)).toBe(false);                      // bots leave at the start: one person is no table
+    two.settings = { ...two.settings, fullBots: true };     // a server that keeps its bots for the night
     expect(canStart(two)).toBe(true);
     two.players!.p1 = { ...two.players!.p1, isBot: true };
     expect(canStart(two)).toBe(false);

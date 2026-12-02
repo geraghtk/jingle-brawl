@@ -31,7 +31,8 @@ if (refusal) { console.error(`Not starting: ${refusal}`); process.exit(1); }   /
 let critics: ReturnType<typeof criticSource>;
 try { critics = criticSource(); } catch (e) { console.error(`Not starting: ${(e as Error).message}`); process.exit(1); }
 const store = db === ':memory:' ? new MemoryStore() : new SqliteStore(db);
-const rooms = new Rooms(store, realClock, { secret: process.env.JB_TOKEN_SECRET, critics });
+// bots that stay for the whole night are the operator's own tool: on with JB_FULL_BOTS=1, and in dev and tests
+const rooms = new Rooms(store, realClock, { secret: process.env.JB_TOKEN_SECRET, critics, fullBots: process.env.JB_FULL_BOTS === '1' || debugApi });
 // idle rooms leave memory after 2 hours (forgetting any AI key the host gave); the store keeps them
 // and rooms are deleted for good a day after anyone last touched them, or two hours after the game ended
 const log = jsonLogger();

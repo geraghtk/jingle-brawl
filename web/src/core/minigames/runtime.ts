@@ -77,7 +77,9 @@ export const arenaOf = (game: Game) => game.arena as ArenaInstance | null | unde
 
 function ctxFor(game: Game, a: Pick<ArenaInstance, 'instanceId' | 'mode' | 'participants' | 'duelists'>, now: number, rng: Rng): MatchCtx {
   return { instanceId: a.instanceId, mode: a.mode, participants: a.participants, duelists: a.duelists, now, rng,
-    connected: (pid) => game.players?.[pid]?.connected !== false };
+    connected: (pid) => game.players?.[pid]?.connected !== false,
+    // (read here, not from core/bots.ts, which imports this file)
+    skill: (Math.min(5, Math.max(1, Math.round(game.botSkill ?? 3))) - 1) / 4 };
 }
 
 /** Apply a transition: the new state, deadlines, result, events, one version up. */

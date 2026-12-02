@@ -35,7 +35,7 @@ export type Intent = Offer | AdminIntent;
 
 type Field = 'photo?' | 'about?' | 'id' | 'id?' | 'idOrNull' | 'text' | 'text?' | 'int' | 'int?' | 'bool' | 'bool?' | 'drawing?' | 'path' | 'action' | 'ids' | 'ids?' | 'mode?';
 const INT: Record<string, [number, number]> = {
-  amount: [0, 999], index: [0, 50], v: [0, 1e9], score: [-1000, 1000], chips: [0, 9999], naughtyLevel: [0, 20], seed: [-(2 ** 31), 2 ** 32],
+  amount: [0, 999], index: [0, 50], v: [0, 1e9], score: [-1000, 1000], chips: [0, 9999], naughtyLevel: [0, 20], level: [1, 5], seed: [-(2 ** 31), 2 ** 32],
 };
 const SHAPES: Record<Intent['type'], Record<string, Field>> = {
   bid: { amount: 'int' }, keep: {}, gambit: { giftId: 'id' }, fight: {}, yield: {},
@@ -47,7 +47,7 @@ const SHAPES: Record<Intent['type'], Record<string, Field>> = {
   host_spin: {}, close_voting: {}, start_duel_app: {}, duel_winner: { id: 'id' }, skip_party: {}, endgame: {},
   reveal_auction: {}, skip_auction: {}, auction_duel: {}, complete_drawoff: {}, drawoff_go: {}, end: {},
   arena_pause: {}, arena_resume: {}, arena_cancel: {}, arena_no_contest: {}, arena_continue: {}, arena_ready: {}, arena_start_now: {}, arena_skip_practice: {},
-  lab_start: { gameId: 'id', players: 'ids', mode: 'mode?', duelists: 'ids?' }, lab_end: {}, lab_add_bot: {}, lab_remove_bots: {},
+  lab_start: { gameId: 'id', players: 'ids', mode: 'mode?', duelists: 'ids?' }, lab_end: {}, lab_add_bot: {}, lab_remove_bots: {}, bot_skill: { level: 'int' },
   admin_set_chips: { pid: 'id', chips: 'int' }, admin_add_gift: { name: 'text', ownerId: 'id' },
   admin_save_gift: { giftId: 'id', name: 'text?', naughtyLevel: 'int', ownerId: 'idOrNull' },
   admin_move_misfit: { giftId: 'id' }, admin_delete_gift: { giftId: 'id' }, admin_remove_player_gift: { pid: 'id' },

@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { MatchMode } from '../core/minigames/contracts';
 import { defaultLabMode, isPartyGame, labGames, labModes, NEEDS_DUELISTS, partyFits } from '../core/minigames/lab';
 import { getDef } from '../core/minigames/registry';
+import { BOT_SKILLS, botSkill } from '../core/bots';
 import { Glyphs } from '../ui/icons';
 import { useHost } from './HostContext';
 
@@ -17,8 +18,11 @@ const MODE_NAMES: Record<MatchMode, string> = {
 };
 const field = { width: '100%', padding: '0.6rem', borderRadius: 8, border: '1px solid var(--border)', background: 'var(--bg-card-hover)' };
 
+/** The bots' five levels (core/bots.ts), in words. */
+const SKILL_WORDS = ['Beginner', 'Casual', 'Decent', 'Good', 'Expert'];
+
 export function LabModal({ onClose }: { onClose: () => void }) {
-  const { game, send } = useHost();
+  const { game, send, cfg } = useHost();
   const games = labGames();
   const everyone = Object.entries(game.players || {}).filter(([, p]) => p.connected !== false);
   const [gameId, setGameId] = useState(games.find((d) => d.id === 'reindeer_ring_toss')?.id ?? games[0]?.id ?? '');
@@ -70,8 +74,16 @@ export function LabModal({ onClose }: { onClose: () => void }) {
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', alignItems: 'center', marginTop: '0.5rem' }}>
         <button type="button" className="btn btn-secondary" data-testid="lab-add-bot" style={{ padding: '0.4rem 0.8rem' }} onClick={() => send({ type: 'lab_add_bot' })}><Glyphs>🤖 Add a practice bot</Glyphs></button>
         {bots > 0 && <button type="button" className="btn btn-secondary" data-testid="lab-remove-bots" style={{ padding: '0.4rem 0.8rem' }} onClick={() => send({ type: 'lab_remove_bots' })}>Remove the bots</button>}
-        <span className="hint" style={{ flex: '1 1 12rem' }}>Bots play like a so-so guest, so you can try a game on your own. Start the real game and they stay and play it too.</span>
+        <span className="hint" style={{ flex: '1 1 12rem' }}>Bots let you try a game on your own.{cfg.fullBots ? ' Start the real game and they stay and play it too.' : ' They leave when you start the night.'}</span>
       </div>
+      {bots > 0 && (
+        <label className="lab-skill" data-testid="lab-skill">
+          <span className="lab-skill-k">How good are the bots?</span>
+          <input type="range" min={1} max={BOT_SKILLS} step={1} value={botSkill(game)} data-testid="lab-skill-range" aria-valuetext={SKILL_WORDS[botSkill(game) - 1]}
+            onChange={(e) => send({ type: 'bot_skill', level: Number(e.target.value) })} />
+          <span className="lab-skill-v" data-testid="lab-skill-word">{SKILL_WORDS[botSkill(game) - 1]}</span>
+        </label>
+      )}
 
       <label style={{ display: 'block', margin: '0.75rem 0 0.35rem', fontWeight: 700 }} htmlFor="lab-mode">How</label>
       {party ? (

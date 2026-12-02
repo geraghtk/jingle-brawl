@@ -56,9 +56,8 @@ This is the source text of the rules. The player pages say the same thing: `web/
 - **Duels in the room.** The host ticks them in Setup from a list (Rock, Paper, Scissors, Thumb War and more) and can add their own, each with a line on how it is won. The line shows under the game's name when it comes up.
 - **A big table takes turns.** A game where everybody plays their own game has no limit: Whack-an-Elf and Reindeer Ring Toss take the whole table. The others hold so many: 8 for Mecha Santa Mayhem and The Great Gift Conveyor (four jobs a team), 8 for Pass the Gremlin, 10 for Elf Tower Wars, 15 for Sketch-Off. With more at the table than that, the two duellists always play and the room gives the other places to whoever has sat out the most games so far, so everyone plays about as often. The rest watch the shared screen and call the winner. The same goes for a party game that settles a tied bid: the tied bidders always play.
 - **Best of three, with a new crew each round.** At a table bigger than 8, Mecha Santa Mayhem and The Great Gift Conveyor are played best of three. The duellists captain every round; the rest of each crew changes, so up to 18 guests get a round. The first captain to win two rounds wins the duel; a round on its own wins nothing but its Party points. Calls on a series are free.
-- **Ready.** A duel starts when both duellists press Ready on their phones. A bot is always ready; a phone that has dropped out is not waited for. The host can start it at once.
+- **Ready.** A duel starts when both duellists press Ready on their phones. A phone that has dropped out is not waited for. The host can start it at once.
 - **The table's call.** Once everyone knows which game it is, everyone else calls the winner on their phone. The duel waits until every connected spectator has called, or 30 seconds (the host can set 60, or not wait, and can close the calls early). A right call is worth 1 Party point.
-- **A bot in the duel.** A bot cannot arm-wrestle, so a duel with a bot in it only offers the phone games. If there are none, the room tosses a coin.
 
 ## 5. The games
 
@@ -246,7 +245,7 @@ With AI Art Critic ticked, Setup also asks for the critic: Claude (Anthropic), O
 
 ## 12. Playing alone, or trying a game
 
-- **Bots.** In the lobby the host can add up to 8 bots (Bot Tinsel, Bot Pepper and friends). They stay and play the whole night: they bid, choose, call duels and play the games like a so-so guest. A table needs one real person and two seats. A duel with a bot only offers the phone games, or a coin toss.
+- **Bots.** In the lobby the host can add up to 8 bots (Bot Tinsel, Bot Pepper and friends) to try a game in the Game Lab. They play like a guest who is still learning, and the host sets how well, from beginner (1) to expert (5). Bots leave when the night starts, so a game needs two real people. (A server whose operator sets `JB_FULL_BOTS=1` keeps them for the whole night: they bid, say what they unwrapped, call duels and duel. A duel with a bot in it only offers the phone games, or a coin toss, and a bot is always ready.)
 - **The Game Lab.** In the lobby the host can try any game with chosen players, mode and duellists. It is practice: nothing is won, and the result stays up until the host plays again or goes back.
 - **Play again.** When the night is over, the host can send everyone back to the lobby. Seats and avatars are kept; gifts, chips and scores start again.
 

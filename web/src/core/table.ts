@@ -17,7 +17,8 @@ import type { DrawOff } from './drawoff';
 import { chooseDuelGame, duelAppWinner, duelGameStep, duelOptions, duelPicker, SPIN_MS, spinDuelGame, startDuelApp } from './duelgame';
 import { arenaAct, arenaCountdown, arenaForReal, arenaOf, arenaOffers, arenaPause, arenaReady, arenaResume, arenaStop, canAct } from './minigames/runtime';
 import { endLab, inLab, startLab } from './minigames/lab';
-import { addBot, humans, removeBots } from './bots';
+import { addBot, removeBots, setBotSkill } from './bots';
+import { canStart } from './botplay';
 import { duelReady, mayReady } from './duelready';
 import type { MatchMode } from './minigames/contracts';
 import { GAMES } from './party';
@@ -85,6 +86,7 @@ export type Offer =
   | { type: 'arena_continue' }   // a finished mini-game's ending is on screen: on to the duel now, without waiting it out
   | { type: 'arena_skip_practice' }   // the host: enough practice, start the real game now
   | { type: 'lab_start'; gameId: string; players: PlayerId[]; mode?: string; duelists?: PlayerId[] } | { type: 'lab_end' } | { type: 'lab_add_bot' } | { type: 'lab_remove_bots' }   // the Game Lab (lobby)
+  | { type: 'bot_skill'; level: number }   // the host: how well the bots play (core/bots.ts)
   | { type: 'auction_duel' }
   | { type: 'end' };
 
@@ -204,7 +206,7 @@ function hostOffers(game: Game, now: number): Offer[] {
       if (a?.lifecycle === 'briefing') return a.briefing?.goAt ? [] : [{ type: 'arena_start_now' }];
       return a?.lifecycle === 'active' ? [{ type: 'arena_pause' }] : a?.lifecycle === 'paused' ? [{ type: 'arena_resume' }] : [];
     }
-    return humans(game).length >= 1 && Object.keys(game.players || {}).length >= 2 ? [{ type: 'start' }] : [];   // (bots are seats: one real person is enough)
+    return canStart(game) ? [{ type: 'start' }] : [];
   }
   if (game.phase === 'ended') return [];
   if (!t) {
@@ -278,6 +280,7 @@ export const HAND_FILLED = ['score', 'final', 'drawing', 'giftName', 'seed', 'na
 export function isOffered(game: Game, who: Who, offer: Offer, now: number): boolean {
   if (offer.type === 'arena') return who !== HOST && canAct(game, who);   // the game itself checks the action
   if (offer.type === 'lab_start' || offer.type === 'lab_end' || offer.type === 'lab_add_bot' || offer.type === 'lab_remove_bots') return who === HOST && game.phase === 'lobby';   // the lab checks the rest (not in offers(): the simulated host never wanders in)
+  if (offer.type === 'bot_skill') return who === HOST;   // setBotSkill checks the level
   if (offer.type === 'sketch_live') return who !== HOST && game.currentTurn?.phase === 'minigame_party';   // sketchLive checks the rest
   if (offer.type === 'bid' && who !== HOST && changesBid(game, who, offer.amount)) return true;
   const fixed = (o: Offer) => JSON.stringify(Object.entries(o).filter(([k]) => !HAND_FILLED.includes(k)).sort());
@@ -365,6 +368,7 @@ export function perform(game: Game, who: Who, offer: Offer, ctx: { now: number; 
     case 'lab_end': return endLab(game);
     case 'lab_add_bot': return addBot(game, ctx);
     case 'lab_remove_bots': return removeBots(game);
+    case 'bot_skill': return setBotSkill(game, offer.level);
     case 'auction_duel': return D.auctionDuel(game, rankedBids(t)[0][0]);
     case 'end': return A.endGame(game);
   }

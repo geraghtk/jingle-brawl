@@ -50,6 +50,9 @@ export interface MatchCtx {
   connected: (pid: PlayerId) => boolean;
   now: number;
   rng: Rng;
+  /** How well a simulated hand plays, 0 (a beginner) to 1 (an expert): the room's bots (core/bots.ts `skill01`).
+   *  Absent (a simulator, a test): the game's own steady hand. `offers` may use it; nothing else does. */
+  skill?: number;
 }
 
 /** A server deadline, in server time. The runtime keeps them; a pause stores what's left. */

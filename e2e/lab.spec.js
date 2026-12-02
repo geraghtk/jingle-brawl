@@ -183,3 +183,25 @@ test('Ring Toss feedback plays even with the OS reduced-motion setting on (the g
     for (const c of contexts) await c.close();
   }
 });
+
+test('the Game Lab: with a bot at the table the host sets how good the bots are, from Beginner to Expert', async ({ browser }) => {
+  const H = require('./helpers');
+  const { host, hostCtx, roomCode } = await H.createGame(browser);
+  try {
+    await host.getByTestId('lab-open').click();
+    await expect(host.getByTestId('lab-skill')).toHaveCount(0);             // nothing to set until there is a bot
+    await host.getByTestId('lab-add-bot').click();
+    await expect(host.getByTestId('lab-skill-word')).toHaveText('Decent');   // the middle, until the host says otherwise
+    const range = host.getByTestId('lab-skill-range');
+    expect((await range.boundingBox()).height).toBeGreaterThanOrEqual(44);
+    await range.fill('5');
+    await expect(host.getByTestId('lab-skill-word')).toHaveText('Expert');
+    await H.waitForGame(roomCode, (g) => (g.botSkill === 5 ? g : false), { label: 'the room has the level' });
+    await range.fill('1');
+    await expect(host.getByTestId('lab-skill-word')).toHaveText('Beginner');
+    await H.waitForGame(roomCode, (g) => (g.botSkill === 1 ? g : false), { label: 'the room has the new level' });
+    if (process.env.SHOT) await host.screenshot({ path: process.env.SHOT });
+  } finally {
+    await hostCtx.close();
+  }
+});

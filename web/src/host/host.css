@@ -1558,3 +1558,9 @@
 .door-av { width: 40px; height: 40px; border-radius: 12px; flex: none; }
 .door-name { flex: 1 1 8em; min-width: 0; font-weight: 800; color: var(--ink); overflow-wrap: anywhere; }
 .door-list .btn { min-height: 44px; padding: 0 16px; }
+
+/* The Game Lab: how good the bots are (core/bots.ts, five levels) */
+.lab-skill { display: grid; grid-template-columns: minmax(0, 1fr) 5.5em; align-items: center; gap: 0 12px; margin-top: 10px; }
+.lab-skill-k { font-weight: 700; grid-column: 1 / -1; }
+.lab-skill input[type="range"] { width: 100%; height: 44px; accent-color: var(--accent); }
+.lab-skill-v { font-weight: 800; color: var(--ink); }

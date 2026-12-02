@@ -24,6 +24,22 @@ const PACE: Record<string, number> = { nutcracker_knockout: 0.5, gift_conveyor: 
 /** The Conveyor: how often a bot fits the wrong piece. */
 const SLIP = 0.06;
 
+/** How well the bots play: 1 (a beginner) to 5 (an expert). The host sets it; 3 plays a little below an average guest. */
+export const BOT_SKILLS = 5;
+export const DEFAULT_BOT_SKILL = 3;
+export const botSkill = (game: Game) => Math.min(BOT_SKILLS, Math.max(1, Math.round(game.botSkill ?? DEFAULT_BOT_SKILL)));
+/** The same as a number from 0 (a beginner) to 1 (an expert). */
+export const skill01 = (game: Game) => (botSkill(game) - 1) / (BOT_SKILLS - 1);
+/** A bot's reactions at this skill, as a share of the game's own pace: a beginner is slow, an expert quick. */
+const quick = (f: number) => 0.45 + 0.75 * f;
+/** How often a bot with something to press dithers instead. */
+const dither = (f: number) => 0.3 * (1 - f);
+
+export function setBotSkill(game: Game, level: number): Plan {
+  if (!Number.isInteger(level) || level < 1 || level > BOT_SKILLS) return refuse('No such level');
+  return new Tx(game).set('botSkill', level).plan();
+}
+
 export const isBot = (game: Game, id: PlayerId) => !!game.players?.[id]?.isBot;
 export const botIds = (game: Game): PlayerId[] => Object.keys(game.players || {}).filter((id) => isBot(game, id));
 export const humans = (game: Game): PlayerId[] => Object.keys(game.players || {}).filter((id) => !isBot(game, id));
@@ -93,11 +109,12 @@ export function botMove(game: Game, id: PlayerId, ctx: { now: number; rng: Rng }
   if (!isBot(game, id) && !standIns(game).includes(id)) return null;
   const a = arenaOf(game);
   if (a?.lifecycle === 'active' && a.participants.includes(id)) {
-    if (ctx.rng() >= (PACE[a.gameId] ?? 0.2)) return null;
+    const f = skill01(game);
+    if (ctx.rng() >= (PACE[a.gameId] ?? 0.2) * quick(f)) return null;
     const can = arenaOffers(game, id, ctx.now, ctx.rng) as { kind?: string; variant?: number }[];
-    if (!can.length) return null;
+    if (!can.length || ctx.rng() < dither(f)) return null;
     let action = can[Math.floor(ctx.rng() * can.length)];
-    if (action.kind === 'fit' && typeof action.variant === 'number' && ctx.rng() < SLIP) action = { ...action, variant: (action.variant + 1) % 3 };
+    if (action.kind === 'fit' && typeof action.variant === 'number' && ctx.rng() < SLIP + 0.3 * (1 - f) ** 2) action = { ...action, variant: (action.variant + 1) % 3 };
     const plan = arenaAct(game, id, { action }, ctx);
     return plan.error ? null : plan;
   }
@@ -110,7 +127,8 @@ export function botMove(game: Game, id: PlayerId, ctx: { now: number; rng: Rng }
     if (!over && ctx.rng() >= 0.15) return null;
     // a bot gets a steady share of what the pop-ups so far could have scored
     const elapsed = Math.max(0, ctx.now - (mg.playStartAt ?? ctx.now));
-    const score = Math.round(whackBounds(mg.seed, elapsed - 1500).max * (0.3 + 0.4 * knack(id, mg.seed)));
+    const f = skill01(game);   // (a middling bot: 30 to 70% of what could be scored, by its knack; a beginner 10 to 35%, an expert 50 to 95%)
+    const score = Math.round(whackBounds(mg.seed, elapsed - 1500).max * (0.1 + 0.4 * f + (0.25 + 0.3 * f) * knack(id, mg.seed)));
     if (!over && score === (mine?.score ?? 0)) return null;
     return reportWhack(game, id, Math.max(score, mine?.score ?? 0), over, ctx.now);
   }
