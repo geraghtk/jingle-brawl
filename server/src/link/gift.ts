@@ -10,12 +10,22 @@ export interface GiftLink { name: string; about?: string; image?: string }
 export type GiftLinkResult = ({ ok: true } & GiftLink) | { ok: false; error: string };
 export type GiftLinkReader = (url: string) => Promise<GiftLinkResult>;
 
-const PAGE = { maxBytes: 2_000_000, timeoutMs: 8000, accept: /^(text\/html|application\/xhtml\+xml)$/ };
+// (a big shop's product page runs to several megabytes: it is read up to the limit and what was read is used)
+const PAGE = { maxBytes: 6_000_000, timeoutMs: 15_000, accept: /^(text\/html|application\/xhtml\+xml)$/, truncate: true };
 const PICTURE = { maxBytes: 3_000_000, timeoutMs: 6000, accept: /^image\/(jpeg|png|webp)$/ };
 export const LINK_NAME_MAX = 120, LINK_ABOUT_MAX = 200;
 
 /** Text from a page, as plain text: no markup, one line, capped. */
 export const plain = (v: unknown, max: number) => (typeof v === 'string' ? v.replace(/<[^>]*>/g, ' ').replace(/[<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, max).trim() : '');
+
+/** A page's description as a line about the gift: without the title it starts by repeating, and without the shop's
+ *  own name tacked on the end ("... - Shop.com"). */
+export function aboutFrom(description: string, title: string): string {
+  let d = description;
+  if (title && d.toLowerCase().startsWith(title.toLowerCase())) d = d.slice(title.length);
+  d = d.replace(/^[\s|,:;.\-]+/, '').replace(/\s[|\-]\s[^|\-]{2,40}\.[a-z]{2,}(\.[a-z]{2})?$/i, '').trim();
+  return d.slice(0, LINK_ABOUT_MAX).trim();
+}
 
 type Scraper = (o: { html: string; url: string }) => Promise<{ title?: string | null; description?: string | null; image?: string | null }>;
 let scraper: Promise<Scraper> | null = null;
@@ -38,7 +48,7 @@ export async function readGiftLink(url: string, deps: FetchDeps = {}, parse?: Sc
     const meta = await (parse || await metascraper())({ html: page.body.toString('utf8'), url: page.url });
     const name = plain(meta.title, LINK_NAME_MAX);
     if (!name) return { ok: false, error: 'That page does not say what it is selling' };
-    const about = plain(meta.description, LINK_ABOUT_MAX);
+    const about = aboutFrom(plain(meta.description, 600), name);
     const out: GiftLink = { name, ...(about ? { about } : {}) };
     if (typeof meta.image === 'string' && meta.image) {
       // the picture is fetched the same guarded way; a gift with no picture is still a gift

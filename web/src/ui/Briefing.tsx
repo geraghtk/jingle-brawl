@@ -1,5 +1,5 @@
 // Before a mini-game starts: how to play it, who is ready, and (once everyone is) the 3, 2, 1. The same
-// panel on the TV, the host console and every phone; a phone in the game also has the Ready button.
+// panel on the TV and every phone; a phone in the game also has the Ready button.
 // The room decides when the game starts (core/minigames/runtime.ts: briefing); this only shows it.
 import { useEffect, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
@@ -99,13 +99,11 @@ export interface BriefingProps {
   now: number;
   /** A phone: who is holding it, and its Ready button. */
   me?: string; onReady?: () => void;
-  /** The host console: start without waiting for the rest. */
-  onStartNow?: () => void;
-  /** `tv`: over the whole screen; `console`: a card above the stage; `phone`: the phone's whole screen. */
-  where: 'tv' | 'console' | 'phone';
+  /** `tv`: over the whole screen; `phone`: the phone's whole screen. */
+  where: 'tv' | 'phone';
 }
 
-export function Briefing({ game, av, label, emoji, rules, now, me, onReady, onStartNow, where }: BriefingProps) {
+export function Briefing({ game, av, label, emoji, rules, now, me, onReady, where }: BriefingProps) {
   const b = av.briefing || { ready: [] };
   const lines = HOW_TO[av.gameId] || rules.split(/(?<=[.!?])\s+/).filter(Boolean);
   const people = av.participants.map((id) => ({ id, p: game.players?.[id] })).filter((x) => !!x.p);
@@ -181,9 +179,6 @@ export function Briefing({ game, av, label, emoji, rules, now, me, onReady, onSt
               : waiting.length ? `${where === 'phone' ? 'Ready! ' : ''}Waiting for ${waiting.slice(0, MAX_NAMED).map((x) => x.p!.name || 'someone').join(', ')}${waiting.length > MAX_NAMED ? ` and ${waiting.length - MAX_NAMED} more` : ''}${where === 'phone' ? '' : ': press Ready on your phone'}`
               : 'Everyone is ready…'}
           </p>
-        )}
-        {where === 'console' && onStartNow && (
-          <button type="button" className="btn btn-secondary brief-start" data-testid="arena-start-now" onClick={onStartNow}>Start without waiting</button>
         )}
       </div>
     </div>

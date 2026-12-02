@@ -1,5 +1,5 @@
 // The finale. When the game ends every screen gets the Party MVP moment (ui/MvpReveal.tsx), then the
-// night's recap (core/recap.ts): on the TV and the console a show (third, second and first place rise
+// night's recap (core/recap.ts): on the TV a show (third, second and first place rise
 // onto a podium, the awards are read out one by one, then who got what); on a phone one card to scroll
 // (your place first). Phones and the console can save it as a picture (ui/recapPicture.ts).
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -19,19 +19,17 @@ import { play } from './sound';
 import './recap.css';
 
 const BRAND = 'YuleDuel';
-/** How long the TV holds the Party MVP before the show goes on (a console or a phone waits for a tap). */
+/** How long the TV holds the Party MVP before the show goes on (a phone waits for a tap). */
 const MVP_HOLD_MS = 6500;
 const INTRO_MS = 1100, RISE_MS = 2200, WINNER_MS = 5600, AWARD_MS = 2600, LAST_AWARD_MS = 4200;
-/** A console narrower than this (the Host tab inside a phone) gets the card, not the show. */
-const SHOW_MIN_W = 760;
 
 type Where = 'tv' | 'console' | 'phone';
 
 export function Recap({ game, me, where }: { game: Game; me?: PlayerId; where: Where }) {
   const mvps = useMvps(game);
   const recap = useMemo(() => recapWithBlurbs(game), [game.players, game.gifts, game.minigame, game.createdAt]); // eslint-disable-line react-hooks/exhaustive-deps
-  const [beat, setBeat] = useState<'mvp' | 'recap' | 'closed'>('mvp');
-  const wide = useWide();
+  // (the console is for the host's duties: no show there, the recap is a card to open and save)
+  const [beat, setBeat] = useState<'mvp' | 'recap' | 'closed'>(where === 'console' ? 'closed' : 'mvp');
   if (!mvps.length) return null;                 // nobody scored a point: no extra prize, no places (as before)
   if (beat === 'mvp') {
     return <MvpReveal game={game} me={me} variant={where === 'phone' ? 'phone' : 'tv'} onClose={() => setBeat('recap')} autoMs={where === 'tv' ? MVP_HOLD_MS : undefined} />;
@@ -40,19 +38,9 @@ export function Recap({ game, me, where }: { game: Game; me?: PlayerId; where: W
     return <button type="button" className={`recap-open on-${where}`} data-testid="recap-open" onClick={() => setBeat('recap')}><Icon name="trophy" /> The night's recap</button>;
   }
   const close = () => setBeat('closed');
-  return where === 'phone' || (where === 'console' && !wide)
+  return where !== 'tv'
     ? <RecapCard recap={recap} me={me} where={where} onClose={close} />
     : <RecapShow recap={recap} where={where} onClose={close} />;
-}
-
-function useWide() {
-  const [wide, setWide] = useState(() => window.innerWidth >= SHOW_MIN_W);
-  useEffect(() => {
-    const on = () => setWide(window.innerWidth >= SHOW_MIN_W);
-    window.addEventListener('resize', on);
-    return () => window.removeEventListener('resize', on);
-  }, []);
-  return wide;
 }
 
 const today = () => new Date().toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' });
@@ -151,7 +139,7 @@ function Lines({ recap, me }: { recap: RecapData; me?: PlayerId }) {
   );
 }
 
-// --- the TV and the console: the show --------------------------------------------------------------
+// --- the TV: the show --------------------------------------------------------------------------
 
 type Step = { scene: 'podium'; shown: number; ms: number } | { scene: 'awards'; shown: number; ms: number } | { scene: 'final'; ms: 0 };
 
@@ -248,7 +236,7 @@ function RecapShow({ recap, where, onClose }: { recap: RecapData; where: Where; 
   );
 }
 
-// --- a phone (and a narrow console): one card to scroll --------------------------------------------
+// --- a phone, and the console: one card to scroll --------------------------------------------------
 
 function RecapCard({ recap, me, where, onClose }: { recap: RecapData; me?: PlayerId; where: Where; onClose: () => void }) {
   const mine = me ? recap.lines.find((l) => l.id === me) : undefined;

@@ -28,8 +28,8 @@ A throw is a swipe. The phone sends the swipe's path (`[x, y, t]` in screen heig
 | `web/src/core/minigames/engines/targets.ts` | Oval zones, `score`, `zoneDistance`, `miss` |
 | `web/src/core/minigames/testgames/snowballs.ts` | A second game on the same gesture and flight engines (proves they are theme-free) |
 | `web/src/player/RingTossCard.tsx` | The phone: the whole screen is a flick surface, plus rings in hand, score, set, last result, the buttons option |
-| `web/src/host/RingTossStage.tsx` | The TV and console: the arena, scores and rings left |
-| `web/src/host/ArenaFull.tsx`, `web/src/ui/arena.css` | A mini-game is full screen on the TV and, by default, the console |
+| `web/src/host/RingTossStage.tsx` | The TV: the arena, scores and rings left |
+| `web/src/host/ArenaFull.tsx`, `web/src/ui/arena.css` | A mini-game is full screen on the TV |
 | `web/src/ui/ringtoss/scene.ts` | The picture's maths and timings: `DEER`, `TIP_H`, `toScreen`, ring size by distance, resting heights, `visMs`, `tumble`, `MISS_FADE_MS` |
 | `web/src/ui/ringtoss/Flights.tsx` | Rings in the air, moved every frame outside React |
 | `web/src/ui/ringtoss/effects.tsx` | Snow, bursts and shards |
@@ -81,7 +81,7 @@ Target zones (`PEGS`, all worth 1, at depth 1.65): the far prongs have the bigge
 - The phone sends the raw swipe, never where it lands. The server makes the launch and the landing, and ignores any score or hit a client claims.
 - The flight is slow and high, so a TV audience can follow it; a harder flick is visibly faster.
 - The ring is drawn flying off the phone and on to the reindeer, and it stays on the TV in its thrower's colour.
-- The TV and the console are full screen by default.
+- The TV is full screen; the console shows the status card, not the game.
 - The reindeer is big (the antlers more than half the screen) but not front and centre. The scene is grounded, with a snowdrift under it.
 - Targets sit on the antler tips. The antlers are wide, and rings hang round the prongs.
 - The look is professional and flat, with no sticker border. The reindeer is whimsical with a battle edge (furrowed brows, a smirk, a party hat), never a creepy grin. The art is flat 2D from the image pipeline, not a 3D render.

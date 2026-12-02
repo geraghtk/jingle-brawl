@@ -31,7 +31,7 @@ It holds 8 (`maxPlayers`): two crews of four. At a bigger table a duel is best o
 | `web/src/core/minigames/scoring.ts` | `captainTeams`: the result and the winning team's rewards |
 | `web/src/core/minigames/pace.ts` | The relaxed pace for this game (`RELAXED`) |
 | `web/src/player/ConveyorCard.tsx` | The phone: your station close up, the piece buttons, a race counter, the clock; a player not on a team gets `ArenaWatch` |
-| `web/src/host/ConveyorStage.tsx` | The TV and console: two factory lines, sounds on the TV only |
+| `web/src/host/ConveyorStage.tsx` | The TV: two factory lines, sounds on the TV only |
 | `web/src/ui/conveyorBelt.tsx` | The belt as both screens draw it: the TV shows the whole belt, a phone a close-up of one station |
 | `web/src/ui/conveyorFactory.tsx`, `web/src/ui/conveyorFactory.css` | The TV's factory line (workshop, a machine for each station, belt, sleigh, bin, effects read off view changes). Sized in `cqh`, so it is one picture at any size |
 | `web/src/ui/conveyor.ts`, `web/src/ui/conveyor.css` | Names, colours and marks shared by the card and the stage (`PART_NAMES`, `VARIANT_NAMES`, `VARIANT_COLORS`, `VARIANT_MARKS`, `TEAM_COLORS`) |

@@ -1,10 +1,9 @@
-// The TV's turn panel: what's happening now, the bids/party/Draw Off area, and the host's buttons.
+// The console's turn panel: what is happening now, in words, and the host's buttons for it. A game, a duel or an
+// unwrap is shown on the shared screen; here it is a status card (NowPlaying.tsx).
 import { giftsAhead, missingPledges } from '../core/pledge';
-import { Unwrap } from '../ui/Unwrap';
 import { MAX_BOTS } from '../core/bots';
 import { canStart } from '../core/botplay';
-import { DuelGameStage, useDuelGame } from './DuelGameStage';
-import { useVoteGate } from './VoteGate';
+import { ArenaNow, DuelButtons, DuelNow, LastDuelLine, PartyNow } from './NowPlaying';
 import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import type { DrawOff } from '../core/drawoff';
@@ -27,15 +26,12 @@ import { secsLeft } from '../ui/clock';
 import { Avatar, avatarColor } from '../ui/avatar';
 import { FitName } from '../ui/FittedName';
 import { useHost } from './HostContext';
-import { ArenaStage } from './ArenaStage';
-import { useArenaFull } from './ArenaFull';
 import '../ui/motion.css';
 import { duelAppInfo } from '../core/duelgame';
 import { OptionList, useModal } from './Modal';
 import { ConfirmDialog, NoticeDialog, useDeleteRoom, useDrawGift } from './Dialogs';
 import { awaitedDuelists, pendingDuel } from '../core/duelready';
 import type { ConfirmOptions } from './Dialogs';
-import { PartyPanel } from './PartyPanel';
 import { Glyphs, Icon } from '../ui/icons';
 import { StakesLines } from '../ui/Stakes';
 import { exclaim, screenLine } from '../ui/quips/pick';
@@ -51,34 +47,20 @@ export function TurnPanel() {
   const host = useHost();
   const setModal = useModal();
   const p = usePanel(host, setModal);
-  const { full } = useArenaFull();                                    // full screen: its header has the buttons
   return (
     <div className="card turn-panel" id="turn-panel">
       {!p.lobby && <span key={`b|${p.badge}`} className={`phase-badge mo-down ${p.badgeClass ?? ''}`} id="phase-badge"><Glyphs>{p.badge}</Glyphs></span>}
       {!p.lobby && <div key={`a|${p.badge}`} className="current-action mo-up" id="current-action"><Glyphs>{p.action}</Glyphs></div>}
       {!p.lobby && <div className="action-details" id="action-details">{p.details}</div>}
+      {!p.lobby && !host.tv && <LastDuelLine />}
       {p.lobby && <LobbyHero />}
       <div id="bids-container" className={p.area ? '' : 'hidden'}>
         <div className="card-title" id="bids-container-title">{p.areaTitle ?? 'Bids'}</div>
         <div className="bids-grid" id="bids-grid">{p.area}</div>
       </div>
-      {!host.tv && !full && <div className="action-buttons" id="action-buttons">{p.buttons}</div>}
+      {!host.tv && <div className="action-buttons" id="action-buttons">{p.buttons}</div>}
     </div>
   );
-}
-
-/** The turn panel's buttons on their own (a mini-game full screen on the console shows them in its header). */
-export function PanelButtons() {
-  const host = useHost();
-  const p = usePanel(host, useModal());
-  return <>{p.buttons}</>;
-}
-
-/** The unwrap, on the console too (ui/Unwrap.tsx). */
-function UnwrapHere({ t }: { t: Turn }) {
-  const { game } = useHost();
-  const now = useServerNow(200);
-  return <Unwrap game={game} t={t} now={now} where="console" />;
 }
 
 // --- the lobby ------------------------------------------------------------------------------
@@ -299,7 +281,6 @@ function usePanel(host: ReturnType<typeof useHost>, setModal: ReturnType<typeof 
   const close = () => setModal(null);
   const ask = (o: ConfirmOptions) => setModal(<ConfirmDialog key={Date.now()} {...o} onClose={close} />);
   const tell = (title: string, body?: string) => setModal(<NoticeDialog key={Date.now()} title={title} body={body} onClose={close} />);
-  const arenaFull = useArenaFull();
   const drawGift = useDrawGift();
   const deleteRoom = useDeleteRoom();
 
@@ -339,9 +320,8 @@ function usePanel(host: ReturnType<typeof useHost>, setModal: ReturnType<typeof 
       return {
         badge: '🎁 UNWRAPPING', badgeClass: 'bidding',
         action: <>{nm(game, t.openerId)} was drawn from the sack</>,
-        details: <>Their gift is being unwrapped on every screen. The bidding opens by itself.</>,
+        details: <>Their gift is being unwrapped on the shared screen and the phones. The bidding opens by itself.</>,
         buttons: <button className="btn btn-secondary" data-testid="skip-unwrap" onClick={() => send({ type: 'skip_unwrap' })}>On to the bids</button>,
-        area: <UnwrapHere t={t} />,
       };
     case 'naming':
       return {
@@ -469,9 +449,9 @@ function usePanel(host: ReturnType<typeof useHost>, setModal: ReturnType<typeof 
         action: `${nm(game, t.challengerId)} vs ${nm(game, t.defenderId)}`,
         details: <>
           {t.isTiebreak ? <span style={{ color: 'var(--accent-gold)' }}>Winner becomes the Challenger!</span> : <>Fighting for: "<strong>{gift.name}</strong>"</>}
-          {t.isTiebreak && <DuelGameStage compact />}
+          <DuelNow />
         </>,
-        buttons: <DuelWinnerButtons t={t} />,
+        buttons: <DuelButtons t={t} />,
       };
     }
 
@@ -542,19 +522,14 @@ function usePanel(host: ReturnType<typeof useHost>, setModal: ReturnType<typeof 
     case 'minigame_party': {
       const mg = game.minigame as PartyGame | undefined;
       const g = partyInfo(game);
-      const partyArea = !mg ? null : arenaFull.full ? <p className="arena-full-note">Showing full screen</p> : (
-        <>
-          <PartyPanel mg={mg} />
-          {<button className="btn btn-secondary" data-testid="arena-full-open" onClick={() => arenaFull.setFull(true)}>⛶ Full screen</button>}
-        </>
-      );
+      const partyNow = mg ? <PartyNow mg={mg} /> : null;
       if (t.lab) {
         // the Game Lab (lobby): practice; the results stay until the host plays again or leaves
         const lab = t.lab, over = mg?.phase === 'results';
         return {
           badge: partyBadge(game), badgeClass: 'duel',
           action: over ? 'Practice over' : `${lab.players.map((id) => nm(game, id)).join(', ')} ${lab.players.length === 1 ? 'is' : 'are'} practising: nothing is won or lost`,
-          areaTitle: 'Party game', area: partyArea,
+          details: partyNow,
           buttons: <>
             {over && <button className="btn btn-primary" data-testid="lab-again" onClick={() => send({ type: 'lab_start', gameId: lab.gameId, players: lab.players })}>🔁 Play again</button>}
             {!over && mg && <button className="btn btn-secondary" data-testid="skip-party-phase" onClick={() => send({ type: 'skip_party' }, { quiet: true })}><Glyphs>⏭ Skip ahead</Glyphs></button>}
@@ -564,9 +539,7 @@ function usePanel(host: ReturnType<typeof useHost>, setModal: ReturnType<typeof 
       }
       return {
         badge: partyBadge(game), badgeClass: 'reveal', action: `${g.emoji} ${g.label}: everyone plays!`,
-        details: 'Tied bidders play for the tie; everyone else for party points.',
-        // a party game is full screen by default (host/WhackStage.tsx PartyFull): one copy of it at a time
-        areaTitle: 'Party game', area: partyArea,
+        details: <>Tied bidders play for the tie; everyone else for party points.{partyNow}</>,
         buttons: mg && <button className="btn btn-secondary" data-testid="skip-party-phase" onClick={() => send({ type: 'skip_party' }, { quiet: true })}>
           <Glyphs>{mg.phase === 'results' ? '⚔️ Continue to the duel' : '⏭ Skip ahead'}</Glyphs>
         </button>,
@@ -577,7 +550,9 @@ function usePanel(host: ReturnType<typeof useHost>, setModal: ReturnType<typeof 
       const av = game.arenaView;
       const info = duelAppInfo(av?.gameId);
       const paused = av?.lifecycle === 'paused';
-      const briefing = av?.lifecycle === 'briefing';   // the instructions are up: Start without waiting is on the panel itself
+      const briefing = av?.lifecycle === 'briefing';
+      // the instructions are up and somebody has not pressed Ready: the host can start without them
+      const startNow = briefing && !av?.briefing?.goAt && <button className="btn btn-primary" data-testid="arena-start-now" onClick={() => send({ type: 'arena_start_now' })}>Start without waiting</button>;
       const over = av?.lifecycle === 'completed' || av?.lifecycle === 'cancelled';
       if (t.lab) {
         // the Game Lab (lobby): practice; the result stays until the host plays again or leaves
@@ -585,9 +560,9 @@ function usePanel(host: ReturnType<typeof useHost>, setModal: ReturnType<typeof 
         return {
           badge: arenaBadge(game), badgeClass: 'duel',
           action: over ? `Practice over: ${av?.result?.reason || 'done'}` : `${lab.players.map((id) => nm(game, id)).join(', ')} ${lab.players.length === 1 ? 'is' : 'are'} practising: nothing is won or lost`,
-          details: arenaFull.full ? <p className="arena-full-note">Showing full screen</p> : <ArenaStage />,
+          details: <ArenaNow />,
           buttons: <>
-            {!arenaFull.full && <button className="btn btn-secondary" data-testid="arena-full-open" onClick={() => arenaFull.setFull(true)}>⛶ Full screen</button>}
+            {startNow}
             {over && <button className="btn btn-primary" data-testid="lab-again" onClick={() => send({ type: 'lab_start', gameId: lab.gameId, players: lab.players, mode: lab.mode, ...(lab.duelists ? { duelists: lab.duelists } : {}) })}>🔁 Play again</button>}
             {!over && !briefing && (paused
               ? <button className="btn btn-primary" data-testid="arena-resume" onClick={() => send({ type: 'arena_resume' })}>▶️ Resume</button>
@@ -599,10 +574,10 @@ function usePanel(host: ReturnType<typeof useHost>, setModal: ReturnType<typeof 
       return {
         badge: arenaBadge(game), badgeClass: 'duel',
         action: `${nm(game, t.challengerId)} vs ${nm(game, t.defenderId)}: ${info?.label ?? 'a mini-game'} decides it`,
-        details: arenaFull.full ? <p className="arena-full-note">Showing full screen</p> : <ArenaStage />,
+        details: <ArenaNow />,
         buttons: over && av?.practice ? <button className="btn btn-primary" data-testid="arena-skip-practice" onClick={() => send({ type: 'arena_skip_practice' })}>⏭️ Now for real</button>
           : over ? <button className="btn btn-primary" data-testid="arena-continue" onClick={() => send({ type: 'arena_continue' })}>▶️ On to the duel</button> : <>
-          {!arenaFull.full && <button className="btn btn-secondary" data-testid="arena-full-open" onClick={() => arenaFull.setFull(true)}>⛶ Full screen</button>}
+          {startNow}
           {briefing ? null : paused
             ? <button className="btn btn-primary" data-testid="arena-resume" onClick={() => send({ type: 'arena_resume' })}>▶️ Resume</button>
             : <button className="btn btn-secondary" data-testid="arena-pause" onClick={() => send({ type: 'arena_pause' })}>⏸️ Pause</button>}
@@ -669,13 +644,6 @@ function drawOffPanel(game: Game, send: ReturnType<typeof useHost>['send']): Pan
   const mg = game.minigame as DrawOff | undefined;
   if (!mg || mg.type !== 'draw_off') return { badge: '🎨 DRAW OFF', badgeClass: 'reveal', action: 'AI Art Critic', details: 'Loading...' };
   const players = game.players || {};
-  const card = (pid: string, children: ReactNode, winner = false) => (
-    <div key={pid} className={`drawoff-card${winner ? ' winner' : ''}`}>
-      {winner && <span className="fz-sticker mint drawoff-winner-sticker"><Icon name="trophy" /> WINNER</span>}
-      <div className="drawoff-who"><Avatar name={players[pid]?.name || ''} avatar={players[pid]?.avatar} size={24} /><span>{players[pid]?.name || 'Unknown'}</span></div>
-      {children}
-    </div>
-  );
   switch (mg.phase) {
     case 'consent':
       return { badge: '🎨 DRAW OFF', badgeClass: 'reveal', action: <><span className="f6-chip critic-chip"><Icon name="critic" /> AI critic</span> <span data-testid="drawoff-consent-status">{consentLine(game, mg)}</span></>,
@@ -690,8 +658,7 @@ function drawOffPanel(game: Game, send: ReturnType<typeof useHost>['send']): Pan
         badge: '✏️ DRAWING', badgeClass: 'reveal', action: <><span className="f6-chip critic-chip"><Icon name="critic" /> AI critic</span> <DrawOffTimer endsAt={mg.drawingEndTime} /></>,
         details: <>
           <div className="drawoff-prompt f6-disp">“{mg.prompt}”</div>
-          <div style={{ color: 'var(--muted)', marginBottom: '1rem' }}>The duellists are drawing on their phones · {drawOffDone(mg).done} / {drawOffDone(mg).total} done</div>
-          <div className="drawoff-grid">{mg.participants.map((pid) => card(pid, <div className="drawoff-well"><span className="drawoff-waiting">{subs[pid] ? <><Icon name="check" /> Done! (hidden till judging)</> : 'Drawing…'}</span></div>))}</div>
+          <div style={{ color: 'var(--muted)', marginBottom: '1rem' }}>The duellists are drawing on their phones · {drawOffDone(mg).done} / {drawOffDone(mg).total} done{mg.participants.some((pid) => !subs[pid]) ? `: waiting for ${mg.participants.filter((pid) => !subs[pid]).map((pid) => players[pid]?.name || 'someone').join(' and ')}` : ''}</div>
         </>,
       };
     }
@@ -699,7 +666,6 @@ function drawOffPanel(game: Game, send: ReturnType<typeof useHost>['send']): Pan
       return { badge: '🤖 JUDGING', badgeClass: 'reveal', action: screenLine('drawOffJudging', game),
         details: <><div style={{ fontSize: '1.1rem', color: 'var(--accent-gold)' }}>Draw: "{mg.prompt}"</div><div style={{ color: 'var(--text-secondary)', marginTop: '1rem' }}>AI is scoring each drawing. Please wait...</div></> };
     case 'results': {
-      const winners = new Set(mg.winners || []);
       return {
         badge: '🏆 RESULTS', badgeClass: 'reveal', action: mg.winners?.length ? `${players[mg.winners[0]]?.name} wins the drawing duel!` : "The critic couldn't decide: the host picks",
         details: <>
@@ -711,14 +677,7 @@ function drawOffPanel(game: Game, send: ReturnType<typeof useHost>['send']): Pan
           </div> : <div data-testid="drawoff-no-contest" style={{ fontSize: '0.9rem', marginBottom: '1rem', padding: '0.75rem', borderRadius: 8, borderLeft: '4px solid var(--accent-gold)' }}>
             The critic couldn't decide ({mg.failed}). Next, the host picks the winner.
           </div>}
-          <div className="drawoff-grid">{(mg.rankings || mg.participants).map((pid) => {
-            const s = mg.scores?.[pid];
-            return card(pid, <>
-              <div className="drawoff-well">{mg.submissions?.[pid] ? <img src={mg.submissions[pid]} alt={players[pid]?.name} /> : <span className="drawoff-waiting">No submission</span>}</div>
-              {s && <div className="drawoff-score f6-disp">Score {s.rating}<span className="of">/100</span></div>}
-              {s?.critique && <div className="drawoff-critique">“{s.critique}”</div>}
-            </>, winners.has(pid));
-          })}</div>
+          <div style={{ color: 'var(--muted)' }} data-testid="drawoff-scores">{(mg.rankings || mg.participants).map((pid) => `${players[pid]?.name || 'Someone'}: ${mg.scores?.[pid] ? `${mg.scores[pid].rating} out of 100` : 'no drawing'}`).join(' · ')}. The drawings are on the shared screen.</div>
         </>,
         buttons: <button className="btn btn-gold" onClick={() => send({ type: 'complete_drawoff' })} style={{ fontSize: '1.1rem', padding: '1rem 2rem' }}><Icon name="duel" /> Continue</button>,
       };
@@ -730,26 +689,4 @@ function drawOffPanel(game: Game, send: ReturnType<typeof useHost>['send']): Pan
 function DrawOffTimer({ endsAt }: { endsAt?: number }) {
   const now = useServerNow(500);
   return <span className="drawoff-timer f6-disp f6-num">{secsLeft(endsAt || 0, now)}s</span>;
-}
-
-/** "X Wins" in the turn panel (tiebreaks have no modal). A component, so the wheel's and the
- *  vote's timers re-render it — the lock lifts the moment the wheel stops / the votes are in. */
-function DuelWinnerButtons({ t }: { t: Turn }) {
-  const { game, send } = useHost();
-  const { ready, choice } = useDuelGame();
-  const { locked: votesPending } = useVoteGate();
-  const locked = !ready || (!t.isTiebreak && votesPending) || choice?.kind === 'app';
-  return (
-    <>
-      <div style={{ textAlign: 'center', color: 'var(--text-muted)', marginBottom: '0.5rem', fontSize: '0.9rem' }}>
-        <Glyphs>{!ready ? '🎡 First: which duel?' : locked ? '🗳️ Waiting for the table to vote' : '👆 Click the winner to continue'}</Glyphs>
-      </div>
-      <div style={{ display: 'flex', gap: '1rem' }}>
-        {[t.challengerId!, t.defenderId!].map((id) => (
-          <button key={id} className="btn btn-duel" disabled={locked} data-testid={`${t.isTiebreak ? 'tiebreak' : 'duel'}-winner-${id}`}
-            onClick={() => send({ type: 'duel_winner', id })}><Icon name="trophy" /> {nm(game, id)} Wins</button>
-        ))}
-      </div>
-    </>
-  );
 }

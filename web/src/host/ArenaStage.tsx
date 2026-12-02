@@ -1,4 +1,4 @@
-// A runtime mini-game on the TV and the host console (core/minigames): the stage of whichever game
+// A runtime mini-game on the TV (core/minigames): the stage of whichever game
 // is on. A new game's stage goes in STAGES (its phone card: player/GameScreen.tsx ARENA_CARDS).
 import { useEffect } from 'react';
 import type { ComponentType } from 'react';
@@ -27,7 +27,7 @@ const STAGES: Record<string, ComponentType> = {
 };
 
 export function ArenaStage() {
-  const { game, tv, send } = useHost();
+  const { game, tv } = useHost();
   const now = useServerNow(200);
   const av = game.arenaView;
   const id = av?.gameId;
@@ -43,12 +43,11 @@ export function ArenaStage() {
   return (
     <>
       {av.lifecycle === 'briefing' && def && (
-        <Briefing game={game} av={av} label={def.label} emoji={def.emoji} rules={def.rules} now={now} where={tv ? 'tv' : 'console'}
-          onStartNow={tv ? undefined : () => { void send({ type: 'arena_start_now' }); }} />
+        <Briefing game={game} av={av} label={def.label} emoji={def.emoji} rules={def.rules} now={now} where="tv" />
       )}
       {go && !OWN_OPENING.has(id) && <GoFlash />}
       {av.practice && av.lifecycle !== 'briefing' && <PracticeRibbon endsAt={av.lifecycle === 'active' ? av.practice.endsAt : undefined} now={now} />}
-      <Ceremony game={game} av={av} now={now} where={tv ? 'tv' : 'console'} />
+      <Ceremony game={game} av={av} now={now} where="tv" />
       {/* a new game is a new stage (keyed by the instance): a 3D scene builds its course once, so a replay, or the real
           game after practice, used to be played on the last game's rooftops (Kevin, 2026-11-23) */}
       <Stage key={av.instanceId} />

@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>YuleDuel contact: tell the Grump</title>
+    <meta name="description" content="Found a bug in YuleDuel, or have an idea for it? Send a message or an email.">
+    <meta name="theme-color" content="#eceef2">
+    <meta property="og:title" content="YuleDuel contact: tell the Grump">
+    <meta property="og:description" content="Found a bug, or have an idea? Send a message or an email.">
+    <meta property="og:image" content="/og.png">
+    <meta property="og:type" content="website">
+    <meta name="twitter:card" content="summary_large_image">
+    <link rel="icon" href="/icons/favicon-32.png" sizes="32x32" type="image/png">
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+    <link rel="manifest" href="/manifest.webmanifest">
+    <link rel="stylesheet" href="/fonts/fonts.css">
+    <link rel="stylesheet" href="/pages.css">
+    <script type="module" src="/src/site/contact.ts"></script>
+</head>
+<body>
+<header class="pg-bar">
+    <div class="pg-bar-in">
+        <a class="pg-home" href="/"><img src="/ydmark.png" alt="" width="38" height="38"><span class="pg-brand">Yule<span>Duel</span></span></a>
+        <nav class="pg-links" aria-label="Site">
+            <a href="/rules.html">Rules</a>
+            <a href="/quick-reference.html">Quick card</a>
+            <a class="pg-join" href="/join">Join a game</a>
+        </nav>
+    </div>
+</header>
+
+<section class="pg-hero slim narrow" aria-labelledby="top">
+    <div class="pg-hero-in">
+        <div>
+            <h1 class="pg-title" id="top">Tell the Grump</h1>
+            <p class="pg-lede">Something broke, a rule made no sense, or you have a game the night is missing? He reads every message. He enjoys none of them.</p>
+        </div>
+    </div>
+</section>
+
+<main class="pg-wrap narrow">
+
+    <section class="card cf-card" aria-labelledby="cf-h">
+        <h2 id="cf-h">Send a message</h2>
+        <form id="contact-form" class="cf" novalidate>
+            <fieldset class="cf-kinds">
+                <legend>What is it about?</legend>
+                <label><input type="radio" name="kind" value="idea" checked><span>An idea</span></label>
+                <label><input type="radio" name="kind" value="bug"><span>Something broke</span></label>
+                <label><input type="radio" name="kind" value="praise"><span>A kind word</span></label>
+                <label><input type="radio" name="kind" value="other"><span>Something else</span></label>
+            </fieldset>
+            <label class="cf-field" for="cf-text">Your message
+                <textarea id="cf-text" name="text" rows="6" maxlength="2000" required data-testid="contact-text"></textarea>
+            </label>
+            <label class="cf-field" for="cf-reply">Your email <small>only if you want an answer</small>
+                <input id="cf-reply" name="reply" type="email" maxlength="120" autocomplete="email" inputmode="email" data-testid="contact-reply">
+            </label>
+            <label class="cf-hp" aria-hidden="true">Leave this one empty
+                <input name="website" type="text" tabindex="-1" autocomplete="off">
+            </label>
+            <div class="cf-send">
+                <button class="btn btn-primary" type="submit" data-testid="contact-send">Send it</button>
+                <p id="contact-note" class="cf-note" role="status" data-testid="contact-note"></p>
+            </div>
+            <p class="cf-small">Please leave out anything private. Your message is kept for up to six months, with your email only if you gave one. <a href="/privacy.html">Privacy</a></p>
+        </form>
+        <div id="contact-done" class="cf-done" hidden data-testid="contact-done">
+            <img src="/art/icons/envelope.webp" alt="" width="160" height="160">
+            <h3 tabindex="-1">Sent. Thank you.</h3>
+            <p>The Grump has it now. If you left an email and asked a question, an answer is on its way, eventually.</p>
+            <a class="btn btn-secondary" href="/">Back to the home page</a>
+        </div>
+    </section>
+
+    <section class="card" aria-labelledby="em-h">
+        <h2 id="em-h">Or send an email</h2>
+        <p><a class="cf-mail" href="mailto:grump@yuleduel.com" data-testid="contact-email">grump@yuleduel.com</a></p>
+        <p>Use this for anything about your privacy or the terms too. YuleDuel is run by one person, so an answer can take a few days.</p>
+    </section>
+
+</main>
+
+<footer class="pg-foot">
+    <div class="pg-foot-in">
+        <img src="/ydmark.png" alt="" width="28" height="28">
+        <span>YuleDuel, a party game for gift exchanges.</span>
+        <nav aria-label="More">
+            <a href="/">Home</a>
+            <a href="/join">Join a game</a>
+            <a href="/rules.html">Rules</a>
+            <a href="/privacy.html">Privacy</a>
+            <a href="/terms.html">Terms</a>
+        </nav>
+    </div>
+</footer>
+</body>
+</html>

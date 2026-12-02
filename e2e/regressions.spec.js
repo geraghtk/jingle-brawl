@@ -534,7 +534,7 @@ test.describe('Regressions (2026-10 review)', () => {
       await H.clickStartDuel(host);
       await H.waitForTurnPhase(roomCode, 'duel');
 
-      const btn = host.locator('#duel-modal-content').getByRole('button', { name: new RegExp(`${bidder} wins`, 'i') });
+      const btn = host.locator('#action-buttons').getByRole('button', { name: new RegExp(`${bidder} wins`, 'i') });
       await btn.waitFor({ state: 'visible' });
       await btn.dblclick();
       await H.waitForGame(roomCode, (g) => (g.currentTurn?.phase !== 'duel' ? g : false), { label: 'duel resolved' });
@@ -592,10 +592,11 @@ test.describe('Regressions (2026-10 review)', () => {
     }
   });
 
-  test('won chips fly from the loser to the winner (host) and the verdicts say who from/to (phones)', async ({ browser }) => {
+  test('won chips fly from the loser to the winner (shared screen) and the verdicts say who from/to (phones); the console says it in a line', async ({ browser }) => {
     const { host, roomCode, pages, cleanup, assertNoPageErrors } = await setup(browser);
+    const { ctx: tvCtx, tv } = await H.openTv(browser, roomCode);
     try {
-      await host.evaluate(() => {
+      await tv.evaluate(() => {
         window.__flights = [];
         document.addEventListener('jb:chips', (e) => window.__flights.push(e.detail));
       });
@@ -606,25 +607,30 @@ test.describe('Regressions (2026-10 review)', () => {
       await H.revealBids(host);
       await H.clickStartDuel(host);
       await H.waitForTurnPhase(roomCode, 'duel');
+      await expect(tv.locator('#duel-modal-overlay.active')).toBeVisible();
       await H.declareWinner(host, opener, { keepVerdict: true }); // defender wins the 2-chip pot
 
       const p = await H.playersByName(roomCode);
       // drawn: the chips really animate on screen (they used to fly between small tiles below the
       // fold — and the old check passed even when nothing was drawn)
       const flights = (x) => x.filter((f) => f.from === p[bidder].id && f.to === p[opener].id && f.count === 2);
-      await expect.poll(async () => flights(await host.evaluate(() => window.__flights)).map((f) => f.drawn)).toEqual([2]);
+      await expect.poll(async () => flights(await tv.evaluate(() => window.__flights)).map((f) => f.drawn)).toEqual([2]);
       // …as part of the TV verdict: the winner, what they won, their chips counting up
-      const verdict = host.locator('#duel-verdict');
+      const verdict = tv.locator('#duel-verdict');
       await expect(verdict).toBeVisible();
+      // (the console has no show: one line says who won and what)
+      await expect(host.locator('#duel-verdict')).toHaveCount(0);
+      await expect(host.getByTestId('last-duel-line')).toHaveText(`${opener} beat ${bidder} and won 2 chips.`);
       await expect(verdict.locator('.verdict-name')).toHaveText(opener);
       await expect(verdict.locator('.verdict-outcome')).toHaveText('keeps the Flight Gift');
-      await expect(verdict.getByTestId('verdict-winner-chips')).toHaveText('12');
+      await expect(verdict.getByTestId('verdict-winner-chips')).toHaveText(/^(12|\+2)$/);   // (a shared screen that may not know chips counts the win)
       await expect(pages[opener].locator('#verdict-party')).toHaveText(`from ${bidder}`);
       await expect(pages[bidder].locator('#verdict-party')).toHaveText(`to ${opener}`);
       await expect(pages[opener].locator('#verdict-chips')).toHaveText('12'); // 10 + pot 2, after the chips land
       await expect(verdict).toBeHidden({ timeout: 10000 }); // and it clears itself
       assertNoPageErrors();
     } finally {
+      await tvCtx.close();
       await cleanup();
     }
   });
@@ -643,10 +649,13 @@ test.describe('Regressions (2026-10 review)', () => {
       await H.clickStartDuel(host);
       await H.waitForTurnPhase(roomCode, 'duel');
       const p = await H.playersByName(roomCode);
+      const { ctx: tvCtx, tv } = await H.openTv(browser, roomCode);
+      await expect(tv.locator('#duel-modal-overlay.active')).toBeVisible();
 
       const gate = host.getByTestId('vote-gate');
       const winBtn = host.getByTestId(`modal-winner-${p[opener].id}`);
-      await expect(gate).toContainText('0/2');
+      await expect(gate).toContainText('0 of 2');
+      await expect(tv.getByTestId('vote-gate')).toContainText('0/2');
       await expect(winBtn).toBeDisabled();
       // the phone asks for the call outright (it used to read as something to watch: "Duel in progress")
       const first = pages[spectators[0]];
@@ -658,7 +667,8 @@ test.describe('Regressions (2026-10 review)', () => {
       await expect(pages[opener].getByTestId('callit-ask')).toHaveCount(0);
 
       await pages[spectators[0]].getByTestId(`vote-${p[opener].id}`).click();
-      await expect(gate).toContainText('1/2');
+      await expect(gate).toContainText('1 of 2');
+      await expect(gate).toContainText(`Still to call it: ${spectators[1]}`);
       await expect(first.getByTestId('callit-kicker')).toHaveText('You called it');
       await expect(first.getByTestId('callit-ask')).toHaveCount(0);
       await expect(winBtn).toBeDisabled(); // one still deciding
@@ -667,7 +677,8 @@ test.describe('Regressions (2026-10 review)', () => {
       await expect(gate).toContainText('Votes are in');
       await expect(winBtn).toBeEnabled();
       await H.declareWinner(host, opener, { keepVerdict: true });
-      await expect(host.getByTestId('verdict-callers')).toHaveText(`Called it: ${spectators[0]}`);
+      await expect(tv.getByTestId('verdict-callers')).toHaveText(`Called it: ${spectators[0]}`);
+      await tvCtx.close();
       assertNoPageErrors();
     } finally {
       await cleanup();
@@ -791,7 +802,8 @@ test.describe('Regressions (2026-10 review)', () => {
       expect(mg.results.winners).toEqual([p[t1].id]);
       expect(mg.results.bonus).toBe(p[opener].id);
       await expect(pages[t2].locator('#party-card')).toContainText('wins the tie');
-      await expect(host.getByTestId('whack-stage')).toContainText('Elf Bonus');           // the console shows it full screen, like the TV
+      await expect(host.getByTestId('whack-stage')).toHaveCount(0);                        // the console shows no game: a line says who won
+      await expect(host.getByTestId('np-line')).toContainText('wins the tie');
 
       await skipAhead(host); // continue to the duel
       const duel = await H.waitForTurnPhase(roomCode, 'duel');
@@ -894,8 +906,10 @@ test.describe('Regressions (2026-10 review)', () => {
     try {
       const p = await H.playersByName(roomCode);
       await H.dbPatch(roomCode, { [`players/${p.Bob.id}/partyPoints`]: 3, [`players/${p.Bob.id}/votingWins`]: 1, phase: 'ended' });
-      const tv = host.locator('#mvp-reveal');
+      const { ctx: tvCtx, tv: screen } = await H.openTv(browser, roomCode);
+      const tv = screen.locator('#mvp-reveal');
       await expect(tv).toBeVisible();
+      await expect(host.locator('#mvp-reveal')).toHaveCount(0);   // no show on the console: the final tally is in its turn panel
       await expect(tv.getByTestId('mvp-name')).toHaveText('Bob', { timeout: 6000 }); // after the roll lands
       await expect(tv).toContainText('3 party-game points');
       await expect(tv).toContainText('1 correct duel calls');
@@ -904,6 +918,7 @@ test.describe('Regressions (2026-10 review)', () => {
       await tv.click(); // on to the standings
       await expect(tv).toBeHidden();
       await expect(host.locator('.tally-grid')).toBeVisible();
+      await tvCtx.close();
       assertNoPageErrors();
     } finally {
       await cleanup();

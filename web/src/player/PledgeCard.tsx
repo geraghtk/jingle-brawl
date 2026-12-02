@@ -5,7 +5,7 @@
 // night is over. A picture is shrunk here, on the phone, before it is sent: a small JPEG and nothing else.
 import { useRef, useState } from 'react';
 import type { ChangeEvent } from 'react';
-import { PHOTO_MAX, PLEDGE_ABOUT_MAX, PLEDGE_NAME_MAX } from '../core/pledge';
+import { clipWords, PHOTO_MAX, PLEDGE_ABOUT_MAX, PLEDGE_NAME_MAX } from '../core/pledge';
 import { readGiftLink } from '../net/api';
 import { usePlayer } from './PlayerContext';
 import { loadSession } from './session';
@@ -77,8 +77,8 @@ export function PledgeCard() {
     try {
       const r = await readGiftLink(room, token, link.trim());
       if (!r.ok) { setReading({ s: 'no', why: r.error }); return; }
-      setName(r.name.slice(0, PLEDGE_NAME_MAX).trim());
-      setAbout((r.about || '').slice(0, PLEDGE_ABOUT_MAX).trim());
+      setName(clipWords(r.name, PLEDGE_NAME_MAX));
+      setAbout(clipWords(r.about || '', PLEDGE_ABOUT_MAX));
       const blob = pictureBlob(r.image);
       const small = blob ? await shrinkPhoto(blob) : null;
       if (small) setPhoto(small);
@@ -98,7 +98,7 @@ export function PledgeCard() {
       <div className="pledge-link">
         <input className="input" type="url" inputMode="url" autoComplete="off" autoCapitalize="none" spellCheck={false} placeholder="Paste a shop link (optional)" aria-label="A shop link for your gift"
           data-testid="pledge-link" value={link} onChange={(e) => { setLink(e.target.value); if (reading.s !== 'busy') setReading({ s: 'idle' }); }} />
-        <button type="button" className="btn btn-secondary" data-testid="pledge-read" disabled={!link.trim() || reading.s === 'busy'} onClick={read}>{reading.s === 'busy' ? 'Reading…' : 'Fill it in'}</button>
+        <button type="button" className="btn btn-secondary" data-testid="pledge-read" aria-label="Read the link" disabled={!link.trim() || reading.s === 'busy'} onClick={read}>{reading.s === 'busy' ? '…' : 'Go'}</button>
       </div>
       {reading.s === 'read' && <p className="pledge-note" role="status" data-testid="pledge-link-read">Filled in from the page. Check it, shorten it if you like, then put it in the sack.</p>}
       {reading.s === 'no' && <p className="pledge-error" role="alert" data-testid="pledge-link-error">{reading.why}. Type the name and add a photo instead.</p>}

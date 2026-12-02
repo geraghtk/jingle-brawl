@@ -1,4 +1,4 @@
-/* The unwrap (ui/Unwrap.tsx): one scene on the shared screen, the console and the phones. Sized in em, so each
+/* The unwrap (ui/Unwrap.tsx): one scene on the shared screen and the phones. Sized in em, so each
    place sets one font size and the whole scene follows. Movement is the motion kit's (motion.css). */
 .unw { position: relative; display: grid; justify-items: center; align-content: center; gap: 1em; width: 100%; min-height: 15em; padding: 1em; box-sizing: border-box; text-align: center; font-size: 16px; overflow: hidden; }
 .unw-who { display: flex; align-items: center; justify-content: center; gap: .6em; flex-wrap: wrap; }
@@ -6,26 +6,35 @@
 .unw-box { display: grid; place-items: center; width: 8em; height: 8em; }
 .unw-box .f6-gift { width: 7em; height: 7em; }
 .unw-gift { position: relative; display: grid; justify-items: center; gap: .6em; width: 100%; }
-.unw-photo { width: min(11em, 60%); aspect-ratio: 1; object-fit: cover; border-radius: 1.1em; box-shadow: 0 0 0 .3em #fff, 0 .6em 1.6em rgba(13, 16, 24, .28); background: #fff; }
-.unw-name { font-size: 2.1em; line-height: 1.08; letter-spacing: -0.02em; overflow-wrap: anywhere; max-width: 100%; }
+/* a gift's own picture keeps its own shape (a shop's photo is rarely square): a fixed height, its width follows,
+   the whole of it shown on white, never cropped and never at the size the file happens to be */
+.unw-photo { width: auto; height: 10em; max-width: min(16em, 86%); object-fit: contain; border-radius: 1.1em; box-shadow: 0 0 0 .3em #fff, 0 .6em 1.6em rgba(13, 16, 24, .28); background: #fff; }
+.unw-name { font-size: 2.1em; line-height: 1.08; letter-spacing: -0.02em; overflow-wrap: anywhere; max-width: 100%; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .unw-about { max-width: 34em; font-size: 1.05em; line-height: 1.35; font-weight: 600; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .unw-next { font-size: .95em; font-weight: 600; opacity: .7; }
 .unw-phone { font-size: 15px; }
-.unw-console { font-size: 15px; min-height: 13em; }
-.unw-tv { font-size: calc(var(--tvu, 1vh) * 3.3); height: 100%; gap: 1.2em; color: var(--ink, #0d1018); }
-.unw-tv .unw-who-line { font-size: 1.5em; }
-.unw-tv .unw-box { width: 9.5em; height: 9.5em; }
-.unw-tv .unw-box .f6-gift { width: 8.5em; height: 8.5em; }
-.unw-tv .unw-photo { width: 8.5em; }
-.unw-tv .unw-name { font-size: 2.6em; }
+/* the shared screen: everything is sized in its unit so the whole reveal (who, picture, a two-line name, a two-line
+   note) fits the stage, which is about 67 units high */
+.unw-tv { font-size: calc(var(--tvu, 1vh) * 2.8); height: 100%; min-height: 0; gap: calc(var(--tvu, 1vh) * 1.5); padding: calc(var(--tvu, 1vh) * 2); color: var(--ink, #0d1018); }
+.unw-tv .unw-who .f6-avatar { width: calc(var(--tvu, 1vh) * 7) !important; height: calc(var(--tvu, 1vh) * 7) !important; }
+.unw-tv .unw-gift { gap: calc(var(--tvu, 1vh) * 1.4); }
+.unw-tv .unw-who-line { font-size: calc(var(--tvu, 1vh) * 4.4); }
+.unw-tv .unw-box { width: calc(var(--tvu, 1vh) * 34); height: calc(var(--tvu, 1vh) * 34); }
+.unw-tv .unw-box .f6-gift { width: calc(var(--tvu, 1vh) * 30); height: calc(var(--tvu, 1vh) * 30); }
+.unw-tv .unw-photo { height: calc(var(--tvu, 1vh) * 20); max-width: calc(var(--tvu, 1vh) * 40); border-radius: calc(var(--tvu, 1vh) * 2); }
+.unw-tv .unw-name { font-size: calc(var(--tvu, 1vh) * 6.2); max-width: calc(var(--tvu, 1vh) * 150); }
+.unw-tv .unw-about { font-size: calc(var(--tvu, 1vh) * 2.8); max-width: calc(var(--tvu, 1vh) * 120); }
+.unw-tv .unw-next { font-size: calc(var(--tvu, 1vh) * 2.4); }
 
 /* a gift's own photo where the gift is shown afterwards (the card on the shared screen, the tile on a phone) */
-.gift-photo { display: block; object-fit: cover; border-radius: 14px; background: #fff; }
-.tvs-giftcard-box .gift-photo { width: 100%; height: 100%; border-radius: calc(var(--tvu, 1vh) * 1.6); box-shadow: 0 0 0 calc(var(--tvu, 1vh) * .4) #fff; }
-.gift-being-bid .gift-photo { width: 48px; height: 48px; flex: none; border-radius: 12px; }
+.gift-photo { display: block; object-fit: contain; border-radius: 14px; background: #fff; }
+/* (in the card on the shared screen it takes the wrapped box's place and size: 19 units, 15 on the small card) */
+.tvs-giftcard-box .gift-photo { width: calc(var(--tvu, 1vh) * 19); height: calc(var(--tvu, 1vh) * 19); border-radius: calc(var(--tvu, 1vh) * 1.6); box-shadow: 0 0 0 calc(var(--tvu, 1vh) * .3) var(--line, #d5dde8); }
+.tvs-giftcard.small .tvs-giftcard-box .gift-photo { width: calc(var(--tvu, 1vh) * 15); height: calc(var(--tvu, 1vh) * 15); }
+.gift-being-bid .gift-photo { width: 52px; height: 52px; flex: none; border-radius: 12px; box-shadow: 0 0 0 1px var(--line, #d5dde8); }
 
 /* the lobby on a night of gifts entered beforehand: this phone's own gift */
-.pledge { display: grid; gap: 10px; margin: 14px 0 4px; padding: 14px; border-radius: 18px; background: color-mix(in srgb, var(--accent2, #18b88a) 9%, var(--surface, #fff)); border: 2px solid color-mix(in srgb, var(--accent2, #18b88a) 40%, transparent); text-align: left; }
+.pledge { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; margin: 14px 0 4px; padding: 14px; border-radius: 18px; background: color-mix(in srgb, var(--accent2, #18b88a) 9%, var(--surface, #fff)); border: 2px solid color-mix(in srgb, var(--accent2, #18b88a) 40%, transparent); text-align: left; }
 .pledge.done { background: var(--surface, #fff); }
 .pledge-title { font: 700 1.1rem/1.2 var(--f6-disp, system-ui); }
 .pledge-line { margin: 0; font-size: .9rem; line-height: 1.4; color: var(--muted, #5b6b82); }
@@ -34,12 +43,13 @@
 .pledge-row .input:focus-visible { outline: 3px solid var(--accent, #ff3366); outline-offset: 1px; }
 .pledge-pic { width: 64px; height: 64px; flex: none; border-radius: 14px; object-fit: cover; background: #eef1f6; }
 .pledge-pic.none { display: grid; place-items: center; font-size: 26px; }
-.pledge-acts { display: flex; flex-wrap: wrap; gap: 8px; }
-.pledge-acts .btn { flex: 1 1 0; min-width: 0; padding: 12px 10px; white-space: nowrap; }
-.pledge-link { display: flex; gap: 8px; }
+.pledge-acts { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+.pledge-acts .btn { width: 100%; min-width: 0; padding: 12px 8px; font-size: .95rem; line-height: 1.15; white-space: normal; }
+.pledge-link { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: stretch; }
 .pledge-link .input, .pledge-about { flex: 1; min-width: 0; min-height: 44px; padding: 8px 12px; border: 2px solid var(--line, #d5dde8); border-radius: 14px; background: #fff; color: var(--ink, #0d1018); font: 500 .95rem var(--f6-body, system-ui); box-sizing: border-box; }
 .pledge-about { width: 100%; }
-.pledge-link .btn { flex: none; padding: 10px 14px; white-space: nowrap; }
+.pledge-link .input { width: 100%; }
+.pledge-link .btn { width: auto; min-width: 56px; padding: 10px 16px; font-size: 1rem; white-space: nowrap; }
 .pledge-or { margin: 2px 0 0; font-size: .82rem; font-weight: 700; color: var(--muted, #5b6b82); }
 .pledge-note { margin: 0; font-size: .86rem; font-weight: 600; line-height: 1.35; color: var(--muted, #5b6b82); }
 .pledge-file { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }

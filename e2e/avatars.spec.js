@@ -64,8 +64,10 @@ test('the VS screens show both duellists by their avatars: the TV and every phon
     await expect(pending.last()).toHaveAttribute('data-avatar', av(opener));
     await H.clickStartDuel(host);
     await H.waitForTurnPhase(roomCode, 'duel');
-    await expect(host.locator(`.duel-corner.red .f6-avatar[data-avatar="${av(bidder)}"]`)).toBeVisible();
-    await expect(host.locator(`.duel-corner.green .f6-avatar[data-avatar="${av(opener)}"]`)).toBeVisible();
+    const { ctx: tvCtx, tv } = await H.openTv(browser, roomCode);   // (the corners are the shared screen's: the console shows no duel)
+    await expect(tv.locator(`.duel-corner.red .f6-avatar[data-avatar="${av(bidder)}"]`)).toBeVisible();
+    await expect(tv.locator(`.duel-corner.green .f6-avatar[data-avatar="${av(opener)}"]`)).toBeVisible();
+    await tvCtx.close();
     // the duellists' phones: YOU (your avatar) vs THEM (theirs)
     const mine = pages[bidder].locator('.duel-you-row .f6-avatar');
     await expect(mine).toHaveCount(2);

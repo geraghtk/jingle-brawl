@@ -4,8 +4,28 @@ What was built and decided, newest first. This is the only place the project's h
 docs describe the code as it is. Dates are when the work was done; "Kevin" is the owner and his calls are
 marked as such. The product was renamed YuleDuel on 2026-11-23 (the repo folder is still `jingle-brawl`).
 
+## 2026-11-30
+
+- The under-16 tick is about one rule (an under-16 duellist picks the duel), not about who may host: the join
+  screen's note, the terms and the privacy page no longer say a grown-up has to host. `fly.toml` for Fly.io.
+- A contact page (`web/contact.html`, `web/src/site/contact.ts`): a feedback form and one address, linked from every
+  footer, the terms and the privacy page. Messages go to the room server (`POST /api/feedback`: checked, rate
+  limited, kept six months in the store, never logged) and are read with `JB_FEEDBACK_TOKEN`.
+
 ## 2026-11-29
 
+- The landing page, from a spacing and type review (Kevin asked for one): running text on four sizes and headings
+  on one ratio (tokens in `web/public/site.css`; the headline and the section headings were the same size at 1024
+  wide), the hero paragraph at the top body size, three corner radii, game tile names at 14 px two across on a
+  phone, footer links 44 px tall (`pages.css`, so every static page), and the one-time notice as a slim bar on
+  this page.
+- The console shows no game (Kevin: with a shared screen, the host screen is for host duties). The full-screen frame,
+  the game stages, the duel window, the wheel, the verdict show, the unwrap and the finale's show are the shared
+  screen's only. The console's turn panel has a status card (`web/src/host/NowPlaying.tsx`) and every host button,
+  including the three that lived inside a stage (start without waiting, spin for them, close voting) and the
+  winner buttons; after a duel it says who won in a line. `PartyPanel.tsx` and the console branches of the shared
+  briefing, ending and unwrap are removed. Tests that watched the show on the host page watch the shared screen.
+- The link reader gives up after 6 s on a shop that takes the connection and says nothing.
 - The landing page, a further sweep with Kevin: the top bar is white in both states, with the tagline beside the
   logo while it is tall and a larger mark and wordmark once scrolled; "How the night works" on its own white band,
   each step's number on a dashed spine between picture and text, step 4 as three short lines ending "becomes the
@@ -50,6 +70,17 @@ marked as such. The product was renamed YuleDuel on 2026-11-23 (the repo folder 
   eye sticker (a pair of googly eyes): he did not like the single eye.
 - The Crystal Ball award has a crystal ball sticker of its own (Kevin), and the party sticker (Life of the
   Party, "The games" on the rules pages) is a bold party hat and blower in place of the thin popper.
+- Kevin tried the link reader on real shops through a new dev page, `web/unwrap-check.html` (paste a link, see
+  what was read, play the unwrap). Amazon's page was over the size limit: a big page is now read up to 6 MB and
+  what was read is used. Best Buy takes the connection and never answers an automated reader: the reader gives
+  up after 6 s ("That shop did not answer"). Long titles are cut at a word; the description drops the title it
+  repeats. The phone's gift card was wider than its border and its link box a dot (I had not looked at the
+  photograph): fixed, with a layout check in the browser test. The link button reads "Go" (Kevin).
+- The obsolete "Bots & auto-pilot" card is gone from the Admin tab (Kevin: old features should just be removed).
+  The party hat sticker was redrawn again (a wide striped hat with a brim).
+- A gift's photo broke the reveal and the contested card (Kevin): it was drawn at the size of its file. It now
+  has a fixed place and size everywhere (shown whole, never cropped), the reveal fits the stage with a two-line
+  name and note, and the browser test uses big wide and tall photos and checks nothing leaves the card or stage.
 
 ## 2026-11-28
 

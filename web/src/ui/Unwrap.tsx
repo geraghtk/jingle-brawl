@@ -1,6 +1,6 @@
 // A gift entered beforehand is unwrapped on every screen (core/pledge.ts: the turn's `unwrapping` step): the
 // wrapped box bobs while the room waits, then the paper is off and the gift's name and photo land. The same on the
-// shared screen, the console and the phones, timed by the room's clock so every screen opens it together. Nobody
+// shared screen and the phones, timed by the room's clock so every screen opens it together. Nobody
 // types anything: bidding opens by itself when it has played.
 import { useEffect, useRef } from 'react';
 import { UNWRAP_REVEAL_MS } from '../core/pledge';
@@ -19,7 +19,7 @@ export function GiftPhoto({ game, giftId, className = '' }: { game: Game; giftId
   return <img className={`gift-photo${className ? ` ${className}` : ''}`} src={src} alt="" draggable={false} data-testid="gift-photo" />;
 }
 
-export function Unwrap({ game, t, now, where }: { game: Game; t: Turn; now: number; where: 'tv' | 'console' | 'phone' }) {
+export function Unwrap({ game, t, now, where }: { game: Game; t: Turn; now: number; where: 'tv' | 'phone' }) {
   const open = now >= (t.unwrapAt || 0) + UNWRAP_REVEAL_MS;
   const opener = t.openerId ? game.players?.[t.openerId] : undefined;
   const who = opener?.name || 'Someone';

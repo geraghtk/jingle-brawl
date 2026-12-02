@@ -183,9 +183,10 @@ test("Leave asks in the app's own sheet (no browser dialog): Stay keeps the seat
   }
 });
 
-test('long names fit: duel corners, the verdict, the vote and the bids, on the console and on small phones', async ({ browser }) => {
+test('long names fit: duel corners, the verdict, the vote and the bids, on the console, the shared screen and small phones', async ({ browser }) => {
   test.setTimeout(150000);
   const { host, hostCtx, roomCode } = await H.createGame(browser);
+  const { ctx: tvCtx, tv } = await H.openTv(browser, roomCode);
   const names = [LONG, 'Christopher', LONGEST, 'Al'];
   const small = { width: 320, height: 568 };
   const { pages, contexts } = await joinAs(browser, roomCode, names, [undefined, small, undefined, small]);
@@ -209,7 +210,9 @@ test('long names fit: duel corners, the verdict, the vote and the bids, on the c
 
     await H.clickStartDuel(host);
     await H.waitForTurnPhase(roomCode, 'duel');
-    await expect(host.locator('#duel-modal-content .corner-name .fit-name')).toHaveCount(2);
+    await expect(tv.locator('#duel-modal-content .corner-name .fit-name')).toHaveCount(2);
+    await namesFit(tv, 'the shared screen in the duel');
+    await expect(host.locator('.np-winners .btn')).toHaveCount(2);
     await namesFit(host, 'the console in the duel');
     for (const n of names) {
       await expect(pages[n].locator('.duel-you-row, .callit-corners')).toBeVisible();
@@ -222,9 +225,10 @@ test('long names fit: duel corners, the verdict, the vote and the bids, on the c
 
     if (await host.getByTestId('close-voting').count()) await host.getByTestId('close-voting').click();
     await host.getByTestId(`modal-winner-${ids[top].id}`).click();
-    const name = host.locator('#duel-verdict .verdict-name');
+    const name = tv.locator('#duel-verdict .verdict-name');
     await expect(name).toHaveText(top);
-    await namesFit(host, "the console's verdict");
+    await namesFit(tv, "the shared screen's verdict");
+    await expect(host.getByTestId('last-duel-line')).toContainText(top);
     // the name the moment is about is whole: every line of it ends at a space or a hyphen
     const lines = await name.locator('.fit-name').evaluate((el) => {
       const text = el.firstChild, out = []; let line = '', lastTop = null;
@@ -238,6 +242,6 @@ test('long names fit: duel corners, the verdict, the vote and the bids, on the c
     });
     for (const line of lines.slice(0, -1)) expect(line, `"${line}" ends inside a word`).toMatch(/[\s-]$/);
   } finally {
-    await Promise.all([hostCtx.close(), ...contexts.map((x) => x.close())]);
+    await Promise.all([hostCtx.close(), tvCtx.close(), ...contexts.map((x) => x.close())]);
   }
 });

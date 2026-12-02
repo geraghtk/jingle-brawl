@@ -6,6 +6,13 @@ import type { Game } from '../../../web/src/core/types';
 export interface RoomRow { code: string; game: Game; version: number; updatedAt: number }
 export interface EventRow { seq: number; at: number; who: string; kind: 'intent' | 'auto' | 'system' | 'debug'; body: unknown; ok: boolean }
 
+/** A message from the contact page. `reply` is an address the sender chose to leave, or absent. */
+export interface FeedbackRow { id: number; at: number; kind: string; text: string; reply?: string }
+/** Messages older than this are deleted when the next one arrives. */
+export const FEEDBACK_KEEP_MS = 180 * 24 * 60 * 60 * 1000;
+/** The inbox holds this many; past it a new message is refused (false) rather than the disk filled. */
+export const FEEDBACK_MAX = 5000;
+
 export interface Store {
   /** A new room; false if the code is taken. */
   create(code: string, game: Game, now: number): boolean;
@@ -24,6 +31,10 @@ export interface Store {
   remove(code: string): void;
   meta(key: string): string | null;
   setMeta(key: string, value: string): void;
+  /** Keep a contact-page message (dropping ones past FEEDBACK_KEEP_MS first); false when the inbox is full. */
+  addFeedback(row: Omit<FeedbackRow, 'id'>): boolean;
+  /** The newest messages first. */
+  feedback(limit?: number): FeedbackRow[];
 }
 
 export class MemoryStore implements Store {
@@ -31,6 +42,7 @@ export class MemoryStore implements Store {
   private log = new Map<string, EventRow[]>();
   private actions = new Map<string, { ok: boolean; error?: string }>();
   private kv = new Map<string, string>();
+  private inbox: FeedbackRow[] = [];
 
   create(code: string, game: Game, now: number): boolean {
     if (this.rooms.has(code)) return false;
@@ -75,5 +87,14 @@ export class MemoryStore implements Store {
   }
   setMeta(key: string, value: string): void {
     this.kv.set(key, value);
+  }
+  addFeedback(row: Omit<FeedbackRow, 'id'>): boolean {
+    this.inbox = this.inbox.filter((r) => r.at >= row.at - FEEDBACK_KEEP_MS);
+    if (this.inbox.length >= FEEDBACK_MAX) return false;
+    this.inbox.push({ ...row, id: (this.inbox.at(-1)?.id || 0) + 1 });
+    return true;
+  }
+  feedback(limit = 200): FeedbackRow[] {
+    return [...this.inbox].reverse().slice(0, limit);
   }
 }

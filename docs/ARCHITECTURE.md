@@ -18,7 +18,7 @@ here is in `CHANGELOG.md`.
             SQLite: the game + an event log per room
 ```
 
-- **A public site**: static pages (`web/index.html` the landing page; rules, quick reference, the Play anywhere guide, privacy and terms in
+- **A public site**: static pages (`web/index.html` the landing page; the contact page with its feedback form; rules, quick reference, the Play anywhere guide, privacy and terms in
   `web/public/`, sharing `web/public/pages.css`, whose tokens match the app's).
 - **Three kinds of screen**, all React 18 + TypeScript built by Vite (`vite.config.mts`, root `web/`):
   the host console (`web/src/host/`), the shared screen (`tv`: `web/src/tv/`, which draws with the console's components in a
@@ -152,7 +152,7 @@ of a duel played in the room (a physical game), and overrides. `nudge.ts` lights
    `currentTurn/resolvedBy`, moves the chips and gifts once, and writes `game.lastDuel` (with `announced`).
 4. Meanwhile `projectGame` adds `stakes` (what the winner takes, from `stakes.ts`) to the ending every screen is
    showing, so the game's ceremony announces the duel itself.
-5. `web/src/host/DuelVerdict.tsx` (TV and console) and `web/src/player/VerdictModal.tsx` (phones) show a verdict
+5. `web/src/host/DuelVerdict.tsx` (TV; the console says it in a line) and `web/src/player/VerdictModal.tsx` (phones) show a verdict
    for every duel except one already `announced`.
 
 Two claims guard it: `arenaHandedOff` against a second hand-off, `resolvedBy` against a second payment. A duel
@@ -170,7 +170,7 @@ Undo data (host only), and the running mini-game (`game.arena` stays on the serv
 | Folder | Holds |
 |---|---|
 | `web/src/net/` | `client.ts` (`RoomClient`: socket, reconnect, resends), `hooks.tsx` (`useRoom`, `useServerNow`, `useSecondsLeft`), `api.ts` (create, lobby, join), `protocol.ts` (the wire types), `lan.ts` (join link and QR for this network), `storage.ts`, `seats.ts` |
-| `web/src/host/` | the console: `Setup.tsx`, `GameScreen.tsx`, `TurnPanel.tsx`, `Sidebar.tsx`, `LabModal.tsx`, dialogs; and what the TV draws: `TvStage.tsx`, `TvScenes.tsx`, `TvParts.tsx`, one `*Stage.tsx` per mini-game |
+| `web/src/host/` | the console: `Setup.tsx`, `GameScreen.tsx`, `TurnPanel.tsx`, `Sidebar.tsx`, `NowPlaying.tsx` (what is on, in words), `LabModal.tsx`, dialogs; and what the TV draws: `TvStage.tsx`, `TvScenes.tsx`, `TvParts.tsx`, one `*Stage.tsx` per mini-game |
 | `web/src/tv/` | the TV page: the console's `GameScreen` under `HostProvider tv`, which hides every control |
 | `web/src/player/` | the phone: join and rejoin (`App.tsx`, `resume.ts`, `session.ts`), `StatusCard.tsx`, `BidPanel.tsx`, one `*Card.tsx` per mini-game, `SeatTabs.tsx` (the host's phone: My game and Host tabs) |
 | `web/src/ui/` | everything shared: the design tokens, motion, sound, music, icons, the briefing and ceremony, per-game pictures (`docs/DESIGN.md`) |
@@ -190,7 +190,7 @@ Clocks: screens never trust their own. `useServerNow` gives the room's time (fro
 | `room/replay.ts` | rebuilds a room from its event log |
 | `store/` | `Store` interface; SQLite through `node:sqlite` (`sqlite.ts`) or memory |
 | `auth/tokens.ts` | HMAC-signed host and player tokens; each carries the room's `born` time, so a token for an earlier room with the same code is refused |
-| `node/http.ts` | the site and the app (`/` is the landing page, `/join` the phone page, an unknown page gets `404.html`; text is sent compressed; fonts, icons and the manifest come from our own server), `POST /api/rooms`, `GET /api/rooms/:code/lobby`, `POST /api/rooms/:code/join`, `/healthz`, `/metrics`, `/api/info`, `/api/client-error`, `POST /api/critic-check` (Setup asks whether an AI critic key is good; the key is kept nowhere), `POST /api/rooms/:code/gift-link` (a player in a video-call night's lobby has their gift read from a shop's page), security headers and CSP, and `/debug` (only with `--debug-api`, only from this machine) |
+| `node/http.ts` | the site and the app (`/` is the landing page, `/join` the phone page, an unknown page gets `404.html`; `POST /api/feedback` keeps a message from the contact page in the store, never in a log, and `GET /api/feedback` gives the inbox to the operator's token; text is sent compressed; fonts, icons and the manifest come from our own server), `POST /api/rooms`, `GET /api/rooms/:code/lobby`, `POST /api/rooms/:code/join`, `/healthz`, `/metrics`, `/api/info`, `/api/client-error`, `POST /api/critic-check` (Setup asks whether an AI critic key is good; the key is kept nowhere), `POST /api/rooms/:code/gift-link` (a player in a video-call night's lobby has their gift read from a shop's page), security headers and CSP, and `/debug` (only with `--debug-api`, only from this machine) |
 | `node/ws.ts` | the WebSocket at `/ws` |
 | `node/limits.ts`, `node/log.ts` | per-address limits; JSON logs and metrics that never contain names, drawings, keys or addresses |
 | `link/fetch.ts`, `link/gift.ts` | the one place the server fetches an address somebody typed: a gift read from a shop's link. `fetch.ts` is the guard (https to a named public site only, the request made to the address that was checked, each redirect checked again, size and time limits, nothing of the player sent). `gift.ts` reads the page with Metascraper and fetches its picture the same way; the phone shrinks the picture. `JB_FAKE_LINKS=1` gives tests a reader that contacts nobody |

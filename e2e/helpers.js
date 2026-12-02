@@ -279,17 +279,17 @@ async function settlePartyTie(host, roomCode, ranking) {
   return waitForTurnPhase(roomCode, 'duel');
 }
 
-/** Click "X wins" in the duel modal; then tap the TV verdict away (unless the test watches it). */
+/** Click "X wins" on the console (the turn panel's buttons: the duel itself is on the shared screen). */
 async function declareWinner(host, name, { keepVerdict = false } = {}) {
-  const btn = host.locator('#duel-modal-content').getByRole('button', { name: new RegExp(`${name} wins`, 'i') });
+  const btn = host.locator('#action-buttons').getByRole('button', { name: new RegExp(`${name} wins`, 'i') });
   await btn.waitFor({ state: 'visible', timeout: 10000 });
   await btn.click();
   if (!keepVerdict) await dismissVerdict(host);
 }
 
-/** The React host celebrates each duel full-screen; a click dismisses it (legacy has none). */
-async function dismissVerdict(host) {
-  await host.locator('#duel-verdict').click({ timeout: 2500 }).catch(() => {});
+/** A shared screen's verdict show, tapped away (the console has none: pass a shared screen's page to use this). */
+async function dismissVerdict(page) {
+  if (await page.locator('#duel-verdict').count()) await page.locator('#duel-verdict').click({ timeout: 2500 }).catch(() => {});
 }
 
 /** Tiebreak winner — buttons live in the turn panel (no modal for tiebreaks). */

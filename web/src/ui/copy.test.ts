@@ -10,7 +10,7 @@ const ORIGINAL_PAGES = [
   'web/public/rules.html', 'web/public/quick-reference.html', 'web/public/privacy.html', 'web/public/play-anywhere.html', 'web/public/pages.css',
   'docs/RULES.md', 'ai_art_critic.py', 'server/src/critic/critic.ts',
   'web/host.html', 'web/player.html', 'web/tv.html',
-  'web/index.html', 'web/public/terms.html', 'web/404.html', 'web/public/site.css', 'web/src/site/main.ts',
+  'web/index.html', 'web/public/terms.html', 'web/404.html', 'web/contact.html', 'web/public/site.css', 'web/src/site/main.ts', 'web/src/site/contact.ts',
 ];
 
 /** The React app: everything under web/src except the simulator and tests. */
@@ -96,19 +96,24 @@ describe('the product is called YuleDuel everywhere a player looks', () => {
       expect(html, page).not.toMatch(/<style|style="|<script(?![^>]*src=)|\son[a-z]+=/);
     }
     // the front door and the 404 page are served at any depth (/, /no/such/page): the same sheet, root-absolute
-    for (const page of ['web/index.html', 'web/404.html']) {
+    for (const page of ['web/index.html', 'web/404.html', 'web/contact.html']) {
       const html = readFileSync(join(ROOT, page), 'utf8');
       expect(html, page).toContain('<link rel="stylesheet" href="/pages.css">');
       expect(html, page).not.toMatch(/<style|style="|<script(?![^>]*src=)|\son[a-z]+=/);
-      expect(html, page).not.toMatch(/(src|href)="(?!\/|#|https?:)/);   // nothing relative
+      expect(html, page).not.toMatch(/(src|href)="(?!\/|#|https?:|mailto:)/);   // nothing relative
     }
   });
-  it('a missing contact address or governing law is marked, never made up', () => {
-    for (const page of ['terms.html', 'privacy.html']) {
-      const html = readFileSync(join(ROOT, 'web/public', page), 'utf8');
-      expect(html, page).toMatch(/data-todo="contact"/);
-      expect(html, page).not.toMatch(/mailto:|@[a-z0-9-]+\.[a-z]{2,}/i);
+  it('the pages give one contact address, the site\'s own, and link the contact page; a missing governing law is marked, never made up', () => {
+    for (const page of ['web/public/terms.html', 'web/public/privacy.html', 'web/contact.html']) {
+      const html = readFileSync(join(ROOT, page), 'utf8');
+      expect(html, page).toContain('href="mailto:grump@yuleduel.com"');
+      expect(html.match(/[a-z0-9._-]+@[a-z0-9-]+\.[a-z]{2,}/gi)!.every((a) => a === 'grump@yuleduel.com'), page).toBe(true);
+      expect(html, page).not.toMatch(/data-todo="contact"/);
     }
+    for (const page of ['web/index.html', 'web/404.html', 'web/public/rules.html', 'web/public/quick-reference.html', 'web/public/privacy.html', 'web/public/terms.html', 'web/public/play-anywhere.html']) {
+      expect(readFileSync(join(ROOT, page), 'utf8'), page).toContain('<a href="/contact.html">Contact</a>');
+    }
+    expect(readFileSync(join(ROOT, 'web/public/terms.html'), 'utf8')).toMatch(/data-todo="governing-law"/);
   });
 });
 

@@ -20,7 +20,13 @@ export interface FetchDeps {
   /** Tests only: plain http to this machine, so a test server can stand in for a shop. Never set in the server. */
   insecure?: boolean;
 }
-export interface FetchLimits { maxBytes: number; timeoutMs: number; accept: RegExp; maxHops?: number }
+export interface FetchLimits {
+  maxBytes: number; timeoutMs: number; accept: RegExp; maxHops?: number;
+  /** A reply longer than `maxBytes` is cut there and kept (a page says what it is near its top), not refused. */
+  truncate?: boolean;
+  /** How long to wait for the site to start answering (default 6 s), within `timeoutMs` for the whole reply. */
+  answerMs?: number;
+}
 
 /** Why an address is refused, in words a player can read. */
 export class LinkRefused extends Error {}
@@ -90,23 +96,36 @@ function once(u: URL, address: string, limits: FetchLimits, deadline: number): P
       headers: { 'User-Agent': 'Mozilla/5.0 (compatible; gift-link-reader)', Accept: 'text/html,application/xhtml+xml,image/*;q=0.9', 'Accept-Language': 'en' },
       timeout: left,
     }, (res) => {
+      clearTimeout(silent);
+      res.on('close', () => clearTimeout(whole));
       const status = res.statusCode || 0;
       const type = String(res.headers['content-type'] || '').split(';')[0].trim().toLowerCase();
       const location = typeof res.headers.location === 'string' ? res.headers.location : undefined;
       if (status >= 300 && status < 400) { res.destroy(); return done({ status, type, location, body: Buffer.alloc(0) }); }
-      if (Number(res.headers['content-length']) > limits.maxBytes) { res.destroy(); return fail(new LinkRefused('That page is too big to read')); }
+      if (!limits.truncate && Number(res.headers['content-length']) > limits.maxBytes) { res.destroy(); return fail(new LinkRefused('That page is too big to read')); }
       const chunks: Buffer[] = [];
       let size = 0;
       res.on('data', (c: Buffer) => {
         size += c.length;
-        if (size > limits.maxBytes) { res.destroy(); return fail(new LinkRefused('That page is too big to read')); }
+        if (size > limits.maxBytes) {
+          if (!limits.truncate) { res.destroy(); return fail(new LinkRefused('That page is too big to read')); }
+          chunks.push(c.subarray(0, c.length - (size - limits.maxBytes)));          // read this far and no further
+          res.destroy();
+          return done({ status, type, body: Buffer.concat(chunks) });
+        }
         chunks.push(c);
       });
       res.on('end', () => done({ status, type, body: Buffer.concat(chunks) }));
       res.on('error', () => fail(new LinkRefused('That site hung up')));
     });
+    // a shop that takes the connection and then says nothing (some do this to anything that is not a person's
+    // browser) is given up on quickly, so nobody waits out the whole limit for a no
+    const silent = setTimeout(() => { fail(new LinkRefused('That shop did not answer')); req.destroy(); }, Math.min(left, limits.answerMs ?? 6000));
+    // and the whole reply has the rest of the time, however slowly it drips in
+    const whole = setTimeout(() => { fail(new LinkRefused('That site took too long')); req.destroy(); }, left);
     req.on('timeout', () => { req.destroy(); fail(new LinkRefused('That site took too long')); });
     req.on('error', () => fail(new LinkRefused('That site could not be reached')));
+    req.on('close', () => { clearTimeout(silent); clearTimeout(whole); });
     req.end();
   });
 }

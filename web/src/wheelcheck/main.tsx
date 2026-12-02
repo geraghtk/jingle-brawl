@@ -1,5 +1,5 @@
 // The wheel check (a dev page, npm run dev, then /wheel-check.html): the duel wheel on its own, for judging it
-// without playing a game to a duel. ?n=11&index=3&size=700&stage=tv|console|phone&names=A|B|C&sound=full
+// without playing a game to a duel. ?n=11&index=3&size=700&stage=tv|phone&names=A|B|C&sound=full
 // "Spin" starts a spin on this page's clock; tools/shots/wheel-burst.mjs calls window.__spin() and photographs it.
 import { StrictMode, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -23,7 +23,7 @@ const ALL: DuelGameOption[] = [
 ];
 
 const q = new URLSearchParams(location.search);
-const stage = (q.get('stage') || 'console') as 'tv' | 'console' | 'phone';
+const stage = (q.get('stage') || 'tv') as 'tv' | 'phone';
 const size = Number(q.get('size') || (stage === 'tv' ? 700 : stage === 'phone' ? 230 : 300));
 const given = q.get('names')?.split('|').map((name) => ({ name, kind: 'table' as const }));
 const options = given ?? ALL.slice(0, Number(q.get('n') || 6));

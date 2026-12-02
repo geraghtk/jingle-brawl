@@ -501,19 +501,9 @@ class Arena {
           await sleep(this.watch ? 1800 : 200); // let people see the duel
           const winner = this.random() < 0.5 ? t.challengerId : t.defenderId; // fair coin
           this.say(`⚔️ ${name(t.challengerId)} vs ${name(t.defenderId)}${t.isTiebreak ? ' (tiebreak)' : opened ? ` for "${opened.name}"` : ''} → 🏆 ${name(winner)}`, 'duel');
-          // Sealed/Gambit/Reprisal duels show a modal over the turn panel's copy of the buttons
-          const modalOpen = await host.locator('#duel-modal-overlay.active').count();
-          await this.click(host, modalOpen
-            ? sel(`modal-winner-${winner}`)
-            : sel(`${t.isTiebreak ? 'tiebreak' : 'duel'}-winner-${winner}`), 'HOST', `${name(winner)} wins`);
-          // The TV verdict: let watchers enjoy it, otherwise tap it away
-          if (!t.isTiebreak) {
-            if (this.watch) {
-              await host.locator('#duel-verdict').waitFor({ state: 'attached', timeout: 2500 }).catch(() => {});
-              await host.locator('#duel-verdict').waitFor({ state: 'detached', timeout: 9000 }).catch(() => {});
-            }
-            else await host.locator('#duel-verdict').click({ timeout: 2500 }).catch(() => {});
-          }
+          // the winner buttons are in the console's turn panel (the duel and its verdict are on the shared screen)
+          await this.click(host, sel(`${t.isTiebreak ? 'tiebreak' : 'modal'}-winner-${winner}`), 'HOST', `${name(winner)} wins`);
+          if (!t.isTiebreak && this.watch) await sleep(6500);   // the verdict's moment, for anyone watching a shared screen
         });
       }
 

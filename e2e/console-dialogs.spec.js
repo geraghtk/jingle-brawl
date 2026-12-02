@@ -294,3 +294,33 @@ test('"We\'re playing on a video call" asks how everyone sees the shared screen,
     await ctx.close();
   }
 });
+
+test('the console shows no game: a phone game is a card that says what is on, with the host buttons beside it', async ({ browser }) => {
+  // The console used to open the game's own stage full screen whenever one started (and the Host tab on a phone with it).
+  // The game is the shared screen's; the console is for the host's duties.
+  test.setTimeout(90000);
+  const { host, hostCtx, roomCode, errors } = await H.createGame(browser, {});
+  const { ctx: tvCtx, tv } = await H.openTv(browser, roomCode);
+  try {
+    await H.labStart(host, 'mecha_santa', { bots: 4 });
+    await expect(tv.getByTestId('arena-full')).toBeVisible({ timeout: 15000 });          // the shared screen has the game
+    await expect(host.getByTestId('np-title')).toContainText('Mecha Santa');
+    await expect(host.getByTestId('np-who')).toContainText('4 playing');
+    await expect(host.getByTestId('np-open-screen')).toHaveAttribute('href', /tv\.html/);
+    for (const gone of ['arena-full', 'party-full', 'arena-full-open', 'arena-full-exit', 'briefing', 'arena-ceremony']) await expect(host.getByTestId(gone)).toHaveCount(0);
+    expect(await host.locator('canvas').count(), 'no game is drawn on the console').toBe(0);
+    // the host's duties work from the turn panel
+    await expect(host.getByTestId('np-state')).toHaveText('Playing', { timeout: 20000 });
+    await host.locator('#action-buttons').getByTestId('arena-pause').click();
+    await expect(host.getByTestId('np-state')).toHaveText('Paused');
+    await host.locator('#action-buttons').getByTestId('arena-resume').click();
+    await expect(host.getByTestId('np-state')).toHaveText('Playing');
+    if (process.env.SHOT_DIR) await host.screenshot({ path: `${process.env.SHOT_DIR}/console-now-playing.png` });
+    await host.getByTestId('lab-end').click();
+    await expect(host.getByTestId('now-playing')).toHaveCount(0);
+    expect(errors).toEqual([]);
+  } finally {
+    await tvCtx.close();
+    await hostCtx.close();
+  }
+});

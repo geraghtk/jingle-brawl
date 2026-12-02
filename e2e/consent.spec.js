@@ -40,7 +40,7 @@ test('the join screen at 360x640: the notice never sits over Join; it is gone in
     await phone.goto(`${H.PLAYER_BASE}/player.html?room=${roomCode}&testId=7&name=Dana`);
     const bar = phone.getByTestId('notice');
     await expect(bar).toContainText('no cookies');
-    await expect(phone.getByTestId('under-16-note')).toHaveText('Under 16? Play with the grown-up who set this game up. We only keep your age for one rule: you get to pick your duels.');
+    await expect(phone.getByTestId('under-16-note')).toHaveText('Under 16? We keep your age for one rule only: you get to pick your duels.');
     // scrolled to the end, the page has room at its foot for the card: Join sits clear of it
     await phone.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
     await phone.waitForTimeout(200);
@@ -137,5 +137,40 @@ test('the host deletes the room now: every screen is told, the phone forgets its
     await expect(pages.Bob.locator('#join-screen')).toBeVisible();
   } finally {
     await t.close();
+  }
+});
+
+test('the contact page on a phone: an empty message is refused in words, a real one is sent and thanked, and the email is the site\'s own', async ({ browser }) => {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  try {
+    const page = await ctx.newPage();
+    const bad = [];
+    page.on('console', (m) => { if (m.type() === 'error') bad.push(m.text()); });
+    expect((await page.goto(`${H.BASE}/contact.html`)).status()).toBe(200);
+    await expect(page.getByTestId('contact-email')).toHaveAttribute('href', 'mailto:grump@yuleduel.com');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    const send = page.getByTestId('contact-send');
+    expect((await send.boundingBox()).height).toBeGreaterThanOrEqual(44);
+    await send.click();
+    await expect(page.getByTestId('contact-note')).toHaveText('Write a message first.');
+    await expect(page.getByTestId('contact-done')).toBeHidden();
+    await page.getByLabel('Something broke').check();
+    await page.getByTestId('contact-text').fill('The wheel stopped between two games.');
+    await page.getByTestId('contact-reply').fill('not an address');
+    await send.click();
+    await expect(page.getByTestId('contact-note')).toContainText('does not look right');
+    await page.getByTestId('contact-reply').fill('');
+    const [res] = await Promise.all([page.waitForResponse((r) => r.url().endsWith('/api/feedback')), send.click()]);
+    expect(res.status()).toBe(200);
+    expect(res.request().postDataJSON()).toEqual({ kind: 'bug', text: 'The wheel stopped between two games.' });
+    await expect(page.getByTestId('contact-done')).toBeVisible();
+    await expect(page.locator('#contact-form')).toBeHidden();
+    expect(bad).toEqual([]);
+    // every page's footer leads here
+    await page.goto(`${H.BASE}/`);
+    await page.locator('footer').getByRole('link', { name: 'Contact' }).click();
+    await page.waitForURL(/\/contact\.html$/);
+  } finally {
+    await ctx.close();
   }
 });

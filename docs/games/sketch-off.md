@@ -28,7 +28,7 @@ A tie reaches Sketch-Off through `startTieGame` (`web/src/core/tiegame.ts`), whi
 | `web/src/core/intents.ts` | Shapes of `sketch`, `sketch_live`, `vote_sketch`, `party_ready` (a drawing is a data URL under `MAX_DRAWING`). |
 | `web/src/core/table.ts` | What each seat may press (`offers`) and `perform`. |
 | `web/src/player/PartyCard.tsx` | The phone: intro, `SketchPad`, `Voting`, ceremony. |
-| `web/src/host/SketchStage.tsx` | The TV and console stage: intro, the wall, the gallery, the reveal. |
+| `web/src/host/SketchStage.tsx` | The TV's stage: intro, the wall, the gallery, the reveal. |
 | `web/src/host/WhackStage.tsx` | `PartyFull`, the full-screen frame both party games share (`partyGameOn`). |
 | `web/src/ui/sketch.css` | Styles for the stage and the phone's pad and gallery. |
 | `web/src/ui/sketchGrid.ts` | How many columns and rows of square drawings fill an area (`sketchGrid`, `sketchTile`, `WALL`). |

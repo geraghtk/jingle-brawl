@@ -1,7 +1,7 @@
 // The duel wheel in motion, for judging it (a still cannot show a jump, a snap or a landing nobody sees):
-//   node tools/shots/wheel-burst.mjs out_dir [--n 2,6,11] [--stages tv,console,phone] [--every 120] [--index 1]
+//   node tools/shots/wheel-burst.mjs out_dir [--n 2,6,11] [--stages tv,phone] [--every 120] [--index 1]
 // Against `npm run dev`: opens the wheel check page (web/wheel-check.html) for each count at each size (the shared
-// screen about 700 px, the console 300, a phone 230), spins it, and photographs the wheel's stage every `--every` ms
+// screen about 700 px, a phone 230), spins it, and photographs the wheel's stage every `--every` ms
 // from just before the spin to after the hold, as out_dir/<stage>-<n>/f-<ms>.jpg (ms from the spin). Then:
 //   python tools/shots/sheet.py out_dir/tv-6 0 7000 --prefix f
 import { chromium } from '@playwright/test';
@@ -13,9 +13,9 @@ const opt = (k, d) => (args.includes(`--${k}`) ? args[args.indexOf(`--${k}`) + 1
 const out = args[0] && !args[0].startsWith('--') ? args[0] : 'wheel-burst';
 const base = opt('base', 'http://localhost:5173');
 const counts = String(opt('n', '2,6,11')).split(',').map(Number);
-const stages = String(opt('stages', 'tv,console,phone')).split(',');
+const stages = String(opt('stages', 'tv,phone')).split(',');
 const every = Number(opt('every', 120));
-const SIZE = { tv: 700, console: 300, phone: 230 };
+const SIZE = { tv: 700, phone: 230 };
 const SPIN_MS = 4800, HOLD_MS = 1600;
 
 const browser = await chromium.launch();

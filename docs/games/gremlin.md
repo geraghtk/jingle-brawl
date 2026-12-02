@@ -29,7 +29,7 @@ Challenges (`web/src/core/minigames/gremlin/challenges.ts`), chosen by the host 
 | `web/src/core/duelgame.ts` | Starts it as a duel game and passes the host's `gremlinChallenges` pick as `challenges` |
 | `web/src/core/minigames/pace.ts` | The relaxed pace for this game (`RELAXED`) |
 | `web/src/player/GremlinCard.tsx` | The phone: keypad, symbol pad or timing bar for the holder; who has it, mood and trail for the rest; sound and buzz; mute switch |
-| `web/src/host/GremlinStage.tsx` | The TV and console: the table, the middle readout, the sounds (TV only) |
+| `web/src/host/GremlinStage.tsx` | The TV: the table, the middle readout, the sounds (TV only) |
 | `web/src/ui/gremlin.tsx` | `GremlinFace`, the gremlin's sticker (falls back to the emoji) |
 | `web/src/ui/gremlin.css` | Styles the card and the stage share |
 | `web/src/ui/gremlinSeats.ts` | Seat positions on the oval, `passPath`, `seatSize` (drawing sums, no DOM) |
@@ -81,7 +81,7 @@ Gotcha: stored state and views drop nulls and empty lists. `out`, `held` and `ma
 - A caught bystander earns less than one never caught, and the Party reward stays small, because most bystanders are never caught.
 - The table is drawn as a seat for everyone round an oval, spaced by distance along it, not by angle, so seats do not bunch at the ends. The last few passes are drawn as fading dotted lines that never cross the words in the middle.
 - The TV says what kind of challenge the holder is doing, never the challenge itself.
-- The TV plays the jumps and the doom out loud, and the console stays quiet (the host's phone has its own sounds).
+- The TV plays the jumps and the doom out loud, and the console shows no game (the host's phone has its own sounds).
 - A paused game moves every timer with `shiftTime` (hold, mood, the secret moment, the challenge's own clock), so the doom cannot fire during a pause.
 - A host-chosen challenge kind is the game's kind (`gremlinChallenges` in `duelgame.ts` and the Game Lab).
 

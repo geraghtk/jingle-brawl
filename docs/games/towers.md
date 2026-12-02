@@ -32,7 +32,7 @@ What happens on the field (`web/src/core/minigames/engines/lanes.ts`, a fixed-st
 | `web/src/core/minigames/engines/lanes.ts` | Theme-free lane battle: `send`, `build`, `zap`, `shield`, `arm`, `advance`, `unitAt`, `healthOf`, `zapTarget`, `DEFAULT_LANES` |
 | `web/src/core/minigames/engines/teams.ts` | Dealing the two teams |
 | `web/src/player/TowerCard.tsx` | The phone: a map of the lanes, six plan cards, three reaction cards, Done |
-| `web/src/host/TowerStage.tsx` | The TV and console: the field, workshops, gates, toys, towers, energy per player, plan clock |
+| `web/src/host/TowerStage.tsx` | The TV: the field, workshops, gates, toys, towers, energy per player, plan clock |
 | `web/src/ui/towers/art.tsx` | Pictures and names (`UnitArt`, `TowerArt`, `WorkshopArt`, `towerPiece`, card hints) |
 | `web/src/ui/towers/motion.ts` | Tower kick and toy stagger timings |
 | `web/src/ui/towers.css` | Styles; `.tw-hud` has a fixed height |

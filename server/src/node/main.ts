@@ -40,7 +40,8 @@ setInterval(() => { rooms.sweep(2 * 60 * 60 * 1000); purge(); }, 10 * 60 * 1000)
 purge();
 const recovered = rooms.recover();
 const app = createAppServer({ rooms, staticDir: statics === 'none' ? null : statics, debugApi, trustProxy, giftLinks: giftLinkReader(),
-  limits: debugApi ? false : {}, log, metricsToken: process.env.JB_METRICS_TOKEN || undefined });
+  limits: debugApi ? false : {}, log, metricsToken: process.env.JB_METRICS_TOKEN || undefined,
+  feedbackToken: process.env.JB_FEEDBACK_TOKEN || undefined });
 process.on('uncaughtException', (e) => { log.error('crash', { error: e.message, stack: e.stack?.slice(0, 2000) }); process.exit(1); });
 process.on('unhandledRejection', (e) => log.error('unhandled', { error: String((e as Error)?.message ?? e).slice(0, 500) }));
 

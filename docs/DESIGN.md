@@ -19,7 +19,7 @@ The visual system is called Frost: a calm, near-white app look with optional zin
 
 | Screen | Page | For | Rules |
 |---|---|---|---|
-| Host console | `web/host.html` | The person running the night. Setup, controls, the full game state. | Dense is fine. It can scroll. A host who also plays gets a second tab on their phone (`web/src/player/SeatTabs.tsx`). |
+| Host console | `web/host.html` | The person running the night. Setup, controls, the full game state. It shows no game, wheel or verdict: those are the shared screen's, and the console says what is on in a status card (`web/src/host/NowPlaying.tsx`) beside the host's buttons. | Dense is fine. It can scroll. A host who also plays gets a second tab on their phone (`web/src/player/SeatTabs.tsx`). |
 | Shared screen | `web/tv.html` | The screen the whole room watches (a TV, laptop, projector or tablet), read from across a room. Public view, no controls. | One fixed 16:9 picture. Never scrolls. See next section. |
 | Phone | `web/player.html` | One player's private screen: bids, choices, controls. | Thumb-sized. A mini-game takes the whole screen. |
 
@@ -52,7 +52,7 @@ A runtime mini-game on a phone is one frame, `.ap` (`web/src/ui/arenaPhone.css`,
 - Text selection and tap highlights are off in the frame.
 - Someone watching a game they are not in gets the same frame (`web/src/ui/ArenaWatch.tsx`), saying what is on and to look up.
 - The party games and the main game's cards are not `.ap`: they are cards in the page's flow, except while Sketch-Off or Whack-an-Elf is playing, when they fill the phone.
-- Tokens and rules both pages share (`web/src/ui/frost.css`) and the full-screen frame for the TV and console (`web/src/ui/arena.css`, `.arena-full`) are separate from the phone's.
+- Tokens and rules both pages share (`web/src/ui/frost.css`) and the full-screen frame for the TV (`web/src/ui/arena.css`, `.arena-full`) are separate from the phone's.
 - `web/src/ui/cssBraces.test.ts` checks that every stylesheet's braces balance: the CSS is one bundle, so one lost brace blanks every game after it.
 
 ## Motion
@@ -70,7 +70,7 @@ One set of moves for every screen (`web/src/ui/motion.css`, `web/src/ui/motion.t
 
 ## The duel wheel
 
-When the wheel picks a duel (`web/src/ui/DuelWheel.tsx`; on the shared screen, the console and each phone):
+When the wheel picks a duel (`web/src/ui/DuelWheel.tsx`; on the shared screen and each phone; the console only says it is spinning):
 
 - **Any number of games.** `web/src/ui/wheelLayout.ts` lays it out for 1 to 16 options, for where the wheel will come to rest (known from the moment it is spun), so once it stops every name reads left to right, like a printed prize wheel. Up to six, each name sits along an arc near the rim with its icon toward the hub, turned over in the lower half. More than six, the name runs along the slice, rim to hub on the left and hub to rim on the right. Icons stand upright at rest too. A name takes two lines, then smaller type, never "..."; all names on a wheel share one size; if any name cannot fit at the floor (9 px; on the shared screen's small tiebreak wheel 1.6 units) every slice shows its icon alone, and a phone with more than eight games always does. The pill under the wheel names the slice under the pointer while it spins, then the winner.
 - **Room duels' icons** come from a word in the name (`ROOM_ART`: rock, paper, scissors; thumb; arm or wrestle; rhyme, sing, joke...; stare; dice; coin), any other gets the dartboard (the duel sticker is candy canes, which reads as a placeholder).
@@ -78,8 +78,8 @@ When the wheel picks a duel (`web/src/ui/DuelWheel.tsx`; on the shared screen, t
 - **Art:** the rim, hub cap and pointer are pictures (`web/public/art/wheel/`, `tools/art/README.md`), laid with the drawn slices in one SVG box, so nothing drifts at any size.
 - **Motion from the room's clock** (`web/src/ui/wheelMotion.ts`, pure, tested): `wheelAngle(spin, now)` winds back a little, kicks, slows nearly as friction would, creeps a hair past its stop and settles back, done at `spunAt + SPIN_MS`. Where it stops inside the winning slice is seeded from the spin (every screen agrees, never near an edge). A late screen draws the same angle. The disc and the pointer are moved per frame outside React; the pointer flicks as each peg passes.
 - **The landing is seen:** the wheel stays up, the winner vivid and the rest washed pale (their own colours through frosted glass, never darkened), for `WHEEL_HOLD_MS` (`web/src/core/duelgame.ts`), then the game's name slams in (confetti on the shared screen). Nothing the room does next (the vote opening, an in-app game starting, a bot's coin toss) comes before the hold ends (`web/src/core/hostauto.ts`).
-- **Sound:** `peg` as pegs pass (at most about 14 a second, lower as it slows) and `land`; full on the shared screen, soft on each duellist's phone, none on the console.
-- **To look at it:** `web/wheel-check.html` on the dev server (`?n=11&index=3&size=700&stage=tv|console|phone&sound=full`, a Spin button) shows the wheel alone. `node tools/shots/wheel-burst.mjs <out> [--n 2,6,11] [--stages tv,console,phone] [--every 120]` spins it there and saves frames per count and size for `tools/shots/sheet.py <out>/tv-6 0 9000 --prefix f`.
+- **Sound:** `peg` as pegs pass (at most about 14 a second, lower as it slows) and `land`; full on the shared screen, soft on each duellist's phone.
+- **To look at it:** `web/wheel-check.html` on the dev server (`?n=11&index=3&size=700&stage=tv|phone&sound=full`, a Spin button) shows the wheel alone. `node tools/shots/wheel-burst.mjs <out> [--n 2,6,11] [--stages tv,phone] [--every 120]` spins it there and saves frames per count and size for `tools/shots/sheet.py <out>/tv-6 0 9000 --prefix f`.
 
 ## Names that fit
 
@@ -182,7 +182,7 @@ Run `npm run dev` first. All the scripts below drive a running dev server and a 
 | `tools/shots/lab-shots.mjs` | `node tools/shots/lab-shots.mjs <gameId> <outDir> [--bots 4] [--at 6,20,45] [--phone]`. Opens the host console, makes a room, adds practice bots, starts the game in the Game Lab and saves the TV (1920 by 1080) at each of the `--at` seconds. Also the console, and with `--phone` one joined phone. For checking how a game looks. |
 | `tools/shots/burst.mjs` | `node tools/shots/burst.mjs <gameId> <outDir> [--bots 4] [--from 0] [--to 30] [--every 120] [--tv 960x540] [--phone]`. The same game, but photographs the TV every `--every` ms between `--from` and `--to` seconds, as `tv-<ms>.jpg`. It also writes `events.json`: every new event the game's state reported, so frames round a moment can be found. For anything that moves. |
 | `tools/shots/sheet.py` | `python tools/shots/sheet.py <burstDir> <fromMs> <toMs> [--prefix tv] [--cols 5] [--max 20] [--crop x0,y0,x1,y1] [--out sheet.png]`. Lays burst frames side by side in order, as one contact sheet, so a movement can be read off one picture. Crop to the part that moves. |
-| `tools/shots/wheel-burst.mjs` | `node tools/shots/wheel-burst.mjs <outDir> [--n 2,6,11] [--stages tv,console,phone] [--every 120]`. The duel wheel alone on `web/wheel-check.html`, spun and photographed through the spin, the landing and the hold, at the shared screen's, the console's and a phone's size. Read with `sheet.py <outDir>/tv-6 0 9000 --prefix f`. |
+| `tools/shots/wheel-burst.mjs` | `node tools/shots/wheel-burst.mjs <outDir> [--n 2,6,11] [--stages tv,phone] [--every 120]`. The duel wheel alone on `web/wheel-check.html`, spun and photographed through the spin, the landing and the hold, at the shared screen's and a phone's size. Read with `sheet.py <outDir>/tv-6 0 9000 --prefix f`. |
 | `tools/shots/tv-audit.mjs` | `node tools/shots/tv-audit.mjs <outDir> [--players 7] [--chips] [--lab full|brief|none]`. Plays one real game and, at each TV scene, photographs the TV at five window sizes. It writes the pictures and `report.json`: overlaps, clipped text, things off the stage, the phase badge's offset, and the font sizes of name rows (so mixed sizes show up). Run it after any change to the TV, with `--players 15` for a full table. |
 
 A checklist before calling a screen done:
@@ -190,7 +190,7 @@ A checklist before calling a screen done:
 1. Look at it as a picture, at the sizes it will be seen (TV from across a room, phone in a hand).
 2. For anything that moves, read a contact sheet, not a still.
 3. Try long and short names together.
-4. Check the console and the TV agree.
+4. Check the console's status card and the TV say the same thing.
 5. Run `npm run test:unit` (layout sums, copy, CSS braces) and the matching Playwright spec.
 
 ## The Setup screen
@@ -207,6 +207,7 @@ A checklist before calling a screen done:
 - It uses the motion kit only. The shared screen says it with one sound; the phones are quiet.
 - A gift's photo is its giver's own picture, shrunk on their phone. It is drawn as an image and never as markup, and it then shows wherever that gift is on the table.
 - Who gave a gift is not hinted at anywhere until the night is over.
+- **To look at it:** `web/unwrap-check.html` on the dev server. Paste a product's link (or `?url=...`), see what the room server read from the page, then play the unwrap as the shared screen and a phone show it.
 
 ## The wheel, and calling a duel
 

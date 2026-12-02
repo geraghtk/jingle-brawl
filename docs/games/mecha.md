@@ -38,7 +38,7 @@ It holds 8 (`maxPlayers`): two crews of four. At a bigger table a duel is best o
 | `web/src/core/minigames/engines/teams.ts` | Dealing the two teams, the bell, `myTeamOf` |
 | `web/src/core/minigames/pace.ts` | The relaxed-pace changes for `mecha_santa` |
 | `web/src/player/MechaCard.tsx` | The phone: the pads for your jobs, what has just happened, the recipe for what is coming |
-| `web/src/host/MechaStage.tsx` | The TV and console: crews, lean meters, course bar, clock, big words, sounds |
+| `web/src/host/MechaStage.tsx` | The TV: crews, lean meters, course bar, clock, big words, sounds |
 | `web/src/ui/mecha/scene3d.ts` | The 3D rooftops and both robots (three.js, dynamic import) |
 | `web/src/ui/mecha/fx.ts` | Pure scene sums: camera punch, touchdown, split picture (`splitFor`, `STRIPS`), rope hang (`hangAt`), vault (`vaultAt`) |
 | `web/src/ui/mecha/look.ts` | Colours, job signs, obstacle names and recipes, event and busy words |

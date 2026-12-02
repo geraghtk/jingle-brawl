@@ -135,7 +135,7 @@ function Join({ onJoin }: { onJoin: (room: string, name: string, age: number | n
           <input type="checkbox" data-testid="under-16" checked={young} onChange={(e) => setYoung(e.target.checked)} />
           <span>I'm under 16 <small>you'll get to pick your duels</small></span>
         </label>
-        <p className="young-note" data-testid="under-16-note">Under 16? Play with the grown-up who set this game up. We only keep your age for one rule: you get to pick your duels.</p>
+        <p className="young-note" data-testid="under-16-note">Under 16? We keep your age for one rule only: you get to pick your duels.</p>
         {young && (
           <label className="young-age">
             <span>How old are you?</span>

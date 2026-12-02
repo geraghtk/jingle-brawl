@@ -24,6 +24,15 @@ export const UNWRAP_REVEAL_MS = 3200;
 
 export interface Pledge { name?: string; /** A line about it (its giver's words, or a shop's). */ about?: string; photo?: string; opened?: boolean; /** In a view: someone else's is here, and that is all you may know. */ in?: true }
 
+/** Text cut to `max` characters at the end of a word (a shop's product title runs long), never mid-word unless one word is all there is. */
+export function clipWords(text: string, max: number): string {
+  const t = text.replace(/\s+/g, ' ').trim();
+  if (t.length <= max) return t;
+  const cut = t.slice(0, max + 1);
+  const at = cut.lastIndexOf(' ');
+  return (at >= max * 0.5 ? cut.slice(0, at) : t.slice(0, max)).replace(/[\s,;:|\-]+$/, '');
+}
+
 export const giftsAhead = (game: Game): boolean => config(game.settings).giftsAhead;
 /** Whose gift is still to be entered (people only: a bot is given one at the start). */
 export function missingPledges(game: Game): PlayerId[] {

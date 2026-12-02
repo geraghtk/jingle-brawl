@@ -26,7 +26,7 @@ Phase moves are `advanceParty` (`web/src/core/partyflow.ts`), claimed per phase 
 | `web/src/core/partyflow.ts` | `reportWhack` (clamps a reported score), `advanceParty`, the ready check. |
 | `web/src/core/hostauto.ts` | The phase timer (`WHACK_GRACE_MS` after playing). |
 | `web/src/player/PartyCard.tsx` | The phone: `WhackBoard`, the whole screen is the board. |
-| `web/src/host/WhackStage.tsx` | The TV and console stage, and `PartyFull` (the full-screen frame for both party games). |
+| `web/src/host/WhackStage.tsx` | The TV's stage, and `PartyFull` (the full-screen frame for both party games). |
 | `web/src/ui/whack.tsx` | `WhackHole`, `WhackLegend`, `preloadWhackArt`, the art names. |
 | `web/src/ui/party.css`, `web/src/ui/arena.css` | Styles (`wh-*`, `whack-*`). |
 | `web/public/art/whack/` | Art: `hole-back`, `hole-front`, `mallet`, `elf`, `gold`, `grump`, and a `-bonk` twin of each pop-up (all `.webp`, one shared 384 px canvas). Made by `tools/art/whack.py` and `tools/art/whack2d.py`. |

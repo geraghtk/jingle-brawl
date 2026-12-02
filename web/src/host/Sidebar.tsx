@@ -277,12 +277,6 @@ function AdminPanel() {
 
   return (
     <>
-      <div className="card" id="debug-panel" style={{ border: '2px dashed var(--accent-gold)' }}>
-        <div className="card-title"><Icon name="critic" /> Bots &amp; auto-pilot</div>
-        <div style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>
-          Replaced by the agent play-testing harness: <code>npm run agents:watch</code> plays a whole game with persona agents on real phones.
-        </div>
-      </div>
       <div className="card" id="admin-panel" style={{ border: '2px solid var(--accent-red)' }}>
         <div className="card-title" style={{ cursor: 'pointer' }} onClick={() => setOpen(!open)}>⚙️ Host Admin <span id="admin-toggle-icon">{open ? '▲' : '▼'}</span></div>
         {open && (

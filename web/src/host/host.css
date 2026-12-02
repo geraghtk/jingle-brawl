@@ -1519,3 +1519,21 @@
 .reveal-passes .f6-cap { margin-right: .25rem; color: var(--text-muted); }
 .reveal-pass { display: inline-flex; align-items: center; gap: .4rem; padding: .25rem .7rem .25rem .3rem; border-radius: 999px; background: var(--bg-card-hover, #f1f4f8); font-weight: 700; font-size: .9rem; }
 .waiting-block { flex: 1 1 100%; width: 100%; }
+
+/* What is playing (host/NowPlaying.tsx): the console's card for a game, a party game or a duel. The game itself is
+   on the shared screen; this is its state in words, beside the host's buttons. */
+.now-playing { margin-top: 14px; padding: 16px 18px; border: 1px solid var(--line); border-radius: 16px; background: var(--bg2, #f1f4f8); text-align: left; display: grid; gap: 8px; }
+.np-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; }
+.np-title { font-size: 1.3rem; font-weight: 700; letter-spacing: -0.01em; color: var(--ink); overflow-wrap: anywhere; }
+.np-state { font-weight: 700; color: var(--ink2, #3a4252); }
+.np-clock { margin-left: auto; padding: 3px 12px; border-radius: 999px; background: var(--ink); color: #fff; font-weight: 700; font-size: 1.05rem; }
+.np-lines { display: grid; gap: 4px; }
+.np-lines p { margin: 0; font-size: .98rem; line-height: 1.45; color: var(--ink2, #3a4252); overflow-wrap: anywhere; }
+.np-screen { margin: 2px 0 0; font-size: .86rem; color: var(--muted); }
+.np-screen a { font-weight: 700; color: var(--ink); }
+.np-duel-acts { display: grid; gap: 10px; width: 100%; }
+.np-hint { margin: 0; text-align: center; font-size: .92rem; color: var(--muted); }
+.np-winners { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.np-winners .btn { min-width: 0; white-space: normal; overflow-wrap: anywhere; }
+.np-last { margin: 10px 0 0; padding: 8px 14px; border-radius: 12px; background: var(--bg2, #f1f4f8); font-weight: 700; color: var(--ink); }
+@media (max-width: 520px) { .np-winners { grid-template-columns: minmax(0, 1fr); } .np-clock { margin-left: 0; } }

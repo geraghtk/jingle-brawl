@@ -34,7 +34,7 @@ The two robots change sides of the ring every round (`left`, `leftFor`). The dec
 | `web/src/core/minigames/robots/view.ts` | `RobotView` as screens receive it, `robotView()` (puts dropped lists back), `healthPct` |
 | `web/src/core/minigames/engines/fight.ts` | Theme-free two-fighter referee: `punch`, `guard`, `dodge`, `settle`, `nextAt`, `shiftFight` |
 | `web/src/player/RobotCard.tsx` | The phone: four pads, keyboard keys (A jab, D haymaker, S dodge, Space block), buzz on a blow and on a side swap |
-| `web/src/host/RobotStage.tsx` | The TV and console: corners with names, round pips, health bars, parts strip, clock, the big words, sounds |
+| `web/src/host/RobotStage.tsx` | The TV: corners with names, round pips, health bars, parts strip, clock, the big words, sounds |
 | `web/src/ui/robots/scene3d.ts` | The 3D ring and the robots (three.js, loaded with a dynamic import when the game is on) |
 | `web/src/ui/robots/arena3d.ts` | The quiet arena round the ring: dim crowd, two trees, warm lights |
 | `web/src/ui/robots/fx.ts` | Pure sums for the haymaker wind-up (`windUp`, `windmill`, `reachAt`, `keySpeed`) |

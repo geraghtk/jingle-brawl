@@ -25,12 +25,14 @@ test('the defender picks the duel from the host\'s list; every screen shows it; 
     await expect(pages[opener].getByTestId('duel-game-1')).toHaveText('Thumb War');
     await expect(pages[spectator].locator('#status-card')).toContainText(`${opener} is picking the duel`);
     await expect(pages[spectator].getByTestId(`vote-${p[bidder].id}`)).toHaveCount(0); // no voting yet
-    await expect(host.getByTestId('duel-game-stage')).toContainText(`${opener} is picking the duel`);
-    await expect(host.getByTestId(`modal-winner-${p[opener].id}`)).toBeDisabled();
+    // the console says it in words, with a button to spin for them; no winner buttons until the duel is known
+    await expect(host.getByTestId('np-state')).toHaveText(`${opener} is picking the duel`);
+    await expect(host.getByTestId('host-spin')).toBeVisible();
+    await expect(host.getByTestId(`modal-winner-${p[opener].id}`)).toHaveCount(0);
 
     await pages[opener].getByTestId('duel-game-1').click();
     await expect(host.getByTestId('duel-game-name')).toHaveText('Thumb War');
-    await expect(host.getByTestId('duel-game-stage')).toContainText(`${opener} picked it`);
+    await expect(host.getByTestId('np-state')).toHaveText(`${opener} picked it`);
     for (const n of [bidder, spectator, opener]) await expect(pages[n].getByTestId('phone-duel-game')).toContainText('Thumb War');
     await pages[spectator].getByTestId(`vote-${p[bidder].id}`).click(); // voting is open now
     await expect(host.getByTestId(`modal-winner-${p[opener].id}`)).toBeEnabled();
@@ -46,9 +48,11 @@ test('the wheel spins on the TV and on every phone and lands on the same duel', 
   const s = await setup(browser, { 'duel-pick': 'wheel', 'duel-games': 'Thumb War\nStaring Contest\nArm Wrestle\nOdds & Evens' });
   try {
     const { host, pages, p, opener, bidder, spectator } = s;
-    await expect(host.getByTestId('duel-wheel')).toBeVisible();
+    // (the console draws no wheel: it says one is spinning, and has no winner buttons until it stops)
+    await expect(host.getByTestId('np-state')).toHaveText('The wheel is spinning');
+    await expect(host.getByTestId('duel-wheel')).toHaveCount(0);
     for (const n of NAMES) await expect(pages[n].getByTestId('duel-wheel')).toBeVisible();
-    await expect(host.getByTestId(`modal-winner-${p[opener].id}`)).toBeDisabled(); // until it stops
+    await expect(host.getByTestId(`modal-winner-${p[opener].id}`)).toHaveCount(0); // until it stops
     const turn = await H.waitForGame(s.roomCode, (g) => g.currentTurn?.duelGame && g.currentTurn, { label: 'duel game' });
     expect(turn.duelGame.via).toBe('wheel');
     expect(turn.wheel.options.map((o) => o.name)).toEqual(['Thumb War', 'Staring Contest', 'Odds & Evens', 'Arm Wrestle']);   // (in the order Setup lists them)
@@ -75,7 +79,7 @@ test('the wheel stays up, landed on the chosen game, after it stops', async ({ b
     // (the room server runs on this machine: its clock is this one)
     const wait = async (until) => { const ms = until - Date.now(); if (ms > 0) await host.waitForTimeout(ms); };
     await wait(turn.wheel.spunAt + SPIN_MS + 250);
-    for (const page of [tv, host, pages[opener]]) {
+    for (const page of [tv, pages[opener]]) {
       const wheel = page.getByTestId('duel-wheel');
       await expect(wheel).toBeVisible();
       await expect(wheel).toHaveAttribute('data-state', 'landed');
@@ -119,12 +123,12 @@ test('the Under-16 Exception: a player who joined as under 16 picks the duel, ev
     await H.dbPatch(roomCode, { currentTurn: { phase: 'duel', challengerId: p.Kid.id, defenderId: p.Alice.id, giftId: turn.giftId, pot: 0, isYieldDuel: true } });
     await expect(kid.locator('#status-card')).toContainText("You're under 16, so you pick");
     await expect(pages.Alice.locator('#status-card')).toContainText('Kid is picking the duel');
-    await expect(host.getByTestId('duel-game-stage')).toContainText('Kid is picking the duel · under-16 rule');
+    await expect(host.getByTestId('np-state')).toHaveText('Kid is picking the duel · under-16 rule');
     await expect(host.getByTestId('duel-wheel')).toHaveCount(0);
 
     await kid.getByTestId('duel-game-1').click();
     await expect(host.getByTestId('duel-game-name')).toHaveText('Arm Wrestle');
-    await expect(host.getByTestId('duel-game-stage')).toContainText('Kid picked it');
+    await expect(host.getByTestId('np-state')).toHaveText('Kid picked it');
     await expect(pages.Bob.getByTestId('phone-duel-game')).toContainText('Arm Wrestle');
   } finally {
     await hostCtx.close();
@@ -148,18 +152,17 @@ test('an in-app duel game settles it: everyone plays Whack-an-Elf, the better-pl
     await H.waitForGame(roomCode, (g) => (g.minigame?.phase === 'playing' ? g : false), { label: 'playing' });
     // the defender (opener) out-whacks the challenger
     await H.dbPatch(roomCode, { [`minigame/scores/${p[opener].id}`]: { score: 9, final: true }, [`minigame/scores/${p[bidder].id}`]: { score: 3, final: true } });
-    // the console's live leaderboard: the leader's bar is full, the other a third of it (the bars once never filled at all)
-    const bar = (name) => host.locator('.pg-bar', { hasText: name }).locator('.fill');
-    await expect.poll(async () => (await bar(opener).boundingBox())?.width || 0).toBeGreaterThan(100);
-    const [full, part] = [(await bar(opener).boundingBox()).width, (await bar(bidder).boundingBox()).width];
-    expect(part).toBeGreaterThan(full * 0.25);
-    expect(part).toBeLessThan(full * 0.45);
+    // the console shows no game: a card says what is on and how long is left
+    await expect(host.getByTestId('np-title')).toContainText('Whack-an-Elf');
+    await expect(host.getByTestId('np-state')).toHaveText('Playing');
+    await expect(host.getByTestId('np-clock')).toHaveText(/^\d+s$/);
+    await expect(host.getByTestId('whack-stage')).toHaveCount(0);
     await skip(); // → results
     const mg = await H.waitForGame(roomCode, (g) => (g.minigame?.phase === 'results' ? g.minigame : false), { label: 'results' });
     expect(mg.results.winners).toEqual([p[opener].id]);
     // the results are the one announcement: who won the duel and what they take (here the opener keeps the gift and takes the pot)
-    await expect(host.getByTestId('ceremony-headline')).toHaveText(`${opener} wins the duel!`);
-    await expect(host.getByTestId('ceremony-prize')).toContainText(`${opener} keeps `);
+    await expect(host.getByTestId('np-line')).toContainText(`${opener} wins the duel!`);
+    await expect(pages[bidder].getByTestId('ceremony-headline')).toHaveText(`${opener} wins the duel!`);
     await expect(pages[bidder].getByTestId('ceremony-stakes')).toBeVisible();
     await skip(); // → back to the duel, which the host settles with the game's winner
     const g = await H.waitForGame(roomCode, (x) => (x.lastDuel?.winnerId ? x : false), { label: 'duel resolved', timeout: 10000 });
@@ -247,7 +250,6 @@ test('team games come up for a regular duel by default: the picker says who play
     await expect(def.getByTestId('duel-game-2')).toContainText('Mecha Santa');
     await expect(def.getByTestId('duel-game-3')).toContainText('Elf Tower Wars');
     await expect(def.getByTestId('duel-game-4')).toHaveCount(0);            // not every whole-table game: only teams by default
-    await expect(host.getByTestId('duel-game-stage')).toContainText('teams');
 
     await def.getByTestId('duel-game-1').click();
     await expect(host.getByTestId('duel-game-name')).toContainText('Gift Conveyor');

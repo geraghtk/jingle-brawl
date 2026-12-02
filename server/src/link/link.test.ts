@@ -7,7 +7,7 @@ import { createServer } from 'node:http';
 import type { IncomingMessage, Server, ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { guardedGet, isPublicAddress, LinkRefused, safeUrl } from './fetch';
-import { FAKE_BLOCKED_LINK, FAKE_GIFT_LINK, fakeGiftLinks, giftLinkReader, plain, readGiftLink } from './gift';
+import { aboutFrom, FAKE_BLOCKED_LINK, FAKE_GIFT_LINK, fakeGiftLinks, giftLinkReader, plain, readGiftLink } from './gift';
 
 let servers: Server[] = [];
 afterEach(() => { for (const s of servers) s.close(); servers = []; });
@@ -82,7 +82,7 @@ describe('the guarded fetch', () => {
     });
     expect(await refusal(guardedGet(`${base}/big`, HTML, local))).toMatch(/too big/);
     expect(await refusal(guardedGet(`${base}/big-said`, HTML, local))).toMatch(/too big/);
-    expect(await refusal(guardedGet(`${base}/slow`, { ...HTML, timeoutMs: 300 }, local))).toMatch(/too long/);
+    expect(await refusal(guardedGet(`${base}/slow`, { ...HTML, timeoutMs: 300 }, local))).toBe('That shop did not answer');
     expect(await refusal(guardedGet(`${base}/zip`, HTML, local))).toMatch(/kind of page/);
     expect(await refusal(guardedGet(`${base}/blocked`, HTML, local))).toBe('That shop would not let us read its page');
     expect(await refusal(guardedGet(`${base}/missing`, HTML, local))).toBe('That page could not be read');
@@ -150,5 +150,44 @@ describe('reading a gift from a page (Metascraper)', () => {
     expect(await fakeGiftLinks(FAKE_GIFT_LINK)).toMatchObject({ ok: true, name: 'Fuzzy Socks, 3 pairs', about: 'Warm. Loud. Yours.' });
     expect(await fakeGiftLinks(FAKE_BLOCKED_LINK)).toEqual({ ok: false, error: 'That shop would not let us read its page' });
     expect(await giftLinkReader({ JB_FAKE_LINKS: '1' } as NodeJS.ProcessEnv)(FAKE_GIFT_LINK)).toMatchObject({ ok: true });
+  });
+});
+
+describe('a page bigger than the limit', () => {
+  it('is read up to the limit and used when the limit says so (a big shop\'s page), and still refused when it does not (a picture)', async () => {
+    const head = '<!doctype html><html><head><meta property="og:title" content="A Sturdy Workbench"></head><body>';
+    const base = await shop((_req, res) => { res.writeHead(200, { 'Content-Type': 'text/html' }); res.end(head + 'x'.repeat(50_000)); });
+    const cut = await guardedGet(`${base}/big`, { ...HTML, maxBytes: 4000, truncate: true }, local);
+    expect(cut.body.length).toBe(4000);
+    expect(cut.body.toString().startsWith(head)).toBe(true);
+    expect(await refusal(guardedGet(`${base}/big`, { ...HTML, maxBytes: 4000 }, local))).toMatch(/too big/);
+  });
+});
+
+describe('a line about the gift, from a page\'s description', () => {
+  it('drops the title it starts by repeating and the shop\'s name on the end', () => {
+    const title = 'SPECRAFT Adjustable Black Heavy-Duty Workbench';
+    expect(aboutFrom(`${title} | 2000 Lbs Capacity, Rubber Wood Top, for Garage and Office - Amazon.com`, title)).toBe('2000 Lbs Capacity, Rubber Wood Top, for Garage and Office');
+    expect(aboutFrom('Warm. Loud. Yours.', 'Fuzzy Socks')).toBe('Warm. Loud. Yours.');
+    expect(aboutFrom('Fuzzy Socks', 'Fuzzy Socks')).toBe('');
+    expect(aboutFrom('A hand-poured candle - smells of pine', 'Candle')).toBe('A hand-poured candle - smells of pine');   // (a dash in a sentence is not a shop's name)
+  });
+});
+
+describe('a shop that takes the call and says nothing, or drips its page', () => {
+  it('is given up on quickly, with its own words; a reply that never finishes is cut off at the whole limit', async () => {
+    const base = await shop((req, res) => {
+      if (req.url === '/silent') return;                                            // never answers
+      res.writeHead(200, { 'Content-Type': 'text/html' });
+      res.write('<title>slow</title>');
+      const t = setInterval(() => res.write('x'), 50);                               // answers, then drips for ever
+      res.on('close', () => clearInterval(t));
+    });
+    const t0 = Date.now();
+    expect(await refusal(guardedGet(`${base}/silent`, { ...HTML, timeoutMs: 5000, answerMs: 300 }, local))).toBe('That shop did not answer');
+    expect(Date.now() - t0).toBeLessThan(2000);
+    const t1 = Date.now();
+    expect(await refusal(guardedGet(`${base}/drip`, { ...HTML, timeoutMs: 600, maxBytes: 1_000_000 }, local))).toBe('That site took too long');
+    expect(Date.now() - t1).toBeLessThan(3000);
   });
 });

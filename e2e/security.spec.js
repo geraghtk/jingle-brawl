@@ -150,7 +150,8 @@ test('the front door, the terms and the 404 page: clean under the CSP, and the w
     const terms = await ctx.newPage();
     expect((await terms.goto(`${H.BASE}/terms.html`)).status()).toBe(200);
     await expect(terms).toHaveTitle(/^YuleDuel/);
-    await expect(terms.locator('[data-todo="contact"]')).toBeVisible();
+    await expect(terms.locator('[data-todo="governing-law"]')).toBeVisible();
+    await expect(terms.locator('main a[href="mailto:grump@yuleduel.com"]')).toBeVisible();
     expect(await terms.evaluate(() => [...document.images].every((i) => i.complete && i.naturalWidth > 0))).toBe(true);
     expect(await violations(terms)).toEqual([]);
 

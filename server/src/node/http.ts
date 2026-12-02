@@ -34,6 +34,8 @@ export interface ServerOpts {
   metricsToken?: string;
   /** Reads a gift from a shop's page for a video-call night (link/gift.ts). Without one the route answers that it is off. */
   giftLinks?: GiftLinkReader;
+  /** lets GET /api/feedback answer (the operator reads the contact page's messages): `Authorization: Bearer <token>`. Without one nobody can read them over HTTP. */
+  feedbackToken?: string;
 }
 
 const TYPES: Record<string, string> = {
@@ -110,6 +112,22 @@ export function clientError(b: unknown) {
     stack: clip(r.stack, 2000), build: clip(r.build, 40) };
 }
 
+export const FEEDBACK_KINDS = ['idea', 'bug', 'praise', 'other'] as const;
+export const FEEDBACK_TEXT_MAX = 2000;
+/** A contact-page message as sent (POST /api/feedback), checked: what to keep, or why not. `website` is a field
+ *  no person sees; a robot that fills every field gives itself away, and is thanked and dropped. */
+export function feedbackOf(b: unknown): { ok: true; drop?: boolean; kind: string; text: string; reply?: string } | { ok: false; error: string } {
+  const r = (b && typeof b === 'object' && !Array.isArray(b) ? b : {}) as Record<string, unknown>;
+  // (control characters out: the message is only ever shown as text, and this keeps it one tidy block)
+  const tidy = (v: unknown) => (typeof v === 'string' ? v.replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, '').trim() : '');
+  const text = tidy(r.text), reply = tidy(r.reply);
+  const kind = (FEEDBACK_KINDS as readonly string[]).includes(r.kind as string) ? (r.kind as string) : 'other';
+  if (!text) return { ok: false, error: 'Write a message first.' };
+  if (text.length > FEEDBACK_TEXT_MAX) return { ok: false, error: `That is a long one. Keep it under ${FEEDBACK_TEXT_MAX} characters.` };
+  if (reply && (reply.length > 120 || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(reply))) return { ok: false, error: 'That email address does not look right. Fix it, or leave it empty.' };
+  return { ok: true, kind, text, ...(reply ? { reply } : {}), ...(tidy(r.website) ? { drop: true } : {}) };
+}
+
 /** Where a request is going, as a URL on this server. A path that starts with `//` would be read as
  *  another host's name (and may not parse at all): leading slashes count as one. Null: not a URL. */
 function urlOf(req: IncomingMessage): URL | null {
@@ -140,7 +158,7 @@ export function debugApiRefusal({ debugApi, trustProxy, nodeEnv }: { debugApi?: 
   return null;
 }
 
-export function createAppServer({ rooms, staticDir, debugApi, limits, trustProxy = false, log = silentLogger, metricsToken, giftLinks }: ServerOpts) {
+export function createAppServer({ rooms, staticDir, debugApi, limits, trustProxy = false, log = silentLogger, metricsToken, giftLinks, feedbackToken }: ServerOpts) {
   const metrics = new Metrics();
   const ws = wsServer(rooms, { log, metrics });
   metrics.gauge('jb_rooms_live', () => rooms.size);
@@ -231,6 +249,25 @@ export function createAppServer({ rooms, staticDir, debugApi, limits, trustProxy
         log.warn('client.error', e);
         res.writeHead(204);
         return res.end();
+      }
+
+      // The contact page's form. The message is kept in the store and never logged; the operator reads the inbox
+      // with the token (no token set: nobody reads it over HTTP, and the address looks like any missing page).
+      if (url.pathname === '/api/feedback' && req.method === 'POST') {
+        const wait = over('feedback', req);
+        if (wait) return tooMany(res, wait);
+        const f = feedbackOf(await body(req));
+        if (!f.ok) return json(res, 400, { error: f.error });
+        if (!f.drop && !rooms.store.addFeedback({ at: rooms.clock.now(), kind: f.kind, text: f.text, ...(f.reply ? { reply: f.reply } : {}) })) {
+          metrics.inc('jb_feedback_total', { result: 'full' });
+          return json(res, 503, { error: 'The inbox is full right now. Please email instead.' });
+        }
+        metrics.inc('jb_feedback_total', { result: f.drop ? 'dropped' : 'kept' });
+        return json(res, 200, { ok: true });
+      }
+      if (url.pathname === '/api/feedback' && req.method === 'GET') {
+        if (!feedbackToken || !sameSecret(req.headers.authorization, `Bearer ${feedbackToken}`)) return json(res, 404, { error: 'not found' });
+        return json(res, 200, { messages: rooms.store.feedback(Math.min(1000, Math.max(1, Number(url.searchParams.get('limit')) || 200))) });
       }
 
       // Setup checks an AI critic key where it is typed. The key is passed to the provider once and kept nowhere:

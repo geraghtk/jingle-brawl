@@ -138,7 +138,10 @@ test('the end of the night: the finale on every screen, then Play again puts the
     await shot(bob, 'recap-phone');
 
     // the host closes the finale and starts over with the same people
-    await r.host.locator('#mvp-reveal').click();
+    // (the console has no show to close: the recap is a card to open, and Play again is on the final tally)
+    await expect(r.host.locator('#mvp-reveal')).toHaveCount(0);
+    await r.host.getByTestId('recap-open').click();
+    await expect(r.host.getByTestId('recap')).toContainText('Fuzzy socks');
     await r.host.getByTestId('recap-close').click();
     await r.host.getByTestId('play-again').click();
     await r.host.getByTestId('dialog-confirm').click();

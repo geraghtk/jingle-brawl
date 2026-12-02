@@ -1,4 +1,4 @@
-// Whack-an-Elf on the TV (and the host console), full screen like the other games: the rules and a
+// Whack-an-Elf on the TV, full screen like the other games: the rules and a
 // 3, 2, 1 before it starts; then the same board every phone has, popping away for the room to watch,
 // beside a live race of everyone's score; then the results. The TV plays the start, the last five
 // seconds and the finish out loud (each phone plays its own bonks).
@@ -17,11 +17,8 @@ import type { HoleState } from '../ui/whack';
 import '../ui/arena.css';
 import '../ui/motion.css';
 import '../ui/party.css';
-import { FullCtx } from './ArenaFull';
 import { useHost } from './HostContext';
 import { SketchStage } from './SketchStage';
-import { PanelButtons } from './TurnPanel';
-import { useContext } from 'react';
 
 /** Is a party game on right now (Whack-an-Elf or Sketch-Off, any of its phases)? Both fill the screen. */
 export function partyGameOn(game: { currentTurn?: { phase?: string } | null; minigame?: unknown }): boolean {
@@ -31,8 +28,7 @@ export function partyGameOn(game: { currentTurn?: { phase?: string } | null; min
 
 /** The full-screen frame (the same as a runtime mini-game's: host/ArenaFull.tsx), around the stage. */
 export function PartyFull() {
-  const { game, tv } = useHost();
-  const { setFull } = useContext(FullCtx);
+  const { game } = useHost();
   const mg = game.minigame as PartyGame | undefined;
   const [screenFull, setScreenFull] = useState(() => typeof document !== 'undefined' && !!document.fullscreenElement);
   useEffect(() => {
@@ -50,8 +46,6 @@ export function PartyFull() {
           {!screenFull && document.fullscreenEnabled && (
             <button type="button" className="arena-full-btn" onClick={() => document.documentElement.requestFullscreen?.().catch(() => {})}>⛶ Fill the screen</button>
           )}
-          {!tv && <span className="arena-full-host"><PanelButtons /></span>}
-          {!tv && <button type="button" className="arena-full-btn" data-testid="arena-full-exit" onClick={() => setFull(false)}>✕ Console view</button>}
         </span>
       </header>
       <div className="arena-full-body">{mg.type === 'sketch_off' ? <SketchStage mg={mg} /> : <WhackStage mg={mg} />}</div>

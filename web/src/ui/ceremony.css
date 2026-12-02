@@ -57,7 +57,6 @@
 .sk-ceremony .cer-tv .cer-prize { font-size: clamp(17px, 3vh, 34px); }
 .sk-ceremony .cer-tv .cer-loser { font-size: clamp(14px, 2.2vh, 26px); }
 /* the console's small view (host/PartyPanel.tsx): a card in the page */
-.party-host .cer-console.cer-inline { height: auto; }
 /* a phone: the card may be taller than the screen (a long table): it starts at the top and scrolls */
 .cer-phone { place-items: safe center; }
 .cer-phone .cer-card { margin: auto 0; }

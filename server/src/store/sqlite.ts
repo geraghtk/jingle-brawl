@@ -6,7 +6,8 @@ import type { DatabaseSync as Db } from 'node:sqlite';
 // loaded at run time: bundlers and Vite don't all know the node:sqlite builtin yet
 const { DatabaseSync } = createRequire(import.meta.url)('node:sqlite') as typeof import('node:sqlite');
 import type { Game } from '../../../web/src/core/types';
-import type { EventRow, RoomRow, Store } from './store';
+import { FEEDBACK_KEEP_MS, FEEDBACK_MAX } from './store';
+import type { EventRow, FeedbackRow, RoomRow, Store } from './store';
 
 export class SqliteStore implements Store {
   private db: Db;
@@ -23,6 +24,7 @@ export class SqliteStore implements Store {
         PRIMARY KEY (room, action_id));
       CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT NOT NULL);
       CREATE INDEX IF NOT EXISTS rooms_updated ON rooms (updated_at);
+      CREATE TABLE IF NOT EXISTS feedback (id INTEGER PRIMARY KEY AUTOINCREMENT, at INTEGER NOT NULL, kind TEXT NOT NULL, body TEXT NOT NULL, reply TEXT);
     `);
   }
 
@@ -96,6 +98,21 @@ export class SqliteStore implements Store {
 
   setMeta(key: string, value: string): void {
     this.db.prepare('INSERT OR REPLACE INTO meta (k, v) VALUES (?, ?)').run(key, value);
+  }
+
+  addFeedback(row: Omit<FeedbackRow, 'id'>): boolean {
+    return this.tx(() => {
+      this.db.prepare('DELETE FROM feedback WHERE at < ?').run(row.at - FEEDBACK_KEEP_MS);
+      if (Number((this.db.prepare('SELECT COUNT(*) AS n FROM feedback').get() as { n: number }).n) >= FEEDBACK_MAX) return false;
+      this.db.prepare('INSERT INTO feedback (at, kind, body, reply) VALUES (?, ?, ?, ?)').run(row.at, row.kind, row.text, row.reply ?? null);
+      return true;
+    });
+  }
+
+  feedback(limit = 200): FeedbackRow[] {
+    const rows = this.db.prepare('SELECT id, at, kind, body, reply FROM feedback ORDER BY id DESC LIMIT ?').all(limit) as
+      { id: number; at: number; kind: string; body: string; reply: string | null }[];
+    return rows.map((r) => ({ id: Number(r.id), at: Number(r.at), kind: r.kind, text: r.body, ...(r.reply ? { reply: r.reply } : {}) }));
   }
 
   close(): void {

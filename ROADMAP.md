@@ -39,8 +39,8 @@ when it is done; what was done is in `CHANGELOG.md`. How the system works is in 
 - Whether spectator betting (the pool) becomes the default. It is off by default.
 - Whether players who watch a game they are not in should earn anything (today: only on a winning team, or as a
   bystander in the Gremlin and Ring Toss).
-- A contact address and the governing law for the terms and privacy pages (marked `data-todo` in
-  `web/public/terms.html` and `web/public/privacy.html`), and a read of the terms as written.
+- The governing law for the terms page (marked `data-todo` in `web/public/terms.html`), and a read of the terms as
+  written. The contact address on the pages needs a mailbox behind it before launch.
 - A read of the privacy and terms pages by someone qualified if the site is aimed at children or at the US.
 - The landing page's headline and copy (`web/index.html`).
 - Claude's default model for the AI critic: it is the most capable one; a cheaper one would cost a host less per

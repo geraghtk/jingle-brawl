@@ -437,16 +437,50 @@ td.num, th.num { text-align: center; font-family: var(--f6-disp); font-weight: 7
   .pa-table td[data-label]::before { content: attr(data-label); display: block; width: auto; height: auto; margin: 0; border: 0; border-radius: 0; background: none; rotate: none; translate: none; color: var(--muted); font-weight: 600; }
   .pa-table td[data-label] + td { margin-top: 2px; }
 }
+/* The contact page's form (web/contact.html) */
+.cf { display: grid; gap: var(--space-lg); margin-top: var(--space-md); }
+.cf[hidden], .cf-done[hidden] { display: none; }
+.cf-kinds { border: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.cf-kinds legend, .cf-field { font-family: var(--f6-disp); font-weight: 700; color: var(--ink); font-size: var(--text-base); }
+.cf-kinds legend { margin-bottom: 8px; padding: 0; }
+.cf-kinds label { position: relative; cursor: pointer; }
+.cf-kinds input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
+.cf-kinds span { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border-radius: 999px; border: 1.5px solid var(--line); background: var(--bg2); color: var(--ink2); font-weight: 700; font-size: var(--text-sm); }
+.cf-kinds input:checked + span { background: var(--ink); border-color: var(--ink); color: #fff; }
+.cf-kinds input:focus-visible + span { outline: 3px solid var(--accent); outline-offset: 2px; }
+.cf-field { display: block; }
+.cf-field textarea, .cf-field input { display: block; margin-top: 8px; }
+.cf-field small { font-family: var(--f6-body); font-weight: 500; color: var(--muted); font-size: var(--text-sm); margin-left: 6px; }
+.cf textarea, .cf input[type="email"] {
+  width: 100%; font: 500 1rem/1.5 var(--f6-body); color: var(--ink); background: var(--bg2);
+  border: 1.5px solid var(--line); border-radius: var(--radius-sm); padding: 12px 14px;
+}
+.cf textarea { resize: vertical; min-height: 9em; }
+.cf textarea:focus, .cf input[type="email"]:focus { outline: 3px solid var(--accent); outline-offset: 1px; background: var(--surface); }
+.cf-hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+.cf-send { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-md) var(--space-lg); }
+.cf-send .btn { border: 0; cursor: pointer; font-family: inherit; }
+.cf-send .btn:disabled { opacity: 0.55; cursor: default; transform: none; }
+.cf-note { font-weight: 700; color: var(--ink2); min-height: 1.5em; }
+.cf-note.bad { color: #c2163f; }
+.cf-small { font-size: var(--text-sm); color: var(--muted); }
+.cf-done { text-align: center; padding: var(--space-lg) 0; display: grid; justify-items: center; gap: var(--space-md); }
+.cf-done img { width: 96px; height: 96px; }
+.cf-done h3 { font-size: 1.5rem; margin: 0; }
+.cf-mail { font-family: var(--f6-disp); font-weight: 700; font-size: clamp(1.25rem, 5.4vw, 1.6rem); overflow-wrap: anywhere; }
+.cf-mail + p, p:has(> .cf-mail) + p { margin-top: var(--space-md); }
+
 @media print {
   .pa-hero-pick { display: none; }
 }
 
 /* ---------- footer ---------- */
 .pg-foot { border-top: 1px solid var(--line); background: var(--surface); }
-.pg-foot-in { max-width: var(--pg-max); margin: 0 auto; padding: 22px var(--pg-gutter); display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: center; font-size: var(--text-sm); color: var(--muted); }
+.pg-foot-in { max-width: var(--pg-max); margin: 0 auto; padding: 10px var(--pg-gutter); display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: center; font-size: var(--text-sm); color: var(--muted); }
 .pg-foot-in img { width: 28px; height: 28px; }
-.pg-foot-in nav { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-left: auto; }
-.pg-foot-in a { color: var(--ink2); font-weight: 700; text-decoration: none; }
+.pg-foot-in nav { display: flex; flex-wrap: wrap; gap: 0 20px; margin-left: auto; }
+/* (each link a full-height target: they were 22 px tall) */
+.pg-foot-in a { display: inline-flex; align-items: center; min-height: 44px; color: var(--ink2); font-weight: 700; text-decoration: none; }
 .pg-foot-in a:hover { color: var(--accent); }
 
 /* ---------- smaller screens ---------- */

@@ -25,9 +25,9 @@ test('Whack-an-Elf: full screen on the TV with a live race; phones count in, fil
     await H.startDuelApp(r.host);
     await H.waitForTurnPhase(r.roomCode, 'minigame_party');
 
-    // the intro: full screen on the TV and (by default) the console, with who is duelling; then 3, 2, 1 everywhere
+    // the intro: full screen on the TV, with who is duelling; then 3, 2, 1 everywhere. The console shows no game.
     await expect(tv.getByTestId('party-full')).toBeVisible();
-    await expect(r.host.getByTestId('party-full')).toBeVisible();
+    await expect(r.host.getByTestId('party-full')).toHaveCount(0);
     await expect(tv.getByTestId('whack-stage')).toContainText(/The duel: \w+ vs \w+/);
     await expect(tv.getByTestId('whack-stage')).toContainText('Tap the Grump and lose 3!');
     await shot(tv, 'tv-intro');
@@ -66,12 +66,12 @@ test('Whack-an-Elf: full screen on the TV with a live race; phones count in, fil
     const mg = await H.dbGet(r.roomCode, 'minigame');
     expect(mg.scores[p[bidder].id].score).toBeGreaterThan(6);
 
-    // the console can go back to its own view, where the game has a Full screen button
-    await r.host.getByTestId('arena-full-exit').click();
-    await expect(r.host.getByTestId('party-full')).toBeHidden();
-    await expect(r.host.getByTestId('arena-full-open')).toBeVisible();
-    await r.host.getByTestId('arena-full-open').click();
-    await expect(r.host.getByTestId('party-full')).toBeVisible();
+    // the console: no board and no race, a card that says what is on, and the host's button for it
+    await expect(r.host.getByTestId('whack-stage')).toHaveCount(0);
+    await expect(r.host.getByTestId('np-title')).toContainText('Whack-an-Elf');
+    await expect(r.host.getByTestId('np-state')).toHaveText('Playing');
+    await expect(r.host.getByTestId('skip-party-phase')).toBeVisible();
+    await expect(r.host.getByTestId('np-open-screen')).toHaveAttribute('href', /tv\.html/);
 
     // the results, full screen too
     await H.waitForGame(r.roomCode, (g) => (g.minigame?.phase === 'results' ? g : false), { label: 'results', timeout: 40000 });

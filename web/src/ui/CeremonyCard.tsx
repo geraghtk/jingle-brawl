@@ -17,14 +17,14 @@ import { StakesLines } from './Stakes';
 import './arena.css';
 import './ceremony.css';
 
-export type Where = 'tv' | 'console' | 'phone';
+export type Where = 'tv' | 'phone';
 export type Mine = 'won' | 'lost' | 'safe' | 'level' | 'watched';
 /** The phone's pill for each way it can go (`watched` has none), and the old fixed words of a tie's headline (core/minigames/ceremony.ts). */
 const MINE_SPOT = { won: 'gameWon', lost: 'gameLost', safe: 'gameMadeIt', level: 'tooClose' } as const;
 const TIE_HEADLINE = 'Too close to call!';
 
 /** How many score rows fit: the TV's card must not grow off the screen; a phone's scrolls. */
-export const SCORE_ROWS: Record<Where, number> = { tv: 8, console: 10, phone: 30 };
+export const SCORE_ROWS: Record<Where, number> = { tv: 8, phone: 30 };
 
 export interface CeremonyCardProps {
   c: CeremonyWords;
@@ -70,7 +70,7 @@ export function CeremonyCard({ c, game, where, mine = 'watched', me, practice = 
     const t = setTimeout(() => {
       const el = card.current; if (!el) return;
       const to = el.querySelector(`[data-testid="ceremony-player-${chipsTo}"] .f6-avatar, [data-testid="ceremony-player-${chipsTo}"]`) || el.querySelector('.cer-person');
-      flyChips({ from: el.querySelector('[data-testid="ceremony-prize"]'), to, count: chips, size: where === 'tv' ? 54 : where === 'console' ? 36 : 28, stagger: 110 });
+      flyChips({ from: el.querySelector('[data-testid="ceremony-prize"]'), to, count: chips, size: where === 'tv' ? 54 : 28, stagger: 110 });
     }, CHIPS_AFTER_MS);
     return () => clearTimeout(t);
   }, [chips, chipsTo, where]);

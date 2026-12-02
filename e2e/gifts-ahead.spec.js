@@ -10,14 +10,22 @@ const H = require('./helpers');
 const NAMES = ['Alice', 'Bob', 'Charlie'];
 const GIFTS = { Alice: 'Velvet Slippers', Bob: 'Chilli Jam', Charlie: 'A Tiny Cactus' };
 
-/** A plain 64 x 64 picture, as a file a phone could pick (the page turns it into a small JPEG itself). */
-function png(r, g, b) {
+/** A plain picture of the size and shape asked for, as a file a phone could pick (the page turns it into a small
+ *  JPEG itself). A shop's photo is big and rarely square, so the tests use big wide and tall ones. */
+function png(r, g, b, w = 64, h = 64) {
   const crc = (buf) => { let c, n = ~0; for (const x of buf) { c = (n ^ x) & 0xff; for (let k = 0; k < 8; k++) c = c & 1 ? (c >>> 1) ^ 0xedb88320 : c >>> 1; n = (n >>> 8) ^ c; } return (~n) >>> 0; };
   const chunk = (type, data) => { const len = Buffer.alloc(4); len.writeUInt32BE(data.length); const body = Buffer.concat([Buffer.from(type), data]); const sum = Buffer.alloc(4); sum.writeUInt32BE(crc(body)); return Buffer.concat([len, body, sum]); };
-  const head = Buffer.alloc(13); head.writeUInt32BE(64, 0); head.writeUInt32BE(64, 4); head[8] = 8; head[9] = 2;
-  const row = Buffer.concat([Buffer.from([0]), Buffer.alloc(64 * 3, 0).map((_, i) => [r, g, b][i % 3])]);
-  return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', head), chunk('IDAT', zlib.deflateSync(Buffer.concat(Array(64).fill(row)))), chunk('IEND', Buffer.alloc(0))]);
+  const head = Buffer.alloc(13); head.writeUInt32BE(w, 0); head.writeUInt32BE(h, 4); head[8] = 8; head[9] = 2;
+  const row = Buffer.concat([Buffer.from([0]), Buffer.alloc(w * 3, 0).map((_, i) => [r, g, b][i % 3])]);
+  return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', head), chunk('IDAT', zlib.deflateSync(Buffer.concat(Array(h).fill(row)))), chunk('IEND', Buffer.alloc(0))]);
 }
+
+/** Everything inside `box` that sticks out of it (a picture shown at the size its file happens to be pushes a card apart). */
+const spills = (page, boxSel, inside) => page.evaluate(([b, sel]) => {
+  const box = document.querySelector(b).getBoundingClientRect();
+  return [...document.querySelectorAll(sel)].map((el) => { const r = el.getBoundingClientRect(); return { what: el.getAttribute('data-testid') || el.className, top: Math.round(r.top - box.top), left: Math.round(r.left - box.left), right: Math.round(box.right - r.right), bottom: Math.round(box.bottom - r.bottom) }; })
+    .filter((x) => x.top < 0 || x.left < 0 || x.right < 0 || x.bottom < 0);
+}, [boxSel, inside]);
 
 test('gifts are entered in the lobby, kept from every other screen, unwrapped on screen when drawn, and the givers are told at the end', async ({ browser }) => {
   test.setTimeout(240000);
@@ -38,7 +46,7 @@ test('gifts are entered in the lobby, kept from every other screen, unwrapped on
 
     // Alice: a name and a photo
     await pages.Alice.getByTestId('pledge-name').fill(GIFTS.Alice);
-    await pages.Alice.getByTestId('pledge-file').setInputFiles({ name: 'slippers.png', mimeType: 'image/png', buffer: png(200, 30, 90) });
+    await pages.Alice.getByTestId('pledge-file').setInputFiles({ name: 'slippers.png', mimeType: 'image/png', buffer: png(200, 30, 90, 1200, 800) });   // big and wide, like a shop's
     await expect(pages.Alice.getByTestId('pledge-photo')).toBeVisible();
     await pages.Alice.getByTestId('pledge-save').click();
     await expect(pages.Alice.getByTestId('pledge-saved')).toBeVisible();
@@ -57,6 +65,8 @@ test('gifts are entered in the lobby, kept from every other screen, unwrapped on
 
     for (const n of ['Bob', 'Charlie']) {
       await pages[n].getByTestId('pledge-name').fill(GIFTS[n]);
+      await pages[n].getByTestId('pledge-file').setInputFiles({ name: 'gift.png', mimeType: 'image/png', buffer: n === 'Bob' ? png(40, 120, 90, 500, 1300) : png(210, 160, 60, 1300, 500) });   // tall, and very wide
+      await expect(pages[n].getByTestId('pledge-photo')).toBeVisible();
       await pages[n].getByTestId('pledge-save').click();
       await expect(pages[n].getByTestId('pledge-saved')).toBeVisible();
     }
@@ -89,7 +99,18 @@ test('gifts are entered in the lobby, kept from every other screen, unwrapped on
     await expect(tv.getByTestId('unwrap')).toHaveAttribute('data-open', 'yes', { timeout: 8000 });
     await expect(tv.getByTestId('unwrap-gift')).toHaveText(giftName);
     for (const n of NAMES) await expect(pages[n].getByTestId('unwrap-gift')).toHaveText(giftName);
-    if (giver === p.Alice.id) await expect(tv.getByTestId('gift-photo').first()).toBeVisible();
+    // every gift has a photo here, each a different shape: the reveal shows it whole at a fixed height, and all of the
+    // reveal is inside the stage (a photo once came out at the size of its file and pushed the words off the screen)
+    await expect(tv.getByTestId('gift-photo').first()).toBeVisible();
+    // (the console does not play the unwrap: it says one is on, with the button to move on)
+    await expect(host.getByTestId('unwrap')).toHaveCount(0);
+    await expect(host.getByTestId('skip-unwrap')).toBeVisible();
+    const pic = await tv.getByTestId('gift-photo').first().boundingBox();
+    expect(pic.height).toBeLessThan(tv.viewportSize().height * 0.3);
+    expect(pic.width).toBeLessThan(tv.viewportSize().width * 0.4);
+    expect(await spills(tv, '[data-testid="unwrap"]', '[data-testid="unwrap"] .unw-who, [data-testid="unwrap"] .unw-gift > :not(.mo-confetti)')).toEqual([]);
+    expect(await tv.getByTestId('unwrap').evaluate((el) => el.scrollHeight <= el.clientHeight + 1)).toBe(true);
+    for (const n of NAMES) expect(await spills(pages[n], '[data-testid="unwrap"]', '[data-testid="unwrap"] .unw-who, [data-testid="unwrap"] .unw-gift > :not(.mo-confetti)'), n).toEqual([]);
     await shot(tv, 'gifts-unwrap-tv-open');
     await shot(pages[openerName], 'gifts-unwrap-phone-open');
     // who it is from is on no screen
@@ -101,6 +122,18 @@ test('gifts are entered in the lobby, kept from every other screen, unwrapped on
     expect((await H.dbGet(roomCode, 'givers'))[bidding.giftId]).toBe(giver);
     expect((await H.dbGet(roomCode, `players/${turn.openerId}/giftId`))).toBe(bidding.giftId);
     await expect(tv.getByTestId('tv-gift-name')).toHaveText(giftName);
+    // the card for the gift on the table: its photo takes the wrapped box's place and size, and the card's name,
+    // Naughty level and "Opened by" are all still inside it
+    const card = tv.locator('.tvs-giftcard');
+    const photoBox = await card.getByTestId('gift-photo').boundingBox(), whole = await card.boundingBox();
+    expect(Math.abs(photoBox.width - photoBox.height)).toBeLessThan(2);
+    expect(photoBox.height).toBeLessThan(whole.height * 0.4);
+    expect(await spills(tv, '.tvs-giftcard', '.tvs-giftcard [data-testid="gift-photo"], .tvs-giftcard [data-testid="tv-gift-name"], .tvs-giftcard .tvs-giftcard-meta, .tvs-giftcard .tvs-giftcard-by')).toEqual([]);
+    await expect(card.locator('.tvs-giftcard-by')).toContainText(openerName);
+    const bidderPage = pages[NAMES.find((n) => n !== openerName)];
+    const tile = await bidderPage.locator('.gift-being-bid').getByTestId('gift-photo').boundingBox();
+    expect(tile.width).toBeLessThanOrEqual(60);
+    expect(tile.height).toBeLessThanOrEqual(60);
     await shot(tv, 'gifts-bidding-tv');
 
     // the end of the night: the givers are known, and each phone says where its gift goes
@@ -157,7 +190,25 @@ test('a shop link fills the gift in: the room server reads the page, the phone n
     await expect(alice.getByTestId('pledge-about')).toHaveValue('Warm. Loud. Yours.');
     await expect(alice.getByTestId('pledge-photo')).toBeVisible();
     expect(await H.dbGet(roomCode, `pledges/${p.Alice.id}`)).toBeNull();           // nothing is entered until she says so
-    if (process.env.SHOT_DIR) { await alice.waitForTimeout(500); await alice.screenshot({ path: `${process.env.SHOT_DIR}/gifts-link-filled.png` }); }
+    // the card holds everything it shows: nothing spills past its edge, the link box is wide enough to see a link in,
+    // and its button is a button, not a bar (it once ran off the card with the box squeezed to a dot)
+    for (const width of [390, 320]) {
+      await alice.setViewportSize({ width, height: 844 });
+      await alice.waitForTimeout(250);
+      const spill = await alice.getByTestId('pledge-card').evaluate((card) => {
+        const box = card.getBoundingClientRect();
+        return [...card.querySelectorAll('input:not([type=file]), button, img, p')].map((el) => { const r = el.getBoundingClientRect(); return { what: el.getAttribute('data-testid') || el.tagName, left: Math.round(r.left - box.left), right: Math.round(box.right - r.right) }; })
+          .filter((x) => x.left < 0 || x.right < 0);
+      });
+      expect(spill, `at ${width} wide`).toEqual([]);
+      const link = await alice.getByTestId('pledge-link').boundingBox(), fill = await alice.getByTestId('pledge-read').boundingBox();
+      expect(link.width, `the link box at ${width} wide`).toBeGreaterThanOrEqual(130);
+      expect(fill.width, `the button at ${width} wide`).toBeLessThanOrEqual(link.width);   // (beside the box, or under it on a narrow phone)
+      expect(await alice.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+      if (process.env.SHOT_DIR) await alice.screenshot({ path: `${process.env.SHOT_DIR}/gifts-link-filled-${width}.png`, fullPage: true });
+    }
+    await alice.setViewportSize({ width: 390, height: 844 });
+
     await alice.getByTestId('pledge-name').fill('Fuzzy Socks');                    // hers to change
     await alice.getByTestId('pledge-save').click();
     await expect(alice.getByTestId('pledge-saved')).toBeVisible();

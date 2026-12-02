@@ -14,14 +14,19 @@ import type { Where } from './CeremonyCard';
 import { buzz, play } from './sound';
 import './arena.css';
 
-export function Ceremony({ game, av, now, where, me }: { game: Game; av: ArenaView; now: number; where: 'tv' | 'console' | 'phone'; me?: string }) {
+/** What a finished mini-game's ending says (null: nothing to announce): the result, as a tie's or a series' when it is one. */
+export function arenaCeremony(game: Game, av: ArenaView) {
   const name = (id: string) => nameOf(game, id, 'Someone');
-  const practice = !!game.currentTurn?.lab;
-  const said = av.practice ? null : ceremonyFor(av.result, name, practice);   // a practice round decided nothing: no announcement
+  const said = av.practice ? null : ceremonyFor(av.result, name, !!game.currentTurn?.lab);   // a practice round decided nothing: no announcement
   const onTable = giftOnTable(game, game.currentTurn);
-  const c = !said ? said
+  return !said ? said
     : av.tie ? withTie(said, av.tie, name, { opener: av.tie.openerId ? name(av.tie.openerId) : undefined, gift: !onTable.misfit && onTable.named ? theGift(onTable.named) : undefined })
     : av.series && av.duelists ? withSeries(said, av.series, av.duelists, name) : said;
+}
+
+export function Ceremony({ game, av, now, where, me }: { game: Game; av: ArenaView; now: number; where: 'tv' | 'phone'; me?: string }) {
+  const practice = !!game.currentTurn?.lab;
+  const c = arenaCeremony(game, av);
   const up = !!c && av.endedAt != null && now >= av.endedAt + CEREMONY_DELAY_MS;
   // (a tie's game: it went well for whoever goes on, badly for the other tied bidders; the rest played for points)
   const mine = !me ? 'watched' : av.tie ? (av.tie.winners.includes(me) ? 'won' : av.tie.tied.includes(me) && av.tie.winners.length ? 'lost' : 'watched')

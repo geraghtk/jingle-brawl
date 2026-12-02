@@ -328,7 +328,6 @@ async function runLab(full) {
       if (ok) { await tv.waitForTimeout(2500); await cap(`lab-${short}-ceremony`); } else skipped.push(`lab-${short}-ceremony (no result within the wait)`);
     }
     // back to the lobby
-    await host.getByTestId('arena-full-exit').click({ timeout: 1500 }).catch(() => {});
     await host.getByTestId('lab-end').click({ timeout: 5000 }).catch(() => skipped.push(`lab-${short}: could not end the lab`));
     await host.waitForTimeout(1500);
   }
@@ -400,7 +399,6 @@ async function runMain() {
   await cap('verdict');
   await tryMascot('mascot-after-verdict');
   await tv.locator('#duel-verdict').click({ timeout: 1500 }).catch(() => {});
-  await host.locator('#duel-verdict').click({ timeout: 1500 }).catch(() => {});
   const after = await until(async () => { const c = await dget(room, 'currentTurn'); return c == null ? { over: true } : c.phase === 'reprisal' ? c : null; }, 20000);
   if (after && !after.over) {
     await cap('reprisal');

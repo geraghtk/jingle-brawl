@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import * as A from './actions';
 import { hostAuto } from './hostauto';
 import { parseIntent } from './intents';
-import { dealPledges, finishUnwrap, isPhoto, missingPledges, PHOTO_MAX, PLEDGE_ABOUT_MAX, pledgeGift, pledgeToOpen, sendList, UNWRAP_MS } from './pledge';
+import { clipWords, dealPledges, finishUnwrap, isPhoto, missingPledges, PHOTO_MAX, PLEDGE_ABOUT_MAX, pledgeGift, pledgeToOpen, sendList, UNWRAP_MS } from './pledge';
 import { projectGame } from './projection';
 import { rng } from './rng';
 import { remotePreset } from './settings';
@@ -235,5 +235,15 @@ describe('a line about the gift', () => {
     for (let seed = 2; g.currentTurn!.openerId !== 'p2'; seed++) { g = { ...g, currentTurn: null }; g = apply(g, A.drawPlayer(g, ctx(seed))); }
     expect(projectGame(g, { kind: 'tv' }, NOW).currentTurn!.unwrap).toMatchObject({ name: 'Socks', about: g.pledges!.p1.about });
     expect(parseIntent({ type: 'pledge_gift', name: 'Socks', about: 'x'.repeat(401) })).toHaveProperty('error');
+  });
+});
+
+describe('a long title from a shop', () => {
+  it('is cut at the end of a word, never mid-word, and loses any dangling punctuation', () => {
+    expect(clipWords('SPECRAFT Adjustable Black Heavy-Duty Workbench', 40)).toBe('SPECRAFT Adjustable Black Heavy-Duty');
+    expect(clipWords('Fuzzy  Socks,\n3 pairs', 40)).toBe('Fuzzy Socks, 3 pairs');
+    expect(clipWords('Socks, mittens, and a very long scarf indeed', 15)).toBe('Socks, mittens');
+    expect(clipWords('Supercalifragilisticexpialidocious', 10)).toBe('Supercalif');     // one word is all there is
+    expect(clipWords('', 10)).toBe('');
   });
 });

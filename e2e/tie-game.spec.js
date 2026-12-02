@@ -33,10 +33,13 @@ test('a tie of two is settled by the ticked two-player game: the tied pair play,
     await H.dbPut(roomCode, 'arena', { ...a, lifecycle: 'completed', deadlines: [], endedAt: Date.now() - 2500,
       result: { gameId: a.gameId, instanceId: a.instanceId, status: 'resolved', mode: a.mode, winners: [winner], losers: [loser], reason: 'knockout',
         duel: { duelists: a.duelists, winningDuelistId: winner, losingDuelistId: loser, resolutionReason: 'knockout' } } });
-    await expect(host.getByTestId('ceremony-headline')).toHaveText(`${t1} wins the tie!`, { timeout: 10000 });
-    await expect(host.getByTestId('ceremony-sub')).toContainText(`Next: a duel with ${opener}`);
-    await expect(host.getByTestId('ceremony-prize')).toHaveCount(0);            // a tie's game promises no gift
-    await expect(pages[t2].getByTestId('ceremony-headline')).toHaveText(`${t1} wins the tie!`);
+    await expect(pages[t2].getByTestId('ceremony-headline')).toHaveText(`${t1} wins the tie!`, { timeout: 10000 });
+    await expect(pages[t2].getByTestId('ceremony-sub')).toContainText(`Next: a duel with ${opener}`);
+    await expect(pages[t2].getByTestId('ceremony-prize')).toHaveCount(0);       // a tie's game promises no gift
+    // the console says the same in a line (it shows no ending of its own)
+    await expect(host.getByTestId('np-line')).toContainText(`${t1} wins the tie!`);
+    await expect(host.getByTestId('np-line')).toContainText(`Next: a duel with ${opener}`);
+    await expect(host.getByTestId('arena-ceremony')).toHaveCount(0);
     if (process.env.SHOT_DIR) { await host.waitForTimeout(900); await pages[t2].screenshot({ path: `${process.env.SHOT_DIR}/tie-arena-end-phone.png` }); await host.screenshot({ path: `${process.env.SHOT_DIR}/tie-arena-end-console.png` }); }
 
     // the room hands it on by itself: the winner pays their bid and duels the Opener

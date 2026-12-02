@@ -1,7 +1,7 @@
 // The host's console: top strip, turn panel, players / gifts / records, and the sidebar. The TV (tv.html)
 // gets its own stage for the main game instead (host/TvStage.tsx); the overlays below are shared.
-import { useEffect, useState } from 'react';
-import { ArenaFull, FullCtx } from './ArenaFull';
+import { useState } from 'react';
+import { ArenaFull } from './ArenaFull';
 import { PartyFull, partyGameOn } from './WhackStage';
 import type { ReactNode } from 'react';
 import { giftless, wrappedGifts } from '../core/rules';
@@ -25,7 +25,8 @@ import { Icon } from '../ui/icons';
 import { GiftBox, NaughtyDots, naughtyOf } from '../ui/GiftBox';
 import { MusicToggle } from './Music';
 
-/** The night's finale, once the last duel's verdict has had its moment. */
+/** The night's finale, once the last duel's verdict has had its moment: the show on the shared screen; on the console
+ *  the recap as a card to open (and save as a picture), beside the final tally in the turn panel. */
 function Finale() {
   const { game, tv } = useHost();
   const now = useServerNow(500);
@@ -46,14 +47,10 @@ export function GameScreen({ onExit }: { onExit: () => void }) {
   const [modal, setModal] = useState<ReactNode | null>(null);
   const { game, tv } = useHost();
   useHostAutomation();
-  const [consoleFull, setFull] = useState(false);
+  // the games, the duel and its verdict are the shared screen's; the console is for the host's duties (NowPlaying.tsx)
   const arenaOn = game.currentTurn?.phase === 'minigame_arena' && !!game.arenaView;
   const partyOn = partyGameOn(game);                              // Whack-an-Elf and Sketch-Off fill the screen like a runtime game
-  const gameOn = arenaOn || partyOn;
-  const full = gameOn && (tv || consoleFull);                     // the TV: always, while a mini-game is on
-  useEffect(() => { setFull(gameOn); }, [gameOn]);               // the console too, by default (✕ goes back)
   return (
-    <FullCtx.Provider value={{ full, setFull }}>
     <ModalCtx.Provider value={setModal}>
       {tv ? <div id="game-screen" className="tv-screen"><TvStage /></div> : (
       <div id="game-screen">
@@ -73,13 +70,12 @@ export function GameScreen({ onExit }: { onExit: () => void }) {
       </div>
       )}
       <Modal content={modal} onClose={() => setModal(null)} />
-      <DuelModal />
-      <DuelVerdict />
+      {tv && <DuelModal />}
+      {tv && <DuelVerdict />}
       <Finale />
       <div className="coin-animation-container" id="coin-animation-container" />
-      {full && (arenaOn ? <ArenaFull /> : <PartyFull />)}
+      {tv && (arenaOn ? <ArenaFull /> : partyOn ? <PartyFull /> : null)}
     </ModalCtx.Provider>
-    </FullCtx.Provider>
   );
 }
 

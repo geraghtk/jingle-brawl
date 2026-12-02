@@ -1,0 +1,31 @@
+# Fly.io: one always-on machine in Dallas (the middle of the US), with a 1 GB disk for rooms.db. See DEPLOY.md.
+# Exactly one machine: rooms live in that process's memory.
+app = "yuleduel"
+primary_region = "dfw"
+
+[build]
+  dockerfile = "Dockerfile"
+
+[env]
+  JB_TRUST_PROXY = "1"
+
+[mounts]
+  source = "data"
+  destination = "/data"
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  auto_stop_machines = "off"     # rooms live in memory between moves: don't stop mid-party
+  auto_start_machines = true
+  min_machines_running = 1
+
+[[http_service.checks]]
+  path = "/healthz"
+  interval = "30s"
+  timeout = "3s"
+  grace_period = "10s"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "512mb"

@@ -24,6 +24,8 @@ export default defineConfig({
         // the public landing page: built when it exists, so the build works with or without it
         ...(existsSync(resolve(__dirname, 'web/index.html')) ? { index: resolve(__dirname, 'web/index.html') } : {}),
         // the 404 page: the server sends it (dist/404.html) for an unknown address; its heading is picked in the browser (src/site/notfound.ts)
+        // the contact page: its form's script is src/site/contact.ts
+        ...(existsSync(resolve(__dirname, 'web/contact.html')) ? { contact: resolve(__dirname, 'web/contact.html') } : {}),
         ...(existsSync(resolve(__dirname, 'web/404.html')) ? { notfound: resolve(__dirname, 'web/404.html') } : {}),
       },
       output: {

@@ -252,9 +252,8 @@ export class LiveTable {
       case 'close_voting': ok = await this.click(page, tid('close-voting'), 'Close voting'); break;
       case 'start_duel_app': ok = await this.click(page, tid('start-duel-app'), 'Start the duel game'); break;
       case 'duel_winner': {
-        const modal = await page.locator('#duel-modal-overlay.active').count();
-        ok = await this.click(page, tid(modal && !t?.isTiebreak ? `modal-winner-${o.id}` : `${t?.isTiebreak ? 'tiebreak' : 'duel'}-winner-${o.id}`), 'X wins');
-        if (ok) this.busy.push(sleep(3000).then(() => page.locator('#duel-verdict').click({ timeout: 2000 }).catch(() => {}))); // the host taps the verdict away
+        // (the winner buttons are in the console's turn panel: the duel and its verdict are on the shared screen)
+        ok = await this.click(page, tid(`${t?.isTiebreak ? 'tiebreak' : 'modal'}-winner-${o.id}`), 'X wins');
         break;
       }
       case 'skip_party': ok = await this.click(page, tid('skip-party-phase'), 'Skip ahead'); break;

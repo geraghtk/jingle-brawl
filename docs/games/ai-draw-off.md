@@ -39,7 +39,7 @@ The duel picker offers the game (`web/src/core/duelgame.ts`: `whoPlays` is `duel
 | `web/src/net/client.ts`, `web/src/net/protocol.ts` | The host sends the key once; screens get only a status. |
 | `web/src/player/DrawOffCard.tsx` | The consent step, the duelist's pad and the result on a phone. |
 | `web/src/host/TvScenes.tsx` | `DrawOffScene` for the TV. |
-| `web/src/host/TurnPanel.tsx` | The console's panel and timer. |
+| `web/src/host/TurnPanel.tsx` | The console's panel: the prompt, the timer, who is done and the result in words (the drawings are on the shared screen). |
 | `web/src/host/Setup.tsx` | Picking the critic (the operator's endpoint only when `/api/info` offers it) and entering a key. |
 | `ai_art_critic.py` | The optional local critic (Flask, port 5050). |
 | `AI_ART_CRITIC.md` | Setup and operating notes for hosts. |

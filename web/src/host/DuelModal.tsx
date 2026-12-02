@@ -1,4 +1,5 @@
-// The duel modal on the TV: red corner vs green corner, pot and tax, "X wins" buttons.
+// The duel on the TV: red corner vs green corner, the game, the vote, pot and tax. (The host's buttons for it are
+// on the console: NowPlaying.tsx DuelButtons.)
 import { DuelGameStage, useDuelGame } from './DuelGameStage';
 import { useHost } from './HostContext';
 import { useVoteGate, VotePanel } from './VoteGate';
@@ -7,7 +8,7 @@ import { FitName } from '../ui/FittedName';
 import { nameOf } from '../core/names';
 
 export function DuelModal() {
-  const { game, send, tv } = useHost();
+  const { game } = useHost();
   const t = game.currentTurn;
   const open = t?.phase === 'duel' && !t.isTiebreak;
   const name = (id?: string) => nameOf(game, id, 'Unknown');
@@ -16,11 +17,9 @@ export function DuelModal() {
   const tax = t?.tax || 0;
   const { locked: votesPending } = useVoteGate();
   const { ready, choice } = useDuelGame();
-  const locked = votesPending || !ready;
   // not before the wheel stops (spoiler); an app game that couldn't decide hands the pick to the host
   const app = ready && choice?.kind === 'app' && !t?.duelGameOutcome ? choice : null;
   const noContest = t?.duelGameOutcome;
-  const win = (id: string) => { if (!locked) send({ type: 'duel_winner', id }); };
   return (
     <div className={`modal-overlay${open ? ' active' : ''}`} id="duel-modal-overlay">
       <div className="modal duel-modal" id="duel-modal-content">
@@ -52,17 +51,6 @@ export function DuelModal() {
               <div className="cell"><span className="k">To winner</span><span className="v f6-num">{pot}</span></div>
               <div className="cell duel-actions">
                 <span className="k" data-testid="duel-actions-hint">{noContest ? `${noContest.reason}: you pick the winner` : !ready ? 'First: which duel?' : votesPending ? (app ? 'The game starts once the votes are in' : 'Winner buttons unlock once the votes are in') : app ? `${app.name} decides it` : 'Duel it out, then click the winner'}</span>
-                {tv ? null : app ? (
-                  <div className="duel-actions-row">
-                    <button className="duel-win-btn duel-app-btn" disabled={locked} data-testid="start-duel-app"
-                      onClick={() => send({ type: 'start_duel_app' })}>▶ Start {app.name}</button>
-                  </div>
-                ) : (
-                <div className="duel-actions-row">
-                  <button className="duel-win-btn red" disabled={locked} data-testid={`modal-winner-${t.challengerId}`} onClick={() => win(t.challengerId!)}>{name(t.challengerId)} wins</button>
-                  <button className="duel-win-btn green" disabled={locked} data-testid={`modal-winner-${t.defenderId}`} onClick={() => win(t.defenderId!)}>{name(t.defenderId)} wins</button>
-                </div>
-                )}
               </div>
             </div>
           </>
