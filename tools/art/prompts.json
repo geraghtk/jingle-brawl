@@ -1,5 +1,5 @@
 {
- "style": "A die-cut vinyl sticker of {subject}. Bold playful cartoon illustration, thick dark outline all the way round, flat bright colors (hot pink, mint green, sunny yellow, sky blue), simple risograph halftone shading. No white border, no backing, no rim, no shadow: just the outlined drawing (the white sticker rim is added afterwards by tools/art/normalize.py). Single centered object, whole and fully inside the picture, isolated on a plain solid flat medium grey background, no text, no letters.",
+ "style": "A bold playful cartoon illustration of {subject}. Thick dark outline all the way round, and that dark outline is the outermost edge of the drawing. Flat bright colors (hot pink, mint green, sunny yellow, sky blue), simple risograph halftone shading. No white border, no white outline, no outer rim, no backing shape, no drop shadow, not a sticker. Single centered object, whole and fully inside the picture, isolated on a plain solid flat medium grey background, no text, no letters.",
  "items": {
   "av-elf": "a cheerful elf face with pointy ears and a green pointed hat with a yellow bell",
   "av-reindeer": "a goofy reindeer face with big antlers and a shiny red nose",
@@ -13,7 +13,12 @@
   "bid": "a slot machine with three bells",
   "target": "a bullseye dartboard with a dart in the center",
   "run": "a pair of running sneakers with speed lines",
-  "gambit": "a big furry lime-green monster arm with shaggy fur and long mischievous fingers reaching in from the left side and snatching a wrapped gift box, the gift box large and square, hot pink with a sunny yellow ribbon and bow, comic and sneaky, bold simple shapes, an arm only, no face",
+  "gambit": "a sour grumpy troll seen from the waist up, lime green all over: a lime-green face with a big downturned scowling mouth and thick dark angry eyebrows, big pointed lime-green ears, shaggy lime-green fur on his cheeks and arms, a tuft of pale blond hair under a tall black top hat with a sprig of holly, a dark grey scarf round his neck, hugging a large wrapped gift box to his chest with both arms as he makes off with it, the gift box hot pink with a sunny yellow ribbon and bow, glancing sideways, comic and sneaky, bold simple shapes",
+  "goat": "the head and shoulders of a smug cool goat made of shiny gold, golden fur, two curled golden horns, a little goatee beard, wearing big dark black sunglasses, a confident smirk, facing slightly to one side",
+  "antlers": "a pair of soft brown inflatable reindeer antlers on a red headband, with three bright plastic rings hooked over the antlers, a party game",
+  "blocks": "a tall wobbly tower of stacked wooden blocks leaning to one side, one block sticking halfway out, about to topple",
+  "puzzle": "four chunky colourful jigsaw puzzle pieces, three joined together and one about to click into place",
+  "cups": "a neat pyramid of six stacked red plastic party cups",
   "wait": "an hourglass with red sand",
   "critic": "a cute robot art critic wearing a beret and monocle",
   "check": "a big green checkmark",

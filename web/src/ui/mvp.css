@@ -52,3 +52,7 @@
   from { transform: translateY(0) rotateX(0) rotate(0); }
   to { transform: translateY(calc(100vh + 120px)) rotateX(720deg) rotate(200deg); }
 }
+
+/* the G.O.A.T.: the Party MVP's own picture, over the heading */
+.mvp-goat { display: block; width: clamp(72px, 16vh, 190px); height: auto; margin-bottom: 10px; transform: rotate(-4deg); }
+.mvp-stage.phone .mvp-goat { width: 84px; }

@@ -55,7 +55,7 @@ describe('the landing page: one tagline place, no tags on the game tiles, playin
   it('the tagline is beside the logo in the bar and under the headline, and the styles show only one at a time', () => {
     expect(html).toMatch(/class="hm-bar-tag">A game of <span>high stakes<\/span>, <span>low blows<\/span>, and <span>questionable gifts<\/span>\.<\/p>/);
     expect(html).toMatch(/class="hm-tag">A game of/);
-    expect(css).toMatch(/@media \(min-width: 1100px\) \{\s*\.hm-bar-tag \{ display: block; \}\s*\.hm-tag \{ display: none; \}/);
+    expect(css).toMatch(/@media \(min-width: 1100px\) \{\s*\.hm-bar-tag \{ display: block; \}[^{}]*\.hm-bar \.hm-bar-tag \{ margin-left: -\d+px; \}\s*\.hm-tag \{ display: none; \}/);   // (pulled in beside the logo: the brand's box is wider than the logo)
   });
   it('the built-in game tiles carry no who-plays tags', () => {
     const built = html.slice(html.indexOf('hm-built'), html.indexOf('hm-way-foot', html.indexOf('hm-built')));

@@ -208,7 +208,11 @@ test.describe('Setup: the settings in groups', () => {
         await expect(host.locator('#setting-ai-critic-backend')).toBeVisible();
         await expect(host.locator('#setting-ai-critic-key')).toBeVisible();
         // one line per game
-        const rows = host.locator('.sg-game');
+        const rows = host.locator('.sg-game:not(.sg-idea)');
+        // (an idea for a room game has a second line, what you need in the house: still short)
+        const ideas = host.locator('.sg-game.sg-idea');
+        expect(await ideas.count()).toBeGreaterThan(10);
+        for (let i = 0; i < await ideas.count(); i++) expect((await ideas.nth(i).boundingBox()).height).toBeLessThanOrEqual(size.width > 600 ? 64 : 128);   // (on a phone its two lines each wrap once)
         for (let i = 0; i < await rows.count(); i++) expect((await rows.nth(i).boundingBox()).height).toBeLessThanOrEqual(size.width > 600 ? 46 : 76);
 
         await create.click();

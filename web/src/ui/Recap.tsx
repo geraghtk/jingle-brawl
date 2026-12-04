@@ -35,7 +35,7 @@ export function Recap({ game, me, where }: { game: Game; me?: PlayerId; where: W
     return <MvpReveal game={game} me={me} variant={where === 'phone' ? 'phone' : 'tv'} onClose={() => setBeat('recap')} autoMs={where === 'tv' ? MVP_HOLD_MS : undefined} />;
   }
   if (beat === 'closed') {
-    return <button type="button" className={`recap-open on-${where}`} data-testid="recap-open" onClick={() => setBeat('recap')}><Icon name="trophy" /> The night's recap</button>;
+    return <button type="button" className={`recap-open on-${where}`} data-testid="recap-open" onClick={() => setBeat('recap')}><Icon name="trophy" /> The party's recap</button>;
   }
   const close = () => setBeat('closed');
   return where !== 'tv'
@@ -179,7 +179,7 @@ function RecapShow({ recap, where, onClose }: { recap: RecapData; where: Where; 
   }, [at]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
-    <div className={`recap as-show on-${where} scene-${step.scene}`} id="recap" role="dialog" aria-label="The night's recap" data-testid="recap" data-step={at} data-scene={step.scene}
+    <div className={`recap as-show on-${where} scene-${step.scene}`} id="recap" role="dialog" aria-label="The party's recap" data-testid="recap" data-step={at} data-scene={step.scene}
       onClick={last ? undefined : () => setAt((a) => Math.min(a + 1, steps.length - 1))}>
       {winnerUp && <Confetti n={140} seed={7} />}
       {step.scene === 'final' && <Confetti n={60} seed={11} />}
@@ -205,7 +205,7 @@ function RecapShow({ recap, where, onClose }: { recap: RecapData; where: Where; 
         <section className="rcp-scene" key="awards">
           <header className="rcp-head">
             <span className="fz-sticker yel rcp-sticker">And now</span>
-            <h1 className="rcp-title mo-slam">Tonight's awards</h1>
+            <h1 className="rcp-title mo-slam">The awards</h1>
           </header>
           <ul className={`rcp-cards n${recap.awards.length}`}>
             {recap.awards.map((a, i) => (
@@ -243,7 +243,7 @@ function RecapCard({ recap, me, where, onClose }: { recap: RecapData; me?: Playe
   const myAwards = recap.awards.filter((a) => a.winner === me);
   const onTop = !!mine && mine.place === 1;
   return (
-    <div className={`recap as-card on-${where}`} id="recap" role="dialog" aria-label="The night's recap" data-testid="recap">
+    <div className={`recap as-card on-${where}`} id="recap" role="dialog" aria-label="The party's recap" data-testid="recap">
       {onTop && <Confetti n={50} seed={3} />}
       <div className="rcp-scroll">
         <div className="rcp-sheet">
@@ -272,7 +272,7 @@ function RecapCard({ recap, me, where, onClose }: { recap: RecapData; me?: Playe
 
           {recap.awards.length > 0 && (
             <section className="rcp-sec">
-              <h2 className="rcp-h">Tonight's awards</h2>
+              <h2 className="rcp-h">The awards</h2>
               <ul className="rcp-awards">{recap.awards.map((a, i) => <AwardRow key={a.id} a={a} i={i} />)}</ul>
             </section>
           )}

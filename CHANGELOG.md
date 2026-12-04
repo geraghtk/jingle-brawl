@@ -4,6 +4,28 @@ What was built and decided, newest first. This is the only place the project's h
 docs describe the code as it is. Dates are when the work was done; "Kevin" is the owner and his calls are
 marked as such. The product was renamed YuleDuel on 2026-11-23 (the repo folder is still `jingle-brawl`).
 
+## 2026-12-04
+
+- Live on Fly.io (`main` at `046cac5`, one machine in Dallas); the domain's records point at it.
+- A game can be played at any hour (Kevin): "night", "tonight" and "evening" are gone from the pages, the rules
+  and the app's own words (the occasion is "the party", one sitting "a game"); `copy.test.ts` keeps them out.
+  The landing page says "Real gifts. Real grudges.", "The host plays too", "pick an avatar" and "How a YuleDuel goes".
+- Site spacing, measured (`tools/shots/site-rhythm.mjs`): the landing page's facts strip has the same space above
+  and below; the quick card has one gap inside a card, its last card no longer touches the ones above, and its
+  cards are ordered so the three columns end level.
+- The wheel on the shared screen is about four fifths of the picture's height, with the red and green corners
+  full height either side, curving in round it (Kevin). The host's prompt no longer shows in the stakes row there.
+- The Grump is green (Kevin): the Gambit icon shows him making off with a gift, and the design rule and the art
+  prompts say lime green, top hat, scarf. The Party MVP has a golden goat in sunglasses (Kevin). The icon style
+  prompt no longer calls a picture a sticker (Kevin: no sticker outlines from the model); the even white rim is
+  still added by `tools/art/normalize.py`. New icons for room games: antlers, blocks, puzzle, cups.
+- The small logo has no tag at all (Kevin: the empty tag looked odd): `tools/art/no_tag.py` replaces the
+  blank-tag script, and the tab icons are remade from it. On the landing page the tagline sits closer to the
+  logo, the sections sit closer together, the quotes' aside is gold, and the two "Settle it your way" cards have
+  a border as solid as their shadow.
+- Ideas for games in the room by type, with what each needs (Kevin: ring toss on antlers, a speed block tower, a
+  puzzle race): `ROOM_IDEAS` in `web/src/core/minigames/remote.ts`, a picker in Setup, a card on the rules page.
+
 ## 2026-12-02
 
 - The rule pages' type is one scale (tokens in `web/public/pages.css`: four sizes of running text, two of card

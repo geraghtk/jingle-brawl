@@ -198,3 +198,14 @@
 .setup-remote-opt small { font-size: .84rem; line-height: 1.35; color: var(--muted); }
 .setup-remote-opt:focus-within { outline: 3px solid var(--accent); outline-offset: 2px; }
 @media (max-width: 600px) { .setup-remote-q { margin: 0 12px 12px; } }
+
+/* ideas for more games in the room, by type (core/minigames/remote.ts: ROOM_IDEAS) */
+.sg-ideas { margin-top: 12px; border: 1px dashed var(--line); border-radius: 14px; padding: 10px 14px; }
+.sg-ideas > summary { cursor: pointer; font-weight: 700; font-size: .95rem; }
+.sg-ideas-n:not(:empty) { display: inline-block; min-width: 1.5em; margin-left: 6px; padding: 0 6px; border-radius: 999px; background: var(--accent2); color: #fff; font-size: .8rem; text-align: center; }
+.sg-ideas-tip { margin: 8px 0 0; font-size: .88rem; color: var(--muted); }
+.sg-ideas-kind { margin-top: 14px; }
+.sg-ideas-h { margin: 0 0 6px; font-size: .92rem; }
+.sg-ideas-h small { margin-left: 6px; font-weight: 500; color: var(--muted); }
+.sg-ideas .sg-room-tick { flex-wrap: wrap; row-gap: 2px; }
+.sg-game-need { flex: 1 0 100%; padding-left: 28px; box-sizing: border-box; font-size: .8rem; color: var(--muted); }

@@ -1,6 +1,7 @@
 // The end-of-night extra prize: the Party MVP (best Party Score = party-game points + correct
 // duel calls). The TV rolls through the contenders like a slot machine, lands on the winner and
 // rains chips; the MVP's own phone gets the same moment (and a buzz), everyone else is told who.
+import { Icon } from './icons';
 import { useEffect, useMemo, useState } from 'react';
 import { partyMvps, partyScore } from '../core/scoring';
 import type { Game, PlayerId } from '../core/types';
@@ -62,7 +63,8 @@ export function MvpReveal({ game, me, variant, onClose, autoMs }: { game: Game; 
     <div className={`mvp-stage ${variant}${rolling ? ' rolling' : ' landed'}${iWon ? ' mine' : ''}`} id="mvp-reveal" role="dialog" aria-label={heading} onClick={rolling ? undefined : onClose}>
       {!rolling && <ChipRain count={variant === 'tv' ? 26 : 14} />}
       <div className="mvp-body">
-        <span className="fz-sticker yel mvp-sticker">The extra prize</span>
+        <Icon name="goat" className="mvp-goat" />
+        <span className="fz-sticker yel mvp-sticker">The G.O.A.T.</span>
         <div className="mvp-heading f6-disp">{heading}</div>
         <div className="mvp-roll" aria-live="polite">
           {!rolling && mvps.length === 1 && <Avatar name={top?.name || '?'} avatar={top?.avatar} size={variant === 'tv' ? 96 : 64} />}
@@ -80,7 +82,7 @@ export function MvpReveal({ game, me, variant, onClose, autoMs }: { game: Game; 
           </div>
         )}
         {!rolling && !autoMs && <div className="mvp-hint">{variant === 'phone' && !iWon ? `Cheer for ${winnerLabel}!` : 'Tap to see the final standings'}</div>}
-        {!rolling && variant === 'phone' && !iWon && <div className="mvp-hint mvp-next">Tap to see how your night went</div>}
+        {!rolling && variant === 'phone' && !iWon && <div className="mvp-hint mvp-next">Tap to see how your party went</div>}
       </div>
     </div>
   );

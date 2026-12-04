@@ -50,6 +50,35 @@ export const MORE_ROOM_GAMES: RoomGame[] = [
 ];
 
 /** The room duels that work on camera. */
+/** Ideas for more games in the room, by type: props, a minute, and a room that watches. None is on unless the
+ *  host ticks it. `need` is what has to be in the house; `how` shows under the game's name when it comes up. */
+export type RoomIdeaKind = 'minute' | 'toss' | 'steady' | 'race' | 'daft';
+export interface RoomIdea extends RoomGame { kind: RoomIdeaKind; need: string }
+export const ROOM_IDEA_KINDS: { kind: RoomIdeaKind; label: string; pattern: string }[] = [
+  { kind: 'minute', label: 'One-minute challenges', pattern: 'A silly task against the clock.' },
+  { kind: 'toss', label: 'Toss and aim', pattern: 'Take turns. Most hits wins.' },
+  { kind: 'steady', label: 'Steady hands', pattern: 'Whoever brings it down loses.' },
+  { kind: 'race', label: 'Same thing, race', pattern: 'The same task each. First done wins.' },
+  { kind: 'daft', label: 'Daft and physical', pattern: 'Something tied on, and the room laughing.' },
+];
+export const ROOM_IDEAS: RoomIdea[] = [
+  { kind: 'minute', name: 'Cup Stack', need: 'Six plastic cups each', remote: 'fine', why: 'Each stacks at their own camera, with their own cups.', how: 'Stack a pyramid, then unstack it. Fastest wins.' },
+  { kind: 'minute', name: 'Cookie Face', need: 'A biscuit each', remote: 'fine', why: 'Faces to the camera.', how: 'Forehead to mouth, no hands. First to eat it wins.' },
+  { kind: 'minute', name: 'Candy Cane Hook', need: 'A pile of candy canes', remote: 'room', why: 'One pile of canes between the two.', how: 'One cane in your teeth. Most canes hooked in a minute wins.' },
+  { kind: 'minute', name: 'Wrap It', need: 'Two boxes, paper, tape and mittens', remote: 'room', why: 'The room has to see both parcels.', how: 'Wrap a box wearing mittens. The room picks the neater one.' },
+  { kind: 'toss', name: 'Antler Ring Toss', need: 'Inflatable antlers and rings', remote: 'room', why: 'Somebody has to wear the antlers.', how: 'Five rings each at the antlers. Most ringed wins.' },
+  { kind: 'toss', name: 'Sock in the Stocking', need: 'Rolled socks and a stocking or a bucket', remote: 'room', why: 'One target between the two.', how: 'Five throws each. Most in wins.' },
+  { kind: 'toss', name: 'Snowball in a Cup', need: 'Ping-pong balls and a cup', remote: 'room', why: 'One cup between the two.', how: 'Five bounces each. Most in the cup wins.' },
+  { kind: 'steady', name: 'Speed Block Tower', need: 'A tower of stacking blocks', remote: 'room', why: 'One tower between the two.', how: 'Five seconds a turn to pull a block. Topple it and you lose.' },
+  { kind: 'steady', name: 'Wobbly Tower', need: 'Blocks and something that rocks', remote: 'room', why: 'One tower between the two.', how: 'Take turns adding a block. Knock it over and you lose.' },
+  { kind: 'steady', name: 'Card House', need: 'A pack of cards each', remote: 'fine', why: 'Each builds at their own camera.', how: 'One minute. The taller house still standing wins.' },
+  { kind: 'race', name: 'Tiny Puzzle Race', need: 'Two small puzzles the same', remote: 'room', why: 'Both need the same puzzle.', how: 'The same puzzle each. First to finish wins.' },
+  { kind: 'race', name: 'Untangle the Lights', need: 'Two tangled strings of lights', remote: 'room', why: 'Both need a tangle as bad as the other.', how: 'First to lay theirs out straight wins.' },
+  { kind: 'race', name: 'Sweet Sort', need: 'A bowl of mixed sweets each', remote: 'fine', why: 'Each sorts at their own camera.', how: 'Sort them by colour. First with tidy piles wins.' },
+  { kind: 'daft', name: 'Tail Hook', need: 'A tail on a belt and rings on the floor', remote: 'room', why: 'The room has to see it to believe it.', how: 'Hook rings off the floor with your tail. Most in a minute wins.' },
+  { kind: 'daft', name: 'Snowman Roll', need: 'Two rolls of paper and two helpers', remote: 'room', why: 'Each needs a helper to wrap.', how: 'Wrap your helper as a snowman. The room picks the best.' },
+];
+
 export const ON_CAMERA_ROOM_GAMES: string[] = ROOM_GAMES.filter((g) => g.remote === 'fine').map((g) => g.name);
 
 /** How an in-app game plays apart; undefined for an id nobody has rated (a new game: see docs/MINIGAMES.md). */
@@ -59,7 +88,7 @@ export function remoteFitness(gameId: string): RemoteFitness | undefined {
 
 const key = (name: string) => name.trim().toLowerCase();
 /** One of Setup's own room duels by name (however the host typed it). */
-export const roomSample = (name: string): RoomGame | undefined => [...ROOM_GAMES, ...MORE_ROOM_GAMES].find((g) => key(g.name) === key(name));
+export const roomSample = (name: string): RoomGame | undefined => [...ROOM_GAMES, ...MORE_ROOM_GAMES, ...ROOM_IDEAS].find((g) => key(g.name) === key(name));
 /** How a room duel plays apart, by its name. A host's own game says so itself (`own`: settings.roomGames, where
  *  `call: false` means the same room only); undefined for one nobody has said anything about. */
 export function roomGameFitness(name: string, own?: { name: string; call?: boolean }[] | null): RemoteFitness | undefined {

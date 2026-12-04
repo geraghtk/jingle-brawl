@@ -94,7 +94,7 @@ export function PledgeCard() {
   return (
     <section className={`pledge${mine?.name && !changed ? ' done' : ''}`} aria-labelledby="pledge-h" data-testid="pledge-card">
       <div className="pledge-title" id="pledge-h">{mine?.name ? 'Your gift is in' : 'What are you giving?'}</div>
-      <p className="pledge-line">Tonight's gifts are unwrapped on screen. Only you can see yours until it is opened, and nobody is told it was from you until the end.</p>
+      <p className="pledge-line">The gifts are unwrapped on screen. Only you can see yours until it is opened, and nobody is told it was from you until the end.</p>
       <div className="pledge-link">
         <input className="input" type="url" inputMode="url" autoComplete="off" autoCapitalize="none" spellCheck={false} placeholder="Paste a shop link (optional)" aria-label="A shop link for your gift"
           data-testid="pledge-link" value={link} onChange={(e) => { setLink(e.target.value); if (reading.s !== 'busy') setReading({ s: 'idle' }); }} />
@@ -115,7 +115,7 @@ export function PledgeCard() {
         <button type="button" className="btn btn-secondary" data-testid="pledge-pick" onClick={() => file.current?.click()}>{photo ? 'Change photo' : 'Add a photo'}</button>
         <button type="button" className="btn btn-primary" data-testid="pledge-save" disabled={!clean || state === 'busy' || (!changed && !!mine?.name)} onClick={save}>{mine?.name ? 'Save' : 'Put it in the sack'}</button>
       </div>
-      {state === 'saved' && !changed && <p className="pledge-saved" role="status" data-testid="pledge-saved">✓ In the sack. You can change it until the night starts.</p>}
+      {state === 'saved' && !changed && <p className="pledge-saved" role="status" data-testid="pledge-saved">✓ In the sack. You can change it until the game starts.</p>}
       {state === 'failed' && <p className="pledge-error" role="alert">That did not go through. Try again.</p>}
       {state === 'badpic' && <p className="pledge-error" role="alert">That picture could not be used. Try another, or go without.</p>}
     </section>

@@ -123,7 +123,7 @@ function LobbyHero() {
             {bots > 0 && <button type="button" className="btn btn-secondary" data-testid="lobby-remove-bots" disabled={!!game.currentTurn} onClick={() => send({ type: 'lab_remove_bots' })}>Remove the bots</button>}
             <p className="lobby-bots-hint" data-testid="lobby-bots-hint">{cfg.fullBots
               ? (bots > 0 ? 'Bots play the whole game: they bid, call duels and duel. Remove them for a real party.' : 'Short of people, or trying it alone? A bot takes a seat and plays.')
-              : (bots > 0 ? 'Bots are for trying a game in the Game Lab. They leave when you start the night.' : 'Trying it alone? Add a bot or two, then open the Game Lab.')}</p>
+              : (bots > 0 ? 'Bots are for trying a game in the Game Lab. They leave when you start the game.' : 'Trying it alone? Add a bot or two, then open the Game Lab.')}</p>
           </div>
         )}
       </div>
@@ -621,7 +621,7 @@ function finalTally(game: Game): Panel {
     area: ranked.length ? <>
       {mvps.length > 0 && (
         <div className="party-mvp" style={{ gridColumn: '1 / -1', textAlign: 'center', fontWeight: 800, fontSize: '1.15rem', marginBottom: 8 }}>
-          <Icon name="medal" /> Party MVP: {mvps.map((id) => game.players![id].name).join(' & ')}
+          <Icon name="goat" /> Party MVP: {mvps.map((id) => game.players![id].name).join(' & ')}
           <span className="f6-cap" style={{ display: 'block', marginTop: 2 }}>Party Score = party-game points + correct duel calls + duels fought</span>
         </div>
       )}
@@ -630,7 +630,7 @@ function finalTally(game: Game): Panel {
           <div key={p.id} className={`f6-row${top(p) ? ' top' : ''}`} data-testid={`tally-${p.id}`}>
             <span className="rank f6-num">{String(i + 1).padStart(2, '0')}</span>
             <Avatar name={p.name} avatar={game.players?.[p.id]?.avatar} size={38} />
-            <div className="who"><div className="nm">{p.name}{top(p) && <> <Icon name="trophy" /></>}</div><div className="sub">{p.gift}</div></div>
+            <div className="who"><div className="nm">{p.name}{top(p) && <> <Icon name="goat" /></>}</div><div className="sub">{p.gift}</div></div>
             <div className="stat">
               {p.score > 0 && <div className="big"><Icon name="medal" /> {p.score} party score</div>}
               <div className="sub"><span className="f6-coin" /> {p.chips} chips left</div>

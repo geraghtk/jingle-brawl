@@ -108,7 +108,7 @@ code { font-family: var(--f-mono); font-size: 0.88em; background: var(--bg2); pa
   display: flex; align-items: center; gap: var(--space-lg);
 }
 .pg-home { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; }
-.pg-home img { width: 38px; height: 38px; object-fit: contain; }
+.pg-home img { width: 48px; height: 48px; object-fit: contain; }
 .pg-brand {
   font-family: var(--f6-disp); font-weight: 700; font-size: 1.3rem; letter-spacing: -0.03em;
   color: var(--ink); line-height: 1;
@@ -324,12 +324,13 @@ td.num, th.num { text-align: center; font-family: var(--f6-disp); font-weight: 7
 /* ---------- the quick-reference card ---------- */
 .qr { columns: 3; column-gap: var(--space-lg); }
 .qr .card { display: block; width: 100%; break-inside: avoid; margin: 0 0 var(--space-lg); padding: 18px 20px; }
-.qr .card h2 { font-family: var(--f6-disp); font-weight: 700; color: var(--ink); font-size: var(--pg-h3); letter-spacing: -0.015em; display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+.qr .card h2 { font-family: var(--f6-disp); font-weight: 700; color: var(--ink); font-size: var(--pg-h3); letter-spacing: -0.015em; display: flex; align-items: center; gap: 8px; margin-bottom: var(--space-md); }
 .qr .card h2 img { width: 30px; height: 30px; }
 .qr .card h2 { line-height: 1.2; }
-.qr table + p { margin-top: var(--space-md); }
+.qr table + p, .qr .before { margin-top: var(--space-md); }   /* one gap inside a card, whatever follows what */
+.qr p + table { margin-top: var(--space-sm); }
 .qr .card { font-size: var(--pg-t-body); line-height: 1.5; }
-.qr .wide { column-span: all; }
+.qr .wide { column-span: all; margin: var(--space-lg) 0 0; }   /* a column's last margin is cut off before a spanning card: the card brings its own */
 .qr table { font-size: var(--pg-t-small); }
 .qr th, .qr td { padding: 7px 8px; }
 .qr thead th { background: transparent; border-bottom: 1px solid var(--line); }
@@ -573,7 +574,7 @@ td.num, th.num { text-align: center; font-family: var(--f6-disp); font-weight: 7
   .settings { min-width: 0; }
   .qr { columns: 3; column-gap: 3mm; }
   .qr .card { margin: 0 0 3mm; }
-  .qr .wide { column-span: all; margin-top: 0; }
+  .qr .wide { column-span: all; margin-top: 3mm; }
   .qr thead th { font-size: inherit; }
   .qr-page .pg-hero { padding-bottom: 3mm; }
   .qr-page .pg-title { font-size: 17pt; }

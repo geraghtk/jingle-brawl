@@ -11,7 +11,7 @@ $PY tools/art/gen.py tools/art/prompts.json out --seeds 2 [--only av-fox,duel]
 $PY tools/art/grid.py sheet.png out '^av-'                  # a labelled sheet to pick from
 ```
 
-`prompts.json` holds the shared style (die-cut vinyl sticker, thick outline, flat bright colours,
+`prompts.json` holds the shared style (a bold cartoon with a thick dark outline as its outermost edge, flat bright colours, never called a sticker: that word makes the model draw its own rim and shadow,
 and NO white border: the model drew one as an offset backing that came out one-sided) and one subject
 per item: `av-<id>` for avatars, the rest are icons. Each item renders once per seed (ComfyUI seed
 1000 + n) into `out/raw/`, and `out/cut/` has it cut out, trimmed and squared. Pick the best take, size it
@@ -66,7 +66,7 @@ grump-up-2` cuts the top of each chosen take onto the hole's 384 px canvas (its 
 lip, so it rises out of the hole) and writes all six pictures to `web/public/art/whack/`: the golden
 elf is the elf recoloured (same pose), and each `-bonk` is the same picture tilted with stars (two
 takes of "the same character, dazed" never matched). The Grump is an original character (a sour
-purple troll in a top hat): the prompt never names anyone else's.
+lime-green troll in a top hat and scarf): the prompt never names anyone else's.
 
 ## Whack-an-Elf holes and mallet (Blender)
 
@@ -105,20 +105,19 @@ own art on the wheel (`APP_ART` in `wheelLayout.ts`).
 
 ## The small logo mark
 
-`blank_tag.py` makes `web/public/ydmark.png` (the logo with its gift tag left blank, for the top bars
-and tab icons, where the word YuleDuel sits beside it) from the full logo `web/public/ydlogo3.png`:
+`no_tag.py` makes `web/public/ydmark.png` (the elephant in its gift box with no tag and no bow, for the top bars,
+footers and tab icons, where the word YuleDuel sits beside it) from the full logo `web/public/ydlogo3.png`:
 
 ```bash
-python tools/art/blank_tag.py web/public/ydlogo3.png web/public/ydmark.png
+python tools/art/no_tag.py web/public/ydlogo3.png web/public/ydmark.png
 ```
 
-It paints the tag card over the red and green letters (needs numpy and Pillow). The full logo is
-for Setup and the join screen.
+It cuts away the tag and its bow and trims the picture to what is left (needs numpy, scipy and Pillow). The full
+logo is for Setup and the join screen.
 
 ## Site icons
 
-`icons.py` makes the favicons (16 and 32 px: the gift box and elf without the tag, which is
-unreadable that small), the iOS home-screen icon (on the page background, since iOS shows no
+`icons.py` makes the favicons (16 and 32 px), the iOS home-screen icon (on the page background, since iOS shows no
 transparency; the colour is read from `--bg` in `web/src/ui/frost.css`), the manifest's 192 and 512
 icons and a maskable 512 (the whole mark inside the safe 80% circle) into `web/public/icons/` from
 `web/public/ydmark.png`:

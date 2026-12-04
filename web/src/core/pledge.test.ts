@@ -64,7 +64,7 @@ describe('starting the night', () => {
     g = apply(g, A.startGame(g, rng(1)));
     expect(g.phase).toBe('main');
     expect(g.pledges!.p3.name).toBeTruthy();
-    expect(pledgeGift(g, 'p1', 'Too late', undefined).error).toBe('The night has started');
+    expect(pledgeGift(g, 'p1', 'Too late', undefined).error).toBe('The game has started');
   });
   it('everyone is dealt somebody else\'s gift, each gift once, at any table size', () => {
     for (let n = 2; n <= 30; n++) for (let seed = 1; seed <= 6; seed++) {

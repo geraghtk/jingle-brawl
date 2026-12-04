@@ -41,8 +41,8 @@ export function missingPledges(game: Game): PlayerId[] {
 
 /** A player says what they are giving (the lobby only; they can change it until the night starts). */
 export function pledgeGift(game: Game, pid: PlayerId, giftName: string, photo: string | undefined, aboutIt?: string): Plan {
-  if (!giftsAhead(game)) return refuse('Gifts are unwrapped at the table tonight');
-  if (game.phase !== 'lobby') return refuse('The night has started');
+  if (!giftsAhead(game)) return refuse('Gifts are unwrapped at the table in this game');
+  if (game.phase !== 'lobby') return refuse('The game has started');
   if (!game.players?.[pid]) return refuse('Join the game first');
   const name = giftName.trim().replace(/[<>]/g, '').slice(0, PLEDGE_NAME_MAX).trim();
   if (!name) return refuse('Name your gift');

@@ -102,7 +102,7 @@ const RULES: [AwardId, string, string, (lines: RecapLine[], game: Game) => { who
   // the only one at a table of three or more who fought no duel
   ['silent_night', 'Silent Night', 'tree', (lines) => {
     const calm = lines.filter((l) => l.duels === 0);
-    return lines.length >= 3 && calm.length === 1 ? { who: calm[0], detail: 'Not one duel all night' } : null;
+    return lines.length >= 3 && calm.length === 1 ? { who: calm[0], detail: 'Not one duel all game' } : null;
   }],
   // most chips left, alone at the top, at least one
   ['deep_pockets', 'Deep Pockets', 'moneybag', (lines) => {

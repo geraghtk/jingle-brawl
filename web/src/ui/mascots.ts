@@ -160,7 +160,7 @@ function nextTurn() {
 // walks its pool in the room's own order (ui/quips/pick.ts), one line further each time it comes round, so a
 // table hears every line of a pool before any is said again.
 const LINES = MASCOT_LINES;
-const used = {};   // moment -> how many times this screen has said it (starts where the night already is)
+const used = {};   // moment -> how many times this screen has said it (starts where the game already is)
 const line = (moment, x, game, salt = '') => {
   const pool = LINES[moment];
   const n = used[moment] ?? (game ? turnStep(game) + duelStep(game) : 0);

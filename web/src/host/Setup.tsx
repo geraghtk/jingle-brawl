@@ -5,7 +5,7 @@ import type { CriticId, CustomCritic } from '../core/critics';
 import { checkCriticKey, serverInfo } from '../net/api';
 import type { ReactNode } from 'react';
 import { DEFAULT_DUEL_GAMES, remotePreset, ROOM_GAME_HOW, ROOM_GAME_NAME, MAX_ROOM_NOTES } from '../core/settings';
-import { MORE_ROOM_GAMES, remoteFitness, ROOM_GAMES, roomGameFitness } from '../core/minigames/remote';
+import { MORE_ROOM_GAMES, remoteFitness, ROOM_GAMES, ROOM_IDEA_KINDS, ROOM_IDEAS, roomGameFitness } from '../core/minigames/remote';
 import type { RemoteFitness } from '../core/minigames/remote';
 import { tableGames, TEAM_TABLE } from '../core/duelgame';
 import type { DuelApp } from '../core/duelgame';
@@ -161,7 +161,7 @@ export function Setup({ onCreate, error }: { onCreate: (settings: Settings, crit
   const isOn = (name: string) => roomOn.some((x) => same(x, name));
   const toggleRoom = (name: string) => setRoomOn((x) => (x.some((y) => same(y, name)) ? x.filter((y) => !same(y, name)) : [...x, name]));
   /** Tonight's room duels, in the order the screen lists them. */
-  const roomList = (on = roomOn) => [...SAMPLES.map((g) => g.name), ...own.map((g) => g.name)].filter((n) => on.some((x) => same(x, n)));
+  const roomList = (on = roomOn) => [...SAMPLES.map((g) => g.name), ...ROOM_IDEAS.map((g) => g.name), ...own.map((g) => g.name)].filter((n) => on.some((x) => same(x, n)));
   const saveOwn = (g: RoomGameNote) => {
     const at = card?.index ?? null;
     const was = at == null ? null : own[at];
@@ -250,7 +250,7 @@ export function Setup({ onCreate, error }: { onCreate: (settings: Settings, crit
       duelPick: s['duel-pick'] as Settings['duelPick'],
       duelGames: roomList().join(NL), // text: an empty list must stay empty
       ...(own.length ? { roomGames: own } : {}),
-      ...(remote ? { giftsAhead: true } : {}),   // a video-call night: gifts are entered in the lobby and unwrapped on screen
+      ...(remote ? { giftsAhead: true } : {}),   // a video-call game: gifts are entered in the lobby and unwrapped on screen
       duelAppGames: duelApps,
       ...(duelApps.includes('pass_the_gremlin') ? { gremlinChallenges: s['gremlin-challenges'] as Settings['gremlinChallenges'] } : {}),
       taxThreshold: parseInt(s['tax-threshold']),
@@ -304,12 +304,13 @@ export function Setup({ onCreate, error }: { onCreate: (settings: Settings, crit
         remote={remote ? fitTonight(remoteFitness(a)) : undefined} checked={duelApps.includes(a)} onChange={() => toggleApp(a)} />
     );
   };
-  const roomRow = (name: string, how: string | undefined, fit: ReturnType<typeof roomGameFitness>, mine: number | null) => (
-    <div key={name} className={`sg-game sg-room${mine != null ? ' mine' : ''}`}>
+  const roomRow = (name: string, how: string | undefined, fit: ReturnType<typeof roomGameFitness>, mine: number | null, need?: string) => (
+    <div key={name} className={`sg-game sg-room${mine != null ? ' mine' : ''}${need ? ' sg-idea' : ''}`}>
       <label className="sg-room-tick">
         <input type="checkbox" id={`setting-room-game-${slug(name)}`} data-room-game={name} checked={isOn(name)} onChange={() => toggleRoom(name)} />
         <span className="sg-game-name">{name}</span>
         <span className="sg-game-line">{how}</span>
+        {need && <span className="sg-game-need">You need: {need.charAt(0).toLowerCase() + need.slice(1)}.</span>}
       </label>
       {remote && fit && <span className={`sg-tag sg-remote ${fit}`} data-remote={fit}>{REMOTE_TAG[fit]}</span>}
       {mine != null && (
@@ -383,7 +384,7 @@ export function Setup({ onCreate, error }: { onCreate: (settings: Settings, crit
 
         <Group id="games" title="🎮 Games" summary={sum.games} open={open.includes('games')} onToggle={() => toggle('games')}>
           <p className="sg-lead" data-testid="setup-games-lead">
-            {duelsOn ? 'When two players duel for a gift, the duel is one of these. Tick what is in tonight.'
+            {duelsOn ? 'When two players duel for a gift, the duel is one of these. Tick what is in.'
               : 'Picking the duel is off (see Duels): the two players agree on a game themselves. The games on phones still settle tied bids.'}
           </p>
 
@@ -397,6 +398,16 @@ export function Setup({ onCreate, error }: { onCreate: (settings: Settings, crit
                 {SAMPLES.map((g) => roomRow(g.name, g.how, g.remote, null))}
                 {own.map((g, i) => roomRow(g.name, g.how, roomGameFitness(g.name, own), i))}
               </div>
+              <details className="sg-ideas" data-testid="room-ideas">
+                <summary>More ideas, with things from around the house <span className="sg-ideas-n">{ROOM_IDEAS.filter((g) => isOn(g.name)).length || ''}</span></summary>
+                <p className="sg-ideas-tip">A good one is over in about a minute, has a winner the whole room can see, and needs no referee.</p>
+                {ROOM_IDEA_KINDS.map((k) => (
+                  <div key={k.kind} className="sg-ideas-kind" data-idea-kind={k.kind}>
+                    <h4 className="sg-ideas-h">{k.label} <small>{k.pattern}</small></h4>
+                    <div className="sg-games">{ROOM_IDEAS.filter((g) => g.kind === k.kind).map((g) => roomRow(g.name, g.how, g.remote, null, g.need))}</div>
+                  </div>
+                ))}
+              </details>
               <button type="button" className="btn btn-secondary sg-add" data-testid="room-game-add" disabled={own.length >= MAX_ROOM_NOTES} onClick={() => setCard({ index: null })}>+ Add your own game</button>
             </section>
           )}
@@ -494,7 +505,7 @@ export function Setup({ onCreate, error }: { onCreate: (settings: Settings, crit
             <Select id="max-bid" label="Highest bid" value={s['max-bid']} onChange={set('max-bid')} options={[['3', '3 chips'], ['4', '4 chips'], ['5', '5 chips'], ['99', 'Unlimited']]} />
             <Select id="base-cost" label="Cost of a challenge" hint="Gambits, Reprisals and Endgame steals" value={s['base-cost']} onChange={set('base-cost')}
               options={[['0', '0 + Naughty (free start)'], ['1', '1 + Naughty (standard)'], ['2', '2 + Naughty (expensive)'], ['3', '3 + Naughty (very expensive)']]} />
-            <Select id="auto-draw" label="Each turn" hint="The next name is drawn when a turn is over, and they type the gift they unwrapped on their phone; the night ends when everyone has a gift" value={s['auto-draw']} onChange={set('auto-draw')}
+            <Select id="auto-draw" label="Each turn" hint="The next name is drawn when a turn is over, and they type the gift they unwrapped on their phone; the game ends when everyone has a gift" value={s['auto-draw']} onChange={set('auto-draw')}
               options={[['on', 'The room draws the next name'], ['off', 'The host presses Draw']]} />
             <div className="form-group sg-check">
               <label className="label">

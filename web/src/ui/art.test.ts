@@ -52,5 +52,8 @@ describe('art', () => {
     const style: string = JSON.parse(readFileSync(resolve(ROOT, 'tools/art/prompts.json'), 'utf8')).style;
     expect(style).toMatch(/no white border/i);
     expect(style).not.toMatch(/white sticker border all around/i);
+    // (the owner: no sticker outlines from the model. Calling the picture a sticker made it draw a rim and a shadow)
+    expect(style).not.toMatch(/die-cut|vinyl sticker|a sticker of/i);
+    expect(style).toMatch(/not a sticker/i);
   });
 });

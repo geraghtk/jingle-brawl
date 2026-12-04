@@ -224,11 +224,11 @@ function Final() {
   const score = partyScore(player);
   return (
     <Card>
-      <div className="f6-cap">Game over · your night</div>
+      <div className="f6-cap">Game over · your party</div>
       <div className="final-place f6-disp fz-riso" data-testid="final-place">{rank > 0 ? `${ordinal(rank)} place.` : 'Game over.'}</div>
       <div className="final-gift-wrap">
         {gift && game.giftPhotos?.[player.giftId!] ? <GiftPhoto game={game} giftId={player.giftId} className="final-gift-tile" /> : <div className={`final-gift-tile${gift ? '' : ' none'}`}>{gift ? <Icon name="gift" /> : '🫥'}</div>}
-        {champ && <span className="fz-sticker yel final-champ"><Icon name="trophy" /> CHAMP</span>}
+        {champ && <span className="fz-sticker yel final-champ"><Icon name="goat" /> G.O.A.T.</span>}
       </div>
       <div className="final-gift-name">{gift ? gift.name : 'No gift this year'}</div>
       <div className="final-stats">

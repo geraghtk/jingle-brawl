@@ -13,8 +13,9 @@ export const ICONS = {
   '🔥': 'fire', '🎪': 'tent', '🔄': 'swap', '🔮': 'crystal',
 } as const;
 
-// Grump's Gambit has its own picture (a hand taking a gift); 😈 in text is the naughty imp
-const EXTRA = { gambit: '😈' } as const;
+// Grump's Gambit has its own picture (the Grump making off with a gift); 😈 in text is the naughty imp.
+// The Party MVP is the G.O.A.T.: a golden goat in sunglasses (🏆 in text stays the trophy, for a duel won).
+const EXTRA = { gambit: '😈', goat: '🐐' } as const;
 
 export type IconName = (typeof ICONS)[keyof typeof ICONS] | keyof typeof EXTRA;
 

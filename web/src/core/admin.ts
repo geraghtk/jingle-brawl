@@ -38,7 +38,7 @@ export function removePlayer(game: Game, playerId: PlayerId, now: number): Plan 
   if (!isPlayer(game, playerId)) return refuse('No such player');
   if (game.phase === 'ended') return refuse('The game is over');
   if (game.currentTurn) return refuse(game.phase === 'lobby' ? 'Finish the practice game first' : 'Finish this turn first, then remove them');
-  if (game.phase !== 'lobby' && config(game.settings).giftsAhead) return refuse('On a night with gifts entered beforehand, a player cannot be removed once the game has started');
+  if (game.phase !== 'lobby' && config(game.settings).giftsAhead) return refuse('In a game with gifts entered beforehand, a player cannot be removed once the game has started');
   const who = name(game, playerId);
   const tx = new Tx(game);
   const giftId = game.players![playerId].giftId;

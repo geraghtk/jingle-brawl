@@ -385,11 +385,33 @@ test('the wheel is the moment: it takes most of the shared screen while it spins
     await expect(wheel).toBeVisible({ timeout: 15000 });
     const view = tv.viewportSize();
     const box = await wheel.boundingBox();
-    expect(box.height / view.height).toBeGreaterThan(0.55);                 // (it was under half the picture)
+    expect(box.height / view.height).toBeGreaterThan(0.8);                  // (it was 0.66 of the picture, under a strip)
     expect(box.y).toBeGreaterThanOrEqual(0);
     expect(box.y + box.height).toBeLessThanOrEqual(view.height);            // and all of it is in the picture
-    // the two duellists are still named, in a strip above it
-    for (const corner of await tv.locator('.duel-corner .corner-name').all()) await expect(corner).toBeVisible();
+    // the two corners are either side of it, full height, and curve in round it: the red one's sticker, face, name
+    // and role are all left of the wheel's rim, the green one's all right of it, and none is under the wheel
+    const rim = await tv.evaluate(() => {
+      const svg = document.querySelector('#duel-modal-overlay .duel-wheel svg').getBoundingClientRect();
+      const r = svg.width * 100 / 208;                                       // (ui/wheelLayout.ts: the rim is 100 of the box's 208)
+      return { cx: svg.left + svg.width / 2, cy: svg.top + svg.width * 111 / 208, r };
+    });
+    for (const side of ['red', 'green']) {
+      const parts = tv.locator(`.duel-corner.${side}`).locator('.corner-sticker, .corner-avatar .f6-avatar, .corner-name .fit-name, .corner-role');
+      expect(await parts.count()).toBe(4);
+      for (const part of await parts.all()) {
+        await expect(part).toBeVisible();
+        const b = await part.boundingBox();
+        const nearX = Math.max(b.x, Math.min(rim.cx, b.x + b.width)), nearY = Math.max(b.y, Math.min(rim.cy, b.y + b.height));
+        expect(Math.hypot(nearX - rim.cx, nearY - rim.cy), `${side} ${await part.getAttribute('class')}`).toBeGreaterThan(rim.r);
+        expect(b.x).toBeGreaterThanOrEqual(0);
+        expect(b.x + b.width).toBeLessThanOrEqual(view.width);
+        if (side === 'red') expect(b.x + b.width).toBeLessThan(rim.cx); else expect(b.x).toBeGreaterThan(rim.cx);
+      }
+      const corner = await tv.locator(`.duel-corner.${side}`).boundingBox();
+      expect(corner.height / view.height, side).toBeGreaterThan(0.8);
+    }
+    // the console's prompt ("First: which duel?") is the host's: the room's picture does not carry it
+    await expect(tv.getByTestId('duel-actions-hint')).toBeHidden();
     if (process.env.SHOT_DIR) await tv.screenshot({ path: `${process.env.SHOT_DIR}/wheel-tv.png` });
     const phone = pages[NAMES[0]];
     const pw = await phone.getByTestId('duel-wheel').boundingBox();

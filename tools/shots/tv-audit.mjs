@@ -103,6 +103,20 @@ function measureInPage() {
     const ow = Math.min(A.r.right, B.r.right) - Math.max(A.r.left, B.r.left), oh = Math.min(A.r.bottom, B.r.bottom) - Math.max(A.r.top, B.r.top);
     if (ow <= 6 || oh <= 6) continue;
     if (A.e.contains(B.e) || B.e.contains(A.e)) continue;
+    // the duel wheel sits over the two corners by design (ui/tvstage.css): the corners' coloured ground runs under
+    // its disc, so a corner or its halftone is not a clash, and what a corner holds is measured against the
+    // wheel's circle (the rim: 100 of the picture's 208 across, the hub 111 down it), not against its box
+    const wheelOf = (x) => (x.e.closest('#duel-modal-overlay .duel-wheel') ? x.e.closest('.duel-wheel').querySelector('svg') : null);
+    const wa = wheelOf(A), wb = wheelOf(B);
+    if ((wa && !wb) || (wb && !wa)) {
+      const other = wa ? B : A, svg = (wa || wb).getBoundingClientRect();
+      if (other.e.matches('.duel-corner, .corner-halftone')) continue;
+      if (other.e.closest('.duel-corner')) {
+        const cx = svg.left + svg.width / 2, cy = svg.top + svg.width * 111 / 208, rad = svg.width * 100 / 208;
+        const nx = Math.max(other.r.left, Math.min(cx, other.r.right)), ny = Math.max(other.r.top, Math.min(cy, other.r.bottom));
+        if (Math.hypot(nx - cx, ny - cy) >= rad) continue;
+      }
+    }
     let lca = A.e.parentElement; while (lca && !lca.contains(B.e)) lca = lca.parentElement;
     if (lca) { const lr = lca.getBoundingClientRect(); if (lr.width * lr.height < 1.3 * Math.max(A.a, B.a)) continue; }
     const pa = path(A.e), pb = path(B.e), ta = txt(A.e), tb = txt(B.e);

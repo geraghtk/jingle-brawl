@@ -57,13 +57,33 @@
             </ol>
         </section>
 
+        <section class="card" aria-labelledby="q-yield">
+            <h2 id="q-yield"><img src="art/icons/run.webp" alt="">Yield</h2>
+            <ul class="ticks">
+                <li>Two or more bids: the Opener may step aside.</li>
+                <li>The top two bidders duel; each pays half their bid, rounded down.</li>
+                <li>The Opener loses the gift and goes back in the bag.</li>
+            </ul>
+        </section>
+
+        <section class="card" id="endgame" aria-labelledby="q-misfit">
+            <h2 id="q-misfit"><img src="art/icons/teddy.webp" alt="">Misfit Lottery</h2>
+            <ul class="ticks">
+                <li>All gifts open, someone without one: they face the oldest Misfit.</li>
+                <li><b>Steal</b>: pay the cost, duel a holder. Win their gift; the loser takes the Misfit.</li>
+                <li><b>Auction</b>, no bids: duel anyone; you get the Misfit either way, and pay them 1 chip if you lose.</li>
+                <li><b>Auction</b>, bids: duel the top bidder for the Misfit and the pot.</li>
+                <li>No dividend, no Reprisal.</li>
+            </ul>
+        </section>
+
         <section class="card" aria-labelledby="q-chips">
             <h2 id="q-chips"><img src="art/icons/chip.webp" alt="">Starting chips</h2>
             <div class="chips">
                 <div><b>10</b><span>up to 10 players</span></div>
                 <div><b>12</b><span>11 or more</span></div>
             </div>
-            <p class="before">Chip counts are private until the night ends. Leftover chips are worth nothing.</p>
+            <p class="before">Chip counts are private until the game ends. Leftover chips are worth nothing.</p>
         </section>
 
         <section class="card" aria-labelledby="q-cost">
@@ -73,16 +93,6 @@
                 <thead><tr><th scope="col">Naughty</th><th class="num">0</th><th class="num">1</th><th class="num">2</th><th class="num">3</th><th class="num">4</th><th class="num">5+</th></tr></thead>
                 <tbody><tr><th scope="row">Cost</th><td class="num">1</td><td class="num">2</td><td class="num">3</td><td class="num">4</td><td class="num">5</td><td class="num">6+</td></tr></tbody>
             </table>
-        </section>
-
-        <section class="card" aria-labelledby="q-gambit">
-            <h2 id="q-gambit"><img src="art/icons/gambit.webp" alt="">Grump's Gambit</h2>
-            <ul class="ticks">
-                <li>Only when nobody bids on your new gift.</li>
-                <li>Pay the cost and duel another player for their gift. No Misfits.</li>
-                <li>Win: swap gifts. Lose: nothing changes.</li>
-                <li>No Reprisal afterwards.</li>
-            </ul>
         </section>
 
         <section class="card" aria-labelledby="q-reprisal">
@@ -95,6 +105,26 @@
             </ul>
         </section>
 
+        <section class="card" aria-labelledby="q-ties">
+            <h2 id="q-ties"><img src="art/icons/scales.webp" alt="">A tied top bid</h2>
+            <ul class="ticks">
+                <li>The Opener picks Fight or Yield.</li>
+                <li>One of the phone games settles it: one that fits how many are tied.</li>
+                <li>Fight: the best tied bidder duels the Opener. Yield: the best two tied bidders duel.</li>
+                <li>Whack-an-Elf or Sketch-Off: the top three earn 3, 2, 1 Party points; the best outside the tie gets the Elf Bonus chip.</li>
+            </ul>
+        </section>
+
+        <section class="card" aria-labelledby="q-gambit">
+            <h2 id="q-gambit"><img src="art/icons/gambit.webp" alt="">Grump's Gambit</h2>
+            <ul class="ticks">
+                <li>Only when nobody bids on your new gift.</li>
+                <li>Pay the cost and duel another player for their gift. No Misfits.</li>
+                <li>Win: swap gifts. Lose: nothing changes.</li>
+                <li>No Reprisal afterwards.</li>
+            </ul>
+        </section>
+
         <section class="card" aria-labelledby="q-tax">
             <h2 id="q-tax"><img src="art/icons/santa.webp" alt="">Santa Tax and Loser's Dividend</h2>
             <ul class="ticks">
@@ -103,27 +133,8 @@
             </ul>
         </section>
 
-        <section class="card" aria-labelledby="q-yield">
-            <h2 id="q-yield"><img src="art/icons/run.webp" alt="">Yield</h2>
-            <ul class="ticks">
-                <li>Two or more bids: the Opener may step aside.</li>
-                <li>The top two bidders duel; each pays half their bid, rounded down.</li>
-                <li>The Opener loses the gift and goes back in the bag.</li>
-            </ul>
-        </section>
-
-        <section class="card" aria-labelledby="q-ties">
-            <h2 id="q-ties"><img src="art/icons/scales.webp" alt="">A tied top bid</h2>
-            <ul class="ticks">
-                <li>The Opener picks Fight or Yield.</li>
-                <li>One of the night's phone games settles it: one that fits how many are tied.</li>
-                <li>Fight: the best tied bidder duels the Opener. Yield: the best two tied bidders duel.</li>
-                <li>Whack-an-Elf or Sketch-Off: the top three earn 3, 2, 1 Party points; the best outside the tie gets the Elf Bonus chip.</li>
-            </ul>
-        </section>
-
         <section class="card" aria-labelledby="q-score">
-            <h2 id="q-score"><img src="art/icons/trophy.webp" alt="">Party Score</h2>
+            <h2 id="q-score"><img src="art/icons/goat.webp" alt="">Party Score</h2>
             <ul class="ticks">
                 <li>Game points + 1 per duel fought + 1 per right call.</li>
                 <li>The standings go by Party Score; equal scores share a place.</li>
@@ -131,26 +142,16 @@
             </ul>
         </section>
 
-
         <section class="card" aria-labelledby="q-door">
             <h2 id="q-door"><img src="art/icons/screen.webp" alt="">Joining and the host</h2>
             <ul class="ticks">
                 <li>Join with the QR code or the six-character room code.</li>
                 <li>Arriving after the start? Your name waits until the host presses <b>Let in</b>.</li>
                 <li>The host can remove a player in the lobby or between turns. Their gift goes to the Misfit pile.</li>
-                <li>Bots are for trying a game in the Game Lab. They leave when the night starts.</li>
+                <li>Bots are for trying a game in the Game Lab. They leave when the game starts.</li>
             </ul>
         </section>
-        <section class="card" id="endgame" aria-labelledby="q-misfit">
-            <h2 id="q-misfit"><img src="art/icons/teddy.webp" alt="">Misfit Lottery</h2>
-            <ul class="ticks">
-                <li>All gifts open, someone without one: they face the oldest Misfit.</li>
-                <li><b>Steal</b>: pay the cost, duel a holder. Win their gift; the loser takes the Misfit.</li>
-                <li><b>Auction</b>, no bids: duel anyone; you get the Misfit either way, and pay them 1 chip if you lose.</li>
-                <li><b>Auction</b>, bids: duel the top bidder for the Misfit and the pot.</li>
-                <li>No dividend, no Reprisal.</li>
-            </ul>
-        </section>
+
         <section class="card wide" aria-labelledby="q-games">
             <h2 id="q-games"><img src="art/icons/party.webp" alt="">Who plays each game</h2>
             <table>

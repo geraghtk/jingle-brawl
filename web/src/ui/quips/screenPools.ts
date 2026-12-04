@@ -449,7 +449,7 @@ export const SCREEN_LINES = {
     "Stay sharp: a challenger could pick your gift.",
     "Hold it proudly. Someone might fancy it.",
     "Watch out: envious eyes are on your gift.",
-    "The night is long. Your gift may not stay put.",
+    "The party is long. Your gift may not stay put.",
     "Look casual. Others may be plotting.",
     "Gifts change hands here. Watch the shared screen.",
     "Smile, but keep an eye on the shared screen.",
@@ -608,7 +608,7 @@ export const SCREEN_LINES = {
     "The reindeer have your back.",
     "A comeback is one tap away.",
     "Antlers out. Hit back.",
-    "The night isn't done with you.",
+    "The party isn't done with you.",
     "Payback time. Choose wisely.",
     "Sulk later. Strike now.",
     "Your Reprisal awaits.",
@@ -893,15 +893,15 @@ export const SCREEN_LINES = {
     "The final word",
     "Case closed",
     "Final tally",
-    "Night's end",
+    "Party's end",
     "The standings",
     "And that's that",
   ],
 
   // the shared screen's headline (the console's is "Who got what."): max 26
   finalTitle: [
-    "That's the night!",
-    "What a night!",
+    "That's the party!",
+    "What a party!",
     "Every gift found a home!",
     "The dust has settled!",
     "Truce declared!",
@@ -978,7 +978,7 @@ export const AWARD_BLURBS: Record<string, readonly string[]> = {
   ],
   party_star: [
     "Party points from the mini-games: {n}. Pure party energy.",
-    "Most Party points of the night: {n}. Bring them to every party.",
+    "Most Party points of the party: {n}. Bring them to every party.",
     "Top scorer in the party games, with {n}. Confetti follows them around.",
     "Party point tally: {n}. Somebody stretched before coming.",
   ],
@@ -992,7 +992,7 @@ export const AWARD_BLURBS: Record<string, readonly string[]> = {
     "Fought {n} duels. Rested zero.",
     "{n} duels fought. Somebody loves a scrap.",
     "Stepped into the ring {n} times. Practically lives there.",
-    "In {n} duels tonight. Never far from the action.",
+    "In {n} duels. Never far from the action.",
   ],
   big_spender: [
     "Fewest chips left at the table. Every chip went to work.",
@@ -1007,7 +1007,7 @@ export const AWARD_BLURBS: Record<string, readonly string[]> = {
     "Lost {n} duels, won the room's respect.",
   ],
   silent_night: [
-    "Not one duel all night. Peaceful, or plotting?",
+    "Not one duel all game. Peaceful, or plotting?",
     "Fought no duels at all. A master of quiet.",
     "The only one with zero duels. Calm as a snowfall.",
     "Sat out every duel. Somebody had to keep the peace.",

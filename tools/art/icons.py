@@ -9,13 +9,9 @@ ROOT = Path(__file__).resolve().parents[2]
 BG = re.search(r'--bg:\s*(#[0-9a-fA-F]{6})', (ROOT / 'web/src/ui/frost.css').read_text(encoding='utf8')).group(1)
 bg = tuple(int(BG[i:i + 2], 16) for i in (1, 3, 5))
 mark = Image.open(ROOT / 'web/public/ydmark.png').convert('RGBA')
-mark = mark.crop(mark.getbbox())              # the tag itself, no empty margin
+mark = mark.crop(mark.getbbox())              # no empty margin
 OUT = ROOT / 'web/public/icons'
 OUT.mkdir(exist_ok=True)
-
-
-# the gift box and elf without the tag: at 32 px the whole wide mark is a smudge, the box is not
-box = mark.crop((0, 0, 512 - 31, mark.height))
 
 
 def icon(size, fill, transparent=False, art=None):
@@ -36,9 +32,9 @@ def save(name, im, rgba=True):
 
 
 # small sizes: the mark fills the square (transparent, so it sits on any tab colour)
-save('favicon-16.png', icon(16, 1.0, True, box))
-save('favicon-32.png', icon(32, 1.0, True, box))
-save('apple-touch-icon.png', icon(180, 0.84, art=box), rgba=False)
+save('favicon-16.png', icon(16, 1.0, True))
+save('favicon-32.png', icon(32, 1.0, True))
+save('apple-touch-icon.png', icon(180, 0.84), rgba=False)
 save('icon-192.png', icon(192, 0.88))
 save('icon-512.png', icon(512, 0.88))
 # maskable: everything inside the central 80% circle (diameter 0.8; the mark's corner is the far point)

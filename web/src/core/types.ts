@@ -53,7 +53,7 @@ export interface Settings {
   pace?: 'normal' | 'relaxed';
   /** The first time a mini-game comes up in a night it is played for a moment with nothing at stake, then for real. */
   practiceRound?: boolean;
-  autoDraw?: boolean;               // the room draws the next name and ends the night (settings.ts)
+  autoDraw?: boolean;               // the room draws the next name and ends the game (settings.ts)
   aiCriticEnabled?: boolean;       // (games from before AI Art Critic became a duel game)
   aiCriticUrl?: string;
   /** AI Art Critic's judge (core/critics.ts): a company with the host's own key (given to the room server, never

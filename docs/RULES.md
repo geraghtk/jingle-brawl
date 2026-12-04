@@ -4,21 +4,21 @@
 
 This is the source text of the rules. The player pages say the same thing: `web/public/rules.html` (the full rules) and `web/public/quick-reference.html` (one printable card). When a rule changes in the code, change all three. The rules describe the app: everyone plays on their phone, and the shared screen shows the table. The code is the referee; file names in brackets say where each rule lives.
 
-## 1. How a night goes
+## 1. How a game goes
 
 1. Everyone joins on their phone or tablet (anything with a touch screen; these rules say "phone" for both) with the six-character room code (or the QR code on the shared screen, which can be a TV, a laptop, a projector or a tablet) and picks an avatar.
-2. The host starts the night. Everyone gets their Jingle Chips.
+2. The host starts the game. Everyone gets their Jingle Chips.
 3. A name is drawn. That player unwraps a gift and types what it is on their phone.
 4. Everyone else seals a bid. The top bidder duels the opener for the gift.
 5. The winner keeps the gift, and gifts swap down the line. Then the next name is drawn.
 6. When every gift is open, anyone still empty-handed plays the Misfit Lottery.
-7. The night ends when everyone has a gift. The standings are by Party Score.
+7. The game ends when everyone has a gift. The standings are by Party Score.
 
 ## 2. Chips and the bank
 
 - **Jingle Chips** pay for bids and challenges. Defending is always free.
 - **Starting chips**: 10 each for a table of up to 10, 12 each for 11 or more (`variableStartingChips`). The host can set a fixed number instead (8, 10, 12, 15 or 20).
-- **Chip counts are private**: each phone sees its own until the night ends. The host can show everyone's.
+- **Chip counts are private**: each phone sees its own until the game ends. The host can show everyone's.
 - **The North Pole Fund** is the bank. Costs and Santa Tax go in. The Loser's Dividend, the Elf Bonus and the spectator-bet seed come out.
 - **Santa Tax**: when the chips paid into a duel's pot reach 2 or more, the winner takes at most 2. The rest goes to the Fund. Pot 2: winner 2. Pot 3: winner 2, tax 1. Pot 4: winner 2, tax 2. (The host can change both numbers.)
 - **Loser's Dividend**: a Defender who loses a duel gets 1 chip from the Fund. A challenger who attacks and loses gets nothing. There is no dividend after a yield duel or any Misfit Lottery duel. The host can pay it to every loser, or to nobody.
@@ -26,18 +26,18 @@ This is the source text of the rules. The player pages say the same thing: `web/
 
 ## 3. A turn, step by step
 
-**What the room does by itself** (`core/hostauto.ts`): it draws the next name a moment after a turn ends, reveals the bids a moment after the last one is in, starts a duel when both duellists press Ready, spins the wheel and starts a game on the phones, begins the Misfit Lottery, and ends the night when everyone has a gift.
+**What the room does by itself** (`core/hostauto.ts`): it draws the next name a moment after a turn ends, reveals the bids a moment after the last one is in, starts a duel when both duellists press Ready, spins the wheel and starts a game on the phones, begins the Misfit Lottery, and ends the game when everyone has a gift.
 
-**What the host does**: starts the night, judges a duel played in the room (presses the winner), and can step in at any time: draw by hand, name a gift for someone, reveal the bids early, start a duel now, close the calls, pause or cancel a game, or press any button for a player without a phone.
+**What the host does**: starts the game, judges a duel played in the room (presses the winner), and can step in at any time: draw by hand, name a gift for someone, reveal the bids early, start a duel now, close the calls, pause or cancel a game, or press any button for a player without a phone.
 
 1. **The draw.** The room draws a name from everyone without a gift (the bag). That player is the **Opener**. They unwrap a gift and name it on their phone (the host can name it for them). The gift starts at Naughty 0. With "The host presses Draw" set, the host draws and names it.
-   - **On a video-call night** (Setup's "We're playing on a video call") nobody unwraps at the table. Before the start every player enters the gift they are giving on their own phone: a name, a line about it and a photo if they like. They can paste a shop's link and have the page's title, description and picture filled in for them to check and change (some shops refuse to be read; then they type it). Nobody else can see it, and the night does not start until everyone has (a bot brings one of its own). At the start the room deals each player somebody else's gift to open. When a name is drawn, that gift is unwrapped on every screen and the bidding opens by itself: nobody types anything. Who gave which gift is on no screen until the night is over; then each phone says where to send the gift it brought, and the shared screen lists who sends what to whom.
+   - **In a video-call game** (Setup's "We're playing on a video call") nobody unwraps at the table. Before the start every player enters the gift they are giving on their own phone: a name, a line about it and a photo if they like. They can paste a shop's link and have the page's title, description and picture filled in for them to check and change (some shops refuse to be read; then they type it). Nobody else can see it, and the game does not start until everyone has (a bot brings one of its own). At the start the room deals each player somebody else's gift to open. When a name is drawn, that gift is unwrapped on every screen and the bidding opens by itself: nobody types anything. Who gave which gift is on no screen until the game is over; then each phone says where to send the gift it brought, and the shared screen lists who sends what to whom.
 2. **Sealed bids.** Everyone but the Opener seals a bid on their phone: 0 (a pass) up to 4 chips, and never more than they have. A bid can be changed until the reveal. The room reveals all bids a moment after the last one is in. A phone that has dropped out is not waited for.
 3. **No bids.** The Opener keeps the gift, or plays Grump's Gambit (section 7).
 4. **One top bid.** With only one bidder, that bidder duels the Opener. With two or more bidders and one clear top bid, the Opener chooses:
    - **Fight**: the top bidder duels the Opener.
    - **Yield**: the Opener steps aside, and the top two bidders duel each other for the gift.
-5. **A tied top bid.** The Opener still chooses Fight or Yield, and one of the night's phone games settles who duels: one the host ticked, that fits how many are tied. A game the whole table is scored in (Whack-an-Elf, Sketch-Off, Reindeer Ring Toss) settles a tie of any size. A team game, Nutcracker Knockout or Pass the Gremlin settles a tie of two only, with the tied pair as its two sides. AI Art Critic never settles a tie. If nothing ticked fits, the table plays Whack-an-Elf. The duel that follows is a different game, when there is another on the list.
+5. **A tied top bid.** The Opener still chooses Fight or Yield, and one of the phone games settles who duels: one the host ticked, that fits how many are tied. A game the whole table is scored in (Whack-an-Elf, Sketch-Off, Reindeer Ring Toss) settles a tie of any size. A team game, Nutcracker Knockout or Pass the Gremlin settles a tie of two only, with the tied pair as its two sides. AI Art Critic never settles a tie. If nothing ticked fits, the table plays Whack-an-Elf. The duel that follows is a different game, when there is another on the list.
    - Fight: the tie's winner (the best-placed tied bidder) duels the Opener.
    - Yield, two tied: the two tied bidders duel each other.
    - Yield, three or more tied: the best two tied bidders in the game duel each other.
@@ -54,6 +54,12 @@ This is the source text of the rules. The player pages say the same thing: `web/
 - **Room duels.** The host lists games to play in the room (Rock, Paper, Scissors; Thumb War; Staring Contest; Odds & Evens; Arm Wrestle; Rhyme Battle, or their own). The host presses the winner.
 - **Games on the phones.** The list also has the app's games (section 5): the ones the host ticked in Setup. To begin with that is every game but AI Art Critic, which needs a judge set up. A team game waits for a table of four. The room starts a phone game by itself, and the game decides the winner. A game that cannot decide (a tie, a failed critic, a cancel) goes back to the host, who picks.
 - **Duels in the room.** The host ticks them in Setup from a list (Rock, Paper, Scissors, Thumb War and more) and can add their own, each with a line on how it is won. The line shows under the game's name when it comes up.
+- **Ideas for more games in the room.** Setup also offers ideas by type, each with what you need in the house; none is on until the host ticks it. A good one is over in about a minute, has a winner the whole room can see, and needs no referee.
+  - **One-minute challenges** (a silly task against the clock): Cup Stack, Cookie Face, Candy Cane Hook, Wrap It.
+  - **Toss and aim** (take turns, most hits wins): Antler Ring Toss, Sock in the Stocking, Snowball in a Cup.
+  - **Steady hands** (whoever brings it down loses): Speed Block Tower, Wobbly Tower, Card House.
+  - **Same thing, race** (the same task each, first done wins): Tiny Puzzle Race, Untangle the Lights, Sweet Sort.
+  - **Daft and physical** (something tied on, and the room laughing): Tail Hook, Snowman Roll.
 - **A big table takes turns.** A game where everybody plays their own game has no limit: Whack-an-Elf and Reindeer Ring Toss take the whole table. The others hold so many: 8 for Mecha Santa Mayhem and The Great Gift Conveyor (four jobs a team), 8 for Pass the Gremlin, 10 for Elf Tower Wars, 15 for Sketch-Off. With more at the table than that, the two duellists always play and the room gives the other places to whoever has sat out the most games so far, so everyone plays about as often. The rest watch the shared screen and call the winner. The same goes for a party game that settles a tied bid: the tied bidders always play.
 - **Best of three, with a new crew each round.** At a table bigger than 8, Mecha Santa Mayhem and The Great Gift Conveyor are played best of three. The duellists captain every round; the rest of each crew changes, so up to 18 guests get a round. The first captain to win two rounds wins the duel; a round on its own wins nothing but its Party points. Calls on a series are free.
 - **A team one short.** When a team game's teams come out uneven, the captain of the smaller team chooses on their phone while the instructions are up: add a bot helper, or play one short (the team shares the jobs between them). A bot helper plays like a middling guest, never better, and is only in that game: it holds no chips or gift, never bids or calls a winner, and earns no Party points. No choice made before the game starts (or the instructions switched off in Setup): the team plays one short.
@@ -66,7 +72,7 @@ Every game ends on the same card on every screen: the winners and the Party poin
 
 **Before a game on the phones.** How to play comes up on the shared screen and every phone, and nobody starts until every player has pressed Ready (then 3, 2, 1). The host can start without waiting, or switch this off.
 
-**The practice round.** The first time a game comes up in a night, it opens with a practice of about 25 seconds, marked Practice on every screen. It decides nothing. Then the same game starts again for real. Reindeer Ring Toss has practice throws of its own instead. The host can cut a practice short, or switch practice off.
+**The practice round.** The first time each game comes up, it opens with a practice of about 25 seconds, marked Practice on every screen. It decides nothing. Then the same game starts again for real. Reindeer Ring Toss has practice throws of its own instead. The host can cut a practice short, or switch practice off.
 
 **Relaxed pace.** A host who sets the pace to Relaxed gives everyone more time: slower machines, longer clocks, longer to draw and to vote.
 
@@ -173,7 +179,7 @@ Every game ends on the same card on every screen: the winners and the Party poin
 
 ## 8. The Misfit Lottery
 
-- **When**: every gift is open, some players still have none, and there is a gift on the Misfit pile. If everyone has a gift, it is skipped and the night ends. If the pile is empty, there is nothing to win and the night ends too.
+- **When**: every gift is open, some players still have none, and there is a gift on the Misfit pile. If everyone has a gift, it is skipped and the game ends. If the pile is empty, there is nothing to win and the game ends too.
 - **Each turn**: the room draws a player from the bag at random. They face the oldest Misfit (first in, first out) and choose a path.
 - **Path A, the Steal.** Pay the Minimum Cost of any player's gift and duel them. Win: you take their gift and they take the Misfit. Lose: you take the Misfit.
 - **Path B, the Auction.** Everyone else may seal a bid on the Misfit, including others in the bag (up to 4, and no more than they have).
@@ -204,7 +210,7 @@ The target gift still goes up 1 Naughty Level after the duel.
 An experiment the host can switch on (`core/scoring.ts`, the pool).
 
 - Each call stakes 1 chip into the duel's pool, if you have a chip.
-- The North Pole Fund adds 1 chip, laid at a line from the two duellists' records tonight, and the pool gets that duel's Santa Tax.
+- The North Pole Fund adds 1 chip, laid at a line from the two duellists' records so far, and the pool gets that duel's Santa Tax.
 - The winner's backers share the pool, at most 3 chips back for each chip staked. What is left waits for the next duel's pool.
 - If nobody backed the winner, every stake goes back.
 - With fewer than 4 spectators, or in a game the spectators play themselves (a team game, or one everyone plays), calls are free. At a table bigger than the game holds, the people sitting it out stake a chip as usual once there are 4 or more of them; the people playing in it call for free.
@@ -221,7 +227,7 @@ Set in Setup before the room is made. The defaults are the rules above (`core/se
 | `startingChips` | Starting chips | By the number of players | 8, 10, 12, 15, 20 | A fixed number for everyone instead of 10 or 12 by table size. |
 | `maxBid` | Highest bid | 4 chips | 3, 4, 5, unlimited | The most one sealed bid can be. |
 | `baseCost` | Cost of a challenge | 1 + Naughty | 0, 1, 2 or 3 + Naughty | The Minimum Cost. |
-| `autoDraw` | Each turn | The room draws the next name | The room draws, the host presses Draw | Who draws and names the gift, and who ends the night. |
+| `autoDraw` | Each turn | The room draws the next name | The room draws, the host presses Draw | Who draws and names the gift, and who ends the game. |
 | `giftsAhead` | We're playing on a video call | Off | Off, on (with the video-call switch) | Everyone enters their gift on their phone before the start, and each one is unwrapped on screen when a name is drawn. The switch also asks how everyone sees the shared screen: through one person's shared screen (the games played by watching it are unticked) or on a screen in every home (they stay ticked). |
 | `duelPick` | Who picks the duel | The defender (or a spin) | Always the wheel; off (the duellists agree) | How a duel's game is chosen. |
 | `voteWindow` | Calling the winner | Wait up to 30 s | 30 s, 60 s, don't wait | How long a duel waits for the table's calls. |
@@ -246,9 +252,9 @@ With AI Art Critic ticked, Setup also asks for the critic: Claude (Anthropic), O
 
 ## 12. Playing alone, or trying a game
 
-- **Bots.** In the lobby the host can add up to 8 bots (Bot Tinsel, Bot Pepper and friends) to try a game in the Game Lab. They play like a guest who is still learning, and the host sets how well, from beginner (1) to expert (5). Bots leave when the night starts, so a game needs two real people. (A server whose operator sets `JB_FULL_BOTS=1` keeps them for the whole night: they bid, say what they unwrapped, call duels and duel. A duel with a bot in it only offers the phone games, or a coin toss, and a bot is always ready.)
+- **Bots.** In the lobby the host can add up to 8 bots (Bot Tinsel, Bot Pepper and friends) to try a game in the Game Lab. They play like a guest who is still learning, and the host sets how well, from beginner (1) to expert (5). Bots leave when the game starts, so a game needs two real people. (A server whose operator sets `JB_FULL_BOTS=1` keeps them for the whole game: they bid, say what they unwrapped, call duels and duel. A duel with a bot in it only offers the phone games, or a coin toss, and a bot is always ready.)
 - **The Game Lab.** In the lobby the host can try any game with chosen players, mode and duellists. It is practice: nothing is won, and the result stays up until the host plays again or goes back.
-- **Play again.** When the night is over, the host can send everyone back to the lobby. Seats and avatars are kept; gifts, chips and scores start again.
+- **Play again.** When the game is over, the host can send everyone back to the lobby. Seats and avatars are kept; gifts, chips and scores start again.
 
 ## 13. Playing apart
 

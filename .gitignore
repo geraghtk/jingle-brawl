@@ -22,6 +22,7 @@ env/
 !package-lock.json
 !showrunner.json
 !tools/art/prompts.json
+!web/public/art/wheel/rim.json
 !tsconfig.json
 !server/tsconfig.json
 

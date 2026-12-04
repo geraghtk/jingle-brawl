@@ -103,7 +103,7 @@ describe('reading a gift from a page (Metascraper)', () => {
   const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAEUlEQVR4nGOQW1CBFTEMLQkAMgpNgZLnLu0AAAAASUVORK5CYII=', 'base64');
   const page = (head: string) => `<!doctype html><html><head>${head}</head><body><h1>Shop</h1></body></html>`;
 
-  it('the page\'s own title, description and picture, as plain text and a picture fetched by the server', async () => {
+  it('the page\'s own title, description and picture, as plain text and a picture fetched by the server', { timeout: 30000 }, async () => {   // the first read loads the reader's modules: slow in a full run
     const base = await shop((req, res) => {
       if (req.url === '/img/socks.png') { res.writeHead(200, { 'Content-Type': 'image/png' }); return res.end(PNG); }
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });

@@ -102,6 +102,7 @@ split a party across two servers).
   `jb_joins_total`, `jb_intents_total{ok}`, `jb_intent_crashes_total`, `jb_rate_limited_total{kind}`,
   `jb_client_errors_total{page}`, `jb_rooms_refused_total`, `jb_seats_reissued_total`, `jb_sockets_refused_total{why}`.
 - `/healthz` for the load balancer.
+- After a deploy: `node tools/shots/live-smoke.mjs https://yourdomain.example <outDir>` makes a room, joins three phones and starts a game on the live site, and photographs every screen.
 - Browsers report their uncaught errors to `/api/client-error` (page, message, stack; no URL).
 
 ## Backups

@@ -25,7 +25,7 @@ WHO = {
     "gold": "a shiny solid gold statue of a cheeky Christmas elf from the waist up, entirely golden yellow from hat "
             "to tunic, big head, pointy ears, a pointed hat with a bell on its tip, both little arms raised, small "
             "sparkles around it",
-    "grump": "a sour grumpy little old troll from the waist up, big head, dark purple fur, thick angry frowning "
+    "grump": "a sour grumpy little old troll from the waist up, lime green all over: a lime-green face, lime-green pointed ears, lime-green hands and shaggy lime-green fur, a tuft of pale blond hair, a big head, thick angry frowning "
              "eyebrows, a big downturned scowling mouth, a tall black top hat with a sprig of holly, a dark grey "
              "scarf, little arms folded crossly",
 }

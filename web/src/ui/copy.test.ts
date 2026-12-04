@@ -136,3 +136,21 @@ describe('the room-wide screen is "the shared screen", never "the TV", in shippe
     for (const ok of ['A TV, a laptop or a projector', "kind: 'tv'", 'tv.html', 'Watch the shared screen!', '--tvu']) expect(TV_AS_THE_SCREEN.test(ok), ok).toBe(false);
   });
 });
+
+// A game can be played at any hour (the owner, 2026-12-04): the occasion is "the party", one sitting is "a game".
+// "midnight" is fine (it is a deadline, not when people play), and so is the Silent Night award (a carol's name).
+const TIME_OF_DAY = /(?<![-_#.\w])(?:nights?|tonight|evenings?)(?![-_\w(=])/i;
+const sayNoNight = (l: string) => TIME_OF_DAY.test(l.replace(/<[^>]*>/g, ' ').replace(/Silent Night/g, ''));
+
+describe('shipped text never says when in the day a game is played: no "night", "tonight" or "evening"', () => {
+  const files = [...ORIGINAL_PAGES, ...reactSources()].filter((f) => f !== 'web/src/ui/copy.test.ts' && !f.endsWith('.css') && !f.endsWith('.py') && f !== 'server/src/critic/critic.ts');
+  it.each(files)('%s', (file) => {
+    const text = stripComments(readFileSync(join(ROOT, file), 'utf8'), file);
+    const hits = text.split(/\r?\n/).map((l, i) => [i + 1, l.trim()] as const).filter(([, l]) => sayNoNight(l));
+    expect(hits.map(([n, l]) => `${n}: ${l.slice(0, 160)}`)).toEqual([]);
+  });
+  it('catches the words and lets class names, midnight and the award through', () => {
+    for (const bad of ['How the night works', "Tonight's awards", 'for the evening', 'What a night!', '"Night\'s end"']) expect(sayNoNight(bad), bad).toBe(true);
+    for (const ok of ['<section class="night" id="night">How a game goes</section>', 'Grudges expire at midnight.', "['silent_night', 'Silent Night', 'tree'", '<a href="#night">', 'hm-night', 'a fortnight']) expect(sayNoNight(ok), ok).toBe(false);
+  });
+});

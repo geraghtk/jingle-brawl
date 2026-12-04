@@ -14,7 +14,7 @@ html {
   /* one spacing scale for the page (pages.css's --space-xs..2xl are its first six steps) */
   --s-1: 4px; --s-2: 8px; --s-3: 12px; --s-4: 16px; --s-5: 24px; --s-6: 32px; --s-7: 48px; --s-8: 72px; --s-9: 112px;
   /* and the page's rhythm, fluid between a phone (390) and a wide screen (1920) */
-  --hm-sec: clamp(56px, 2rem + 4.4vw, 96px);     /* the top and the bottom of every band of the page: one number */
+  --hm-sec: clamp(44px, 1.5rem + 3vw, 68px);     /* the top and the bottom of every band of the page: one number */
   --hm-band: var(--hm-sec);
   --hm-step: clamp(40px, 1.5rem + 2.4vw, 64px);  /* between the steps of the night */
   --hm-lead: clamp(32px, 1.5rem + 1.5vw, 48px);   /* a section's heading or intro to what it introduces */
@@ -70,7 +70,7 @@ html {
   display: inline-flex; align-items: center; gap: 12px; opacity: 0; visibility: hidden; transform: translateY(6px);
   transition: opacity 0.2s ease, transform 0.34s var(--mo-out), visibility 0s linear 0.34s;
 }
-.hm-bar .hm-bar-small img { width: 68px; height: 46px; }
+.hm-bar .hm-bar-small img { width: 63px; height: 60px; }
 .hm-bar .pg-brand { font-size: 1.7rem; }
 .hm-small .hm-bar-logo { height: 46px; opacity: 0; visibility: hidden; transition: height 0.34s var(--mo-out), opacity 0.2s ease, visibility 0s linear 0.34s; }
 .hm-small .hm-bar-small { opacity: 1; visibility: visible; transform: none; transition: opacity 0.25s ease 0.08s, transform 0.34s var(--mo-out), visibility 0s; }
@@ -83,6 +83,8 @@ html {
 .hm-small .hm-bar-tag { opacity: 0; visibility: hidden; transition: opacity 0.15s ease, visibility 0s linear 0.15s; }
 @media (min-width: 1100px) {
   .hm-bar-tag { display: block; }
+  /* the brand's box is as wide as the small lockup that replaces the logo on scroll: pull the line in beside the logo itself */
+  .hm-bar .hm-bar-tag { margin-left: -31px; }
   .hm-tag { display: none; }
 }
 .hm-skip {
@@ -94,7 +96,7 @@ html {
 .hm-in { max-width: var(--hm-max); margin: 0 auto; padding: 0 var(--pg-gutter); }
 
 /* ---------- the hero ---------- */
-.hm-hero { max-width: var(--hm-max); margin: 0 auto; padding: var(--s-6) var(--pg-gutter) clamp(32px, 1rem + 3.4vw, 64px); }
+.hm-hero { max-width: var(--hm-max); margin: 0 auto; padding: var(--s-6) var(--pg-gutter) var(--hm-hero-b); }
 .hm-hero-in { display: grid; grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr); gap: var(--s-7); align-items: center; }
 .hm-copy { display: flex; flex-direction: column; align-items: flex-start; }
 .hm-title {
@@ -176,7 +178,7 @@ html {
 
 /* ---------- what it is: three stickers ---------- */
 /* it straddles the seam between the hero's grey and the white band under it, so the two lock together */
-.home { --facts-lap: 54px; }
+.home { --facts-lap: 54px; --hm-hero-b: clamp(32px, 1rem + 3.4vw, 64px); }   /* the same space above the facts strip and below it */
 .hm-facts { position: relative; z-index: 2; max-width: var(--hm-max); margin: 0 auto calc(-1 * var(--facts-lap)); padding: 0 var(--pg-gutter); }
 .hm-facts-in {
   list-style: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px;
@@ -193,7 +195,7 @@ html {
 .hm-sec { padding: var(--hm-sec) 0; }
 .hm-need { padding-bottom: 0; }   /* the closing card follows on the same ground, one section gap below */
 /* the night has its own ground: white, with a halftone corner, under the facts strip */
-.hm-night { position: relative; background: var(--surface); padding-top: calc(var(--hm-sec) + var(--facts-lap)); overflow: hidden; }
+.hm-night { position: relative; background: var(--surface); padding-top: calc(var(--hm-hero-b) + var(--facts-lap)); overflow: hidden; }
 .hm-night::before {
   content: ""; position: absolute; top: 0; right: 0; width: 520px; height: 420px; pointer-events: none;
   background-image: radial-gradient(rgba(13, 16, 24, 0.09) 1.6px, transparent 1.9px); background-size: 14px 14px;
@@ -363,8 +365,7 @@ html {
 .s-card b { margin-top: auto; padding-bottom: 5.4cqw; font: 700 3.1cqw/1.05 var(--f6-disp); letter-spacing: -0.02em; color: var(--ink); text-wrap: balance; }
 .s-card .stk { position: absolute; left: 50%; bottom: -2.4cqw; transform: translateX(-50%) rotate(-3deg); font-size: 2.3cqw; }
 .s-mvp { position: relative; margin-top: 4.4cqw; }
-.s-mvp .av { width: 16.5cqw; border-radius: 3.6cqw; transform: rotate(4deg); }
-.s-crown { position: absolute; z-index: 1; left: 50%; top: -6.6cqw; width: 10.5cqw; height: auto; transform: translateX(-46%) rotate(12deg); }
+.s-goat { display: block; width: 21cqw; height: auto; margin-top: -3cqw; transform: rotate(4deg); }
 .s-arrow { top: 31cqw; width: 5cqw; height: 5cqw; fill: none; stroke: var(--ink); stroke-width: 3.4; stroke-linecap: round; stroke-linejoin: round; }
 .s-ar1 { left: 31.6cqw; }
 .s-ar2 { left: 63.2cqw; }
@@ -403,10 +404,12 @@ html {
 .hm-way {
   position: relative; display: flex; flex-direction: column; gap: var(--s-5); min-width: 0;
   background: #1a1f2b; border-radius: var(--hm-r-l); padding: var(--hm-card);
-  border: 2px solid color-mix(in srgb, var(--way) 70%, transparent); box-shadow: 8px 8px 0 var(--way);
+  border: 3px solid var(--way); box-shadow: 8px 8px 0 var(--way);   /* the same weight and colour as its shadow, like the ink cards: one solid slab */
 }
 .way-room { --way: var(--accent); }
 .way-app { --way: var(--accent2); }
+/* side by side, the two cards share their rows (intro, tiles, foot), so the tiles start level whatever the intros' lengths */
+@media (min-width: 961px) { .hm-way { display: grid; grid-row: span 3; grid-template-rows: subgrid; } }
 .hm-way .stk { font-size: 0.82rem; padding: 8px 14px 7px; transform: rotate(-2deg); align-self: flex-start; }
 .hm-way .stk.green { background: var(--accent2); color: #fff; box-shadow: 3px 3px 0 #fff; }
 .hm-way .stk.pink { box-shadow: 3px 3px 0 #fff; }
@@ -482,7 +485,7 @@ html {
 }
 .hm-moments .hm-in { position: relative; }
 .hm-moments h2 { color: #fff; text-shadow: 3px 3px 0 var(--ink); }
-.hm-moments .hm-aside { color: #fff; }
+.hm-moments .hm-aside { color: var(--accent-gold); }   /* the same gold as the asides on the dark bands: white washed out on the pink */
 /* a step more than the other grids: the cards lean and cast hard shadows */
 .hm-quotes { list-style: none; margin-top: var(--hm-lead); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: calc(var(--hm-gap) + var(--s-2)); }
 .hm-quotes li {
@@ -563,7 +566,7 @@ html {
   .hm-title { font-size: clamp(2.5rem, 7.4vw, 3.8rem); }
   .hm-facts img { width: 56px; height: 56px; }
   .home { --facts-lap: 0px; }
-  .hm-night { margin-top: var(--hm-lead); }
+  .hm-night { margin-top: var(--s-5); }
   .hm-facts-in { grid-template-columns: minmax(0, 1fr); gap: var(--s-1); padding: var(--s-3) var(--s-4); }
   .hm-wheres { grid-template-columns: minmax(0, 1fr); max-width: 720px; }
   .hm-facts li + li { border-left: 0; border-top: 1px dashed var(--line); padding: var(--s-3) var(--s-2) var(--s-1); }
@@ -586,7 +589,7 @@ html {
 @media (max-width: 640px) {
   .hm-hero { padding-top: var(--s-5); }
   .home { --bar-tall: 88px; --bar-h: 64px; }
-  .hm-bar .hm-bar-small img { width: 54px; height: 36px; }
+  .hm-bar .hm-bar-small img { width: 50px; height: 48px; }
   .hm-bar .pg-brand { font-size: 1.35rem; }
   .hm-title { font-size: clamp(1.9rem, 10.2vw, 2.7rem); }
   .hm-tag { margin-top: var(--s-3); font-size: var(--hm-t-lead); }
