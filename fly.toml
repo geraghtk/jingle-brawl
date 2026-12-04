@@ -8,6 +8,7 @@ primary_region = "dfw"
 
 [env]
   JB_TRUST_PROXY = "1"
+  JB_CANONICAL_HOST = "yuleduel.com"   # www.yuleduel.com is sent here for good (one address for search engines)
 
 [mounts]
   source = "data"

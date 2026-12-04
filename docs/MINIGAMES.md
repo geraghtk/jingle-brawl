@@ -20,6 +20,8 @@ There are three kinds of game, built differently:
 | Whack-an-Elf (party) | `whack_elf` | `docs/games/whack-an-elf.md` |
 | AI Art Critic (duel game) | `draw_off` | `docs/games/ai-draw-off.md` |
 
+Two prototypes of a different Elf Tower Wars (`tower_race`, `tower_clash`) are registered as previews: no list of games has them, and only the Game Lab of a room whose server sets `JB_PREVIEW_GAMES=1` can start one. See `docs/games/towers-prototype.md`.
+
 ## What a GameDefinition is
 
 A definition (`web/src/core/minigames/contracts.ts`) is data plus pure functions. It never touches the room, the clock or the network. It never moves chips or gifts. Nothing in it is about Christmas.
@@ -188,14 +190,15 @@ A party game settles a tie (the best-placed tied bidder wins) or a duel (the bet
 
 ## Engines
 
-Engines are theme-free building blocks in `web/src/core/minigames/engines/`. They are pure, versioned (a result says which rules made it) and know nothing about the game's theme. Most are settled by the clock: the room stores a few numbers and times, and every screen draws the same thing from them, so nothing is sent per frame. The stepped one is `lanes`.
+Engines are theme-free building blocks in `web/src/core/minigames/engines/`. They are pure, versioned (a result says which rules made it) and know nothing about the game's theme. Most are settled by the clock: the room stores a few numbers and times, and every screen draws the same thing from them, so nothing is sent per frame. The stepped ones are `lanes` and `paths`.
 
 | File | What it models | Settled how | Used by |
 |---|---|---|---|
 | `web/src/core/minigames/engines/belt.ts` | A moving line: things enter a fixed distance apart, ride past stations at the belt's speed, fall off the end. | Closed form (a position as of a time, plus a speed). | Conveyor |
 | `web/src/core/minigames/engines/fight.ts` | Two fighters trading jabs and heavy punches, with guard and dodge, counters and guard breaks. | Closed form (punches land at a time). | Knockout |
 | `web/src/core/minigames/engines/walker.ts` | One big clumsy robot walked by several people: legs in turn, a growing lean, walls, gaps, boosts, climbs, ropes, ice. | Closed form (the topple moment is exact). | Mecha Santa |
-| `web/src/core/minigames/engines/lanes.ts` | A lane battle: units walk a lane at the other base, towers and reactions stop them, a base throws at what gets close. | Fixed-step simulation (`stepMs`), advanced lazily by `advance`. The only engine that is not closed form. | Elf Tower Wars |
+| `web/src/core/minigames/engines/lanes.ts` | A lane battle: units walk a lane at the other base, towers and reactions stop them, a base throws at what gets close. | Fixed-step simulation (`stepMs`), advanced lazily by `advance`. Not closed form. | Elf Tower Wars |
+| `web/src/core/minigames/engines/paths.ts` | A path defence: units walk a path at a base, every player is a shooter on a post beside it, waves come from a seed; two layouts (a path a side, or one path where opposing units meet and fight). | Fixed-step simulation, advanced lazily by `advance`, like `lanes`. | The Elf Tower Wars prototypes |
 | `web/src/core/minigames/engines/gesture.ts` | A swipe path (screen heights and ms) turned into a launch (aim and power). The phone never says where it lands. | Pure mapping. | Ring Toss |
 | `web/src/core/minigames/engines/projectile.ts` | A thrown object's deterministic 2.5D flight, where it lands, and its arc for drawing. | Closed form. | Ring Toss |
 | `web/src/core/minigames/engines/targets.ts` | Pegs with oval scoring zones; a landing scores the best peg it falls on. | Pure. | Ring Toss |
@@ -204,7 +207,7 @@ Engines are theme-free building blocks in `web/src/core/minigames/engines/`. The
 
 Pass the Gremlin uses no engine: its logic is in `web/src/core/minigames/gremlin/`. The two test-only games (`web/src/core/minigames/testgames/tapRace.ts`, `snowballs.ts`) prove a game registers and runs without changing the runtime. `snowballs` is built from `gesture`, `projectile` and `targets`.
 
-The engines' own tests are `engines.test.ts` (throw engines), `belt.test.ts`, `fight.test.ts`, `walker.test.ts`, `teams.test.ts` and `teamwork.test.ts` in the same folder.
+The engines' own tests are `engines.test.ts` (throw engines), `belt.test.ts`, `fight.test.ts`, `walker.test.ts`, `paths.test.ts`, `teams.test.ts` and `teamwork.test.ts` in the same folder.
 
 ## Adding a game
 

@@ -26,6 +26,9 @@ export interface Settings {
   /** Bots stay for the whole night (they bid, open a made-up gift, call duels). Only the server sets it, from its
    *  own configuration: it is for the person running the server, never something a room's creator can ask for. */
   fullBots?: boolean;
+  /** The Game Lab lists the prototype games. Only the server sets it, from its own configuration (`JB_PREVIEW_GAMES=1`,
+   *  or the debug API): never something a room's creator can ask for (`sanitizeSettings` drops it). */
+  previewGames?: boolean;
   startingChips?: number;          // absent = variable (10, or 12 for 11+ players)
   maxReprisalDepth?: number;
   maxBid?: number;

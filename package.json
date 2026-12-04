@@ -16,6 +16,7 @@
     "analyze:gremlin": "vite-node web/src/sim/gremlin-report.ts --",
     "analyze:mecha": "vite-node web/src/sim/mecha-report.ts --",
     "analyze:towers": "vite-node web/src/sim/towers-report.ts --",
+    "analyze:towerproto": "vite-node web/src/sim/towerproto-report.ts --",
     "test:e2e": "playwright test",
     "test:e2e:ui": "playwright test --ui",
     "test:e2e:headed": "playwright test --headed",

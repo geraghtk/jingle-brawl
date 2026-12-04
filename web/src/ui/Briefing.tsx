@@ -55,6 +55,21 @@ export const HOW_TO: Record<string, string[]> = {
   ],
 };
 
+/** The same for the prototype games (the Game Lab only: core/minigames/registry.ts `previewGames`). Kept apart from
+ *  `HOW_TO`, whose every line is on the rules page (rulesPages.test.ts); a prototype is not in the rules. */
+export const PREVIEW_HOW_TO: Record<string, string[]> = {
+  tower_race: [
+    'You are an elf on a post beside your own path. You throw by yourself at toys in range.',
+    'Hop to another post, switch launcher, fire the Big One, level up, or pay to send toys at the other team.',
+    'Every toy that reaches your tree takes a present. Watch the shared screen and call it out!',
+  ],
+  tower_clash: [
+    'One path, a tree at each end. Your toys march at their tree, theirs at yours, and they fight where they meet.',
+    'You are an elf on a post on your half: hop, switch launcher, fire the Big One, level up, or pay for more toys.',
+    'Every toy that reaches your tree takes a present. Watch the shared screen and call it out!',
+  ],
+};
+
 /** True for a moment after the instructions give way to the game: "GO!". */
 export function useGo(lifecycle: string | undefined, instanceId: string | undefined): boolean {
   const was = useRef<string | undefined>(undefined);
@@ -107,7 +122,7 @@ export interface BriefingProps {
 
 export function Briefing({ game, av, label, emoji, rules, now, me, onReady, onFill, where }: BriefingProps) {
   const b = av.briefing || { ready: [] };
-  const lines = HOW_TO[av.gameId] || rules.split(/(?<=[.!?])\s+/).filter(Boolean);
+  const lines = HOW_TO[av.gameId] || PREVIEW_HOW_TO[av.gameId] || rules.split(/(?<=[.!?])\s+/).filter(Boolean);
   const people = av.participants.map((id) => ({ id, p: game.players?.[id] })).filter((x) => !!x.p);
   const isReady = (id: string) => b.ready.includes(id) || !!game.players?.[id]?.isBot;
   const waiting = people.filter((x) => !isReady(x.id) && x.p!.connected !== false);

@@ -97,7 +97,8 @@ test('the front door, the terms and the 404 page: clean under the CSP, and the w
     expect(res.status()).toBe(200);
     await expect(home).toHaveTitle(/^YuleDuel/);
     await expect(home.locator('.pg-brand')).toHaveText('YuleDuel');
-    await expect(home.locator('meta[property="og:image"]')).toHaveAttribute('content', '/og.png');
+    await expect(home.locator('meta[property="og:image"]')).toHaveAttribute('content', 'https://yuleduel.com/og.png');   // (a whole address: apps that preview a link do not resolve a relative one)
+    await expect(home.locator('link[rel="canonical"]')).toHaveAttribute('href', 'https://yuleduel.com/');
     // every picture loads (the lazy ones too), and nothing on the page is wider than a phone
     await home.evaluate(() => { for (const i of document.images) i.loading = 'eager'; });
     await expect.poll(() => home.evaluate(() => [...document.images].every((i) => i.complete && i.naturalWidth > 0))).toBe(true);

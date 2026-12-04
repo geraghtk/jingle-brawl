@@ -97,6 +97,7 @@ npx playwright test -g "AI Art Critic"   # one test by name
 | `robots.spec.js` | Nutcracker Knockout: four pads, blows decided by the room, a robot's parts, the head last |
 | `mecha.spec.js` | Mecha Santa Mayhem: jobs' pads, steps, stumbles, a team crossing the line |
 | `towers.spec.js` | Elf Tower Wars: a hand of cards, a tower built and a toy sent, a workshop falling |
+| `towerproto.spec.js` | The two Elf Tower Wars prototypes from the Game Lab: marked "Prototype", Hop and Switch on a phone move the elf on the shared screen, a tree emptied ends it |
 | `whack.spec.js` | Whack-an-Elf's show: full-screen board, live race, 3, 2, 1, the roll |
 | `table-live.spec.js` | the live table: simulated guests (`web/src/sim/live-check.ts`) play a whole game on the real pages |
 | `agents-join.spec.js` | the persona harness's join mode: agents play only their own seats and leave the host and the person alone |

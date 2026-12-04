@@ -8,6 +8,8 @@ export interface Config {
   publicChips: boolean;
   joinApproval: boolean;
   fullBots: boolean;
+  /** The Game Lab lists the prototype games (minigames/registry.ts `previewGames`). The server's own switch, like `fullBots`. */
+  previewGames: boolean;
   startingChips: number | null;   // null = variable by table size
   maxReprisalDepth: number;
   maxBid: number;
@@ -46,6 +48,7 @@ export const DEFAULTS: Config = {
   publicChips: false,
   joinApproval: false,
   fullBots: false,
+  previewGames: false,
   startingChips: null,
   maxReprisalDepth: 1,
   maxBid: 4,
@@ -163,6 +166,7 @@ export function config(settings: Settings | undefined): Config {
     publicChips: s.publicChips ?? DEFAULTS.publicChips,
     joinApproval: s.joinApproval ?? DEFAULTS.joinApproval,
     fullBots: s.fullBots === true,
+    previewGames: s.previewGames === true,
     // numbers are read within LIMITS too (a room saved before settings were checked)
     startingChips: within('startingChips', s.startingChips) ?? null,
     maxReprisalDepth: within('maxReprisalDepth', s.maxReprisalDepth) ?? DEFAULTS.maxReprisalDepth,

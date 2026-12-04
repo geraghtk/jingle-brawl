@@ -109,7 +109,8 @@ export function duelApps(game: Game): DuelApp[] {
   const cfg = config(game.settings);
   const players = Object.keys(game.players || {}).length;
   if (!cfg.duelAppsGiven) return tableGames(cfg.duelTableGames, players);
-  return cfg.duelAppGames.filter((a) => players >= TEAM_TABLE || whoPlays(a, players) !== 'teams');
+  // (a prototype is never a duel's or a tie's game, whatever list a room was made with: minigames/registry.ts)
+  return cfg.duelAppGames.filter((a) => !getDef(a)?.preview && (players >= TEAM_TABLE || whoPlays(a, players) !== 'teams'));
 }
 
 /** Are chip bets being taken on this duel (settings.spectatorBets)? Only with enough spectators for a
@@ -211,6 +212,7 @@ const OWN_PRACTICE = new Set(['reindeer_ring_toss']);
 export function startDuelApp(game: Game, ctx: { now: number; rng: Rng }): Plan {
   const t = game.currentTurn;
   if (!t || t.phase !== 'duel' || t.duelGame?.kind !== 'app' || !t.duelGame.app) return refuse('No mini-game to start');
+  if (getDef(t.duelGame.app)?.preview) return refuse('That game is a prototype: it cannot settle a duel');
   if (voteStatus(game, ctx.now).blocking && t.voteEndsAt != null) return refuse('Waiting for votes');
   const tx = new Tx(game).claim('currentTurn/duelAppStartedAt', ctx.now).set('currentTurn/voteClosed', true);
   const duelists: [PlayerId, PlayerId] = [t.challengerId!, t.defenderId!];

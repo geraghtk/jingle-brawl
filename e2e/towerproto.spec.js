@@ -1,0 +1,100 @@
+// @ts-check
+// The two Elf Tower Wars prototypes on real pages, from the Game Lab (the test server runs with the debug
+// API, so its rooms list the prototypes). For each battlefield: the Lab marks it "Prototype", two people and
+// two bots play it in teams, the stage is on the shared screen, a phone's Hop and Switch move that player's
+// elf and change its launcher on the shared screen, and the game reaches a result.
+const { test, expect } = require('@playwright/test');
+const H = require('./helpers');
+
+const NAMES = ['Alice', 'Bob'];
+const arena = H.arena;
+const tap = H.tap;
+
+for (const [gameId, layout] of [['tower_race', 'race'], ['tower_clash', 'clash']]) {
+  test(`${gameId}: the Game Lab starts the prototype, the pad moves the elf on the shared screen, and the game ends`, async ({ browser }) => {
+    test.setTimeout(180000);
+    const r = await H.createGame(browser, {});
+    const { pages, contexts, errors: phoneErrors } = await H.joinPlayers(browser, r.roomCode, NAMES);
+    const { ctx: tvCtx, tv, errors: tvErrors } = await H.openTv(browser, r.roomCode);
+    try {
+      const p = await H.playersByName(r.roomCode);
+      expect((await H.dbGet(r.roomCode, 'settings')).previewGames).toBe(true);        // (the test server's own switch)
+
+      // the Lab lists it, marked, and says what a prototype is
+      await r.host.getByTestId('lab-open').click();
+      for (let i = 0; i < 2; i++) {
+        await r.host.getByTestId('lab-add-bot').click();
+        await expect(r.host.locator('[data-testid^="lab-player-Bot "]')).toHaveCount(i + 1);
+      }
+      await expect(r.host.locator(`#lab-game option[value="${gameId}"]`)).toHaveText(/\(Prototype\)/);
+      await r.host.getByTestId('lab-game').selectOption(gameId);
+      await expect(r.host.getByTestId('lab-prototype')).toBeVisible();
+      await expect(r.host.getByTestId('lab-mode')).toHaveValue('captain_teams');
+      await r.host.getByTestId('lab-start').click();
+
+      // the stage on the shared screen: this battlefield, both teams' presents, every elf on a post
+      await expect(tv.getByTestId('tp-stage')).toBeVisible();
+      await expect(tv.getByTestId('tp-stage')).toHaveAttribute('data-layout', layout);
+      const s0 = (await arena(r.roomCode)).state;
+      expect(s0.teams.map((t) => t.members.length)).toEqual([2, 2]);
+      for (const t of ['A', 'B']) await expect(tv.getByTestId(`tp-presents-${t}`)).toContainText('10');
+      for (const s of s0.field.shooters) await expect(tv.getByTestId(`tp-elf-${s.id}`).locator('.f6-avatar')).toBeVisible();   // (the elf's own box is a point on its post: its face is what shows)
+      await expect(tv.getByTestId('tp-post-0-0')).toBeVisible();
+      await expect(tv.getByTestId('tp-incoming-A')).toContainText('nothing extra');
+      // nothing leaves the picture
+      const box = await tv.getByTestId('tp-stage').boundingBox(), field = await tv.getByTestId('tp-field').boundingBox();
+      expect(field.x).toBeGreaterThanOrEqual(box.x - 1);
+      expect(field.x + field.width).toBeLessThanOrEqual(box.x + box.width + 1);
+      expect(field.y + field.height).toBeLessThanOrEqual(box.y + box.height + 1);
+
+      // the phone: the pad of seven buttons, my purse, my launcher and level, and one line
+      const alice = pages.Alice, me = p.Alice.id;
+      await expect(alice.getByTestId('tp-card')).toBeVisible();
+      await expect(alice.getByTestId('tp-word')).toHaveText('Watch the shared screen');
+      for (const b of ['tp-hop-left', 'tp-hop-right', 'tp-switch', 'tp-big', 'tp-send-swarm', 'tp-send-brute', 'tp-level']) {
+        await expect(alice.getByTestId(b)).toBeVisible();
+        expect((await alice.getByTestId(b).boundingBox()).height).toBeGreaterThanOrEqual(56);
+      }
+      await expect(alice.getByTestId('tp-my-weapon')).toHaveText('Snowball');
+      await expect(alice.getByTestId('tp-my-level')).toHaveText('Level 1');
+      await expect(alice.getByTestId('tp-level')).toBeDisabled();                       // 4 coins: a level costs 10
+      await expect(alice.getByTestId('tp-send-brute')).toBeDisabled();
+
+      // Hop: the elf stands on another post on the shared screen
+      const elf = tv.getByTestId(`tp-elf-${me}`);
+      const was = await elf.getAttribute('data-post');
+      await expect(elf).toHaveAttribute('data-weapon', 'snowball');
+      const right = alice.getByTestId('tp-hop-right');
+      await tap(alice, (await right.isEnabled()) ? 'tp-hop-right' : 'tp-hop-left');
+      await expect(elf).not.toHaveAttribute('data-post', was);
+      expect((await arena(r.roomCode)).state.field.shooters.find((s) => s.id === me).post).not.toBe(Number(was));
+      // Switch: the next launcher, on the shared screen and on the phone
+      await tap(alice, 'tp-switch');
+      await expect(elf).toHaveAttribute('data-weapon', 'cannon');
+      await expect(alice.getByTestId('tp-my-weapon')).toHaveText('Cannon');
+
+      // team B is down to its last present and a toy is at its tree (the long game is the unit tests' job): it ends at once
+      const a1 = await arena(r.roomCode);
+      const f = a1.state.field;
+      const sides = [f.sides[0], { ...f.sides[1], lives: 1 }];
+      const units = [{ id: 'e2e', foe: 1, kind: 'brute', pos: 0.97, hp: 999, max: 999, v: 0.03 }];
+      await H.dbPut(r.roomCode, 'arena/state', { ...a1.state, field: { ...f, asOf: Date.now(), nextWaveAt: Date.now() + 60000, sides, units } });
+      await H.dbPut(r.roomCode, 'arena/deadlines', [{ id: 'end', at: a1.state.endsAt }, { id: 'tick', at: Date.now() + 400 }]);
+      await H.dbPut(r.roomCode, 'arena/stateVersion', a1.stateVersion + 50);
+      const done = await H.waitForGame(r.roomCode, (g) => (g.arena?.lifecycle === 'completed' ? g : false), { label: 'a tree with no presents', timeout: 40000 });
+      expect(done.arena.result).toMatchObject({ status: 'resolved', reason: 'the other team has no presents left' });
+      expect(done.arena.result.duel.winningDuelistId).toBe(a1.state.teams[0].captainId);
+      await expect(tv.getByTestId('ceremony-headline')).toContainText('team wins!', { timeout: 8000 });
+      await expect(tv.getByTestId('tp-presents-B')).toContainText('0');
+      const mine = a1.state.teams.find((t) => t.members.includes(me)).teamId;
+      await expect(alice.getByTestId('tp-word')).toContainText(mine === 'A' ? 'Your team won!' : 'The other team won.');
+      // practice only: nothing was won
+      expect((await H.dbGet(r.roomCode, 'phase'))).toBe('lobby');
+      expect([...r.errors, ...phoneErrors, ...tvErrors]).toEqual([]);
+    } finally {
+      await tvCtx.close();
+      await r.hostCtx.close();
+      for (const c of contexts) await c.close();
+    }
+  });
+}

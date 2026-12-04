@@ -113,6 +113,29 @@ html {
   animation: hm-rise 0.6s var(--mo-out) 0.16s both;
 }
 .hm-tag span { color: var(--pink-text); font-weight: 700; }
+/* the hook: the claim as a bold line, and grandma's half on a white label set at a slight angle under it, with
+   grandma on the label's right end. The label is black with white words in the heading face: not the pink marker hand of the
+   site's other angled notes, so it reads as part of the tagline */
+.hm-quip { display: grid; grid-template-columns: auto auto; grid-template-areas: "claim gran" "aside gran"; justify-content: start; align-items: center; row-gap: 30px; margin-top: var(--s-4); animation: hm-rise 0.6s var(--mo-out) 0.18s both; }
+.hm-quip-t { display: contents; }
+.hm-quip-1 { grid-area: claim; font: 700 var(--hm-h4)/1.15 var(--f6-disp); letter-spacing: -0.02em; color: var(--ink); }
+.hm-quip-1 span { color: var(--pink-text); }
+.hm-quip-2 {
+  grid-area: aside; margin-left: 18px; padding: 9px 58px 10px 16px; border-radius: 14px; background: var(--ink);   /* the site's black label, like its sticker badges */
+  box-shadow: 0 8px 22px rgba(13, 16, 24, .10), 0 1px 0 rgba(13, 16, 24, .05);
+  font: 600 calc(var(--hm-h4) * 0.8)/1.2 var(--f6-disp); letter-spacing: -0.015em; color: #fff;
+  transform: rotate(-2.5deg); transform-origin: left center;
+}
+.hm-quip img { grid-area: gran; position: relative; z-index: 1; max-width: none; width: 90px; height: 90px; align-self: center; margin: 6px 0 -14px -42px; transform: rotate(8deg); }
+@media (max-width: 640px) {
+  /* on a phone the white elephant line is the one tagline under the headline */
+  .hm-tag { display: none; }
+  .hm-quip-1 { font-size: clamp(1rem, 4.6vw, 1.2rem); }
+  .hm-quip-2 { margin-left: 4px; padding: 8px 40px 9px 12px; font-size: clamp(0.84rem, 3.8vw, 1rem); white-space: nowrap; }
+  .hm-quip { row-gap: 24px; }
+  .hm-quip img { width: 68px; height: 68px; margin: 4px 0 -12px -32px; }
+}
+.hm-quip + .hm-lede { margin-top: var(--s-5); }
 .hm-lede { margin-top: var(--s-4); max-width: 31em; font-size: var(--hm-t-lead); line-height: 1.45; color: var(--ink2); animation: hm-rise 0.6s var(--mo-out) 0.22s both; }
 .hm-actions { margin-top: var(--s-5); width: 100%; display: flex; flex-direction: column; align-items: flex-start; gap: var(--s-4); animation: hm-rise 0.6s var(--mo-out) 0.28s both; }
 .hm-host-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3) var(--s-5); }
@@ -293,7 +316,7 @@ html {
   background: #fff; border-radius: 4.4cqw; border: 0.5cqw solid var(--ink); box-shadow: 1.2cqw 1.2cqw 0 var(--ink);
   transform: rotate(-2deg);
 }
-.b-gift img { width: 19cqw; height: 19cqw; margin: 0 auto; }
+.b-gift img { width: 23cqw; height: 23cqw; margin: -1.5cqw auto -1cqw; }
 .b-gift b { display: block; margin-top: 1.6cqw; font: 700 3.7cqw/1.05 var(--f6-disp); letter-spacing: -0.02em; color: var(--ink); text-wrap: balance; }
 .b-by { display: inline-block; margin-top: 1.8cqw; font: 700 2cqw/1 var(--f6-body); color: var(--ink2); background: var(--bg2); padding: 1cqw 1.8cqw; border-radius: 999px; }
 .b-tag { position: absolute; top: -2.4cqw; left: -1.6cqw; transform: rotate(-6deg); }
@@ -315,38 +338,40 @@ html {
 .b-top { position: absolute; left: 50%; bottom: -5.6cqw; transform: translateX(-50%) rotate(-4deg); }
 
 /* 3, the top bid duels for it: the red and green corners, the ink VS, the wheel */
-.d-red, .d-green { position: absolute; z-index: 0; top: 0; bottom: 0; width: 37%; }
+/* the duel as the shared screen shows it: red fills the left and green the right, and the wheel sits over the
+   middle on a disc of the page's ground, so each corner curves in round it */
+.d-red, .d-green { position: absolute; z-index: 0; top: 0; bottom: 0; width: 50%; }
 .d-red { left: 0; background: var(--accent); }
 .d-green { right: 0; background: var(--accent2); }
-.d-lab { top: 5cqw; font-size: 2.3cqw; }
-.d-lab-r { left: 18.5%; transform: translateX(-50%) rotate(-3deg); box-shadow: 0.7cqw 0.7cqw 0 #ffc2d1; }
-.d-lab-g { left: 81.5%; transform: translateX(-50%) rotate(3deg); box-shadow: 0.7cqw 0.7cqw 0 #a7ecd5; }
-.d-av { top: 12.5cqw; width: 19cqw; border-radius: 4.6cqw; }
-.d-av-r { left: 18.5%; transform: translateX(-50%) rotate(-4deg); }
-.d-av-g { left: 81.5%; transform: translateX(-50%) rotate(4deg); }
+.d-lab { top: 9cqw; font-size: 2cqw; }
+.d-lab-r { left: 12.5%; transform: translateX(-50%) rotate(-3deg); box-shadow: 0.7cqw 0.7cqw 0 #ffc2d1; }
+.d-lab-g { left: 87.5%; transform: translateX(-50%) rotate(3deg); box-shadow: 0.7cqw 0.7cqw 0 #a7ecd5; }
+.d-av { top: 16cqw; width: 15cqw; border-radius: 3.8cqw; }
+.d-av-r { left: 12.5%; transform: translateX(-50%) rotate(-4deg); }
+.d-av-g { left: 87.5%; transform: translateX(-50%) rotate(4deg); }
 .d-name {
-  top: 36cqw; font: 700 6.4cqw/1 var(--f6-disp); letter-spacing: -0.03em; color: #fff; text-transform: uppercase;
-  text-shadow: 0.45cqw 0.45cqw 0 var(--ink);
+  top: 35cqw; font: 700 5cqw/1 var(--f6-disp); letter-spacing: -0.03em; color: #fff; text-transform: uppercase;
+  text-shadow: 0.4cqw 0.4cqw 0 var(--ink);
 }
-.d-name-r { left: 18.5%; transform: translateX(-50%); }
-.d-name-g { left: 81.5%; transform: translateX(-50%); }
-.d-vs { left: 50%; top: 2.6cqw; transform: translateX(-50%) rotate(-3deg); font: 700 8cqw/1 var(--f6-disp); letter-spacing: -0.05em; color: var(--ink); text-shadow: 0.5cqw 0.5cqw 0 var(--accent); }
-.d-wheel { left: 50%; top: 13.5cqw; width: 33cqw; aspect-ratio: 1; transform: translateX(-50%); }
+.d-name-r { left: 12.5%; transform: translateX(-50%); }
+.d-name-g { left: 87.5%; transform: translateX(-50%); }
+.d-wheel { left: 50%; top: 5.4cqw; width: 50cqw; aspect-ratio: 1; transform: translateX(-50%); }
+.d-wheel::before { content: ''; position: absolute; inset: -4.5%; border-radius: 50%; background: var(--bg2); box-shadow: 0 0 0 0.5cqw rgba(13, 16, 24, .14); }
 .d-disc { position: absolute; left: 10.7%; top: 10.7%; width: 78.6%; height: 78.6%; transform: rotate(-30deg); }
 .d-disc path { stroke: #fff; stroke-width: 1.4; }
 .w-pink { fill: var(--accent); } .w-green { fill: var(--accent2); } .w-gold { fill: var(--accent-gold); } .w-blue { fill: var(--accent-blue); }
-.d-ic { position: absolute; left: 50%; top: 50%; width: 7cqw; height: 7cqw; margin: -3.5cqw 0 0 -3.5cqw; }
-.d-ic1 { transform: rotate(0deg) translateY(-8.4cqw) rotate(0deg); }
-.d-ic2 { transform: rotate(60deg) translateY(-8.4cqw) rotate(-60deg); }
-.d-ic3 { transform: rotate(120deg) translateY(-8.4cqw) rotate(-120deg); }
-.d-ic4 { transform: rotate(180deg) translateY(-8.4cqw) rotate(-180deg); }
-.d-ic5 { transform: rotate(240deg) translateY(-8.4cqw) rotate(-240deg); }
-.d-ic6 { transform: rotate(300deg) translateY(-8.4cqw) rotate(-300deg); }
+.d-ic { position: absolute; left: 50%; top: 50%; width: 10.6cqw; height: 10.6cqw; margin: -5.3cqw 0 0 -5.3cqw; }
+.d-ic1 { transform: rotate(0deg) translateY(-12.7cqw) rotate(0deg); }
+.d-ic2 { transform: rotate(60deg) translateY(-12.7cqw) rotate(-60deg); }
+.d-ic3 { transform: rotate(120deg) translateY(-12.7cqw) rotate(-120deg); }
+.d-ic4 { transform: rotate(180deg) translateY(-12.7cqw) rotate(-180deg); }
+.d-ic5 { transform: rotate(240deg) translateY(-12.7cqw) rotate(-240deg); }
+.d-ic6 { transform: rotate(300deg) translateY(-12.7cqw) rotate(-300deg); }
 .d-rim { position: absolute; inset: 0; width: 100%; height: 100%; }
-.d-cap { position: absolute; left: 50%; top: 50%; width: 8.4cqw; height: 8.4cqw; margin: -4.2cqw 0 0 -4.2cqw; }
-.d-ptr { position: absolute; left: 50%; top: -3cqw; width: 8cqw; height: 8cqw; margin-left: -4.1cqw; }
+.d-cap { position: absolute; left: 50%; top: 50%; width: 12.6cqw; height: 12.6cqw; margin: -6.3cqw 0 0 -6.3cqw; }
+.d-ptr { position: absolute; left: 50%; top: -4.4cqw; width: 12cqw; height: 12cqw; margin-left: -6.1cqw; }
 .d-pick {
-  left: 50%; bottom: 3.4cqw; transform: translateX(-50%) rotate(-2deg); display: flex; align-items: center; gap: 1.2cqw;
+  left: 50%; bottom: 2.2cqw; z-index: 3; transform: translateX(-50%) rotate(-2deg); display: flex; align-items: center; gap: 1.2cqw;
   padding: 1.2cqw 3cqw 1.2cqw 1.4cqw; border-radius: 999px; background: var(--ink); color: #fff; white-space: nowrap;
   font: 700 3.6cqw/1 var(--f6-disp); letter-spacing: -0.02em; box-shadow: 0.7cqw 0.7cqw 0 var(--accent);
 }

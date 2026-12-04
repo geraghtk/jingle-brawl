@@ -5,3 +5,5 @@ Disallow: /tv.html
 Disallow: /api/
 Disallow: /debug/
 Disallow: /metrics
+
+Sitemap: https://yuleduel.com/sitemap.xml

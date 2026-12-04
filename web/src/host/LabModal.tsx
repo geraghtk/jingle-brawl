@@ -3,7 +3,7 @@
 // Practice only: nothing is won or lost (core/minigames/lab.ts).
 import { useEffect, useRef, useState } from 'react';
 import type { MatchMode } from '../core/minigames/contracts';
-import { defaultLabMode, isPartyGame, labGames, labModes, NEEDS_DUELISTS, partyFits } from '../core/minigames/lab';
+import { defaultLabMode, isPartyGame, labGames, labModes, NEEDS_DUELISTS, partyFits, previewsOn } from '../core/minigames/lab';
 import { getDef } from '../core/minigames/registry';
 import { BOT_SKILLS, botSkill } from '../core/bots';
 import { Glyphs } from '../ui/icons';
@@ -23,7 +23,7 @@ const SKILL_WORDS = ['Beginner', 'Casual', 'Decent', 'Good', 'Expert'];
 
 export function LabModal({ onClose }: { onClose: () => void }) {
   const { game, send, cfg } = useHost();
-  const games = labGames();
+  const games = labGames(previewsOn(game));   // (the prototypes only where the server allows them)
   const everyone = Object.entries(game.players || {}).filter(([, p]) => p.connected !== false);
   const [gameId, setGameId] = useState(games.find((d) => d.id === 'reindeer_ring_toss')?.id ?? games[0]?.id ?? '');
   const [picked, setPlayers] = useState<string[]>(everyone.map(([id]) => id));
@@ -58,8 +58,9 @@ export function LabModal({ onClose }: { onClose: () => void }) {
       <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem' }}>Try a mini-game on the real phones and the shared screen. Practice only: no gifts, chips or points change hands.</p>
       <label style={{ display: 'block', margin: '0.75rem 0 0.35rem', fontWeight: 700 }} htmlFor="lab-game">Game</label>
       <select id="lab-game" data-testid="lab-game" value={gameId} onChange={(e) => setGameId(e.target.value)} style={field}>
-        {games.map((d) => <option key={d.id} value={d.id}>{`${d.emoji} ${d.label}`}</option>)}
+        {games.map((d) => <option key={d.id} value={d.id} data-preview={d.preview ? 'true' : undefined}>{`${d.emoji} ${d.label}${d.preview ? ' (Prototype)' : ''}`}</option>)}
       </select>
+      {info?.preview && <div className="hint" role="note" data-testid="lab-prototype" style={{ marginTop: 4, fontWeight: 700 }}>Prototype: grey boxes, no art or sound yet. It is here to try the rules.</div>}
       {info && <div className="hint" style={{ marginTop: 4 }}>{info.rules}</div>}
 
       <div style={{ margin: '0.75rem 0 0.35rem', fontWeight: 700 }}>Who plays</div>

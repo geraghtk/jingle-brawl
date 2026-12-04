@@ -49,6 +49,8 @@ describe('no cookies', () => {
 const NOT_A_REQUEST = new Set([
   'localhost', '127.0.0.1', '0.0.0.0',   // this machine: the dev server and the simulator's own pages
   'www.w3.org',                          // the SVG and XML namespaces: names, never fetched
+  'yuleduel.com',                        // the site's own address, in its canonical links and link previews (web/src/site/seo.test.ts)
+  'schema.org',                          // the vocabulary of the landing page's structured data: a name, never fetched
 ]);
 
 /** An address another site would be asked: http(s)://host, or a protocol-relative //host in a url(), src or href. */

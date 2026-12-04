@@ -10,6 +10,7 @@ import { Rooms } from '../room/rooms';
 import { MemoryStore } from '../store/store';
 import { FakeClock } from '../testing/fakeClock';
 import { createAppServer } from './http';
+import { request as httpRequest } from 'node:http';
 import type { ServerOpts } from './http';
 import { Limiter, clientIp } from './limits';
 
@@ -138,5 +139,27 @@ describe('the room server under abuse', () => {
       expect(csp).toContain(`ws://${base.slice('http://'.length)}`);
       expect(csp).toContain("frame-ancestors 'self'");
     }
+  });
+});
+
+describe('one address for the site', () => {
+  it('a page asked for at www.<host> goes to <host> for good, with its path and query; the API, the health check and the plain host are left alone', async () => {
+    const { base } = await boot({ canonicalHost: 'example.test' });
+    const ask = (path: string, host: string) => new Promise<{ status: number; location?: string }>((done, fail) => {
+      const u = new URL(base + path);
+      const req = httpRequest({ host: u.hostname, port: u.port, path: u.pathname + u.search, method: 'GET', headers: { Host: host } }, (res) => { res.resume(); done({ status: res.statusCode!, location: res.headers.location }); });
+      req.on('error', fail); req.end();
+    });
+    expect(await ask('/rules.html?x=1', 'www.example.test')).toEqual({ status: 301, location: 'https://example.test/rules.html?x=1' });
+    expect(await ask('/', 'WWW.Example.test:443')).toEqual({ status: 301, location: 'https://example.test/' });
+    expect((await ask('/healthz', 'www.example.test')).status).toBe(200);
+    expect((await ask('/api/info', 'www.example.test')).status).toBe(200);
+    expect((await ask('/healthz', 'example.test')).location).toBeUndefined();
+    expect((await ask('/rules.html', 'example.test')).status).not.toBe(301);
+  });
+  it('with no address set nothing is redirected', async () => {
+    const { base } = await boot();
+    const res = await fetch(`${base}/api/info`, { headers: { Host: 'www.example.test' }, redirect: 'manual' });
+    expect(res.status).toBe(200);
   });
 });

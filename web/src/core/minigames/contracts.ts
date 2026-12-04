@@ -84,6 +84,9 @@ export interface GameDefinition<C = unknown, S = unknown, A = unknown> {
   bestOf?: number;
   /** Its free-for-all gives every player a score, so it can settle a tied bid between any number (core/tiegame.ts). */
   ranksAll?: boolean;
+  /** A prototype: not one of the registered games (`registered()` leaves it out, so Setup, the wheel, the duel lists and
+   *  the rule pages never see it). Only the Game Lab of a room with `previewGames` can start it (core/minigames/lab.ts). */
+  preview?: true;
   compatibility: CompatibilityManifest;
   validateConfig(raw: unknown): C;
   /** With gift stakes, may this mode always produce one winning duelist (directly or by its tiebreak)? */

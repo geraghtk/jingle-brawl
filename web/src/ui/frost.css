@@ -118,3 +118,6 @@ a.btn { text-decoration: none; }
 [data-motion="lively"] .f6-wiggle { animation: f6Wiggle 0.8s ease-in-out infinite; }
 
 .status-icon .yd-icon, .final-gift-tile .yd-icon { width: 1.2em; height: 1.2em; vertical-align: middle; }
+
+/* the full logo as a page's heading (Setup, the join screen) */
+h1.logo-wrap { margin: 0; font-size: inherit; line-height: 0; }

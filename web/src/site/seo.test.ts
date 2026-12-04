@@ -1,0 +1,54 @@
+// What a search engine and a link preview need from the site: one address per page, a sitemap of exactly the
+// public pages, a robots file that names it, and the words people search for on the front door.
+import { existsSync, readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { describe, expect, it } from 'vitest';
+
+const ROOT = resolve(__dirname, '../../..');
+const read = (f: string) => readFileSync(resolve(ROOT, f), 'utf8');
+const SITE = 'https://yuleduel.com';
+/** Every page a visitor can land on from a search, and its one address. */
+const PUBLIC: Record<string, string> = {
+  'web/index.html': '/', 'web/public/rules.html': '/rules.html', 'web/public/quick-reference.html': '/quick-reference.html',
+  'web/public/play-anywhere.html': '/play-anywhere.html', 'web/player.html': '/join', 'web/contact.html': '/contact.html',
+  'web/public/privacy.html': '/privacy.html', 'web/public/terms.html': '/terms.html',
+};
+
+describe('the site can be found', () => {
+  it.each(Object.entries(PUBLIC))('%s says its one address, and its preview picture by a whole address', (file, path) => {
+    const html = read(file);
+    expect(html.match(/<link rel="canonical" href="([^"]+)">/g)).toHaveLength(1);
+    expect(html).toContain(`<link rel="canonical" href="${SITE}${path}">`);
+    expect(html).toContain(`<meta property="og:url" content="${SITE}${path}">`);
+    expect(html).toContain(`<meta property="og:image" content="${SITE}/og.png">`);
+    expect(html).toMatch(/<title>[^<]{10,70}<\/title>/);
+    const description = html.match(/<meta name="description" content="([^"]+)">/)?.[1] ?? '';
+    expect(description.length, 'description').toBeGreaterThan(50);
+    expect(html).not.toMatch(/name="robots" content="noindex"/);
+  });
+  it('the sitemap lists exactly those pages, and robots.txt names it and keeps the console, the shared screen and the API out', () => {
+    const locs = [...read('web/public/sitemap.xml').matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]).sort();
+    expect(locs).toEqual(Object.values(PUBLIC).map((p) => SITE + p).sort());
+    const robots = read('web/public/robots.txt');
+    expect(robots).toContain(`Sitemap: ${SITE}/sitemap.xml`);
+    for (const out of ['/host.html', '/tv.html', '/api/']) expect(robots).toContain(`Disallow: ${out}`);
+    expect(existsSync(resolve(ROOT, 'web/public/og.png'))).toBe(true);
+  });
+  it('the pages that are not for search say so', () => {
+    for (const f of ['web/host.html', 'web/tv.html', 'web/404.html']) expect(read(f), f).toMatch(/<meta name="robots" content="noindex">/);
+  });
+  it('the front door carries the words people search for, and describes itself to a search engine', () => {
+    const html = read('web/index.html');
+    const description = html.match(/<meta name="description" content="([^"]+)">/)![1];
+    for (const words of ['white elephant', 'Yankee swap', 'Dirty Santa', 'gift exchange', 'party game']) expect(description.toLowerCase(), words).toContain(words.toLowerCase());
+    expect(description.length).toBeLessThanOrEqual(300);
+    const body = html.slice(html.indexOf('<body'));
+    expect(body.toLowerCase()).toContain('white elephant');
+    const ld = JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)![1]);
+    expect(ld).toMatchObject({ '@type': 'WebApplication', name: 'YuleDuel', url: `${SITE}/`, offers: { price: '0' } });
+    expect(html.match(/<script(?![^>]*src=)/g)).toHaveLength(1);   // that block and no other inline script
+  });
+  it('the deploy sends www to the one address', () => {
+    expect(read('fly.toml')).toMatch(/JB_CANONICAL_HOST = "yuleduel\.com"/);
+  });
+});

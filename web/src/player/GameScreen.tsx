@@ -15,6 +15,7 @@ import { ConveyorCard } from './ConveyorCard';
 import { RobotCard } from './RobotCard';
 import { MechaCard } from './MechaCard';
 import { TowerCard } from './TowerCard';
+import { TowerProtoCard } from './TowerProtoCard';
 import { PartyCard } from './PartyCard';
 import { usePlayer } from './PlayerContext';
 import { ReprisalCard } from './ReprisalCard';
@@ -38,6 +39,8 @@ const ARENA_CARDS: Record<string, ComponentType> = {
   nutcracker_knockout: RobotCard,
   mecha_santa: MechaCard,
   elf_tower_wars: TowerCard,
+  tower_race: TowerProtoCard,      // (prototypes: the Game Lab only)
+  tower_clash: TowerProtoCard,
 };
 
 /** How the mini-game ended, over the game's own card (it comes up a moment after the ending). */

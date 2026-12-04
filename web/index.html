@@ -4,11 +4,13 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>YuleDuel: a party game for your gift exchange</title>
-    <meta name="description" content="YuleDuel turns a gift exchange into a party game. Everyone bids on the gifts in secret on their phone or tablet, and the top bidder duels for each one in a mini-game on the shared screen. Nothing to install.">
+    <meta name="description" content="YuleDuel is a free party game for your gift exchange: a white elephant, Yankee swap or Dirty Santa where everyone bids in secret on their phone and the top bidder duels for each gift in a mini-game on the shared screen. Nothing to install.">
     <meta name="theme-color" content="#eceef2">
     <meta property="og:title" content="YuleDuel: a party game for your gift exchange">
-    <meta property="og:description" content="Unwrap, bid in secret, duel for every gift. In one room or on a video call, everyone on their own phone or tablet. Nothing to install.">
-    <meta property="og:image" content="/og.png">
+    <meta property="og:description" content="White elephant, with teeth. Unwrap, bid in secret, duel for every gift. In one room or on a video call, everyone on their own phone or tablet. Nothing to install.">
+    <meta property="og:image" content="https://yuleduel.com/og.png">
+    <meta property="og:url" content="https://yuleduel.com/">
+    <link rel="canonical" href="https://yuleduel.com/">
     <meta property="og:type" content="website">
     <meta name="twitter:card" content="summary_large_image">
     <link rel="icon" href="/icons/favicon-32.png" sizes="32x32" type="image/png">
@@ -20,6 +22,9 @@
     <link rel="stylesheet" href="/pages.css">
     <link rel="stylesheet" href="/site.css">
     <script type="module" src="/src/site/main.ts"></script>
+    <script type="application/ld+json">
+    {"@context":"https://schema.org","@type":"WebApplication","name":"YuleDuel","url":"https://yuleduel.com/","description":"A free party game for a gift exchange (white elephant, Yankee swap, Dirty Santa): everyone bids in secret on their own phone or tablet and the top bidder duels for each gift in a mini-game on a shared screen.","applicationCategory":"GameApplication","genre":"Party game","operatingSystem":"Any (web browser)","browserRequirements":"A current web browser. Nothing to install.","image":"https://yuleduel.com/og.png","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}
+    </script>
 </head>
 <body class="home">
 <a class="hm-skip" href="#main">Skip to the page</a>
@@ -50,7 +55,8 @@
         <div class="hm-copy">
             <h1 class="hm-title fz-riso" id="hm-title">Unwrap. Bid. Duel.</h1>
             <p class="hm-tag">A game of <span>high stakes</span>, <span>low blows</span>, and <span>questionable gifts</span>.</p>
-            <p class="hm-lede">The party game for your gift exchange. Everyone bids in secret on their own phone or tablet, and the top bidder duels for the gift: a mini-game on the shared screen, or any game you like. In one room, or on a video call.</p>
+            <p class="hm-quip"><img src="/art/icons/grandma.webp" alt="" width="160" height="160"><span class="hm-quip-t"><span class="hm-quip-1">White elephant, <span>with teeth.</span></span> <span class="hm-quip-2">Grandma's in. So are her dentures.</span></span></p>
+            <p class="hm-lede">The party game for your gift exchange. Bid in secret on your phone or tablet, then duel for the gift. In one room, or on a video call.</p>
             <div class="hm-actions">
                 <div class="hm-host-row">
                     <a class="btn btn-primary hm-host" href="/host.html"><img src="/art/icons/crown.webp" alt="" width="160" height="160">Host a game</a>
@@ -94,7 +100,7 @@
 <section class="hm-sec hm-night" id="how" aria-labelledby="how-h">
     <div class="hm-in">
         <div class="hm-head">
-            <h2 id="how-h">How a YuleDuel goes</h2>
+            <h2 id="how-h">How a YuleDuel plays</h2>
             <p class="hm-sub">One screen everyone can see, and a phone or tablet in every hand. Four moves, round and round, until every gift has a home.</p>
         </div>
         <ol class="hm-steps">
@@ -124,8 +130,8 @@
                 <span class="hm-n" aria-hidden="true">2</span>
                 <div class="hm-art" aria-hidden="true">
                     <div class="pc b-gift">
-                        <span class="stk pink b-tag">Contested</span>
-                        <img src="/art/icons/gift.webp" alt="" width="160" height="160" loading="lazy">
+                        <span class="stk ink b-tag">Contested</span>
+                        <img src="/art/icons/slippers.webp" alt="" width="160" height="160" loading="lazy">
                         <b>Light-up llama slippers</b>
                         <span class="b-by">Opened by Sam</span>
                     </div>
@@ -150,7 +156,6 @@
                     <span class="pc av c-pink d-av d-av-g"><img src="/art/avatars/gift.webp" alt="" width="256" height="256" loading="lazy"></span>
                     <b class="pc d-name d-name-r">Holly</b>
                     <b class="pc d-name d-name-g">Sam</b>
-                    <span class="pc d-vs">VS</span>
                     <span class="pc d-wheel">
                         <svg class="d-disc" viewBox="-100 -100 200 200" width="200" height="200" focusable="false">
                             <path class="w-pink" d="M0 0L0-100A100 100 0 0 1 86.6-50Z"/>

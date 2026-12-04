@@ -7,7 +7,6 @@
 .setup-v2 .setup-side { position: sticky; top: 28px; display: flex; flex-direction: column; align-items: center; text-align: center; }
 .setup-v2 .setup-hero { gap: 10px; margin-bottom: 18px; }
 .setup-v2 .setup-hero .logo-wrap img { max-width: min(300px, 70vw); max-height: 190px; min-height: 0; }
-.setup-v2 .setup-title { font-size: clamp(2.2rem, 4.4vw, 3.2rem); }
 .setup-v2 .setup-tagline { font-size: 1.05rem; line-height: 1.45; color: var(--muted); max-width: 300px; margin: 0; min-height: 0; }
 .setup-v2 .setup-tagline span { color: var(--accent); }
 
@@ -86,7 +85,6 @@
   .setup-v2 .setup-side { display: contents; }
   .setup-v2 .setup-hero { order: 1; align-self: center; gap: 4px; margin-bottom: 14px; text-align: center; }
   .setup-v2 .setup-hero .logo-wrap img { max-height: 96px; }
-  .setup-v2 .setup-title { font-size: 2rem; }
   .setup-v2 .setup-tagline { font-size: .92rem; max-width: 34ch; }
   .setup-groups { order: 2; width: 100%; max-width: 660px; align-self: center; }
   .setup-foot { order: 3; align-self: center; max-width: 660px; margin: 14px 4px 12px; text-align: center; }

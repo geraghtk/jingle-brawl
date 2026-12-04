@@ -20,6 +20,9 @@ when it is done; what was done is in `CHANGELOG.md`. How the system works is in 
 - The room moving the turn on by itself: the pace of the automatic steps with real people (the pause before the
   bids reveal, before the next name is drawn, before an in-app game starts).
 - The drawn player naming their own gift on their phone.
+- The two Elf Tower Wars prototypes, "you are the tower" on two battlefields (two paths, one field): play both in the
+  Game Lab (`npm run dev`, or `JB_PREVIEW_GAMES=1`) and say which, if either, replaces Elf Tower Wars. Grey boxes: no
+  art or sound. What the simulation shows, and what is not built, is in `docs/games/towers-prototype.md`.
 - Mecha Santa Mayhem and Elf Tower Wars after their redesigns; the Conveyor's factory screen; the Gremlin's table
   and elimination; Sketch-Off's live wall; Whack-an-Elf's stage.
 - The music and the sound cues, old against new, and the wheel's clicks and landing sound (audition page:

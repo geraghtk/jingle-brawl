@@ -54,15 +54,6 @@
             filter: drop-shadow(0 2px 8px rgba(0, 0, 0, 0.1));
         }
 
-        .join-title {
-            font-family: var(--f6-disp);
-            font-size: clamp(2rem, 7vw, 3rem);
-            font-weight: 700;
-            letter-spacing: -0.03em;
-            line-height: 0.98;
-            color: var(--ink);
-            margin: 0;
-        }
 
         .join-tagline {
             display: block !important;

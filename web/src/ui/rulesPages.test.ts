@@ -44,7 +44,7 @@ function rootTokens(css: string): Record<string, string> {
 describe('the rules page covers the code', () => {
   it('has a settings row for every key of DEFAULTS, and no row for a setting that does not exist', () => {
     const rows = [...RULES.matchAll(/data-setting="([^"]+)"/g)].map((m) => m[1]);
-    const keys = Object.keys(DEFAULTS).filter((k) => k !== 'fullBots');   // (the server's own switch: no host can set it, so the rules do not list it)
+    const keys = Object.keys(DEFAULTS).filter((k) => k !== 'fullBots' && k !== 'previewGames');   // (the server's own switches: no host can set them, so the rules do not list them)
     expect(keys.filter((k) => !rows.includes(k)), 'settings without a row').toEqual([]);
     expect(rows.filter((r) => !keys.includes(r)), 'rows naming no setting').toEqual([]);
     expect(new Set(rows).size, 'a setting listed twice').toBe(rows.length);

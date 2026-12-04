@@ -9,7 +9,7 @@ marked as such. The product was renamed YuleDuel on 2026-11-23 (the repo folder 
 - Live on Fly.io (`main` at `046cac5`, one machine in Dallas); the domain's records point at it.
 - A game can be played at any hour (Kevin): "night", "tonight" and "evening" are gone from the pages, the rules
   and the app's own words (the occasion is "the party", one sitting "a game"); `copy.test.ts` keeps them out.
-  The landing page says "Real gifts. Real grudges.", "The host plays too", "pick an avatar" and "How a YuleDuel goes".
+  The landing page says "Real gifts. Real grudges.", "The host plays too", "pick an avatar" and "How a YuleDuel plays".
 - Site spacing, measured (`tools/shots/site-rhythm.mjs`): the landing page's facts strip has the same space above
   and below; the quick card has one gap inside a card, its last card no longer touches the ones above, and its
   cards are ordered so the three columns end level.
@@ -23,6 +23,18 @@ marked as such. The product was renamed YuleDuel on 2026-11-23 (the repo folder 
   blank-tag script, and the tab icons are remade from it. On the landing page the tagline sits closer to the
   logo, the sections sit closer together, the quotes' aside is gold, and the two "Settle it your way" cards have
   a border as solid as their shadow.
+- Found by search (Kevin): a sitemap and its line in `robots.txt`, one canonical address and a whole-address
+  preview picture on every public page, `www.` sent to the main address (`JB_CANONICAL_HOST`), the words people
+  search for (white elephant, Yankee swap, Dirty Santa) in the landing page's description, and structured data
+  there (`web/src/site/seo.test.ts`). The landing hero says "White elephant, with teeth. Grandma's in. So are her
+  dentures."; the join screen and Setup no longer write the name under a logo that already says it.
+- The landing page's first screen (Kevin): under the headline, "White elephant, with teeth." and, on a black
+  label set at a slight angle with grandma and her denture grin on its end, "Grandma's in. So are her dentures.";
+  a shorter paragraph; on a phone the second tagline is gone. Step 2's gift is a pair of light-up llama slippers
+  and its Contested badge is black; step 3 is drawn like the shared screen, with the big wheel. The heading is
+  "How a YuleDuel plays".
+- Two prototypes of a rebuilt Elf Tower Wars (`tower_race`, `tower_clash`) behind `previewGames`
+  (`JB_PREVIEW_GAMES=1`): Game Lab only, never a duel (`docs/games/towers-prototype.md`).
 - Ideas for games in the room by type, with what each needs (Kevin: ring toss on antlers, a speed block tower, a
   puzzle race): `ROOM_IDEAS` in `web/src/core/minigames/remote.ts`, a picker in Setup, a card on the rules page.
 

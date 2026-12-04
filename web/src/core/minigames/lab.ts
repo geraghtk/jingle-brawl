@@ -13,7 +13,7 @@ import type { Game, Plan, PlayerId } from '../types';
 import type { GameDefinition, MatchMode } from './contracts';
 import { assignTeams } from './engines/teams';
 import { pacedConfig } from './pace';
-import { getDef, registered } from './registry';
+import { getDef, previewGames, registered } from './registry';
 import { arenaOf, startArena } from './runtime';
 
 export interface LabSetup { gameId: string; players: PlayerId[]; mode?: MatchMode; duelists?: PlayerId[] }
@@ -44,11 +44,15 @@ export const inLab = (game: Game) => !!game.currentTurn?.lab;
 export const isPartyGame = (id: string): id is PartyType => Object.prototype.hasOwnProperty.call(GAMES, id);
 const PARTY_MIN: Record<PartyType, number> = { whack_elf: 1, sketch_off: 3 };   // a vote needs somebody else's drawings to choose between
 
-/** Everything the lab can start, for its picker. */
-export function labGames(): { id: string; label: string; emoji: string; rules: string; party: boolean }[] {
+/** May this room's Game Lab offer the prototype games (the server's own switch: settings `previewGames`)? */
+export const previewsOn = (game: Pick<Game, 'settings'>): boolean => config(game.settings).previewGames;
+
+/** Everything the lab can start, for its picker. With `previews` (the room's `previewsOn`): the prototypes too, marked. */
+export function labGames(previews = false): { id: string; label: string; emoji: string; rules: string; party: boolean; preview?: true }[] {
   return [
     ...registered().map((d) => ({ id: d.id, label: d.label, emoji: d.emoji, rules: d.rules, party: false })),
     ...(Object.keys(GAMES) as PartyType[]).map((id) => ({ id, label: GAMES[id].label, emoji: GAMES[id].emoji, rules: GAMES[id].rules, party: true })),
+    ...(previews ? previewGames().map((d) => ({ id: d.id, label: d.label, emoji: d.emoji, rules: d.rules, party: false, preview: true as const })) : []),
   ];
 }
 /** Can this party game be tried with `n` players? */
@@ -77,7 +81,8 @@ export function startLab(game: Game, setup: LabSetup, ctx: { now: number; rng: R
     return tx.event(`🧪 Game Lab: practice, nothing is won or lost`, 'duel').plan();
   }
   const def = getDef(setup.gameId);
-  if (!def) return refuse('No such game');
+  // a prototype exists only where the server says so: anywhere else it is as if there were no such game
+  if (!def || (def.preview && !previewsOn(game))) return refuse('No such game');
   if (players.length !== setup.players.length || !players.length) return refuse('Pick players who are in the room');
   const mode = setup.mode ?? defaultLabMode(def, players.length);
   if (!mode || !labModes(def, players.length).includes(mode)) return refuse(`${def.label} can't be played like that with ${players.length} ${players.length === 1 ? 'player' : 'players'}`);

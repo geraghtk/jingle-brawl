@@ -93,13 +93,13 @@ describe('the product is called YuleDuel everywhere a player looks', () => {
     for (const page of ['rules.html', 'quick-reference.html', 'privacy.html', 'terms.html', 'play-anywhere.html']) {
       const html = readFileSync(join(ROOT, 'web/public', page), 'utf8');
       expect(html, page).toContain('<link rel="stylesheet" href="pages.css">');
-      expect(html, page).not.toMatch(/<style|style="|<script(?![^>]*src=)|\son[a-z]+=/);
+      expect(html, page).not.toMatch(/<style|style="|<script(?![^>]*(?:src=|type="application\/ld\+json"))|\son[a-z]+=/);   // (a structured-data block is data: nothing runs)
     }
     // the front door and the 404 page are served at any depth (/, /no/such/page): the same sheet, root-absolute
     for (const page of ['web/index.html', 'web/404.html', 'web/contact.html']) {
       const html = readFileSync(join(ROOT, page), 'utf8');
       expect(html, page).toContain('<link rel="stylesheet" href="/pages.css">');
-      expect(html, page).not.toMatch(/<style|style="|<script(?![^>]*src=)|\son[a-z]+=/);
+      expect(html, page).not.toMatch(/<style|style="|<script(?![^>]*(?:src=|type="application\/ld\+json"))|\son[a-z]+=/);   // (a structured-data block is data: nothing runs)
       expect(html, page).not.toMatch(/(src|href)="(?!\/|#|https?:|mailto:)/);   // nothing relative
     }
   });

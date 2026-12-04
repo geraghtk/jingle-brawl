@@ -326,10 +326,8 @@ export function Setup({ onCreate, error }: { onCreate: (settings: Settings, crit
     <div id="setup-screen" className="setup-screen setup-v2">
       <div className="setup-side">
       <div className="setup-hero">
-        <div className="logo-wrap">
-          <img src="ydlogo3.png" alt="YuleDuel" />
-        </div>
-        <h1 className="setup-title fz-riso">Yule<span style={{ color: 'var(--accent)' }}>Duel</span></h1>
+        {/* the logo's tag says the name: it is the heading, and the name is not written again under it */}
+        <h1 className="logo-wrap"><img src="ydlogo3.png" alt="YuleDuel" /></h1>
         <div className="setup-tagline" id="setup-tagline">
           A game of <span style={{ color: 'var(--accent)', fontWeight: 700 }}>high stakes</span>, <span style={{ color: 'var(--accent)', fontWeight: 700 }}>low blows</span>, and <span style={{ color: 'var(--accent)', fontWeight: 700 }}>questionable gifts</span>.
         </div>

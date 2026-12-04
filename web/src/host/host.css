@@ -190,15 +190,6 @@
             filter: drop-shadow(0 2px 8px rgba(0, 0, 0, 0.1));
         }
 
-        .setup-title {
-            font-family: var(--f6-disp);
-            font-size: clamp(2.75rem, 10vw, 4rem);
-            font-weight: 700;
-            letter-spacing: -0.03em;
-            color: var(--ink);
-            line-height: 0.98;
-            margin: 0;
-        }
 
         .setup-tagline {
             display: block !important;

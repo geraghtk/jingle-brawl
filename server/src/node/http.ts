@@ -36,12 +36,15 @@ export interface ServerOpts {
   giftLinks?: GiftLinkReader;
   /** lets GET /api/feedback answer (the operator reads the contact page's messages): `Authorization: Bearer <token>`. Without one nobody can read them over HTTP. */
   feedbackToken?: string;
+  /** The site's one address for search engines (JB_CANONICAL_HOST, e.g. `yuleduel.com`): a page asked for at
+   *  `www.` that host is sent there for good, so the two addresses are not seen as two sites. */
+  canonicalHost?: string;
 }
 
 const TYPES: Record<string, string> = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json',
   '.png': 'image/png', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.jpg': 'image/jpeg', '.woff2': 'font/woff2',
-  '.webmanifest': 'application/manifest+json', '.txt': 'text/plain; charset=utf-8',
+  '.webmanifest': 'application/manifest+json', '.txt': 'text/plain; charset=utf-8', '.xml': 'application/xml; charset=utf-8',
 };
 /** Worth compressing: text. (Images and woff2 are compressed already.) */
 const COMPRESSIBLE = new Set(['.html', '.css', '.js', '.json', '.svg', '.webmanifest', '.txt']);
@@ -158,7 +161,7 @@ export function debugApiRefusal({ debugApi, trustProxy, nodeEnv }: { debugApi?: 
   return null;
 }
 
-export function createAppServer({ rooms, staticDir, debugApi, limits, trustProxy = false, log = silentLogger, metricsToken, giftLinks, feedbackToken }: ServerOpts) {
+export function createAppServer({ rooms, staticDir, debugApi, limits, trustProxy = false, log = silentLogger, metricsToken, giftLinks, feedbackToken, canonicalHost }: ServerOpts) {
   const metrics = new Metrics();
   metrics.gauge('jb_rooms_live', () => rooms.size);
   metrics.gauge('jb_sockets_open', () => ws.size);
@@ -237,6 +240,12 @@ export function createAppServer({ rooms, staticDir, debugApi, limits, trustProxy
       const parts = url.pathname.split('/').filter(Boolean);
 
       if (url.pathname === '/healthz') return json(res, 200, { ok: true, now: rooms.clock.now() });
+      // one address for the site: www.<host> goes to <host> for good (pages only: the API and sockets answer where they are asked)
+      if (canonicalHost && (req.method === 'GET' || req.method === 'HEAD') && !url.pathname.startsWith('/api/')
+        && String(req.headers.host || '').toLowerCase().split(':')[0] === `www.${canonicalHost}`) {
+        res.writeHead(301, { Location: `https://${canonicalHost}${url.pathname}${url.search}`, 'Cache-Control': 'public, max-age=3600' });
+        return res.end();
+      }
       // the TV's Wi-Fi join link; behind a proxy the page's own address is the link
       // and the critics this server offers beyond the fixed list (the operator's own endpoint: its name and whether it is
       // this machine, never its address)

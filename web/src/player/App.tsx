@@ -24,8 +24,8 @@ const params = new URLSearchParams(location.search);
 function Hero() {
   return (
     <div className="join-hero">
-      <div className="logo-wrap"><img src="ydlogo3.png" alt="YuleDuel" /></div>
-      <h1 className="join-title fz-riso">Yule<span style={{ color: 'var(--accent)' }}>Duel</span></h1>
+      {/* the logo's tag says the name: it is the heading, and the name is not written again under it */}
+      <h1 className="logo-wrap"><img src="ydlogo3.png" alt="YuleDuel" /></h1>
       <div className="join-tagline">A game of <span>high stakes</span>, <span>low blows</span>, and <span>questionable gifts</span>.</div>
     </div>
   );
