@@ -70,3 +70,82 @@
 .tp-btn.level { grid-column: 1 / -1; }
 .tp-cost { position: absolute; right: 8px; top: 6px; min-width: 24px; height: 24px; padding: 0 6px; box-sizing: border-box; border-radius: 999px; display: grid; place-items: center; background: #ffc21a; box-shadow: 0 0 0 2px #1d2a3a; font: 900 13px/1 var(--f6-disp, system-ui); color: #1d2a3a; }
 @media (max-height: 640px) { .tp-pad { gap: 6px; } .tp-btn small { display: none; } .tp-mine { padding: 6px 10px; font-size: 14px; } }
+/* the one path: a little flag where each team's toys have got to this wave */
+.tp-flag line { stroke: #1d2a3a; stroke-width: .5; }
+.tp-flag polygon { stroke: #1d2a3a; stroke-width: .3; }
+
+/* ---- the one field: Santa's village (host/VillageField.tsx). The painted map is the whole 16:9 picture, the
+   top bar floats over its sky; everything on it is sized in the map's units (--u: 192 across). */
+.tp-stage.clash { background: #e6eef6; }
+.tp-stage.clash .tp-fieldwrap { position: absolute; inset: 0; margin: 0; overflow: hidden; }
+.tp-stage.clash .tp-hud { position: absolute; left: 0; right: 0; top: 0; z-index: 30; height: 14cqh; padding: 1cqh 1.2cqw 0; pointer-events: none; }
+.tp-stage.clash .ah-team.tp-team { gap: .45cqh; padding: .8cqh 1.1cqw .9cqh; background: rgba(255, 255, 255, .93); }
+.tp-stage.clash .tp-boxes i { width: 1.9cqh; height: 1.9cqh; }
+.tp-stage.clash .tp-presents b { font-size: 3.1cqh; }
+.tp-stage.clash .tp-incoming { font-size: 1.7cqh; }
+/* The play area is 16:9 and always whole on the screen. The village is painted a fifth further on every side
+   (the map is 140% of the play area each way), so a screen of another shape shows more village, never a bar. */
+.vl-field { isolation: isolate; flex: none; aspect-ratio: 16 / 9; width: min(100cqw, 100cqh * 16 / 9); border-radius: 0; overflow: visible; box-shadow: none; background: #e6eef6; }
+.vl-field > * { --u: calc(100cqw / 192); }
+.vl-map { position: absolute; left: -20%; top: -20%; width: 140%; height: 140%; max-width: none; display: block; user-select: none; }
+.vl-under { z-index: 1; }
+.vl-over { z-index: 2500; pointer-events: none; }
+.vl-reach { fill: none; stroke-width: 10.6; stroke-linecap: round; stroke-linejoin: round; opacity: .09; }
+.vl-reach.frost { stroke: #49b4f2; opacity: .26; }
+.vl-reach.cannon { stroke-width: 11.4; opacity: .12; }
+.vl-reach.idle { opacity: .06; }
+.vl-mark ellipse { fill: none; stroke-width: .7; stroke-dasharray: 1.6 1.2; opacity: .85; }
+
+/* a tower: its foot at the post, its team's pennant, its number while nobody stands in it */
+.vl-tower { position: absolute; width: 0; height: 0; }
+.vl-tower-art { position: absolute; left: 0; bottom: 0; transform: translateX(-50%); display: block; line-height: 0; }
+.vl-tower img { display: block; height: calc(var(--u) * 9.6); filter: drop-shadow(calc(var(--u) * .5) calc(var(--u) * .4) calc(var(--u) * .5) rgba(60, 86, 130, .38)); user-select: none; }
+.vl-tower.manned img { height: calc(var(--u) * 12.6); animation: moPop .28s cubic-bezier(.3, 1.4, .5, 1) both; transform-origin: 50% 100%; }
+.vl-pennant { position: absolute; left: calc(var(--u) * -3.3); bottom: calc(var(--u) * 6.4); width: calc(var(--u) * .28); height: calc(var(--u) * 4.4); background: #1d2a3a; border-radius: 1px; }
+.vl-tower.manned .vl-pennant { bottom: calc(var(--u) * 8.4); }
+.vl-pennant::after { content: ''; position: absolute; right: 100%; top: 0; width: calc(var(--u) * 2.7); height: calc(var(--u) * 2); background: var(--team); clip-path: polygon(100% 0, 0 50%, 100% 100%); filter: drop-shadow(0 0 0 #1d2a3a); }
+.vl-num { position: absolute; left: 0; bottom: calc(var(--u) * 2.2); transform: translateX(-50%); min-width: calc(var(--u) * 2.6); height: calc(var(--u) * 2.6); border-radius: 999px; display: grid; place-items: center; background: #fff; color: #4a566a; box-shadow: 0 0 0 calc(var(--u) * .3) var(--team); font: 900 calc(var(--u) * 1.7)/1 var(--f6-disp, system-ui); }
+
+/* an elf: the player's face on its tower's wall, ringed in its team's colour */
+.tp-elf.vl-elf { transition: left .7s cubic-bezier(.5, 0, .3, 1), top .7s cubic-bezier(.5, 0, .3, 1); }
+.tp-elf.vl-elf .f6-avatar { width: calc(var(--u) * 5.8) !important; height: calc(var(--u) * 5.8) !important; background: #fff; box-shadow: 0 0 0 calc(var(--u) * .6) var(--team), 0 0 0 calc(var(--u) * .85) #1d2a3a, 0 0 calc(var(--u) * 1.4) calc(var(--u) * 1.5) rgba(255, 244, 190, .95), 0 0 calc(var(--u) * 3.4) calc(var(--u) * 2.2) rgba(255, 205, 70, .6); }
+.tp-elf.vl-elf.idle .f6-avatar { opacity: 1; filter: saturate(.55) brightness(1.05); box-shadow: 0 0 0 calc(var(--u) * .6) var(--team), 0 0 0 calc(var(--u) * .85) #1d2a3a; }
+.tp-elf.vl-elf .tp-pips { top: calc(var(--u) * 3.8); gap: calc(var(--u) * .3); }
+.tp-elf.vl-elf .tp-pips i { width: calc(var(--u) * 1.05); height: calc(var(--u) * 1.05); box-shadow: 0 0 0 calc(var(--u) * .22) #1d2a3a; }
+.tp-elf.vl-elf .tp-miss { top: calc(var(--u) * -5); font-size: calc(var(--u) * 1.7); text-shadow: 0 0 calc(var(--u) * .4) #fff, 0 0 calc(var(--u) * .4) #fff; }
+
+/* a wind-up toy: on a disc of its team's colour, stepping along, its health over its head once it is hurt */
+.vl-toy { position: absolute; width: 0; height: 0; }
+.vl-disc { position: absolute; left: 0; top: 0; width: calc(var(--u) * var(--h) * .74); height: calc(var(--u) * var(--h) * .37); transform: translate(-50%, -38%); border-radius: 50%; background: var(--team); box-shadow: 0 0 0 calc(var(--u) * .28) #1d2a3a; }
+.vl-step { position: absolute; left: 0; bottom: calc(var(--u) * var(--h) * -.08); transform-origin: 50% 100%; animation: moWiggle .46s ease-in-out infinite; animation-delay: var(--d, 0ms); }
+.vl-step img { position: absolute; left: 0; bottom: 0; height: calc(var(--u) * var(--h)); transform: translateX(-50%); user-select: none; }
+.vl-step img.flip { transform: translateX(-50%) scaleX(-1); }
+.vl-toy.brute .vl-step { animation-duration: .7s; }
+.vl-toy.mouse .vl-step { animation-duration: .3s; }
+/* knocked back by a toy coming the other way: it rattles on the spot; slowed by frost: it goes blue and steps slowly */
+.vl-toy.knocked .vl-step { animation: moShake .3s ease-in-out infinite; }
+.vl-toy.slowed .vl-step { animation-duration: 1s; }
+.vl-toy.slowed .vl-step img { filter: sepia(1) hue-rotate(165deg) saturate(2.2) brightness(1.08); }
+.vl-hp { position: absolute; left: 0; bottom: calc(var(--u) * (var(--h) + .5)); width: calc(var(--u) * 4.4); height: calc(var(--u) * .8); transform: translateX(-50%); border-radius: 999px; background: #1d2a3a; box-shadow: 0 0 0 calc(var(--u) * .22) #1d2a3a; overflow: hidden; }
+.vl-hp i { display: block; height: 100%; background: #6fe08a; border-radius: 999px; }
+
+/* what flies: a snowball and a cannonball with a tail and a burst where they land, a frost launcher's stream of
+   snowflakes, the Big One's gold bolt and star, a bonk between two toys that have bumped */
+.vl-ball { fill: #fff; stroke: #1d2a3a; stroke-width: .38; }
+.vl-ball.cannon { fill: #2b3445; }
+.vl-glint { fill: #fff; opacity: .85; }
+.vl-shot.snowball .vl-glint { fill: #cfe6ff; }
+.vl-tail { fill: #fff; }
+.vl-shot.cannon .vl-tail { fill: #ff9a3d; }
+.vl-smoke { fill: #f4f6fa; stroke: #9db2cc; stroke-width: .2; }
+.vl-splat circle { fill: #fff; stroke: #8fb0d6; stroke-width: .25; }
+.vl-blast circle { fill: none; stroke: #ff7a2e; stroke-width: 1.1; }
+.vl-blast circle.core { fill: #ffd24a; stroke: #fff; stroke-width: .5; }
+.vl-frost line { stroke: #9fdcff; stroke-width: 1.5; stroke-linecap: round; opacity: .32; }
+.vl-flake { fill: none; stroke: #fff; stroke-width: .42; stroke-linecap: round; filter: drop-shadow(0 0 .5px #2f8fd6); }
+.vl-big { fill: #ffd24a; stroke: #fff; stroke-width: .35; }
+.vl-star { fill: #fff3b0; stroke: #f2a900; stroke-width: .5; stroke-linejoin: round; }
+.vl-bang { fill: none; stroke: #ffc21a; stroke-width: 1.2; }
+.vl-bonk { fill: #ffe14d; stroke: #1d2a3a; stroke-width: .4; stroke-linejoin: round; }
+.vl-puff circle { fill: #fff; stroke: #9db2cc; stroke-width: .25; }
+.vl-loss { font: 900 5.4px/1 var(--f6-disp, system-ui); fill: #d92d4b; stroke: #fff; stroke-width: 1.1; paint-order: stroke; text-anchor: middle; }

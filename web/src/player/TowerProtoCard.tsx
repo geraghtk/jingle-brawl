@@ -6,7 +6,7 @@
 import { ArenaWatch } from '../ui/ArenaWatch';
 import { getDef } from '../core/minigames/registry';
 import { levelCost, maxLevel, purseOf, throwing } from '../core/minigames/engines/paths';
-import { hopTarget, padDir, postNumber, protoView } from '../core/minigames/towerproto/view';
+import { hopLabel, hopTarget, padDir, postNumber, protoView } from '../core/minigames/towerproto/view';
 import { useArenaNow } from '../net/hooks';
 import { arenaPress, teamOutcome, useOnDrop, useSaid, UsThem } from '../ui/arenaPhone';
 import { secsLeft } from '../ui/clock';
@@ -75,7 +75,7 @@ export function TowerProtoCard() {
         {hops.map(({ lr, dir, to }) => (
           <button key={lr} type="button" className="tp-btn hop" disabled={!running || to == null} data-testid={lr < 0 ? 'tp-hop-left' : 'tp-hop-right'}
             onPointerDown={(e) => { e.preventDefault(); if (running) void press({ kind: 'hop', dir }); }}>
-            <b>{lr < 0 ? 'Hop left' : 'Hop right'}</b>
+            <b>{hopLabel(p, lr)}</b>
             <small>{to == null ? 'no free post' : `to post ${postNumber(p, ti, to)}`}</small>
           </button>
         ))}

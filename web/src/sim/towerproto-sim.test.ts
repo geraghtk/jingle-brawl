@@ -36,3 +36,17 @@ it('the report has a row for each team size of both prototypes', () => {
   for (const id of IDS) expect(text).toContain(id);
   for (const [label] of MATCHES) expect(text.split(`| ${label} |`).length).toBe(3);
 });
+
+describe('tower_clash played by bots: the maps', () => {
+  it('games are played on different maps, forked ones among them, and each side wins on them about as often', () => {
+    const games = Array.from({ length: 60 }, (_, i) => protoGame('tower_clash', [3, 3], i + 1));
+    const maps = new Set(games.map((g) => g.map));
+    expect(maps.size).toBeGreaterThan(5);
+    const forked = games.filter((g) => g.map > 0);
+    expect(forked.length).toBeGreaterThan(40);
+    expect(forked.every((g) => g.ended)).toBe(true);
+    const a = forked.filter((g) => g.winner === 'A').length / forked.length;
+    expect(a).toBeGreaterThan(0.3); expect(a).toBeLessThan(0.7);
+    expect(protoGame('tower_race', [2, 2], 3).map).toBe(0);
+  });
+});

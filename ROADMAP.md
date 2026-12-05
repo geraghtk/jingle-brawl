@@ -20,9 +20,14 @@ when it is done; what was done is in `CHANGELOG.md`. How the system works is in 
 - The room moving the turn on by itself: the pace of the automatic steps with real people (the pause before the
   bids reveal, before the next name is drawn, before an in-app game starts).
 - The drawn player naming their own gift on their phone.
-- The two Elf Tower Wars prototypes, "you are the tower" on two battlefields (two paths, one field): play both in the
-  Game Lab (`npm run dev`, or `JB_PREVIEW_GAMES=1`) and say which, if either, replaces Elf Tower Wars. Grey boxes: no
-  art or sound. What the simulation shows, and what is not built, is in `docs/games/towers-prototype.md`.
+- Elf Tower Wars on one field in Santa's village (`tower_clash` in the Game Lab with `npm run dev`, or
+  `JB_PREVIEW_GAMES=1`): play it and say when it replaces today's Elf Tower Wars. Not built: sound, the phone in the
+  village's look, the setting for how many play at once. `docs/games/towers-prototype.md`.
+- Elf Tower Wars maps (`docs/games/towers-prototype.md`, "The maps"): nine are baked, eight with forks, and a game
+  picks one from its seed. For the owner to look at and say: which maps stay (a contact sheet, or play them: maps 4
+  and 8 are tight in the middle), and whether a host should be able to choose. Not built: a street generator (the
+  eight are four layouts and their upside-down twins: a search over a grid found too few good streets), maps drawn
+  live so every game differs, a fork across the middle, a street with more than one fork a half.
 - Mecha Santa Mayhem and Elf Tower Wars after their redesigns; the Conveyor's factory screen; the Gremlin's table
   and elimination; Sketch-Off's live wall; Whack-an-Elf's stage.
 - The music and the sound cues, old against new, and the wheel's clicks and landing sound (audition page:

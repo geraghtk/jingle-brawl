@@ -1,0 +1,11 @@
+{
+ "style": "A single game sprite of {subject}. Seen from above at a three-quarter angle, like a piece on a tower defence game map. Bold cartoon illustration with a thick dark outline as its outermost edge, flat colours with simple shading, soft muted wintry palette, No white border, no outer rim, no ground, no drop shadow, not a sticker. One object only, whole and fully inside the picture, isolated on a plain solid flat medium grey background, no text, no letters.",
+ "items": {
+  "toy-red": "a cute wind-up tin toy soldier marching, red coat and tall red hat, a big brass wind-up key in its back, round rosy cheeks, chunky and simple",
+  "mouse-red": "a tiny cute wind-up clockwork toy mouse scurrying, wearing a red scarf, a brass wind-up key on its back, big round ears, chunky and simple",
+  "brute-red": "a big chunky wind-up toy teddy bear stomping, wearing a red knitted jumper and red bobble hat, a large brass wind-up key in its back, grumpy determined face",
+  "toy-green": "a cute wind-up tin toy soldier marching, green coat and tall green hat, a big brass wind-up key in its back, round rosy cheeks, chunky and simple",
+  "mouse-green": "a tiny cute wind-up clockwork toy mouse scurrying, wearing a green scarf, a brass wind-up key on its back, big round ears, chunky and simple",
+  "brute-green": "a big chunky wind-up toy teddy bear stomping, wearing a green knitted jumper and green bobble hat, a large brass wind-up key in its back, grumpy determined face"
+ }
+}

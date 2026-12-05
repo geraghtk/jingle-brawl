@@ -17,6 +17,7 @@ import { SIDE_COLORS } from '../ui/teamColors';
 import '../ui/arena.css';
 import '../ui/towerproto.css';
 import { useHost } from './HostContext';
+import { VillageField } from './VillageField';
 
 /** How big a toy is drawn, in the picture's units. */
 const SIZE: Record<string, number> = { mouse: 1.3, soldier: 2, brute: 3.3 };
@@ -40,6 +41,7 @@ export function TowerProtoStage() {
   const name = (id: string) => nameOf(game, id, 'Someone');
   const winner = over ? v.teams.find((t) => t.teamId === v.winner) : null;
   const paths = p.layout === 'race' ? [0, 1] : [0];
+  const village = p.layout === 'clash';                  // the one field is Santa's village (VillageField)
   const posOf = (u: { pos: number; v: number }) => unitAt(u, f.asOf, fnow);
   const elfAt = (s: Shooter) => postPoint(p, s.side, s.post);
   const elf = (id: string | undefined) => f.shooters.find((s) => s.id === id);
@@ -51,7 +53,7 @@ export function TowerProtoStage() {
     return (
       <TeamPanel className="tp-team" side={i === 0 ? 'left' : 'right'} color={SIDE_COLORS[i]} won={winner === t} lost={!!winner && winner !== t} testId={`tp-team-${t.teamId}`}>
         <div className="ah-team-head tp-team-head">
-          <span className="ah-team-name">Team {t.teamId}</span>
+          <span className="ah-team-name">{village ? (i === 0 ? 'Red elves' : 'Green elves') : `Team ${t.teamId}`}</span>
           <span className="tp-presents" role="img" aria-label={`${lives} of ${p.lives} presents`} data-testid={`tp-presents-${t.teamId}`}>
             <span className="tp-boxes" aria-hidden>{Array.from({ length: p.lives }, (_, k) => <i key={k} className={k < lives ? 'on' : ''} />)}</span>
             <b>{lives}</b>
@@ -80,10 +82,11 @@ export function TowerProtoStage() {
         {v.teams[0] && panel(v.teams[0], 0)}
         <ArenaClock className="tp-clock" testId="tp-clock" labelTestId="tp-wave" hurryAt={10} secs={v.stage === 'running' ? secsLeft(v.endsAt, now) : null}
           label={over ? 'Game over' : v.stage === 'sudden' ? 'Sudden death' : f.wave ? `Wave ${f.wave}` : 'Here they come'}
-          after={v.stage === 'sudden' ? <span className="tp-sudden" data-testid="tp-sudden">The next present taken decides</span> : <span className="tp-proto">Prototype</span>} />
+          after={v.stage === 'sudden' ? <span className="tp-sudden" data-testid="tp-sudden">The next present taken decides</span> : village ? null : <span className="tp-proto">Prototype</span>} />
         {v.teams[1] && panel(v.teams[1], 1)}
       </ArenaHud>
       <div className="tp-fieldwrap">
+        {village ? <VillageField game={game} f={f} p={p} now={now} fnow={fnow} over={over} name={name} /> : (
         <div className="tp-field" data-testid="tp-field">
           <svg className="tp-svg" viewBox={`0 0 ${FIELD_W} ${FIELD_H}`} aria-hidden>
             {/* the path(s), and the tree at the end the toys walk at */}
@@ -143,6 +146,16 @@ export function TowerProtoStage() {
               const q = unitPoint(p, e.side, e.pos ?? 0);
               return <circle key={`pop${e.n}`} className="tp-pop" cx={q.x} cy={q.y} r={2 + ((now - e.at) / 400) * 3} />;
             })}
+            {/* the one path: how far each team's toys have got this wave (a flag in the team's colour), and who took the street */}
+            {p.street != null && [0, 1].map((side) => {
+              if (!(f.reach[side] > 0.02)) return null;
+              const q = unitPoint(p, side, f.reach[side]);
+              return <g key={`flag${side}`} className="tp-flag" data-testid={`tp-flag-${1 - side}`}><line x1={q.x} y1={q.y + 4.4} x2={q.x} y2={q.y - 6.4} /><polygon points={`${q.x},${q.y - 6.4} ${q.x + (side === 0 ? -4 : 4)},${q.y - 5} ${q.x},${q.y - 3.6}`} fill={SIDE_COLORS[1 - side]} /></g>;
+            })}
+            {f.events.filter((e) => e.kind === 'street' && recent(e, now, 1800)).map((e) => {
+              const q = unitPoint(p, e.side, 1);
+              return <text key={`street${e.n}`} className="tp-leak" data-testid="tp-street" x={q.x} y={q.y - 8 - ((now - e.at) / 1800) * 3}>-1 street</text>;
+            })}
             {f.events.filter((e) => e.kind === 'leak' && recent(e, now, 1100)).map((e) => {
               const q = unitPoint(p, e.side, 1);
               return <text key={`leak${e.n}`} className="tp-leak" x={q.x} y={q.y - 8 - ((now - e.at) / 1100) * 3}>-{p.units[e.what || '']?.leak ?? 1}</text>;
@@ -163,6 +176,7 @@ export function TowerProtoStage() {
             );
           })}
         </div>
+        )}
       </div>
     </div>
   );

@@ -17,6 +17,8 @@ export interface ProtoGame {
   presents: [number, number]; sends: [number, number]; levels: [number, number]; waves: number;
   /** Hurt done, both teams together, by what did it. */
   dealt: Record<string, number>;
+  /** The village map the game was on (the one field: 0 is the first, the others have forks). */
+  map: number;
 }
 
 /** What a team mostly spends its coins on: `send` never levels up, `level` never sends (absent: as offers() says). */
@@ -62,7 +64,7 @@ export function protoGame(gameId: ProtoId, sizes: [number, number], seed: number
   for (const side of [x, y]) for (const [k, n] of Object.entries(side.dealt || {})) dealt[k] = (dealt[k] || 0) + n;
   return {
     winner: res?.status === 'resolved' ? (res.duel?.winningDuelistId === 'p1' ? 'A' : 'B') : null, reason: res?.reason || 'never ended', ms: now - NOW, ended: !!res,
-    presents: [Math.max(0, x.lives), Math.max(0, y.lives)], sends: [x.sent, y.sent], levels: [x.levels, y.levels], waves: s.field.wave, dealt,
+    presents: [Math.max(0, x.lives), Math.max(0, y.lives)], sends: [x.sent, y.sent], levels: [x.levels, y.levels], waves: s.field.wave, dealt, map: s.cfg.rules.map ?? 0,
   };
 }
 

@@ -41,6 +41,31 @@ for (const [gameId, layout] of [['tower_race', 'race'], ['tower_clash', 'clash']
       for (const s of s0.field.shooters) await expect(tv.getByTestId(`tp-elf-${s.id}`).locator('.f6-avatar')).toBeVisible();   // (the elf's own box is a point on its post: its face is what shows)
       await expect(tv.getByTestId('tp-post-0-0')).toBeVisible();
       await expect(tv.getByTestId('tp-incoming-A')).toContainText('nothing extra');
+      if (layout === 'clash') {
+        // the one field is the village: the painted map fills the field, the teams are the red and green elves,
+        // and a tower with an elf in it carries that elf's launcher while the others stand bare
+        // the play area (the field) is whole on the screen; the map is painted a fifth further on every side, so it
+        // covers the stage whatever its shape (no bars), and what is over is cut off, not scrolled to
+        await expect.poll(() => tv.locator('.vl-map').evaluate((im) => im.naturalWidth)).toBe(2688);
+        const map = await tv.locator('.vl-map').boundingBox(), fld = await tv.getByTestId('tp-field').boundingBox(), stage = await tv.getByTestId('tp-stage').boundingBox();
+        expect(Math.abs(map.width - fld.width * 1.4)).toBeLessThan(2);
+        expect(Math.abs(map.x + map.width / 2 - (fld.x + fld.width / 2))).toBeLessThan(2);
+        expect(Math.abs(map.width / map.height - 16 / 9)).toBeLessThan(0.02);
+        expect(map.x).toBeLessThanOrEqual(stage.x + 1);
+        expect(map.x + map.width).toBeGreaterThanOrEqual(stage.x + stage.width - 1);
+        expect(map.y).toBeLessThanOrEqual(stage.y + 1);
+        expect(map.y + map.height).toBeGreaterThanOrEqual(stage.y + stage.height - 1);
+        expect(await tv.locator('.tp-fieldwrap').evaluate((el) => getComputedStyle(el).overflow)).toBe('hidden');
+        await expect(tv.getByTestId('tp-team-A')).toContainText('Red elves');
+        await expect(tv.getByTestId('tp-team-B')).toContainText('Green elves');
+        const mine = s0.field.shooters[0];
+        await expect(tv.getByTestId(`tp-post-${mine.side}-${mine.post}`).locator('img')).toHaveAttribute('src', /tower-snowball\.webp$/);
+        await expect(tv.locator('.vl-tower.manned')).toHaveCount(s0.field.shooters.length);
+        await expect(tv.locator('.vl-tower:not(.manned) img[src$="/tower.webp"]')).toHaveCount(16 - s0.field.shooters.length);
+        // toys march in their team's colours
+        await expect(tv.locator('.vl-toy img[src*="-red.webp"]').first()).toBeVisible({ timeout: 15000 });
+        await expect(tv.locator('.vl-toy img[src*="-green.webp"]').first()).toBeVisible();
+      }
       // nothing leaves the picture
       const box = await tv.getByTestId('tp-stage').boundingBox(), field = await tv.getByTestId('tp-field').boundingBox();
       expect(field.x).toBeGreaterThanOrEqual(box.x - 1);
@@ -71,6 +96,7 @@ for (const [gameId, layout] of [['tower_race', 'race'], ['tower_clash', 'clash']
       // Switch: the next launcher, on the shared screen and on the phone
       await tap(alice, 'tp-switch');
       await expect(elf).toHaveAttribute('data-weapon', 'cannon');
+      if (layout === 'clash') await expect(tv.locator('.vl-tower.manned[data-weapon="cannon"] img')).toHaveAttribute('src', /tower-cannon\.webp$/);
       await expect(alice.getByTestId('tp-my-weapon')).toHaveText('Cannon');
 
       // team B is down to its last present and a toy is at its tree (the long game is the unit tests' job): it ends at once

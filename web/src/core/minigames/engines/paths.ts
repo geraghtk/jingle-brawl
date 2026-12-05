@@ -5,8 +5,13 @@
 //   race   each side has its own path. Both get the same wave at the same moment; a side's shooters
 //          stand beside its own path. Units a side pays for join the wave on the other side's path.
 //   clash  one path between the two bases. Each wave both sides' units set out from their own base at
-//          the other; units of opposite sides that meet stand and fight, one against one. A side's shooters stand along
-//          its own half. Units a side pays for join its own wave.
+//          the other; units of opposite sides that meet bump, one against one: they stand and knock each other
+//          about for a moment (`bumpMs`), then step round each other and walk on. A side's shooters stand along
+//          its own half. Units a side pays for join its own wave. When a wave is over, the side whose units got
+//          further along the street takes a life from the other (`street`).
+//          The one path may fork (`forks`): for a stretch there are two branches, and each unit takes one or the
+//          other by chance (from the seed). On different branches units do not meet, and a shooter whose post is
+//          beside one branch (`postLanes`) reaches only that one.
 // In both a unit is described the same way: `foe` is the side it walks at, `pos` how far it has got
 // (0 where it set out, 1 that side's base), and a side's posts are places on that 0 to 1 line.
 // Like the lane battle (lanes.ts) this is a fixed-step simulation advanced lazily to `now`: the same
@@ -14,7 +19,7 @@
 // unit on from `asOf` at its speed, `unitAt`). Nothing here draws a random number: the waves follow
 // from `seed`. Versioned: a result says which rules made it.
 
-export const PATHS_VERSION = '1';
+export const PATHS_VERSION = '2';
 
 export type PathLayout = 'race' | 'clash';
 export interface PathUnitKind { hp: number; speed: number; /** How far behind the one in front it sets out. */ gap: number; /** Lives it takes when it arrives. */ leak: number; bounty: number; /** Hurt a second to a unit it has met (clash). */ melee: number }
@@ -50,11 +55,24 @@ export interface PathParams {
   /** What a shooter starts with, and what each member earns a wave. */
   purse: number; trickle: number;
   meleeReach: number;
+  /** One path: how long two units that have met stand and knock each other about before they step round each other. */
+  bumpMs: number;
   /** How many paid-for groups may wait for one wave, a side. */
   maxQueue: number;
   /** A smaller side hits harder: this share of the way to the bigger side's size over its own (1: all of it). */
   evenUp: number;
+  /** One path only: as each wave ends, the side whose units got at least this much further along the path than
+   *  the other's takes a life from it (absent: the street is not fought over). */
+  street?: number;
+  /** One path only: the stretches where it runs as two branches, as places along it from side 0's base (0) to
+   *  side 1's (1). The set is the same from either end: with [a, b] there is [1 - b, 1 - a]. */
+  forks?: PathFork[];
+  /** Which branch (0 or 1) each post stands beside, where its place is on a fork. */
+  postLanes?: number[];
+  /** Which picture of the path the screens draw (the rules do not read it). */
+  map?: number;
 }
+export interface PathFork { from: number; to: number }
 
 const BASE: Omit<PathParams, 'layout' | 'posts'> = {
   version: PATHS_VERSION, stepMs: 100, lives: 10, range: 0.1,
@@ -64,14 +82,16 @@ const BASE: Omit<PathParams, 'layout' | 'posts'> = {
   wave: [{ kind: 'soldier', from: 1, base: 2, grow: 0.34 }, { kind: 'mouse', from: 3, base: 4, chance: 0.5 }, { kind: 'brute', from: 4, base: 1, every: 4 }],
   waveMs: 9000, firstWaveMs: 2000, toughen: 0.25, sturdy: 1, crowd: 2,
   levelUp: 0.5, levelCosts: [10, 18], big: 12, bigReach: 1.5, bigMs: 6000, hopMs: 1000, switchMs: 1500,
-  purse: 4, trickle: 2, meleeReach: 0.03, maxQueue: 6, evenUp: 1,
+  purse: 4, trickle: 2, meleeReach: 0.03, bumpMs: 1200, maxQueue: 6, evenUp: 1,
 };
 /** Eight posts spread along each side's own path. */
 export const RACE_PATHS: PathParams = { ...BASE, layout: 'race', posts: Array.from({ length: 8 }, (_, k) => Math.round((0.12 + 0.11 * k) * 1000) / 1000) };
 /** Eight posts along each side's own half of the one path. The first reaches the middle, where the two waves meet. */
-export const CLASH_PATHS: PathParams = { ...BASE, layout: 'clash', posts: Array.from({ length: 8 }, (_, k) => Math.round((0.57 + 0.05 * k) * 1000) / 1000) };
+// (One path: a paid-for group costs more than on two, since extra units push the street as well as raiding the
+//  tree, and a smaller side gets only a little of the two-path boost: it sends as many units as the bigger side.)
+export const CLASH_PATHS: PathParams = { ...BASE, layout: 'clash', street: 0.02, evenUp: 0.12, sends: { swarm: { unit: 'mouse', count: 4, cost: 8 }, brute: { unit: 'brute', count: 1, cost: 11 } }, posts: Array.from({ length: 8 }, (_, k) => Math.round((0.57 + 0.05 * k) * 1000) / 1000) };
 
-export interface PathUnit { id: string; /** The side it walks at. */ foe: number; kind: string; pos: number; hp: number; max: number; v: number; /** A shooter has hit it: stopping it pays its bounty (one that only ever fought other units pays nothing). */ shot?: true; /** Paid for by a player, not part of the wave: it pays no bounty (else every purchase would fund the next). */ sent?: true; /** The unit it is fighting (clash). */ vs?: string }
+export interface PathUnit { id: string; /** The side it walks at. */ foe: number; kind: string; pos: number; hp: number; max: number; v: number; /** A shooter has hit it: stopping it pays its bounty (one that only ever fought other units pays nothing). */ shot?: true; /** Paid for by a player, not part of the wave: it pays no bounty (else every purchase would fund the next). */ sent?: true; /** The unit it has bumped into and when they part (clash). */ vs?: string; until?: number; /** Units it has bumped and is still stepping round: it does not bump them again. */ met?: string[] }
 export interface Shooter { id: string; side: number; post: number; weapon: string; level: number; /** It does not throw until then (a hop, a switch). */ idleUntil: number; /** When the charged shot is ready again. */ bigAt: number }
 export interface PathSide {
   lives: number;
@@ -82,12 +102,14 @@ export interface PathSide {
   active: string[];
   purses: Record<string, number>;
   stopped: number; leaked: number; sent: number; levels: number;
+  /** Waves in which its units got further down the street than the other side's (one path). */
+  streets: number;
   /** Hurt done for this side, by what did it (a weapon's name, `big`, `melee`). */
   dealt: Record<string, number>;
 }
 export interface PathQueued { /** The side they will walk at. */ foe: number; send: string; by: string }
-export type PathEventKind = 'wave' | 'died' | 'leak' | 'hop' | 'switch' | 'big' | 'miss' | 'sent' | 'level';
-export interface PathEvent { n: number; at: number; kind: PathEventKind; side: number; who?: string; what?: string; pos?: number }
+export type PathEventKind = 'wave' | 'died' | 'leak' | 'hop' | 'switch' | 'big' | 'miss' | 'sent' | 'level' | 'street';
+export interface PathEvent { n: number; at: number; kind: PathEventKind; side: number; who?: string; what?: string; pos?: number; /** The branch it happened on, where the path forks. */ lane?: number }
 export interface PathField {
   asOf: number;
   seed: number;
@@ -99,6 +121,9 @@ export interface PathField {
   queue: PathQueued[];
   events: PathEvent[];
   n: number; ids: number;
+  /** How far the units walking at each side have got in the wave that is on (0 to 1): `reach[0]` is how deep
+   *  side 1's units are into side 0's end of the street. */
+  reach: [number, number];
 }
 const KEEP_EVENTS = 16;
 
@@ -138,8 +163,27 @@ export const placeOf = (foe: number, pos: number, p: Pick<PathParams, 'layout'>)
 /** Where `side`'s post `k` is drawn. */
 export const postPlace = (side: number, k: number, p: Pick<PathParams, 'layout' | 'posts'>) => placeOf(side, p.posts[k] ?? 0, p);
 
+/** How far along the one path, from side 0's base to side 1's, something `pos` along the line walked at `foe` is. */
+export const alongOf = (foe: number, pos: number) => (foe === 1 ? pos : 1 - pos);
+/** Which fork a place along the one path is on, or -1 (the path is one there). */
+export const forkAt = (p: Pick<PathParams, 'forks' | 'layout'>, along: number): number => (p.layout === 'clash' && p.forks ? p.forks.findIndex((k) => along > k.from && along < k.to) : -1);
+/** The branch a unit takes at fork `k`: by chance, from the seed and the unit alone, so it is the same whoever asks. */
+export const unitLane = (seed: number, id: string, k: number): number => (hash01(seed, Number(id.replace(/\D/g, '')) || 0, 40 + k) < 0.5 ? 0 : 1);
+/** Where a unit is across the path: -1 where the path is one, else its fork and branch as one number (fork * 2 + branch). */
+export function branchOf(f: Pick<PathField, 'seed'>, u: Pick<PathUnit, 'id' | 'foe' | 'pos'>, p: Pick<PathParams, 'forks' | 'layout'>, pos = u.pos): number {
+  const k = forkAt(p, alongOf(u.foe, Math.max(0, pos)));
+  return k < 0 ? -1 : k * 2 + unitLane(f.seed, u.id, k);
+}
+/** The same for a side's post. */
+export function postBranch(side: number, post: number, p: Pick<PathParams, 'forks' | 'layout' | 'posts' | 'postLanes'>): number {
+  const k = forkAt(p, alongOf(side, p.posts[post] ?? 0));
+  return k < 0 ? -1 : k * 2 + (p.postLanes?.[post] ? 1 : 0);
+}
+/** Can two things across the path from each other touch: both where it is one, or on the same branch? */
+export const together = (a: number, b: number) => a < 0 || b < 0 || a === b;
+
 const newSide = (p: PathParams, members: string[] = [], power = 1): PathSide =>
-  ({ lives: p.lives, power, members, active: members, purses: Object.fromEntries(members.map((m) => [m, p.purse])), stopped: 0, leaked: 0, sent: 0, levels: 0, dealt: {} });
+  ({ lives: p.lives, power, members, active: members, purses: Object.fromEntries(members.map((m) => [m, p.purse])), stopped: 0, leaked: 0, sent: 0, levels: 0, streets: 0, dealt: {} });
 /** The posts `n` shooters start on: spread along the path. */
 export const startPosts = (n: number, p: PathParams): number[] => {
   const taken: number[] = [];
@@ -158,7 +202,7 @@ export function newPaths(now: number, p: PathParams, seed: number, members: [str
   const first = Object.keys(p.weapons)[0];
   const shooters = members.flatMap((ms, side) => { const posts = startPosts(ms.length, p); return ms.slice(0, p.posts.length).map((id, i): Shooter => ({ id, side, post: posts[i], weapon: first, level: 1, idleUntil: 0, bigAt: 0 })); });
   return {
-    asOf: now, seed: seed | 0, wave: 0, nextWaveAt: now + p.firstWaveMs, units: [], shooters, queue: [], events: [], n: 0, ids: 0,
+    asOf: now, seed: seed | 0, wave: 0, nextWaveAt: now + p.firstWaveMs, units: [], shooters, queue: [], events: [], n: 0, ids: 0, reach: [0, 0],
     sides: [newSide(p, members[0], smallPower(big, members[0].length, p)), newSide(p, members[1], smallPower(big, members[1].length, p))],
   };
 }
@@ -166,17 +210,17 @@ export function newPaths(now: number, p: PathParams, seed: number, members: [str
 /** A stored field loses its empty lists and maps: put them back. */
 export function wholePaths(f: PathField, p: PathParams): PathField {
   const side = (s: PathSide | undefined): PathSide => ({ ...newSide(p), ...s, members: s?.members || [], active: s?.active || [], purses: s?.purses || {}, dealt: s?.dealt || {} });
-  return { ...f, wave: f.wave || 0, units: f.units || [], shooters: f.shooters || [], queue: f.queue || [], events: f.events || [], n: f.n || 0, ids: f.ids || 0, sides: [side(f.sides?.[0]), side(f.sides?.[1])] };
+  return { ...f, wave: f.wave || 0, units: f.units || [], shooters: f.shooters || [], queue: f.queue || [], events: f.events || [], n: f.n || 0, ids: f.ids || 0, reach: [f.reach?.[0] || 0, f.reach?.[1] || 0], sides: [side(f.sides?.[0]), side(f.sides?.[1])] };
 }
 /** Every time in the field moved on by `ms` (the game was paused that long). */
 export function shiftPaths(field: PathField, ms: number, p: PathParams): PathField {
   const f = wholePaths(field, p), later = (t: number) => (t ? t + ms : t);
-  return { ...f, asOf: f.asOf + ms, nextWaveAt: f.nextWaveAt + ms, events: f.events.map((e) => ({ ...e, at: e.at + ms })), shooters: f.shooters.map((s) => ({ ...s, idleUntil: later(s.idleUntil), bigAt: later(s.bigAt) })) };
+  return { ...f, asOf: f.asOf + ms, nextWaveAt: f.nextWaveAt + ms, units: f.units.map((u) => (u.until ? { ...u, until: u.until + ms } : u)), events: f.events.map((e) => ({ ...e, at: e.at + ms })), shooters: f.shooters.map((s) => ({ ...s, idleUntil: later(s.idleUntil), bigAt: later(s.bigAt) })) };
 }
 /** A copy that may be changed in place. */
 function open(field: PathField, p: PathParams): PathField {
   const f = wholePaths(field, p);
-  return { ...f, units: f.units.map((u) => ({ ...u })), shooters: f.shooters.map((s) => ({ ...s })), queue: [...f.queue], events: [...f.events],
+  return { ...f, units: f.units.map((u) => ({ ...u })), shooters: f.shooters.map((s) => ({ ...s })), queue: [...f.queue], events: [...f.events], reach: [f.reach[0], f.reach[1]],
     sides: f.sides.map((s) => ({ ...s, purses: { ...s.purses }, dealt: { ...s.dealt } })) as [PathSide, PathSide] };
 }
 
@@ -188,15 +232,15 @@ function pay(s: PathSide, amount: number) {
 }
 const tally = (s: PathSide, what: string, hurt: number) => { s.dealt[what] = (s.dealt[what] || 0) + hurt; };
 const inPlay = (u: PathUnit, side: number) => u.foe === side && u.hp > 0 && u.pos >= 0;
-/** The foes of `side` within `reach` of `at` on its line, the furthest along first. */
-const inReach = (f: PathField, side: number, at: number, reach: number) =>
-  f.units.filter((u) => inPlay(u, side) && Math.abs(u.pos - at) <= reach + 1e-9).sort((a, b) => b.pos - a.pos || (a.id < b.id ? -1 : 1));
+/** The foes of `side` within `reach` of `at` on its line and not on another branch than `branch`, the furthest along first. */
+const inReach = (f: PathField, side: number, at: number, reach: number, branch: number, p: PathParams) =>
+  f.units.filter((u) => inPlay(u, side) && Math.abs(u.pos - at) <= reach + 1e-9 && together(branch, branchOf(f, u, p))).sort((a, b) => b.pos - a.pos || (a.id < b.id ? -1 : 1));
 /** Everything a shooter has in range, the furthest along first. */
-export const targetsOf = (f: PathField, s: Shooter, p: PathParams): PathUnit[] => inReach(f, s.side, p.posts[s.post], reachOf(s, p));
+export const targetsOf = (f: PathField, s: Shooter, p: PathParams): PathUnit[] => inReach(f, s.side, p.posts[s.post], reachOf(s, p), postBranch(s.side, s.post, p), p);
 /** The unit a shooter is throwing at: the furthest along in range. */
 export const aimOf = (f: PathField, s: Shooter, p: PathParams): PathUnit | null => targetsOf(f, s, p)[0] || null;
 /** The unit a charged shot would go at: the furthest along within `bigReach` ranges. */
-export const bigTarget = (f: PathField, s: Shooter, p: PathParams): PathUnit | null => inReach(f, s.side, p.posts[s.post], p.range * p.bigReach)[0] || null;
+export const bigTarget = (f: PathField, s: Shooter, p: PathParams): PathUnit | null => inReach(f, s.side, p.posts[s.post], p.range * p.bigReach, postBranch(s.side, s.post, p), p)[0] || null;
 /** Is a shooter throwing at `at` (not in the middle of a hop or a switch)? */
 export const throwing = (s: Pick<Shooter, 'idleUntil'>, at: number) => at > (s.idleUntil || 0);
 /** What waits to join the next wave walking at `foe`, as unit kinds and how many. */
@@ -207,7 +251,19 @@ export function incoming(f: Pick<PathField, 'queue'>, foe: number, p: PathParams
 }
 
 /** The next wave sets out, at both sides alike, with whatever was paid for; every member earns a little. */
+/** Who took the street in the wave that is ending: the side whose units got further along it, by `street` at least. */
+export const streetWinner = (f: Pick<PathField, 'reach'>, p: Pick<PathParams, 'street'>): number | null =>
+  (p.street == null || Math.abs(f.reach[0] - f.reach[1]) < p.street ? null : f.reach[0] > f.reach[1] ? 1 : 0);
+
 function spawn(f: PathField, at: number, p: PathParams) {
+  // the wave that is ending: whoever pushed further down the street takes a life (a present) from the other side;
+  // then the count starts again from where the units still walking have got to
+  if (f.wave >= 1) {
+    const won = streetWinner(f, p);
+    if (won != null) { const lost = 1 - won; f.sides[lost].lives -= 1; f.sides[won].streets += 1; say(f, { at, kind: 'street', side: lost, pos: f.reach[lost] }); }
+    f.reach = [0, 0];
+    for (const u of f.units) if (u.pos > f.reach[u.foe]) f.reach[u.foe] = Math.min(1, u.pos);
+  }
   f.wave += 1;
   const tough = toughAt(f.wave, p), kinds = waveOf(f.seed, f.wave, p);
   for (const foe of [0, 1]) {
@@ -225,13 +281,30 @@ function fell(f: PathField, u: PathUnit, at: number, p: PathParams) {
   const s = f.sides[u.foe];
   s.stopped += 1;
   if (u.shot && !u.sent) pay(s, p.units[u.kind].bounty);
-  say(f, { at, kind: 'died', side: u.foe, what: u.kind, pos: u.pos });
+  const b = branchOf(f, u, p);
+  say(f, { at, kind: 'died', side: u.foe, what: u.kind, pos: u.pos, ...(b >= 0 ? { lane: b % 2 } : {}) });
 }
 
-/** Who is fighting whom on the one path: each unit at most one of the other side's. A fight goes on until one falls
- *  (`vs`); whoever is free is paired, the furthest along first, with the nearest free unit it has met. A sturdier
- *  unit hits as much harder, so two of a kind always take as long. */
-export function pairs(f: Pick<PathField, 'units'>, p: PathParams): Map<PathUnit, PathUnit> {
+/** How far apart two units of opposite sides are along the one path (0: side by side). */
+export const gapOf = (u: Pick<PathUnit, 'pos'>, v: Pick<PathUnit, 'pos'>) => Math.abs(1 - u.pos - v.pos);
+/** Bumps that are over: the two remember each other (so they step round and do not bump again) and are free. A unit
+ *  forgets one it has got well clear of, or that is gone. */
+function part(f: PathField, at: number, p: PathParams) {
+  const byId = new Map(f.units.map((u) => [u.id, u]));
+  for (const u of f.units) {
+    const v = u.vs ? byId.get(u.vs) : undefined;
+    if (u.vs && (!v || v.vs !== u.id || at >= (u.until || 0))) { if (v) u.met = [...(u.met || []), v.id]; delete u.vs; delete u.until; }
+  }
+  for (const u of f.units) {
+    if (!u.met) continue;
+    u.met = u.met.filter((id) => { const v = byId.get(id); return !!v && gapOf(u, v) <= p.meleeReach * 2; });
+    if (!u.met.length) delete u.met;
+  }
+}
+/** Who is bumping whom on the one path: each unit at most one of the other side's. A bump lasts `bumpMs` (`vs`,
+ *  `until`); whoever is free is paired, the furthest along first, with the nearest free unit it has met and not
+ *  bumped already. A sturdier unit hits as much harder, so two of a kind come out of it the same. */
+export function pairs(f: Pick<PathField, 'units' | 'seed'>, p: PathParams): Map<PathUnit, PathUnit> {
   const fight = new Map<PathUnit, PathUnit>();
   if (p.layout !== 'clash') return fight;
   const byId = new Map(f.units.map((u) => [u.id, u]));
@@ -239,7 +312,7 @@ export function pairs(f: Pick<PathField, 'units'>, p: PathParams): Map<PathUnit,
   const theirs = f.units.filter((u) => u.foe === 0);
   for (const u of f.units.filter((x) => x.foe === 1 && !fight.has(x)).sort((a, b) => b.pos - a.pos)) {
     let best: PathUnit | null = null, near = Infinity;
-    for (const v of theirs) { if (fight.has(v)) continue; const gap = Math.abs(1 - u.pos - v.pos); if (gap <= p.meleeReach && gap < near) { best = v; near = gap; } }
+    for (const v of theirs) { if (fight.has(v) || u.met?.includes(v.id) || !together(branchOf(f, u, p), branchOf(f, v, p))) continue; const gap = gapOf(u, v); if (gap <= p.meleeReach && gap < near) { best = v; near = gap; } }
     if (best) { fight.set(u, best); fight.set(best, u); }
   }
   return fight;
@@ -248,20 +321,22 @@ export function pairs(f: Pick<PathField, 'units'>, p: PathParams): Map<PathUnit,
 /** One step, `dt` ms long, ending at `at`. */
 function step(f: PathField, dt: number, at: number, p: PathParams) {
   while (at >= f.nextWaveAt) spawn(f, f.nextWaveAt, p);
-  // one path: units of opposite sides that have met stand and fight, one against one (from where everyone stood as
-  // the step began); whoever has nobody to fight walks on past
+  // one path: units of opposite sides that have met bump, one against one (from where everyone stood as the step
+  // began), stand a moment knocking each other about, then step round each other; whoever has nobody to bump walks on
+  part(f, at, p);
   const fight = pairs(f, p);
-  for (const u of f.units) { const v = fight.get(u); if (v) u.vs = v.id; else delete u.vs; }
+  for (const u of f.units) { const v = fight.get(u); if (v) { if (u.vs !== v.id) u.until = at + p.bumpMs; u.vs = v.id; } else { delete u.vs; delete u.until; } }
   for (const [u, v] of fight) { const hurt = (p.units[u.kind].melee * (u.max / p.units[u.kind].hp) * dt) / 1000; v.hp -= hurt; tally(f.sides[v.foe], 'melee', hurt); }
-  // speeds (a slowing weapon in range halves it; a unit in a fight stands), then everyone walks
+  // speeds (a slowing weapon in range halves it; a unit in a bump stands), then everyone walks
   for (const u of f.units) {
     let slow = 1;
     if (u.pos >= 0) for (const s of f.shooters) {
       const w = p.weapons[s.weapon];
-      if (s.side === u.foe && w?.slow != null && w.slow < 1 && throwing(s, at) && Math.abs(u.pos - p.posts[s.post]) <= reachOf(s, p)) slow = Math.min(slow, w.slow);
+      if (s.side === u.foe && w?.slow != null && w.slow < 1 && throwing(s, at) && Math.abs(u.pos - p.posts[s.post]) <= reachOf(s, p) && together(postBranch(s.side, s.post, p), branchOf(f, u, p))) slow = Math.min(slow, w.slow);
     }
     u.v = fight.has(u) ? 0 : p.units[u.kind].speed * slow;
     u.pos = Math.min(1, u.pos + (u.v * dt) / 1000);
+    if (u.pos > f.reach[u.foe]) f.reach[u.foe] = u.pos;
   }
   // every shooter who is not busy hurts what it is aiming at
   for (const s of f.shooters) {
@@ -270,7 +345,7 @@ function step(f: PathField, dt: number, at: number, p: PathParams) {
     const u = aimOf(f, s, p);
     if (!u) continue;
     const side = f.sides[s.side], hurt = (w.dps * powerOf(s, p) * side.power * dt) / 1000;
-    for (const v of w.splash ? f.units.filter((x) => inPlay(x, s.side) && Math.abs(x.pos - u.pos) <= w.splash!) : [u]) { v.hp -= hurt; v.shot = true; tally(side, s.weapon, hurt); }
+    for (const v of w.splash ? f.units.filter((x) => inPlay(x, s.side) && Math.abs(x.pos - u.pos) <= w.splash! && together(branchOf(f, x, p), branchOf(f, u, p))) : [u]) { v.hp -= hurt; v.shot = true; tally(side, s.weapon, hurt); }
   }
   // the fallen, then the arrived (in the order they set out)
   const left: PathUnit[] = [];
@@ -338,7 +413,8 @@ export function bigShot(field: PathField, who: string, now: number, p: PathParam
   if (!u) { say(f, { at: now, kind: 'miss', side: s.side, who }); return { field: f }; }
   const side = f.sides[s.side], hurt = p.big * (s.level || 1) * side.power;
   u.hp -= hurt; u.shot = true; tally(side, 'big', hurt);
-  say(f, { at: now, kind: 'big', side: s.side, who, what: u.kind, pos: u.pos });
+  const lane = branchOf(f, u, p);
+  say(f, { at: now, kind: 'big', side: s.side, who, what: u.kind, pos: u.pos, ...(lane >= 0 ? { lane: lane % 2 } : {}) });
   if (u.hp <= 0) { f.units = f.units.filter((x) => x !== u); fell(f, u, now, p); }
   return { field: f };
 }

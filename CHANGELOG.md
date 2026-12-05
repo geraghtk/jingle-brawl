@@ -4,8 +4,28 @@ What was built and decided, newest first. This is the only place the project's h
 docs describe the code as it is. Dates are when the work was done; "Kevin" is the owner and his calls are
 marked as such. The product was renamed YuleDuel on 2026-11-23 (the repo folder is still `jingle-brawl`).
 
+## 2026-12-05
+
+- Guests' feedback (Kevin brought it): the shared screen says when to pick up a device ("Who wins? Vote on your
+  device", and "device" wherever it said "phone", his call: guests use tablets too); the vote on a device lands with
+  a slam and a buzz and keeps rocking until it is cast; gifts that change hands are said on the shared screen and the
+  console, and in one room each person in the swap is told on their device until they tap Done; the host's "Join as
+  a player too" is a button that rocks in the lobby.
+- Elf Tower Wars, one field (Kevin played it): toys that meet bump for a moment and step round each other instead of
+  fighting to the end in the middle; the street is a third wider; snowballs, cannonballs, frost and the Big One are
+  redrawn; a toy passes in front of or behind an elf's face by where it is in the picture; nothing shows over the
+  win card.
+- Elf Tower Wars maps (Kevin: a baked set first, the same street for both teams, forks in the first version): the
+  rules walk a forking street (each toy takes a branch by chance; a tower beside a branch reaches only that one),
+  eight maps with a fork in either half are baked and a game picks one of the nine from its seed. The village round
+  each street is laid out by the composer. The streets themselves are four layouts and their twins, not generated.
+
 ## 2026-12-04
 
+- Elf Tower Wars, one field (Kevin chose it over two paths): a rule that always gives a winner (each wave, the team
+  whose toys get further down the street takes a present), and the field drawn as Santa's village: a painted map with
+  a winding street, towers that show their elf's launcher, wind-up soldiers, mice and bears in red and green. The pad
+  says Hop back and Hop forward there. Still behind `previewGames`.
 - Live on Fly.io (`main` at `046cac5`, one machine in Dallas); the domain's records point at it.
 - A game can be played at any hour (Kevin): "night", "tonight" and "evening" are gone from the pages, the rules
   and the app's own words (the occasion is "the party", one sitting "a game"); `copy.test.ts` keeps them out.

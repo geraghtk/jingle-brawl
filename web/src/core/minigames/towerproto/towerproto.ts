@@ -16,6 +16,7 @@ import type { Did, PathField, PathParams, PathSide, PathUnit } from '../engines/
 import { dealTeams, myTeamOf, teamIndexOf } from '../engines/teams';
 import type { TeamAssignment } from '../engines/teams';
 import { captainTeams } from '../scoring';
+import { MAP_COUNT, mapRules } from './view';
 import type { ProtoView } from './view';
 
 export interface ProtoConfig {
@@ -181,10 +182,15 @@ export function makeTowerProto(o: { id: string; label: string; rules: string; ba
       const members = deal.teams.map((t) => t.memberIds) as [string[], string[]];
       if (members.some((m) => m.length > c.rules.posts.length)) throw new Error(`${o.label} holds ${c.rules.posts.length} a side`);
       // waves are sized for the bigger team; the smaller one throws harder (newPaths)
-      const rules: PathParams = { ...c.rules, crowd: Math.max(members[0].length, members[1].length) };
+      const seed = Math.floor(ctx.rng() * 0x7fffffff);
+      // the one field: a village map for this game, from its seed (a config may name one: `rules.map`); its street's
+      // forks and the branch each post is beside come with the map
+      const map = c.rules.layout === 'clash' ? mapRules(c.rules.map ?? seed % MAP_COUNT) : {};
+      const { forks: _f, postLanes: _l, map: _m, ...plain } = c.rules;
+      const rules: PathParams = { ...plain, ...map, crowd: Math.max(members[0].length, members[1].length) };
       const cfg: ProtoConfig = { ...c, rules };
       const state: ProtoState = present(ctx, {
-        cfg, stage: 'running', startedAt: ctx.now, endsAt: ctx.now + c.bellMs, field: newPaths(ctx.now, rules, Math.floor(ctx.rng() * 0x7fffffff), members),
+        cfg, stage: 'running', startedAt: ctx.now, endsAt: ctx.now + c.bellMs, field: newPaths(ctx.now, rules, seed, members),
         teams: deal.teams.map((t): ProtoTeam => ({ teamId: t.teamId, captainId: t.captainId, members: t.memberIds, credit: {} })) as [ProtoTeam, ProtoTeam],
       });
       return { state, deadlines: deadlines(state, ctx.now), events: [`${logLabel}: team A against team B. The toys are coming!`] };
@@ -300,7 +306,7 @@ export function handOffers(ctx: MatchCtx, s: ProtoState, who: PlayerId): ProtoAc
 }
 
 export const RACE_RULES = 'Wind-up toys march down each team\'s own path to take the presents under its tree. You are an elf with a launcher on a post beside your path: you throw by yourself at toys in range. Hop to another post, switch launcher, fire the Big One, level up, or pay to send toys down the other team\'s path. Both teams get the same waves, and they never stop. A team with no presents left loses at once; at the bell, more presents wins.';
-export const CLASH_RULES = 'One path runs between the two trees. Each wave both teams\' wind-up toys set out at the other tree, and where they meet they fight. You are an elf with a launcher on a post on your half: you throw by yourself at their toys in range. Hop to another post, switch launcher, fire the Big One, level up, or pay to add toys to your own next wave. A team with no presents left loses at once; at the bell, more presents wins.';
+export const CLASH_RULES = 'One path runs between the two trees. Each wave both teams\' wind-up toys set out at the other tree, and where they meet they fight. You are an elf with a launcher on a post on your half: you throw by yourself at their toys in range. Hop to another post, switch launcher, fire the Big One, level up, or pay to add toys to your own next wave. When a wave ends, the team whose toys got further down the street takes a present from the other; a toy that reaches a tree takes one too. A team with no presents left loses at once; at the bell, more presents wins.';
 
 /** Each team has its own path, side by side: a race. */
 export const towerRace = makeTowerProto({ id: 'tower_race', label: 'Elf Tower Wars: two paths', rules: RACE_RULES, base: RACE_PATHS });

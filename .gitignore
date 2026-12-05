@@ -22,6 +22,8 @@ env/
 !package-lock.json
 !showrunner.json
 !tools/art/prompts.json
+!tools/art/village/*.json
+!tools/art/village/streets/*.json
 !web/public/art/wheel/rim.json
 !tsconfig.json
 !server/tsconfig.json
