@@ -665,6 +665,9 @@ test.describe('Regressions (2026-10 review)', () => {
       await expect(first.getByTestId('callit-q')).toHaveText('Who will win?');
       await expect(first.getByTestId('callit-ask')).toHaveText('Pick the winner: tap a corner');
       // ... and the bar keeps moving until the call is made (a still bar went unnoticed)
+      // ... and its arrival never makes the phone's page wider than the screen (a slam did, for half a second)
+      expect(await first.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+      expect(await first.locator('.ask-land').evaluate((el) => getComputedStyle(el).animationName)).toBe('moPop');
       await expect(first.getByTestId('callit-ask')).toHaveClass(/mo-nudge/);
       expect(await first.getByTestId('callit-ask').evaluate((el) => getComputedStyle(el).animationName)).toBe('moNudge');
       await expect(first.getByTestId(`vote-${p[opener].id}`)).toContainText(`Tap to pick ${opener}`);
@@ -1140,6 +1143,8 @@ test('a gift won in a duel: the shared screen and the console say who hands it o
     expect(await tv.getByTestId('handover-strip').evaluate((el) => getComputedStyle(el).pointerEvents)).toBe('none');
 
     await expect(pages[opener].getByTestId('handover-card')).toContainText(`Hand the Snow Globe to ${bidder}.`);
+    expect(await pages[opener].getByTestId('handover-card').evaluate((el) => getComputedStyle(el).animationName)).toBe('moPop');   // (never wider than the phone as it arrives)
+    expect(await pages[opener].evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     await expect(pages[bidder].getByTestId('handover-card')).toContainText(`Collect the Snow Globe from ${opener}.`);
     await expect(pages[spectator].getByTestId('handover-card')).toHaveCount(0);
     expect(await pages[opener].evaluate(() => window.__buzz.length)).toBeGreaterThan(0);

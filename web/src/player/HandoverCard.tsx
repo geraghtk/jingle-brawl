@@ -21,7 +21,7 @@ export function HandoverCard() {
   useEffect(() => { if (showing) buzz(ASK_BUZZ); }, [showing, id]);
   if (!showing) return null;
   return (
-    <div key={id} className="card handover-card mo-slam" role="status" data-testid="handover-card">
+    <div key={id} className="card handover-card mo-pop" role="status" data-testid="handover-card">
       <div className="handover-card-head f6-disp"><Icon name="gift" /> Gifts on the move</div>
       <ul className="handover-card-lines">
         {lines.map((l, i) => <li key={i}>{l}</li>)}
