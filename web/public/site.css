@@ -478,13 +478,13 @@ html {
 .hm-where p { margin-top: var(--s-2); max-width: 30em; font-size: var(--hm-t-read); line-height: 1.5; }
 .r-lab { top: 4cqw; left: 4cqw; transform: rotate(-3deg); font-size: 2.6cqw; }
 .w-room .r-lab { box-shadow: 0.7cqw 0.7cqw 0 #fff; }
-.r-screen { left: 50%; top: 3cqw; width: 31cqw; height: auto; margin-left: -15.5cqw; }
+.r-screen { left: 50%; top: 2cqw; width: 29cqw; height: auto; margin-left: -14.5cqw; }
 .r-gift { left: 79cqw; top: 9cqw; width: 14cqw; height: auto; transform: rotate(9deg); }
-.w-room .av { top: 35.5cqw; width: 13.5cqw; border-radius: 3.2cqw; }
+.w-room .av { top: 32.5cqw; width: 13.5cqw; border-radius: 3.2cqw; }   /* (the row sits clear of the card's bottom edge: the middle ones were cut off on some phones) */
 .r-a1 { left: 8cqw; transform: rotate(-7deg); }
-.r-a2 { left: 25.6cqw; top: 38cqw !important; transform: rotate(4deg); }
-.r-a3 { left: 43.2cqw; top: 39cqw !important; transform: rotate(-3deg); }
-.r-a4 { left: 60.8cqw; top: 38cqw !important; transform: rotate(6deg); }
+.r-a2 { left: 25.6cqw; top: 35cqw !important; transform: rotate(4deg); }
+.r-a3 { left: 43.2cqw; top: 36cqw !important; transform: rotate(-3deg); }
+.r-a4 { left: 60.8cqw; top: 35cqw !important; transform: rotate(6deg); }
 .r-a5 { left: 78.5cqw; transform: rotate(-5deg); }
 .c-tile {
   width: 27cqw; height: 17.4cqw; border-radius: 2.6cqw; background: #2b3345; border: 0.4cqw solid #414b62;

@@ -30,7 +30,7 @@ marked as such. The product was renamed YuleDuel on 2026-11-23 (the repo folder 
   dentures."; the join screen and Setup no longer write the name under a logo that already says it.
 - The landing page's first screen (Kevin, after many rounds): under the headline, "White Elephant, now with extra
   bite."; then "The party game that puts the taking into the season of giving. Bids are secret, duels are public,
-  and grudges are free."; then grandma, with her denture grin, saying "Grandma's in. So are her dentures." in a
+  and revenge is free."; then grandma, with her denture grin, saying "Grandma's in. So are her dentures." in a
   speech bubble before the button. On a phone the second tagline is gone. Step 2's gift is a pair of light-up llama
   slippers and its Contested badge is black; step 3 is drawn like the shared screen, with the big wheel. The
   heading is "How a YuleDuel plays". A step's picture fills in as soon as any of it is on screen (on a tall
