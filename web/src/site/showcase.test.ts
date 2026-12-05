@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { brandBar } from './showcase';
+import { brandBar, REVEAL, revealSteps } from './showcase';
 
 /** A class list and a document just big enough for brandBar. */
 function fakeEl() {
@@ -75,5 +75,26 @@ describe('the landing page: one tagline place, no tags on the game tiles, playin
   it('the games section has one handwritten note, not three', () => {
     const sec = html.slice(html.indexOf('id="games"'), html.indexOf('id="anywhere"'));
     expect((sec.match(/hm-aside|hm-scrawl|way-room[\s\S]*?hm-way-foot/g) ?? []).length).toBe(1);
+  });
+});
+
+describe("the steps' pictures", () => {
+  it('a picture fills in the moment any of it is on screen: a card that shows is never an empty frame', () => {
+    const art = fakeEl(), root = fakeEl();
+    const doc = { documentElement: root, querySelectorAll: (s: string) => (s === '.hm-art' ? [art] : []) } as unknown as Document;
+    let fire: IntersectionObserverCallback = () => {}, opts: IntersectionObserverInit | undefined;
+    const unobserved: unknown[] = [];
+    class IO { constructor(cb: IntersectionObserverCallback, o?: IntersectionObserverInit) { fire = cb; opts = o; } observe() {} unobserve(e: unknown) { unobserved.push(e); } }
+    revealSteps(doc, IO as unknown as typeof IntersectionObserver);
+    expect(root.classList.has('hm-js')).toBe(true);
+    // (it waited for a fifth of the picture to clear the bottom eighth of the window: on a tall screen the top of
+    //  the next card showed as an empty coloured box)
+    expect(opts).toEqual({ rootMargin: '0px', threshold: 0 });
+    expect(REVEAL.threshold).toBe(0);
+    fire([{ isIntersecting: false, target: art } as unknown as IntersectionObserverEntry], {} as IntersectionObserver);
+    expect(art.classList.has('is-in')).toBe(false);
+    fire([{ isIntersecting: true, target: art } as unknown as IntersectionObserverEntry], {} as IntersectionObserver);
+    expect(art.classList.has('is-in')).toBe(true);
+    expect(unobserved).toEqual([art]);
   });
 });

@@ -113,29 +113,28 @@ html {
   animation: hm-rise 0.6s var(--mo-out) 0.16s both;
 }
 .hm-tag span { color: var(--pink-text); font-weight: 700; }
-/* the hook: the claim as a bold line, and grandma's half on a white label set at a slight angle under it, with
-   grandma on the label's right end. The label is black with white words in the heading face: not the pink marker hand of the
-   site's other angled notes, so it reads as part of the tagline */
-.hm-quip { display: grid; grid-template-columns: auto auto; grid-template-areas: "claim gran" "aside gran"; justify-content: start; align-items: center; row-gap: 30px; margin-top: var(--s-4); animation: hm-rise 0.6s var(--mo-out) 0.18s both; }
-.hm-quip-t { display: contents; }
-.hm-quip-1 { grid-area: claim; font: 700 var(--hm-h4)/1.15 var(--f6-disp); letter-spacing: -0.02em; color: var(--ink); }
-.hm-quip-1 span { color: var(--pink-text); }
-.hm-quip-2 {
-  grid-area: aside; margin-left: 18px; padding: 9px 58px 10px 16px; border-radius: 14px; background: var(--ink);   /* the site's black label, like its sticker badges */
-  box-shadow: 0 8px 22px rgba(13, 16, 24, .10), 0 1px 0 rgba(13, 16, 24, .05);
-  font: 600 calc(var(--hm-h4) * 0.8)/1.2 var(--f6-disp); letter-spacing: -0.015em; color: #fff;
-  transform: rotate(-2.5deg); transform-origin: left center;
+/* the hook, in three beats down the column: the claim under the headline, what the game is, then grandma has the
+   last word before the button: her face with her line in a speech bubble, like a guest vouching for the party */
+.hm-claim { margin-top: var(--s-4); font: 700 var(--hm-h4)/1.15 var(--f6-disp); letter-spacing: -0.02em; color: var(--ink); animation: hm-rise 0.6s var(--mo-out) 0.18s both; }
+.hm-claim span { color: var(--pink-text); }
+.hm-claim + .hm-lede { margin-top: var(--s-3); }
+.hm-gran { display: flex; align-items: center; gap: 4px; margin-top: var(--s-4); animation: hm-rise 0.6s var(--mo-out) 0.26s both; }
+.hm-gran img { flex: none; width: 76px; height: 76px; max-width: none; margin: -4px 0; transform: rotate(-7deg); }
+.hm-gran-say {
+  position: relative; padding: 16px 22px 17px; border-radius: 28px; background: var(--surface);
+  filter: drop-shadow(0 6px 12px rgba(13, 16, 24, .10)) drop-shadow(0 1px 0 rgba(13, 16, 24, .05));   /* (a filter, so the tail casts it too) */
+  font: 600 var(--hm-t-read)/1.25 var(--f6-disp); letter-spacing: -0.01em; color: var(--ink);
 }
-.hm-quip img { grid-area: gran; position: relative; z-index: 1; max-width: none; width: 90px; height: 90px; align-self: center; margin: 6px 0 -14px -42px; transform: rotate(8deg); }
+/* the bubble's tail: a curved lick from its lower left toward her grin */
+.hm-gran-say::before { content: ''; position: absolute; z-index: -1; left: -18px; bottom: 11px; width: 36px; height: 24px; background: var(--surface); clip-path: path('M36 0 C 27 4, 12 15, 0 24 C 14 23, 29 20, 36 13 Z'); }
 @media (max-width: 640px) {
   /* on a phone the white elephant line is the one tagline under the headline */
   .hm-tag { display: none; }
-  .hm-quip-1 { font-size: clamp(1rem, 4.6vw, 1.2rem); }
-  .hm-quip-2 { margin-left: 4px; padding: 8px 40px 9px 12px; font-size: clamp(0.84rem, 3.8vw, 1rem); white-space: nowrap; }
-  .hm-quip { row-gap: 24px; }
-  .hm-quip img { width: 68px; height: 68px; margin: 4px 0 -12px -32px; }
+  .hm-claim { font-size: clamp(1rem, 4.6vw, 1.2rem); }
+  .hm-gran { gap: 3px; }
+  .hm-gran img { width: 62px; height: 62px; margin: -3px 0; }
+  .hm-gran-say { padding: 13px 14px 14px; border-radius: 24px; font-size: clamp(0.84rem, 3.85vw, 1rem); white-space: nowrap; }
 }
-.hm-quip + .hm-lede { margin-top: var(--s-5); }
 .hm-lede { margin-top: var(--s-4); max-width: 31em; font-size: var(--hm-t-lead); line-height: 1.45; color: var(--ink2); animation: hm-rise 0.6s var(--mo-out) 0.22s both; }
 .hm-actions { margin-top: var(--s-5); width: 100%; display: flex; flex-direction: column; align-items: flex-start; gap: var(--s-4); animation: hm-rise 0.6s var(--mo-out) 0.28s both; }
 .hm-host-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3) var(--s-5); }
@@ -591,7 +590,7 @@ html {
   .hm-title { font-size: clamp(2.5rem, 7.4vw, 3.8rem); }
   .hm-facts img { width: 56px; height: 56px; }
   .home { --facts-lap: 0px; }
-  .hm-night { margin-top: var(--s-5); }
+  .hm-night { margin-top: var(--s-3); }   /* (with the section's own padding: about the same space below the facts strip as above it) */
   .hm-facts-in { grid-template-columns: minmax(0, 1fr); gap: var(--s-1); padding: var(--s-3) var(--s-4); }
   .hm-wheres { grid-template-columns: minmax(0, 1fr); max-width: 720px; }
   .hm-facts li + li { border-left: 0; border-top: 1px dashed var(--line); padding: var(--s-3) var(--s-2) var(--s-1); }

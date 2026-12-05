@@ -1,22 +1,26 @@
 // The landing page's two bits of motion that need a script (site.css has the rest). Without JS the page is the
 // same, only still: the step pictures are simply there and the games' rail scrolls with a finger, a wheel or the
 // keyboard.
-//   - each "How a night works" picture lands as it comes into view (.hm-js on <html>, .is-in on the picture);
+//   - each step's picture lands the moment any of it comes into view (.hm-js on <html>, .is-in on the picture):
+//     a tall screen shows the top of the next card, and a card on screen must never be an empty frame;
 //   - the games' rail gets a previous / next pair that scrolls it a card or so at a time;
 //   - the top bar's brand stays out of the way while the hero's logo is in view, and fades in once it has
 //     scrolled away, so the first screen has one logo, not two (without JS the bar shows the wordmark alone).
 
-export function revealSteps(doc: Document = document): void {
+/** When a step's picture fills in: as soon as any of it is on screen (no part held back below the fold). */
+export const REVEAL: IntersectionObserverInit = { rootMargin: '0px', threshold: 0 };
+
+export function revealSteps(doc: Document = document, IO: typeof IntersectionObserver | undefined = globalThis.IntersectionObserver): void {
   const arts = [...doc.querySelectorAll<HTMLElement>('.hm-art')];
-  if (!arts.length || typeof IntersectionObserver === 'undefined') return;
+  if (!arts.length || typeof IO === 'undefined') return;
   doc.documentElement.classList.add('hm-js');
-  const seen = new IntersectionObserver((entries) => {
+  const seen = new IO((entries) => {
     for (const e of entries) {
       if (!e.isIntersecting) continue;
       e.target.classList.add('is-in');
       seen.unobserve(e.target);
     }
-  }, { rootMargin: '0px 0px -12% 0px', threshold: 0.2 });
+  }, REVEAL);
   for (const a of arts) seen.observe(a);
 }
 

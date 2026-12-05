@@ -28,11 +28,13 @@ marked as such. The product was renamed YuleDuel on 2026-11-23 (the repo folder 
   search for (white elephant, Yankee swap, Dirty Santa) in the landing page's description, and structured data
   there (`web/src/site/seo.test.ts`). The landing hero says "White elephant, with teeth. Grandma's in. So are her
   dentures."; the join screen and Setup no longer write the name under a logo that already says it.
-- The landing page's first screen (Kevin): under the headline, "White elephant, with teeth." and, on a black
-  label set at a slight angle with grandma and her denture grin on its end, "Grandma's in. So are her dentures.";
-  a shorter paragraph; on a phone the second tagline is gone. Step 2's gift is a pair of light-up llama slippers
-  and its Contested badge is black; step 3 is drawn like the shared screen, with the big wheel. The heading is
-  "How a YuleDuel plays".
+- The landing page's first screen (Kevin, after many rounds): under the headline, "White Elephant, now with extra
+  bite."; then "The party game that puts the taking into the season of giving. Bids are secret, duels are public,
+  and grudges are free."; then grandma, with her denture grin, saying "Grandma's in. So are her dentures." in a
+  speech bubble before the button. On a phone the second tagline is gone. Step 2's gift is a pair of light-up llama
+  slippers and its Contested badge is black; step 3 is drawn like the shared screen, with the big wheel. The
+  heading is "How a YuleDuel plays". A step's picture fills in as soon as any of it is on screen (on a tall
+  screen the next card showed as an empty frame).
 - Two prototypes of a rebuilt Elf Tower Wars (`tower_race`, `tower_clash`) behind `previewGames`
   (`JB_PREVIEW_GAMES=1`): Game Lab only, never a duel (`docs/games/towers-prototype.md`).
 - Ideas for games in the room by type, with what each needs (Kevin: ring toss on antlers, a speed block tower, a
