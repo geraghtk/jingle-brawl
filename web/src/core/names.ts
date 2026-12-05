@@ -11,6 +11,9 @@ export function chipWord(n: number): string {
   return `${n} chip${n === 1 ? '' : 's'}`;
 }
 
+/** A gift's name in a sentence: "the Fuzzy socks", but "A hand-knitted jumper" keeps the article it came with. */
+export const theGift = (name: string) => (/^(a|an|the|some|my|our)\s/i.test(name.trim()) ? name.trim() : `the ${name.trim()}`);
+
 /** "Alice", "Alice and Bob", "Alice, Bob and Cara". */
 export function nameList(names: string[]): string {
   if (names.length <= 1) return names[0] || '';

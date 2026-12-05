@@ -84,7 +84,7 @@ export function WhackStage({ mg }: { mg: PartyGame }) {
         <WhackLegend />
         <p className="wh-who">
           {mg.minigameGoal === 'lab' ? <>Practice: nothing is won or lost. </> : mg.minigameGoal === 'duel' ? <>The duel: <b>{tied.map(name).join(' vs ')}</b>. </> : <>Tied: <b>{tied.map(name).join(', ')}</b>. </>}
-          Everyone plays, on your phones{mg.minigameGoal === 'lab' ? '' : cfg.partyPrize !== 'none' ? ': the rest for party points' : ''}{mg.minigameGoal !== 'lab' && cfg.partyPrize === 'points_chips' ? ' and the Elf Bonus chip' : ''}.
+          Everyone plays, on your devices{mg.minigameGoal === 'lab' ? '' : cfg.partyPrize !== 'none' ? ': the rest for party points' : ''}{mg.minigameGoal !== 'lab' && cfg.partyPrize === 'points_chips' ? ' and the Elf Bonus chip' : ''}.
         </p>
         {mg.awaiting ? <PartyReady mg={mg} game={game} tv />
           : secs <= 3 ? <div className="wh-count" key={secs} role="status" data-testid="whack-count">{Math.max(1, secs)}</div> : <div className="wh-getready">Get ready… {secs}</div>}

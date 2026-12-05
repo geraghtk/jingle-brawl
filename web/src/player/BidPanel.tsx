@@ -1,11 +1,13 @@
 // Sealed bid on the opened gift (main game) or the Misfit (endgame auction).
 import { GiftPhoto } from '../ui/Unwrap';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { bidProgress, giftOnTable } from '../core/turn';
 import { avatarColor } from '../ui/avatar';
 import { GiftBox, NaughtyDots, naughtyOf } from '../ui/GiftBox';
 import { dividendNote, taxNote } from '../ui/notes';
 import { usePlayer } from './PlayerContext';
+import { buzz } from '../ui/sound';
+import { ASK_BUZZ } from './AskBar';
 import { Glyphs, Icon } from '../ui/icons';
 import { screenLine } from '../ui/quips/pick';
 
@@ -15,6 +17,8 @@ export function BidPanel() {
   const endgame = t.phase === 'endgame_bidding';
   const locked = t.bids?.[me];
   const [editing, setEditing] = useState(false);
+  useEffect(() => { if (!locked) buzz(ASK_BUZZ); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  // (the bidding has opened on this device: one buzz, and the title lands with a slam)
   const max = Math.min(player.chips, cfg.maxBid);
   const [bid, setBid] = useState(locked?.amount ?? 0);
   const amount = Math.min(bid, max);
@@ -34,7 +38,7 @@ export function BidPanel() {
   return (
     <div className="card bid-panel" id="bid-panel" data-testid="bid-panel">
       <div className="bid-kicker f6-cap">Sealed bid</div>
-      <div className="bid-title f6-disp" data-testid="bid-title">{screenLine('bidTitle', game)}</div>
+      <div className={`bid-title f6-disp${locked ? '' : ' mo-slam'}`} data-testid="bid-title">{screenLine('bidTitle', game)}</div>
       <div className="gift-being-bid">
         {t.giftId && game.giftPhotos?.[t.giftId] ? <GiftPhoto game={game} giftId={t.giftId} /> : <GiftBox mini hidden id="bid-gift-tile" color={avatarColor(giftName)} />}
         <div className="gift-lines">

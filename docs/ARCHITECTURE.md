@@ -113,7 +113,7 @@ lobby → main ─┬─ (draw) → naming (or unwrapping: gifts entered beforeh
 
 `game.phase` is `lobby | main | endgame | ended`; `game.currentTurn.phase` is the step inside it. `currentTurn` is
 absent between turns: `betweenTurns(game)` in `turn.ts` says what comes next (`draw`, `endgame` or `done`).
-`game.lastDuel` is the outcome the room publishes so every screen shows the same verdict.
+`game.lastDuel` is the outcome the room publishes so every screen shows the same verdict. `game.handover` is which gifts last changed hands and between whom (`web/src/core/handover.ts`: written when a duel is settled or a Misfit is claimed by Reprisal, cleared by Undo); the screens word it with `handoverLines` and `myHandover`, and "in one room" is a game without `giftsAhead`.
 
 ### The room moves the turn on
 

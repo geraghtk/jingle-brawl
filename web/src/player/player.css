@@ -1144,3 +1144,11 @@ button.callit-corner:focus-visible { outline: 3px solid var(--ink); outline-offs
 .door-card { margin: 2rem auto; max-width: 340px; text-align: center; display: grid; gap: 12px; justify-items: center; }
 .door-card h2 { font-size: 1.5rem; }
 .door-card .btn { min-height: 48px; }
+
+/* ===== asking for something (player/AskBar.tsx) and gifts on the move (player/HandoverCard.tsx) ===== */
+.ask-land { transform-origin: 50% 50%; }
+.handover-card { background: #fff6d6; box-shadow: inset 0 0 0 2px #f2b600; }
+.handover-card-head { display: flex; align-items: center; gap: 8px; font-size: 15px; letter-spacing: .04em; text-transform: uppercase; color: var(--ink); }
+.handover-card-lines { list-style: none; margin: 10px 0 14px; padding: 0; display: grid; gap: 8px; font: 700 20px/1.25 var(--f6-disp); color: var(--ink); }
+.handover-done { appearance: none; width: 100%; min-height: 48px; border: 0; border-radius: 14px; background: var(--ink); color: #fff; font: 700 17px/1 var(--f6-disp); cursor: pointer; }
+.handover-done:active { transform: translateY(1px); }

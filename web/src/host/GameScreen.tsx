@@ -13,6 +13,7 @@ import { Avatar, avatarColor } from '../ui/avatar';
 import { Recap } from '../ui/Recap';
 import { finaleDue } from '../ui/clock';
 import { useServerNow } from '../net/hooks';
+import { HandoverStrip } from './HandoverStrip';
 import { playsIn } from '../net/seats';
 import { DuelModal } from './DuelModal';
 import { DuelVerdict } from './DuelVerdict';
@@ -60,6 +61,7 @@ export function GameScreen({ onExit }: { onExit: () => void }) {
           <div className="main-area">
             <Door />
             <TurnPanel />
+            <HandoverStrip />
             {/* the mascots' own place (ui/mascots.ts): in the page's flow, so a bubble never lies over a control */}
             <div data-mascot-slot="console" />
             <PartyScoreCard />
@@ -74,6 +76,7 @@ export function GameScreen({ onExit }: { onExit: () => void }) {
       <Modal content={modal} onClose={() => setModal(null)} />
       {tv && <DuelModal />}
       {tv && <DuelVerdict />}
+      {tv && <HandoverStrip />}
       <Finale />
       <div className="coin-animation-container" id="coin-animation-container" />
       {tv && (arenaOn ? <ArenaFull /> : partyOn ? <PartyFull /> : null)}
@@ -96,8 +99,8 @@ function Strip() {
       <MusicToggle />
       <div className="cell room-cell"><span className="k">Room code</span><span className="v f6-num" id="strip-room">{room}</span></div>
       {!tv && !EMBEDDED && (playsIn(room)
-        ? <a className="cell seat-switch" href="player.html?rejoin=1&tab=game" data-testid="to-player">🎮 My player screen</a>
-        : <a className="cell seat-switch" href={`player.html?room=${room}`} data-testid="join-as-player">🎮 Join as a player too</a>)}
+        ? <span className="cell seat-cell"><a className="seat-switch" href="player.html?rejoin=1&tab=game" data-testid="to-player">🎮 My player screen</a></span>
+        : <span className="cell seat-cell"><a className={`seat-switch${game.phase === 'lobby' ? ' mo-nudge' : ''}`} href={`player.html?room=${room}`} data-testid="join-as-player">🎮 Join as a player too</a></span>)}
     </div>
   );
 }

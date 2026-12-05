@@ -4,6 +4,7 @@ import type { Rng } from './rng';
 import { pick } from './rng';
 import { dividendFor, giftless, misfitPile, naughtyAfterDuel, potAndTax, reprisalAllowed, reprisalTargets, stealTargets } from './rules';
 import { betLine, settleBets } from './scoring';
+import { giftMoves } from './handover';
 import { nameOf } from './names';
 import { refuse, SERVER_TIME, Tx } from './tx';
 import type { Game, Gift, Plan, Player, PlayerId, Turn } from './types';
@@ -20,6 +21,12 @@ function toMisfitPile(tx: Tx, giftId: string, now: number) {
 function giveGift(tx: Tx, playerId: PlayerId, giftId: string | null) {
   tx.set(`players/${playerId}/giftId`, giftId);
   if (giftId) tx.set(`gifts/${giftId}/ownerId`, playerId);
+}
+
+/** Record which gifts this action moved, for the screens to say (core/handover.ts). Nothing moved: the last one stands. */
+function noteHandover(tx: Tx, before: Game, first?: string | null) {
+  const moves = giftMoves(before, tx.get<Game>(''), first);
+  if (moves.length) tx.set('handover', { at: SERVER_TIME, moves });
 }
 
 /** The host clicked "X wins": settle chips, the gift, stats and votes, then offer a Reprisal. */
@@ -127,6 +134,7 @@ export function resolveDuel(game: Game, winnerId: PlayerId, now: number): Plan {
     }
   }
 
+  noteHandover(tx, game, t.giftId);
   tx.event(`🏆 ${name(game, winnerId)} wins the duel!`, 'duel');
   if (!t.isTiebreak) tx.add(`players/${winnerId}/duelWins`, 1).add(`players/${loserId}/duelLosses`, 1);
 
@@ -200,6 +208,7 @@ export function chooseReprisal(game: Game, targetGiftId: string, now: number): P
     tx.event(`${game.gifts?.[me.giftId]?.name} moved to Misfit Pile!`, 'gift');
   }
   giveGift(tx, pid, targetGiftId);
+  noteHandover(tx, game, targetGiftId);
   return tx.set('currentTurn', null).event(`${me.name} claims Misfit "${target.name}"!`, 'gift').plan();
 }
 

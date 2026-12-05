@@ -8,6 +8,7 @@ import { PartyCeremony } from '../ui/Ceremony';
 import '../ui/motion.css';
 import '../ui/party.css';
 import '../ui/sketch.css';
+import { AskBar } from './AskBar';
 import { usePlayer } from './PlayerContext';
 import { Glyphs, Icon } from '../ui/icons';
 import { buzz, play } from '../ui/sound';
@@ -251,6 +252,7 @@ function Voting({ mg, secs }: { mg: PartyGame; secs: number }) {
     <>
       <h3><Icon name="vote" /> Vote for the best drawing</h3>
       <p className="pg-sub">“{mg.prompt}” (not your own!)</p>
+      {!myVote && order.some((pid) => pid !== me) && <AskBar testid="sketch-ask">Your vote: tap a drawing</AskBar>}
       <div className="pg-timer">{secs}s</div>
       <div className="pg-gallery">
         {order.length ? order.map((pid, i) => (

@@ -40,7 +40,7 @@ function sceneOf(game: Game, tiebreakLabel: string): Scene {
       return {
         key: `naming|${t.openerId}`, badge: '🎁 UNWRAPPING', focus: [t.openerId],
         body: <SpotScene who={t.openerId} kicker={screenLine('drawnKicker', game).toUpperCase()} title={`${nm(t.openerId)} is unwrapping a gift`}
-          sub="What is it? They type it on their phone, then the bidding opens." wait={<>{nm(t.openerId)} is naming it on their phone</>} />,
+          sub="What is it? They type it on their device, then the bidding opens." wait={<>{nm(t.openerId)} is naming it on their device</>} />,
       };
     case 'bidding':
       return { key: `bidding|${t.giftId}`, badge: '🎯 SEALED BIDS', body: <BiddingScene t={t} />, focus: [t.openerId] };
@@ -81,7 +81,7 @@ function sceneOf(game: Game, tiebreakLabel: string): Scene {
       return {
         key: 'reprisal', badge: '🦌 REPRISAL', focus: [t.reprisalPlayerId],
         body: <SpotScene who={t.reprisalPlayerId} kicker="REINDEER REPRISAL" title={fill(screenLine('reprisalTitle', game), { name: nm(t.reprisalPlayerId) })}
-          sub="Challenge one of these gifts, or let it go." wait={<>{nm(t.reprisalPlayerId)} is choosing on their phone</>}>
+          sub="Challenge one of these gifts, or let it go." wait={<>{nm(t.reprisalPlayerId)} is choosing on their device</>}>
           <GiftTiles gifts={reprisalTargets(game, t.excludedGiftId, t.reprisalPlayerId!)} />
         </SpotScene>,
       };
@@ -89,7 +89,7 @@ function sceneOf(game: Game, tiebreakLabel: string): Scene {
       return {
         key: `endgame_choice|${t.activePlayerId}`, badge: '🎰 MISFIT LOTTERY', focus: [t.activePlayerId],
         body: <SpotScene who={t.activePlayerId} kicker="MISFIT LOTTERY" title={`${nm(t.activePlayerId)}'s turn`}
-          sub={<>The Misfit: <strong>{t.misfitName || 'a mystery gift'}</strong></>} wait={<>{nm(t.activePlayerId)} is choosing on their phone</>}>
+          sub={<>The Misfit: <strong>{t.misfitName || 'a mystery gift'}</strong></>} wait={<>{nm(t.activePlayerId)} is choosing on their device</>}>
           <Paths who={nm(t.activePlayerId)} />
         </SpotScene>,
       };
@@ -97,7 +97,7 @@ function sceneOf(game: Game, tiebreakLabel: string): Scene {
       return {
         key: 'steal', badge: '🎯 STEAL', focus: [t.activePlayerId],
         body: <SpotScene who={t.activePlayerId} kicker="STEAL" title={fill(screenLine('stealTitle', game), { name: nm(t.activePlayerId) })}
-          sub="Whose gift? The loser of the duel takes the Misfit." wait={<>{nm(t.activePlayerId)} is picking a gift on their phone</>}>
+          sub="Whose gift? The loser of the duel takes the Misfit." wait={<>{nm(t.activePlayerId)} is picking a gift on their device</>}>
           <GiftTiles gifts={stealTargets(game, t.activePlayerId!)} />
         </SpotScene>,
       };

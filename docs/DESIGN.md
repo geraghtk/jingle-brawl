@@ -60,7 +60,7 @@ A runtime mini-game on a phone is one frame, `.ap` (`web/src/ui/arenaPhone.css`,
 One set of moves for every screen (`web/src/ui/motion.css`, `web/src/ui/motion.tsx`), so the games come in, go out and celebrate alike. Use the classes, or the keyframes and easing variables in a game's own rule, rather than a new keyframe.
 
 - Easings: `--mo-spring` (overshoots a little: things that land), `--mo-out` (fast then gentle: things that arrive), `--mo-in` (gathers speed: things that leave). Durations: `--mo-quick`, `--mo-base`, `--mo-slow`.
-- Arriving: `.mo-pop`, `.mo-up`, `.mo-down`, `.mo-left`, `.mo-right`, `.mo-fade`, `.mo-slam`. Leaving: `.mo-out`. On the spot: `.mo-shake`, `.mo-bump`, `.mo-pulse`, `.mo-bob`, `.mo-wiggle`. A list staggers its children with `--i` (0, 1, 2, ...) on each, `--mo-step` apart.
+- Arriving: `.mo-pop`, `.mo-up`, `.mo-down`, `.mo-left`, `.mo-right`, `.mo-fade`, `.mo-slam`. Leaving: `.mo-out`. On the spot: `.mo-shake`, `.mo-bump`, `.mo-pulse`, `.mo-bob`, `.mo-wiggle`, and `.mo-nudge` (a rock and a swell, then a rest, for as long as something is waiting for a person). A list staggers its children with `--i` (0, 1, 2, ...) on each, `--mo-step` apart.
 - The hurry pulse (`.mo-hurry`) is for a clock in its last seconds.
 - `Confetti` (`n`, `seed`, `forever`): paper falling over the box it is in. The pieces are fixed by the seed, so a re-render does not reshuffle the air.
 - `CountUp`: a number counting up to its value, easing out. Screen readers get the value itself.
@@ -216,3 +216,8 @@ A checklist before calling a screen done:
 
 - While the wheel spins it is the picture. On the shared screen it takes about four fifths of the height, on a disc of the page's ground; the red corner fills the left and the green the right, each curving in round the disc and keeping its sticker, face, name and role (`--dw` in `web/src/ui/tvstage.css` sizes the wheel, the disc and the corners' clear space). On a phone it is as wide as the card.
 - A card that needs a decision says so in its headline. The phone's call-the-winner card is headed "Your call" and "Who will win?", with a bar that says what to do and a label on each corner; once the call is made it goes back to describing the duel.
+- Asking for something, one way everywhere:
+  - The shared screen says "on your device" (guests play on phones and tablets), with the device mark that rocks (`web/src/ui/DeviceCue.tsx`): "Bid on your device", "Who wins? Vote on your device", "Vote on your device".
+  - A device that is waiting for its owner shows the yellow ask bar (`web/src/player/AskBar.tsx`): it lands with a slam and a buzz and keeps rocking (`.mo-nudge`) until the thing is done. The duel call and the Sketch-Off vote use it; the bid panel buzzes and its title lands the same way.
+  - Gifts that change hands: the shared screen and the console show a strip, "Gifts on the move", for 15 s (`web/src/host/HandoverStrip.tsx`); in one room each person in a move gets a card on their device saying what to hand over or collect, until they tap Done (`web/src/player/HandoverCard.tsx`). Nothing waits for either. On a video call nothing can be handed over: the strip says who has what now and the devices say nothing.
+  - The host's "Join as a player too" is a button in the console's top strip, and rocks while the lobby is open.

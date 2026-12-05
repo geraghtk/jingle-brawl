@@ -26,6 +26,8 @@
 .mo-pulse { animation: moPulse 1.2s ease-in-out infinite; }
 .mo-bob { animation: moBob 1.6s ease-in-out infinite; }
 .mo-wiggle { animation: moWiggle .5s ease-in-out both; }
+/* "this needs you": a rock and a swell, then a rest, for as long as it is waiting (a device cue, an ask bar, a button) */
+.mo-nudge { animation: moNudge 2.2s ease-in-out infinite; }
 
 @keyframes moPop { 0% { opacity: 0; transform: scale(.6); } 100% { opacity: 1; transform: scale(1); } }
 @keyframes moUp { 0% { opacity: 0; transform: translateY(24px); } 100% { opacity: 1; transform: none; } }
@@ -39,6 +41,7 @@
 @keyframes moBump { 0% { transform: scale(1); } 40% { transform: scale(1.18); } 100% { transform: scale(1); } }
 @keyframes moPulse { 50% { filter: brightness(1.12); transform: scale(1.03); } }
 @keyframes moBob { 50% { transform: translateY(-6%); } }
+@keyframes moNudge { 0%, 62%, 100% { transform: none; filter: none; } 70% { transform: scale(1.06) rotate(-4deg); filter: brightness(1.1); } 80% { transform: scale(1.06) rotate(4deg); filter: brightness(1.1); } 90% { transform: scale(1.02) rotate(-2deg); } }
 @keyframes moWiggle { 0%, 100% { transform: none; } 25% { transform: rotate(-5deg); } 75% { transform: rotate(5deg); } }
 
 /* confetti (ui/motion.tsx Confetti): paper falling over whatever it is in */

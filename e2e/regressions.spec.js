@@ -656,12 +656,17 @@ test.describe('Regressions (2026-10 review)', () => {
       const winBtn = host.getByTestId(`modal-winner-${p[opener].id}`);
       await expect(gate).toContainText('0 of 2');
       await expect(tv.getByTestId('vote-gate')).toContainText('0/2');
+      // the shared screen says where to vote (guest feedback: it never told anyone to pick up their device)
+      await expect(tv.getByTestId('vote-gate').getByTestId('device-cue')).toHaveText('Who wins? Vote on your device');
       await expect(winBtn).toBeDisabled();
       // the phone asks for the call outright (it used to read as something to watch: "Duel in progress")
       const first = pages[spectators[0]];
       await expect(first.getByTestId('callit-kicker')).toHaveText('Your call');
       await expect(first.getByTestId('callit-q')).toHaveText('Who will win?');
       await expect(first.getByTestId('callit-ask')).toHaveText('Pick the winner: tap a corner');
+      // ... and the bar keeps moving until the call is made (a still bar went unnoticed)
+      await expect(first.getByTestId('callit-ask')).toHaveClass(/mo-nudge/);
+      expect(await first.getByTestId('callit-ask').evaluate((el) => getComputedStyle(el).animationName)).toBe('moNudge');
       await expect(first.getByTestId(`vote-${p[opener].id}`)).toContainText(`Tap to pick ${opener}`);
       // a duelist is not asked to call their own duel
       await expect(pages[opener].getByTestId('callit-ask')).toHaveCount(0);
@@ -853,7 +858,10 @@ test.describe('Regressions (2026-10 review)', () => {
       const vote = async (voter, target) => {
         const card = pages[voter].locator('#party-card');
         await expect(card.locator('figure.mine')).toHaveCount(1); // own drawing isn't votable
+        await expect(card.getByTestId('sketch-ask')).toHaveText('Your vote: tap a drawing');   // the vote asks for itself, moving
+        await expect(card.getByTestId('sketch-ask')).toHaveClass(/mo-nudge/);
         await card.locator(`[data-vote="${p[target].id}"]`).click();
+        await expect(card.getByTestId('sketch-ask')).toHaveCount(0);
       };
       await vote(opener, t2);
       await vote(t1, t2);
@@ -1102,5 +1110,67 @@ test('the console lobby on a phone: a six-character code, the door and Start all
   } finally {
     await ctx.close();
     await hostCtx.close();
+  }
+});
+
+// Guest feedback: when a gift changed hands nothing said so. The shared screen now says who hands what to whom, and
+// in one room each person in the move is told on their own device, until they tap Done.
+test('a gift won in a duel: the shared screen and the console say who hands it over, and the two devices are told', async ({ browser }) => {
+  const { host, roomCode, pages, cleanup, assertNoPageErrors } = await setup(browser, { 'vote-window': '0' });
+  try {
+    const turn = await H.drawGift(host, roomCode, 'Snow Globe');
+    const opener = H.openerNameOf(turn, await H.playersByName(roomCode));
+    const [bidder, spectator] = NAMES.filter((n) => n !== opener);
+    await H.allBid(pages, opener, { [bidder]: 1 });
+    await H.revealBids(host);
+    await H.clickStartDuel(host);
+    await H.waitForTurnPhase(roomCode, 'duel');
+    const { ctx: tvCtx, tv } = await H.openTv(browser, roomCode);
+    await expect(tv.locator('#duel-modal-overlay.active')).toBeVisible();
+    await expect(tv.getByTestId('handover-strip')).toHaveCount(0);
+    // the opener's device will buzz when it is told
+    await pages[opener].evaluate(() => { window.__buzz = []; Object.defineProperty(navigator, 'vibrate', { configurable: true, value: (x) => { window.__buzz.push(x); return true; } }); });
+
+    await H.declareWinner(host, bidder, { keepVerdict: true });
+    const line = `${opener} hands the Snow Globe to ${bidder}`;
+    await expect(tv.getByTestId('handover-strip')).toContainText(line);
+    await expect(tv.getByTestId('handover-strip')).toContainText('Gifts on the move');
+    await expect(host.getByTestId('handover-strip')).toContainText(line);
+    // the strip takes no clicks: the verdict under it can still be tapped away
+    expect(await tv.getByTestId('handover-strip').evaluate((el) => getComputedStyle(el).pointerEvents)).toBe('none');
+
+    await expect(pages[opener].getByTestId('handover-card')).toContainText(`Hand the Snow Globe to ${bidder}.`);
+    await expect(pages[bidder].getByTestId('handover-card')).toContainText(`Collect the Snow Globe from ${opener}.`);
+    await expect(pages[spectator].getByTestId('handover-card')).toHaveCount(0);
+    expect(await pages[opener].evaluate(() => window.__buzz.length)).toBeGreaterThan(0);
+
+    // Done clears it on that device only; nothing in the room waited for it
+    await pages[opener].getByTestId('handover-done').click();
+    await expect(pages[opener].getByTestId('handover-card')).toHaveCount(0);
+    await expect(pages[bidder].getByTestId('handover-card')).toBeVisible();
+    await tvCtx.close();
+    assertNoPageErrors();
+  } finally {
+    await cleanup();
+  }
+});
+
+test('a defender who keeps the gift: nothing changes hands, so nothing says to hand anything over', async ({ browser }) => {
+  const { host, roomCode, pages, cleanup, assertNoPageErrors } = await setup(browser, { 'vote-window': '0' });
+  try {
+    const turn = await H.drawGift(host, roomCode, 'Snow Globe');
+    const opener = H.openerNameOf(turn, await H.playersByName(roomCode));
+    const [bidder] = NAMES.filter((n) => n !== opener);
+    await H.allBid(pages, opener, { [bidder]: 1 });
+    await H.revealBids(host);
+    await H.clickStartDuel(host);
+    await H.waitForTurnPhase(roomCode, 'duel');
+    await H.declareWinner(host, opener);
+    await H.waitForGame(roomCode, (g) => !!g.lastDuel, { label: 'duel settled' });
+    await expect(host.getByTestId('handover-strip')).toHaveCount(0);
+    for (const n of NAMES) await expect(pages[n].getByTestId('handover-card')).toHaveCount(0);
+    assertNoPageErrors();
+  } finally {
+    await cleanup();
   }
 });

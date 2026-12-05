@@ -5,6 +5,7 @@
 // text instead.)
 import { projectGame } from './projection';
 import { duelGameStep, duelPicker, SPIN_MS } from './duelgame';
+import { HANDOVER_SHOW_MS, handoverLines, handoverOf, myHandover } from './handover';
 import { getDef } from './minigames/registry';
 import { GAMES } from './party';
 import type { PartyGame } from './party';
@@ -26,6 +27,9 @@ const giftName = (game: Game, id?: string | null) => (id && game.gifts?.[id]?.na
 /** The gift this turn is about, in a sentence. */
 const tableGift = (game: Game, t: Turn) => giftOnTable(game, t).named || 'the gift';
 
+/** The last hand-over is still being said (the shared screen's strip is up). */
+const handoverFresh = (game: Game, now: number) => { const h = handoverOf(game); return !!h && now - h.at < HANDOVER_SHOW_MS; };
+
 /** The TV: the whole table sees it. */
 export function tvScreen(full: Game, now: number): Screen {
   const game = projectGame(full, { kind: 'tv' }, now);     // only what the TV may know
@@ -39,6 +43,7 @@ export function tvScreen(full: Game, now: number): Screen {
   if (game.lastDuel && typeof game.lastDuel.at === 'number' && now - game.lastDuel.at < 6000) {
     lines.push(`${nm(game, game.lastDuel.winnerId)} beat ${nm(game, game.lastDuel.loserId)}${game.lastDuel.pot ? ` and took ${game.lastDuel.pot} chips` : ''}`);
   }
+  if (handoverFresh(game, now)) lines.push(...handoverLines(game));
   if (!t) return { title: game.phase === 'endgame' ? 'Misfit Lottery' : 'Between turns', lines: [...lines, ...holdings] };
   const mg = game.minigame as PartyGame | undefined;
   switch (t.phase) {
@@ -64,7 +69,7 @@ export function tvScreen(full: Game, now: number): Screen {
       else if (step === 'wheel' || turning) lines.push('The wheel is spinning');
       else if (t.duelGame) lines.push(`The duel: ${t.duelGame.name}`);
       const v = voteStatus(game, now);
-      if (v.eligible.length && !turning && !step) lines.push(`${v.voted.length} of ${v.eligible.length} have called it${v.blocking ? ' (waiting for the rest)' : ''}`);
+      if (v.eligible.length && !turning && !step) lines.push(`${v.voted.length} of ${v.eligible.length} have called it${v.blocking ? ' (waiting for the rest: vote on your device)' : ''}`);
       return { title: 'Duel!', lines };
     }
     case 'reprisal':
@@ -105,6 +110,7 @@ export function phoneScreen(full: Game, me: PlayerId, now: number): Screen {
   if (!p) return { title: 'Not in this game', lines: [] };
   const t = game.currentTurn;
   const lines = [`You have ${p.chips} chips${p.giftId ? ` and hold ${giftName(game, p.giftId)}` : ' and no gift yet'}`];
+  if (game.phase !== 'ended' && handoverFresh(game, now)) lines.push(...myHandover(game, me));
   if (!t) return { title: game.phase === 'ended' ? 'Game over' : 'Watch the shared screen', lines };
   const mg = game.minigame as PartyGame | undefined;
   const bid = t.bids?.[me]?.amount;

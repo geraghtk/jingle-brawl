@@ -214,6 +214,8 @@ export interface Game {
   currentTurn?: Turn | null;
   minigame?: import('./party').PartyGame | import('./drawoff').DrawOff | null;
   lastDuel?: LastDuel | null;
+  /** The gifts that last changed hands, and between whom (core/handover.ts). */
+  handover?: import('./handover').Handover | null;
   /** New names waiting at the door (core/door.ts). The host sees them all; a phone sees only its own. */
   knocks?: Record<PlayerId, Knock> | null;
   /** How well the bots play, 1 (a beginner) to 5 (an expert); absent = 3 (core/bots.ts). The host sets it. */

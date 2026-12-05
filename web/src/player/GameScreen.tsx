@@ -8,6 +8,7 @@ import { observe as mascotsObserve } from '../ui/mascots';
 import { Recap } from '../ui/Recap';
 import { finaleDue } from '../ui/clock';
 import { BidPanel } from './BidPanel';
+import { HandoverCard } from './HandoverCard';
 import { DrawOffCard } from './DrawOffCard';
 import { GremlinCard } from './GremlinCard';
 import { RingTossCard } from './RingTossCard';
@@ -116,6 +117,7 @@ export function GameScreen({ onLeave }: { onLeave: () => void }) {
 
       {/* the mascots' own place (ui/mascots.ts): in the page's flow, so a bubble never lies over a button */}
       <div data-mascot-slot="phone" />
+      <HandoverCard />
       {showStatus && <StatusCard />}
       {iBid && <BidPanel key={`${t!.phase}|${t!.giftId || t!.misfitId}`} />}
       {myReprisal && <ReprisalCard />}

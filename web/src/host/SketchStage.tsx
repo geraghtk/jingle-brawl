@@ -13,6 +13,7 @@ import { sketchGrid, WALL } from '../ui/sketchGrid';
 import { PartyReady } from '../ui/PartyReady';
 import '../ui/party.css';
 import '../ui/sketch.css';
+import { DeviceCue } from '../ui/DeviceCue';
 import { useHost } from './HostContext';
 
 /** The wall's area, measured, so the drawings are as big as they can be in it. */
@@ -93,7 +94,7 @@ export function SketchStage({ mg }: { mg: PartyGame }) {
       <div className="sk-stage pg" data-testid="sketch-stage">
         <header className="sk-head">
           {clock}
-          <div className="sk-prompt"><Icon name="vote" /> Vote on your phones: “{mg.prompt}”</div>
+          <div className="sk-prompt"><DeviceCue>Vote on your device: “{mg.prompt}”</DeviceCue></div>
           <span className="sk-tally">{Object.keys(mg.votes || {}).length}/{ids.length} voted</span>
         </header>
         {order.length ? (

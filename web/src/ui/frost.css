@@ -121,3 +121,8 @@ a.btn { text-decoration: none; }
 
 /* the full logo as a page's heading (Setup, the join screen) */
 h1.logo-wrap { margin: 0; font-size: inherit; line-height: 0; }
+
+/* "look at your device" (ui/DeviceCue.tsx): a small device that rocks (mo-nudge), and the line beside it. Sized in em. */
+.device-cue { display: inline-flex; align-items: center; gap: .5em; }
+.device-glyph { flex: none; display: inline-grid; place-items: end center; width: .78em; height: 1.2em; border: .13em solid currentColor; border-radius: .22em; transform-origin: 50% 90%; }
+.device-glyph i { display: block; width: .22em; height: .09em; margin-bottom: .1em; border-radius: 1em; background: currentColor; }

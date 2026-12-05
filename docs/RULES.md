@@ -42,7 +42,7 @@ This is the source text of the rules. The player pages say the same thing: `web/
    - Yield, two tied: the two tied bidders duel each other.
    - Yield, three or more tied: the best two tied bidders in the game duel each other.
 6. **Paying in.** In a duel against the Opener, the challenger pays their whole bid into the pot. In a yield duel, both challengers pay half their bid, rounded down (bid 5 pays 2, bid 4 pays 2). Santa Tax comes off when the pot is made. The winner takes the pot.
-7. **The swap.** The winner takes the gift. If the winner already had a gift, it goes to the loser. If the loser also had a gift of their own (not the one fought over), that gift goes to the Misfit pile. The loser never chooses: it is always their own gift that goes.
+7. **The swap.** The winner takes the gift. If the winner already had a gift, it goes to the loser. If the loser also had a gift of their own (not the one fought over), that gift goes to the Misfit pile. The loser never chooses: it is always their own gift that goes. The shared screen says who hands which gift to whom, and in one room each player in the swap is told on their own device too.
 8. **Yielding costs the Opener their gift.** After a yield duel the Opener has no gift, so their name goes back in the bag. They will be drawn again.
 9. **The bag.** Anyone without a gift is in the bag. Win a gift and you are out of it. Lose your only gift and you are back in.
 10. **Reprisal.** The loser of a sealed-bid duel may strike back at once (section 7).

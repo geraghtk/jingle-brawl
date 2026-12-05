@@ -2,6 +2,7 @@
 // the host waits. The winner buttons stay locked until the table has had its say.
 import { voteStatus } from '../core/voting';
 import { Avatar } from '../ui/avatar';
+import { DeviceCue } from '../ui/DeviceCue';
 import { useSecondsLeft, useServerOffset } from '../net/hooks';
 import { useHost } from './HostContext';
 
@@ -24,7 +25,7 @@ export function VotePanel() {
     <div className={`vote-gate${locked ? ' open' : ''}`} data-testid="vote-gate">
       <div className="vote-gate-head">
         <span className="vote-gate-title">
-          {locked ? 'The table is calling it' : !status.waiting.length ? 'Votes are in' : status.accepting ? 'Voting open' : 'Voting closed'}
+          {!status.waiting.length ? 'Votes are in' : status.accepting ? <DeviceCue>Who wins? Vote on your device</DeviceCue> : 'Voting closed'}
         </span>
         <span className="vote-gate-count f6-num">{status.voted.length}/{status.eligible.length}</span>
         {locked && status.endsAt != null && <span className="vote-gate-clock f6-num" aria-label={`${secondsLeft} seconds left`}>{secondsLeft}s</span>}

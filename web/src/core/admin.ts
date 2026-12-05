@@ -119,5 +119,6 @@ export function peekBids(game: Game): Plan {
 export function undoDuel(game: Game): Plan {
   if (!game.undo) return refuse('No duel to undo');
   return new Tx(game).set('players', game.undo.players || {}).set('gifts', game.undo.gifts || {}).set('undo', null)
+    .set('handover', null)   // (the gifts are back where they were: nothing to hand over)
     .event('⚙️ Admin: Restored previous state', 'gift').plan();
 }

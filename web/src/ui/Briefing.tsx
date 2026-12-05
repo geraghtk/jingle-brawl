@@ -66,7 +66,7 @@ export const PREVIEW_HOW_TO: Record<string, string[]> = {
   tower_clash: [
     'One path, a tree at each end. Your toys march at their tree, theirs at yours, and they fight where they meet.',
     'You are an elf on a post on your half: hop, switch launcher, fire the Big One, level up, or pay for more toys.',
-    'Every toy that reaches your tree takes a present. Watch the shared screen and call it out!',
+    'Each wave, the team whose toys get further down the street takes a present. Watch the shared screen!',
   ],
 };
 
@@ -203,7 +203,7 @@ export function Briefing({ game, av, label, emoji, rules, now, me, onReady, onFi
         ) : (
           <p className="brief-wait" role="status" data-testid="briefing-wait">
             {where === 'phone' && !mine ? 'You are watching this one: eyes on the shared screen.'
-              : waiting.length ? `${where === 'phone' ? 'Ready! ' : ''}Waiting for ${waiting.slice(0, MAX_NAMED).map((x) => x.p!.name || 'someone').join(', ')}${waiting.length > MAX_NAMED ? ` and ${waiting.length - MAX_NAMED} more` : ''}${where === 'phone' ? '' : ': press Ready on your phone'}`
+              : waiting.length ? `${where === 'phone' ? 'Ready! ' : ''}Waiting for ${waiting.slice(0, MAX_NAMED).map((x) => x.p!.name || 'someone').join(', ')}${waiting.length > MAX_NAMED ? ` and ${waiting.length - MAX_NAMED} more` : ''}${where === 'phone' ? '' : ': press Ready on your device'}`
               : 'Everyone is ready…'}
           </p>
         )}

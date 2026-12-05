@@ -25,6 +25,7 @@ import { wheelIcon } from '../ui/wheelLayout';
 import { useServerOffset } from '../net/hooks';
 import { exclaim, screenLine } from '../ui/quips/pick';
 import { useSecondsLeft } from '../ui/PartyResults';
+import { AskBar } from './AskBar';
 import { usePlayer } from './PlayerContext';
 import { awaitedDuelists, pendingDuel } from '../core/duelready';
 import { RevealedBids } from './RevealedBids';
@@ -559,7 +560,7 @@ function Duel({ t }: { t: Turn }) {
       <div className="callit-q" data-testid="callit-q">{t.isTiebreak ? 'Tiebreak: the winner goes on to the duel' : canVote ? 'Who will win?' : `Who takes ${gift ? theGift(gift.name) : 'it'}?`}</div>
       {canVote && <div className="callit-for">They are duelling for {gift ? theGift(gift.name) : 'the gift'}.</div>}
       {duelGameLine}
-      {canVote && <div className="callit-ask mo-pulse" role="status" data-testid="callit-ask">Pick the winner: tap a corner</div>}
+      {canVote && <AskBar testid="callit-ask">Pick the winner: tap a corner</AskBar>}
       <div className="callit-corners">
         {corner(t.challengerId!, 'red')}
         <span className="callit-vs f6-disp fz-riso" aria-hidden>vs</span>

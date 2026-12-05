@@ -23,7 +23,7 @@ export function PartyReady({ mg, game, me, onReady, tv }: { mg: PartyGame; game:
       </ul>
       {mine && !isReady(me!) && onReady
         ? <button type="button" className="brief-ready" data-testid="party-ready-btn" onClick={onReady}>I am ready!</button>
-        : <p className="brief-wait" role="status">{waiting.length ? `${me ? 'Ready! ' : ''}Waiting for ${waiting.map((x) => x.p!.name || 'someone').join(', ')}${me ? '' : ': press Ready on your phone'}` : 'Everyone is ready…'}</p>}
+        : <p className="brief-wait" role="status">{waiting.length ? `${me ? 'Ready! ' : ''}Waiting for ${waiting.map((x) => x.p!.name || 'someone').join(', ')}${me ? '' : ': press Ready on your device'}` : 'Everyone is ready…'}</p>}
     </div>
   );
 }

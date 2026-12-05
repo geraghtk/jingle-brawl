@@ -319,7 +319,12 @@ test('the host plays too, from one phone: their game and the console are two tab
     await phone.getByRole('button', { name: /Create New Game/i }).click();
     await phone.waitForSelector('#game-screen');
     const room = (await phone.locator('#strip-room').textContent()).trim();
-    await phone.getByTestId('join-as-player').click();               // …and take a seat
+    // a button that asks to be pressed while the lobby is open (it was a plain link the host never saw)
+    const join = phone.getByTestId('join-as-player');
+    await expect(join).toHaveClass(/mo-nudge/);
+    expect(await join.evaluate((el) => getComputedStyle(el).backgroundColor)).not.toBe('rgba(0, 0, 0, 0)');
+    expect(await join.evaluate((el) => document.documentElement.scrollWidth <= window.innerWidth && el.getBoundingClientRect().right <= window.innerWidth)).toBe(true);
+    await join.click();               // …and take a seat
     await expect(phone.locator('#room-code-input')).toHaveValue(room);
     await phone.locator('#player-name-input').fill('Hostie');
     await phone.getByRole('button', { name: /Join Game/i }).click();

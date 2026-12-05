@@ -5,6 +5,7 @@
 // the view (core/projection.ts): `arenaView.stakes`, or `minigame.stakes` for a party game / AI Art Critic
 // that is deciding a duel.
 import { resolveDuel } from './duel';
+import { theGift } from './names';
 import { applyUpdates } from './tx';
 import type { Game, LastDuel, PlayerId } from './types';
 import { MISFIT } from './types';
@@ -82,8 +83,7 @@ export function duelStakes(game: Game, winnerId: PlayerId, now: number): DuelSta
   return out;
 }
 
-/** A gift's name in a sentence: "the Fuzzy socks", but "A hand-knitted jumper" keeps the article it came with. */
-export const theGift = (name: string) => (/^(a|an|the|some|my|our)\s/i.test(name.trim()) ? name.trim() : `the ${name.trim()}`);
+export { theGift };
 
 const chipsWord = (n: number) => `${n} chip${n === 1 ? '' : 's'}`;
 

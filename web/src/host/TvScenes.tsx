@@ -24,6 +24,7 @@ import { StakesLines } from '../ui/Stakes';
 import { bestGrid, fitText, PIC_W } from '../ui/tvLayout';
 import { screenLine } from '../ui/quips/pick';
 import { DuelGameStage, useDuelGame } from './DuelGameStage';
+import { DeviceCue } from '../ui/DeviceCue';
 import { useHost } from './HostContext';
 import { Av, chipWord, Fit, GiftBox, GiftTiles, Naughty, nameOf, u, usePicWidth, vars, Wait } from './TvParts';
 import { useBarsUp } from './TurnPanel';
@@ -259,7 +260,7 @@ export function BiddingScene({ t }: { t: Turn }) {
       <section className="tvs-sealed">
         <header className="tvs-sealed-head">
           <div>
-            <span className="tvs-pill tint mo-down">Bid on your phone</span>
+            <span className="tvs-pill tint mo-down"><DeviceCue>Bid on your device</DeviceCue></span>
             <h1 className="tvs-h2 f6-disp">{screenLine(sealed.length === bidders.length && bidders.length ? 'allBidsIn' : 'lockingIn', game)}</h1>
           </div>
           <div className="tvs-sealed-count f6-disp fz-riso f6-num" data-testid="tv-sealed-count"><b key={sealed.length} className="mo-bump">{sealed.length}</b><span>of {bidders.length}</span></div>
