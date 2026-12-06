@@ -186,7 +186,7 @@ Clocks: screens never trust their own. `useServerNow` gives the room's time (fro
 | Folder | Holds |
 |---|---|
 | `room/actor.ts` | one room's referee (above). Knows no sockets or files: it is given a `Clock`, a `Store` and connections, so it runs the same under Node, in tests on a fake clock, or behind another runtime. Also presence (a dropped phone is "away" after a grace period), bots on a tick, and AI Art Critic's judge calls |
-| `room/rooms.ts` | the registry: create, load on demand, the token secret, limits on live rooms, `purge` (a room is deleted 2 h after it ends or after 24 h idle) |
+| `room/rooms.ts` | the registry: create, load on demand, the token secret, limits on live rooms, `purge` (a room is deleted 2 h after it ends or after 24 h idle; a screen still open on it is told, `ROOM_EXPIRED`, and forgets its seat; contact-page messages past six months go in the same pass). The store deletes for good (`secure_delete`) |
 | `room/replay.ts` | rebuilds a room from its event log |
 | `store/` | `Store` interface; SQLite through `node:sqlite` (`sqlite.ts`) or memory |
 | `auth/tokens.ts` | HMAC-signed host and player tokens; each carries the room's `born` time, so a token for an earlier room with the same code is refused |

@@ -1,16 +1,17 @@
 // Rooms are deleted for good, from memory and the store (memory and SQLite alike): a day after
 // anyone last touched them, two hours after the game ended. A room in use is never deleted, and once
 // a code comes back for a new room, tokens from the old one don't open it.
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { verify } from '../auth/tokens';
-import { MemoryStore } from '../store/store';
+import { FEEDBACK_KEEP_MS, MemoryStore } from '../store/store';
 import type { Store } from '../store/store';
 import { SqliteStore } from '../store/sqlite';
 import { FakeClock } from '../testing/fakeClock';
-import { Rooms } from './rooms';
+import { KEEP_ENDED_MS, KEEP_IDLE_MS, Rooms } from './rooms';
+import { ROOM_EXPIRED } from '../../../web/src/net/protocol';
 
 const HOUR = 60 * 60 * 1000;
 const dirs: string[] = [];
@@ -74,6 +75,39 @@ describe.each(stores)('purging rooms (%s store)', (_name, makeStore) => {
     room.attach({ viewer: { kind: 'tv' }, send: () => {} });       // the TV is still showing the standings
     expect(rooms.purge()).toEqual([]);
     expect(rooms.get(code)).toBe(room);
+  });
+
+  it('a screen still open on a room that is deleted for its age is told so, once, and dropped', () => {
+    const { clock, rooms } = boot();
+    const code = rooms.create({}).code;
+    const said: unknown[] = [];
+    let dropped = 0;
+    rooms.get(code)!.attach({ viewer: { kind: 'tv' }, send: (m) => said.push(m), close: () => { dropped++; } });
+    said.length = 0;
+    clock.advance(25 * HOUR);
+    expect(rooms.purge()).toEqual([code]);
+    expect(said).toEqual([{ t: 'error', error: ROOM_EXPIRED, fatal: true }]);
+    expect(dropped).toBe(1);
+  });
+
+  it('the purge also drops contact-page messages past their six months, with no new message needed', () => {
+    const { clock, store, rooms } = boot();
+    store.addFeedback({ at: clock.now(), kind: 'idea', text: 'old' });
+    clock.advance(FEEDBACK_KEEP_MS - HOUR);
+    store.addFeedback({ at: clock.now(), kind: 'idea', text: 'newer' });
+    rooms.purge();
+    expect(store.feedback().map((m) => m.text)).toEqual(['newer', 'old']);
+    clock.advance(2 * HOUR);
+    rooms.purge();
+    expect(store.feedback().map((m) => m.text)).toEqual(['newer']);
+  });
+
+  it('the times the privacy page and the landing page promise are the times used', () => {
+    const page = (f: string) => readFileSync(join(__dirname, '../../../web', f), 'utf8');
+    expect(KEEP_ENDED_MS).toBe(2 * HOUR);
+    expect(KEEP_IDLE_MS).toBe(24 * HOUR);
+    expect(page('public/privacy.html')).toContain('deleted two hours after it ends</strong>, or a day after anyone last played in it');
+    expect(page('index.html')).toContain('deleted two hours after it ends');
   });
 
   it("a code used again is a new room: the old room's host token names the old one", () => {

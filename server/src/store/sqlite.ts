@@ -17,6 +17,7 @@ export class SqliteStore implements Store {
     this.db.exec(`
       PRAGMA journal_mode = WAL;
       PRAGMA synchronous = NORMAL;
+      PRAGMA secure_delete = ON;
       CREATE TABLE IF NOT EXISTS rooms (code TEXT PRIMARY KEY, game TEXT NOT NULL, version INTEGER NOT NULL, updated_at INTEGER NOT NULL);
       CREATE TABLE IF NOT EXISTS events (room TEXT NOT NULL, seq INTEGER NOT NULL, at INTEGER NOT NULL, who TEXT NOT NULL,
         kind TEXT NOT NULL, body TEXT NOT NULL, ok INTEGER NOT NULL, PRIMARY KEY (room, seq));
@@ -98,6 +99,10 @@ export class SqliteStore implements Store {
 
   setMeta(key: string, value: string): void {
     this.db.prepare('INSERT OR REPLACE INTO meta (k, v) VALUES (?, ?)').run(key, value);
+  }
+
+  pruneFeedback(now: number): void {
+    this.db.prepare('DELETE FROM feedback WHERE at < ?').run(now - FEEDBACK_KEEP_MS);
   }
 
   addFeedback(row: Omit<FeedbackRow, 'id'>): boolean {

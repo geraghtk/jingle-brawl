@@ -57,6 +57,9 @@ describe('the landing page: one tagline place, no tags on the game tiles, playin
     expect(html).toMatch(/class="hm-tag">A game of/);
     expect(css).toMatch(/@media \(min-width: 1100px\) \{\s*\.hm-bar-tag \{ display: block; \}[^{}]*\.hm-bar \.hm-bar-tag \{ margin-left: -\d+px; \}\s*\.hm-tag \{ display: none; \}/);   // (pulled in beside the logo: the brand's box is wider than the logo)
   });
+  it('the tagline shows on a phone too: nothing hides it under 1100 px', () => {
+    expect(css.match(/\.hm-tag \{ display: none; \}/g)).toHaveLength(1);       // (only where the bar carries it)
+  });
   it('the built-in game tiles carry no who-plays tags', () => {
     const built = html.slice(html.indexOf('hm-built'), html.indexOf('hm-way-foot', html.indexOf('hm-built')));
     expect(built.match(/<li>/g)?.length).toBe(9);

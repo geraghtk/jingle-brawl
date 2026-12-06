@@ -6,6 +6,8 @@ import type { GameEvent, Game, PlayerId } from '../core/types';
 export const PROTOCOL = 2;
 /** What every screen on a room its host deleted is told (a fatal error: phones and the console forget the seat). */
 export const ROOM_DELETED = 'This room was deleted by its host. Thanks for playing!';
+/** Said to every screen still open on a room when the server deletes it for its age (server/src/room/rooms.ts `purge`). */
+export const ROOM_EXPIRED = 'This room has closed and its game has been deleted. Thanks for playing!';
 export type ViewerKind = 'host' | 'tv' | 'phone';
 
 /** Screen → server. */

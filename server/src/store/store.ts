@@ -35,6 +35,8 @@ export interface Store {
   addFeedback(row: Omit<FeedbackRow, 'id'>): boolean;
   /** The newest messages first. */
   feedback(limit?: number): FeedbackRow[];
+  /** Drop contact-page messages older than FEEDBACK_KEEP_MS at `now` (the room purge calls it, so a quiet inbox ages out too). */
+  pruneFeedback(now: number): void;
 }
 
 export class MemoryStore implements Store {
@@ -87,6 +89,9 @@ export class MemoryStore implements Store {
   }
   setMeta(key: string, value: string): void {
     this.kv.set(key, value);
+  }
+  pruneFeedback(now: number): void {
+    this.inbox = this.inbox.filter((r) => r.at >= now - FEEDBACK_KEEP_MS);
   }
   addFeedback(row: Omit<FeedbackRow, 'id'>): boolean {
     this.inbox = this.inbox.filter((r) => r.at >= row.at - FEEDBACK_KEEP_MS);

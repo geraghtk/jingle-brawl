@@ -5,7 +5,7 @@ import type { Game, Settings } from '../core/types';
 import { createRoom, lobby } from '../net/api';
 import { OffsetProvider, useRoom } from '../net/hooks';
 import { forgetHostSeat, hostSeat, saveHostSeat } from '../net/seats';
-import { ROOM_DELETED } from '../net/protocol';
+import { ROOM_DELETED, ROOM_EXPIRED } from '../net/protocol';
 import { GameScreen } from './GameScreen';
 import { HostProvider } from './HostContext';
 import { Setup } from './Setup';
@@ -79,7 +79,7 @@ function Playing({ room, token, onExit }: { room: string; token: string; onExit:
     pendingCriticKey = '';
   }, [client]);
   useHostMoveSignal(fatal ? null : game, offset);
-  useEffect(() => { if (fatal === ROOM_DELETED) forget(); }, [fatal]);   // (gone for good: no rejoin offer for it)
+  useEffect(() => { if (fatal === ROOM_DELETED || fatal === ROOM_EXPIRED) forget(); }, [fatal]);   // (gone for good: no rejoin offer for it)
   if (fatal) return <div className="card" style={{ margin: '2rem auto', maxWidth: 420, textAlign: 'center' }}><p>{fatal}</p><button className="btn btn-primary" onClick={onExit}>Start over</button></div>;
   const banner = <ConnectionBanner status={status} loaded={!!game} />;
   if (!game) return banner;

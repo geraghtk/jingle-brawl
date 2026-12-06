@@ -55,8 +55,9 @@ Local screens (`npm run dev`):
 - Phone: `http://localhost:5173/player.html?room=ABCD&testId=1&name=Alice` (`?testId=N` isolates storage, so one
   browser can be many players)
 
-One person can play a whole night: add bots on the lobby card. The Game Lab (lobby, Controls) starts any mini-game
-directly.
+One person can play a whole night here: add bots on the lobby card (they stay for the night only where the server
+allows it: `npm run dev` does, the live site does not, `JB_FULL_BOTS` in `DEPLOY.md`). The Game Lab (lobby, Controls)
+starts any mini-game directly, with bots anywhere.
 
 ## Rules for changing code
 

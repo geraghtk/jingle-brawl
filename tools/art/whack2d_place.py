@@ -58,6 +58,24 @@ def golden(im):
     return g
 
 
+def brown(im):
+    """The Grump's cousin: the lime-green fur and skin gone to brown, everything else (the hat, the holly, the
+    scarf, the tuft, the tongue, the stars) left as it is. Only pixels of a lime hue are changed: their light and
+    dark are kept and their colour moved, so the shading and the lines stay."""
+    a = np.asarray(im.convert("RGBA")).astype(np.float32)
+    hsv = np.asarray(im.convert("RGB").convert("HSV")).astype(np.float32)
+    hue, sat = hsv[..., 0] * 360 / 255, hsv[..., 1] / 255
+    lime = (hue >= 58) & (hue <= 112) & (sat >= 0.28)        # (holly is a darker, bluer green: past 112)
+    lum = (0.299 * a[..., 0] + 0.587 * a[..., 1] + 0.114 * a[..., 2]) / 255.0
+    stops = [(0.0, (38, 22, 12)), (0.3, (92, 54, 28)), (0.6, (150, 94, 50)), (0.85, (196, 140, 84)), (1.0, (232, 196, 150))]
+    out = a[..., :3].copy()
+    for (t0, c0), (t1, c1) in zip(stops, stops[1:]):
+        m = lime & (lum >= t0) & (lum <= t1)
+        f = ((lum - t0) / (t1 - t0))[..., None]
+        out = np.where(m[..., None], np.array(c0) + (np.array(c1) - np.array(c0)) * f, out)
+    return Image.fromarray(np.dstack([out, a[..., 3]]).astype(np.uint8), "RGBA")
+
+
 def bonked(im, top):
     """Knocked askew, with stars circling where the head is."""
     tilt = im.rotate(-11, resample=Image.BICUBIC, center=(SIZE // 2, int(SIZE * CLIP)))
@@ -77,12 +95,19 @@ def bonked(im, top):
 
 def main():
     args = sys.argv[1:]
+    if args[:1] == ["--brown"]:
+        # the pictures already placed, recoloured where they lie (no takes needed)
+        for name in ("grump", "grump-bonk"):
+            brown(Image.open(OUT / f"{name}.webp")).save(OUT / f"{name}.webp", quality=92, method=6)
+            print("browned", name)
+        return
     cut = Path(args[0])
     pick = {k: args[args.index(f"--{k}") + 1] for k in ("elf", "grump")}
     made = {}
     for who, (keep, width) in SHAPE.items():
         made[who] = bust(cut / f"{pick[who]}.png", keep, width)
     made["gold"] = (golden(made["elf"][0]), made["elf"][1])
+    made["grump"] = (brown(made["grump"][0]), made["grump"][1])   # in this game he is the Grump's brown cousin
     for who, (im, top) in made.items():
         im.save(OUT / f"{who}.webp", quality=92, method=6)
         bonked(im, top).save(OUT / f"{who}-bonk.webp", quality=92, method=6)

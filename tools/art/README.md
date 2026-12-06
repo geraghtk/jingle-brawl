@@ -66,7 +66,9 @@ grump-up-2` cuts the top of each chosen take onto the hole's 384 px canvas (its 
 lip, so it rises out of the hole) and writes all six pictures to `web/public/art/whack/`: the golden
 elf is the elf recoloured (same pose), and each `-bonk` is the same picture tilted with stars (two
 takes of "the same character, dazed" never matched). The Grump is an original character (a sour
-lime-green troll in a top hat and scarf): the prompt never names anyone else's.
+lime-green troll in a top hat and scarf): the prompt never names anyone else's. In this game he is
+recoloured brown (`brown()`: only the lime pixels move), so he is not lost among the green elves;
+`whack2d_place.py --brown` recolours the two placed pictures where they lie.
 
 ## Whack-an-Elf holes and mallet (Blender)
 

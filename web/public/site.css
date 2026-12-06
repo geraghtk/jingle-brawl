@@ -128,12 +128,12 @@ html {
 /* the bubble's tail: a curved lick from its lower left toward her grin */
 .hm-gran-say::before { content: ''; position: absolute; z-index: -1; left: -18px; bottom: 11px; width: 36px; height: 24px; background: var(--surface); clip-path: path('M36 0 C 27 4, 12 15, 0 24 C 14 23, 29 20, 36 13 Z'); }
 @media (max-width: 640px) {
-  /* on a phone the white elephant line is the one tagline under the headline */
-  .hm-tag { display: none; }
+  /* on a phone the tagline is a small line under the headline, above the white elephant line */
+  .hm-tag { margin-top: 6px; font-size: 0.95rem; }
   .hm-claim { font-size: clamp(1rem, 4.6vw, 1.2rem); }
   .hm-gran { gap: 3px; }
   .hm-gran img { width: 62px; height: 62px; margin: -3px 0; }
-  .hm-gran-say { padding: 13px 14px 14px; border-radius: 24px; font-size: clamp(0.84rem, 3.85vw, 1rem); white-space: nowrap; }
+  .hm-gran-say { padding: 13px 14px 14px; border-radius: 24px; font-size: clamp(0.78rem, 3.85vw, 1rem); white-space: nowrap; }
 }
 .hm-lede { margin-top: var(--s-4); max-width: 31em; font-size: var(--hm-t-lead); line-height: 1.45; color: var(--ink2); animation: hm-rise 0.6s var(--mo-out) 0.22s both; }
 .hm-actions { margin-top: var(--s-5); width: 100%; display: flex; flex-direction: column; align-items: flex-start; gap: var(--s-4); animation: hm-rise 0.6s var(--mo-out) 0.28s both; }
@@ -464,9 +464,13 @@ html {
 .way-room .hm-way-foot { font-family: var(--f6-mark); font-size: var(--hm-mark); line-height: 1.15; color: var(--accent-gold); transform: rotate(-1.5deg); transform-origin: left; }
 
 .hm-mix { margin-top: var(--hm-block); max-width: 34em; font-size: var(--hm-t-read); line-height: 1.45; color: #fff; }
+.hm-solo { margin-top: var(--s-4); }
+.hm-solo b { color: var(--accent-gold); }
 
 .hm-games-sec a { color: #ff8fab; }
 .hm-games-sec a:hover { color: #fff; }
+/* the button to the rules is a button, not a pink link */
+.hm-games-sec a.hm-rules-go { color: #fff; min-height: 48px; padding: 10px 22px; text-decoration: none; }
 
 /* ---------- together or apart: one room, or several homes on a call ---------- */
 .hm-wheres { margin-top: var(--hm-lead); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--hm-block) var(--hm-gap); }
@@ -616,7 +620,6 @@ html {
   .hm-bar .hm-bar-small img { width: 50px; height: 48px; }
   .hm-bar .pg-brand { font-size: 1.35rem; }
   .hm-title { font-size: clamp(1.9rem, 10.2vw, 2.7rem); }
-  .hm-tag { margin-top: var(--s-3); font-size: var(--hm-t-lead); }
   /* a phone: what it is first, then host, then the code box */
   .hm-actions { margin-top: var(--s-5); gap: var(--s-4); align-items: stretch; }
   .hm-lede { font-size: var(--hm-t-read); }

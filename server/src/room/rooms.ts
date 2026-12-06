@@ -6,7 +6,7 @@ import type { KeyCheck } from '../critic/critic';
 import { randomInt } from 'node:crypto';
 import { sanitizeSettings } from '../../../web/src/core/settings';
 import type { Settings } from '../../../web/src/core/types';
-import { ROOM_DELETED } from '../../../web/src/net/protocol';
+import { ROOM_DELETED, ROOM_EXPIRED } from '../../../web/src/net/protocol';
 import { newSecret, sign } from '../auth/tokens';
 import type { Claims } from '../auth/tokens';
 import type { Store } from '../store/store';
@@ -123,10 +123,11 @@ export class Rooms {
       // unless nothing at all has happened in it for the whole idle time
       const quiet = room ? now - room.lastActivity : Infinity;
       if (room && (quiet <= Math.min(keepIdleMs, keepEndedMs) || (room.screens > 0 && quiet <= keepIdleMs))) continue;
-      room?.close();
+      room?.deleted(ROOM_EXPIRED);            // (a screen still open on it is told, and forgets its seat)
       this.live.delete(code);
       this.store.remove(code);
     }
+    this.store.pruneFeedback(now);
     return gone.filter((c) => !this.live.has(c));
   }
 

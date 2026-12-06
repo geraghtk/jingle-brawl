@@ -14,6 +14,11 @@ marked as such. The product was renamed YuleDuel on 2026-11-23 (the repo folder 
   players"): the room counts each press it takes, and a short team's bot, a stand-in for a dropped phone and a
   practice bot set themselves by their count against the people's average; in Whack-an-Elf a bot scores about the
   people's average. The Game Lab's slider still fixes the practice bots' level once the host moves it.
+- Kevin's list after playing the site. Landing page: his wording for the turns, the wrapped gifts, grandma, the
+  code, and a "Game rules" button; the video-call guide said four-character codes (they are six). Whack-an-Elf:
+  the Grump was lost among the green elves, so the one who pops up is his brown cousin (Kevin's idea). Deletion,
+  after he asked whether it is real: it is, and now a screen open on a room deleted for its age is told, old
+  contact messages go without waiting for a new one, and deleted rows are scrubbed from the file.
 - A short team gets its bot by default (Kevin: "short team getting a bot should be the default - they can toggle if
   wanted"): it is there from the start, with or without the instructions, and the captain can play one short
   instead, or have it back, until the count starts. Nobody is held up by the choice.
