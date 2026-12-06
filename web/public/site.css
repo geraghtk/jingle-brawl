@@ -203,7 +203,7 @@ html {
 .home { --facts-lap: 54px; --hm-hero-b: clamp(32px, 1rem + 3.4vw, 64px); }   /* the same space above the facts strip and below it */
 .hm-facts { position: relative; z-index: 2; max-width: var(--hm-max); margin: 0 auto calc(-1 * var(--facts-lap)); padding: 0 var(--pg-gutter); }
 .hm-facts-in {
-  list-style: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px;
+  list-style: none; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px;
   background: var(--surface); border: 1px solid var(--line); border-radius: var(--hm-r-m); box-shadow: var(--shadow-card); padding: var(--s-4) var(--s-5);
 }
 .hm-facts li { display: flex; align-items: center; gap: var(--s-4); padding: var(--s-1) var(--s-2); min-width: 0; }
@@ -464,8 +464,6 @@ html {
 .way-room .hm-way-foot { font-family: var(--f6-mark); font-size: var(--hm-mark); line-height: 1.15; color: var(--accent-gold); transform: rotate(-1.5deg); transform-origin: left; }
 
 .hm-mix { margin-top: var(--hm-block); max-width: 34em; font-size: var(--hm-t-read); line-height: 1.45; color: #fff; }
-.hm-solo { margin-top: var(--s-4); }
-.hm-solo b { color: var(--accent-gold); }
 
 .hm-games-sec a { color: #ff8fab; }
 .hm-games-sec a:hover { color: #fff; }
