@@ -89,6 +89,22 @@ Together AI and Mistral AI, and the operator's own endpoint with Ollama (`AI_ART
 6. **Onboarding.** Setup presets ("Quick party", "Family", "Chaos") over the full form; a 60-second "How to play"
    on the phone generated from the settings; a demo room against bots.
 
+7. **Balance the simulator has found** (`npm run test:balance`; each is a `WANTED` test that flips when it is fixed).
+   These are simulated hands, so each wants a look first: is the game unfair, or is the game's `offers()` foolish?
+   - The Great Gift Conveyor: the first captain's team wins about 77 games in 100 at a steady table.
+   - Knockout: the first duelist wins about 62 in 100.
+   - Elf Tower Wars (today's) and the one-field prototype: the quicker team loses, two or three games in four.
+   - The one-field prototype: a team that only levels up beats one that also buys toys (70 to 30), and one that only
+     buys toys (80 to 20); two against three, the two win one game in three; a table of beginners goes to sudden
+     death nearly nine games in ten; the snowball does under a fifth of the hurt.
+   - Only Ring Toss and the one-field prototype listen to the skill a simulated hand is given; the other games'
+     `offers()` ignore it, so "an expert against a beginner" cannot be asked of them yet.
+8. **The simulator, further.** Fold the Gremlin, Mecha Santa and Elf Tower Wars simulators into `arena-sim.ts`
+   (their reports print numbers of their own); a ledger of where coins and chips come from and go to; ways of
+   playing by name for each game (a hoarder, a spender); the party games (Whack-an-Elf, Sketch-Off) and a whole
+   night, which the runtime simulator does not play. For the owner: whether to record anonymous timings from real
+   games so the simulated people can be set from them (it touches the privacy page).
+
 ## 3. Platform tidy
 
 1. **Sketch-Off and Whack-an-Elf onto the mini-game platform** as `GameDefinition`s (they are the older

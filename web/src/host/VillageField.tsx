@@ -19,6 +19,8 @@ const pct = (q: Pt) => ({ left: `${(q.x / F.w) * 100}%`, top: `${(q.y / F.h) * 1
 const line = (pts: Pt[]) => pts.map((q) => `${q.x.toFixed(2)},${q.y.toFixed(2)}`).join(' ');
 const recent = (e: PathEvent, now: number, ms: number) => now - e.at >= 0 && now - e.at < ms;
 /** A number from an id, the same every time (so each toy keeps its own step). */
+/** A present being stolen: how long the whole of it lasts, and the share of that the toy spends holding it up at the tree. */
+const STEAL_MS = 1900, GRAB = 0.36;
 const seedOf = (id: string) => [...id].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 997, 7);
 
 export function VillageField({ game, f, p, now, fnow, over, name, children }: {
@@ -32,7 +34,7 @@ export function VillageField({ game, f, p, now, fnow, over, name, children }: {
   /** Where a toy is drawn: on the street, a step to its own right while it gets round one coming the other way. */
   /** Which branch of a fork a toy is on where it is drawn (0 where the street is one). */
   const laneOf = (u: PathUnit) => Math.max(0, branchOf(f, u, p, posOf(u))) % 2;
-  const toyAt = (u: PathUnit) => unitPointBeside(p, u.foe, posOf(u), LANE * sidestep(u, f, p, posOf, fnow), laneOf(u));
+  const toyAt = (u: PathUnit) => unitPointBeside(p, u.foe, posOf(u), LANE * sidestep(u, f, p, posOf, fnow, (a, b) => together(branchOf(f, a, p, posOf(a)), branchOf(f, b, p, posOf(b)))), laneOf(u));
   /** How far each layer's foot is down the picture: what is lower is drawn over what is higher. */
   const depth = (y: number) => Math.round(y * 10);
 
@@ -44,12 +46,6 @@ export function VillageField({ game, f, p, now, fnow, over, name, children }: {
         {f.shooters.map((s) => {
           return reachLines(p, s.side, s.post, reachOf(s, p)).map((pts, i) => <polyline key={`reach${s.id}-${i}`} className={`vl-reach ${s.weapon}${throwing(s, now) ? '' : ' idle'}`} stroke={SIDE_COLORS[s.side]} points={line(pts)} />);
         })}
-        {/* how far each team's toys have got this wave */}
-        {p.street != null && [0, 1].map((side) => {
-          if (!(f.reach[side] > 0.02)) return null;
-          const q = unitPoint(p, side, f.reach[side]);
-          return <g key={`flag${side}`} className="vl-mark" data-testid={`tp-flag-${1 - side}`}><ellipse cx={q.x} cy={q.y} rx={4.6} ry={3.4} stroke={SIDE_COLORS[1 - side]} /></g>;
-        })}
       </svg>
 
       {/* the towers: every post of both teams */}
@@ -60,6 +56,8 @@ export function VillageField({ game, f, p, now, fnow, over, name, children }: {
             <span className="vl-tower-art" data-testid={`tp-post-${side}-${k}`}><img key={s ? s.weapon : 'bare'} src={towerArt(s?.weapon)} alt="" draggable={false} /></span>
             <i className="vl-pennant" />
             {!s && <b className="vl-num">{postNumber(p, side, k)}</b>}
+            {/* its elf's level: a gold star on the foot of the tower for each */}
+            {s && <span className="vl-stars" data-testid={`tp-stars-${s.id}`} aria-label={`level ${s.level || 1}`}>{Array.from({ length: s.level || 1 }, (_, i) => <i key={i} className="mo-pop" />)}</span>}
           </div>
         );
       }))}
@@ -80,6 +78,22 @@ export function VillageField({ game, f, p, now, fnow, over, name, children }: {
         );
       })}
 
+      {/* a toy that got to a tree: it grabs a present, holds it up with a hop, and scampers off back down the street */}
+      {f.events.filter((e) => e.kind === 'leak' && recent(e, now, STEAL_MS)).map((e) => {
+        const t = (now - e.at) / STEAL_MS, thief = 1 - e.side, art = toyArt(e.what || 'soldier', thief);
+        const run = Math.max(0, (t - GRAB) / (1 - GRAB)), at = 1 - run * 0.075;
+        const q = unitPoint(p, e.side, at), on = unitPoint(p, e.side, at - 0.01);
+        const hop = t < GRAB ? Math.sin((Math.PI * t) / GRAB) * 3.2 : Math.abs(Math.sin(run * Math.PI * 5)) * 0.9;
+        const aside = ((e.n % 3) - 1) * 1.7;                                  // (a swarm arrives together: not all on one spot)
+        return (
+          <div key={`thief${e.n}`} className={`vl-toy vl-thief ${e.what || 'soldier'}`} data-testid="tp-thief" style={{ ...pct({ x: q.x + aside, y: q.y - hop }), zIndex: depth(q.y) + 60, opacity: t > 0.86 ? (1 - t) / 0.14 : 1, ['--h' as string]: art.h, ['--team' as string]: SIDE_COLORS[thief], ['--theirs' as string]: SIDE_COLORS[e.side] }}>
+            <i className="vl-disc" />
+            <span className="vl-step"><img className={on.x > q.x + 0.01 ? 'flip' : ''} src={art.src} alt="" draggable={false} /></span>
+            <i className={`vl-present${t < GRAB ? ' up' : ''}`} />
+          </div>
+        );
+      })}
+
       {/* the elves: each player's face on the wall of the tower it stands in; it runs along to the next one */}
       {f.shooters.map((s) => {
         const pl = game.players?.[s.id];
@@ -88,7 +102,6 @@ export function VillageField({ game, f, p, now, fnow, over, name, children }: {
           <div key={s.id} className={`tp-elf vl-elf side-${s.side}${throwing(s, now) ? '' : ' idle'}`} style={{ ...pct(elfAt(s)), zIndex: depth(elfAt(s).y + TOWER_FOOT) + 1, ['--team' as string]: SIDE_COLORS[s.side] }}
             data-testid={`tp-elf-${s.id}`} data-post={s.post} data-weapon={s.weapon} data-level={s.level || 1} data-path={0} title={name(s.id)}>
             <Avatar name={pl?.name || s.id} avatar={pl?.avatar} size={30} />
-            <span className="tp-pips" aria-label={`level ${s.level || 1}`}>{Array.from({ length: s.level || 1 }, (_, k) => <i key={k} />)}</span>
             {missed && <span className="tp-miss">miss</span>}
           </div>
         );

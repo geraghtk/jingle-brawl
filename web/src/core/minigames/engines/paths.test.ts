@@ -4,7 +4,7 @@
 // path opposing units stop and fight; and the same field however the clock is stepped.
 import { describe, expect, it } from 'vitest';
 import { NOW } from '../../testkit';
-import { alongOf, branchOf, forkAt, postBranch, targetsOf, together, unitLane } from './paths';
+import { STREET_RULE, alongOf, branchOf, forkAt, postBranch, targetsOf, together, unitLane } from './paths';
 import { advance, aimOf, bigShot, bigTarget, busy, CLASH_PATHS as C, decided, healthOf, hop, incoming, levelCost, levelUp, maxLevel, newPaths, pairs, placeOf, streetWinner, postPlace, powerOf, purseOf, RACE_PATHS as P, reachOf, sendUnits, shiftPaths, smallPower, startPosts, switchWeapon, throwing, toughAt, unitAt, waveOf, wholePaths } from './paths';
 import type { Did, PathField, PathParams, PathUnit } from './paths';
 
@@ -326,14 +326,16 @@ describe('the path defence: arriving, and the one path', () => {
     expect(of(on, 'ours')!.v).toBe(C.units.soldier.speed);
     expect(of(on, 'ours')!.hp).toBeGreaterThan(C.units.soldier.hp * 0.7);
     expect(of(on, 'ours')!.pos + of(on, 'theirs')!.pos).toBeGreaterThan(1);    // they have crossed
-    expect(of(on, 'ours')!.met).toEqual(['theirs']);                    // still stepping round it: no second bump
+    expect(of(on, 'ours')!.done).toBe(true);                            // it has had its bump: no second one
     expect(of(on, 'ours')!.vs).toBeUndefined();
-    // well clear, each forgets the other; 'theirs' has bumped the one behind too and walked on from that
+    // a toy bumps once: 'theirs' walks straight past the one behind ('extra'), which is never stopped or hurt
     const clear = advance(f, NOW + 5500, C);
-    expect(of(clear, 'ours')!.met).toBeUndefined();
+    expect(of(clear, 'theirs')!.done).toBe(true);
+    expect(of(clear, 'extra')!.done).toBeUndefined();
     expect(of(clear, 'ours')!.pos).toBeGreaterThan(0.62);
     expect(of(clear, 'theirs')!.pos).toBeGreaterThan(0.55);
-    expect(of(clear, 'extra')!.hp).toBeLessThan(C.units.soldier.hp);
+    expect(of(clear, 'extra')!.hp).toBe(C.units.soldier.hp);
+    expect(of(clear, 'extra')!.pos).toBeCloseTo(0.38 + C.units.soldier.speed * 5.5, 2);   // it never stood still
     // nobody was hit by an elf, and nobody fell
     expect(clear.sides.map((s) => s.stopped)).toEqual([0, 0]);
     // a brute knocks a soldier about much harder than it is knocked, and both walk on
@@ -362,37 +364,47 @@ describe('the path defence: arriving, and the one path', () => {
   });
 });
 
-describe('the one path: the street is fought over', () => {
+const CS: PathParams = { ...C, street: STREET_RULE };
+describe('the one path: the street can be fought over (a rule a table may switch on)', () => {
+  it('the one field does not play it: units pass each other and take lives at the bases', () => {
+    expect(C.street).toBeUndefined();
+    expect(streetWinner({ reach: [0.9, 0.1] }, C)).toBeNull();
+    expect(C.evenUp).toBe(1);                                            // (and a smaller team gets the whole of its boost)
+    let f: PathField = { ...withUnits(newPaths(NOW, C, 7, M), unit('x', 0, 'soldier', 0.3, C), unit('y', 1, 'soldier', 0.05, C)), shooters: [], wave: 1, nextWaveAt: NOW + 1000 };
+    f = advance(f, NOW + 1200, C);
+    expect(f.sides.map((s) => s.lives)).toEqual([C.lives, C.lives]);
+    expect(f.events.some((e) => e.kind === 'street')).toBe(false);
+  });
   /** A one-path field with nobody throwing (so only what walks decides), whose next wave is `ms` away. */
-  const street = (ms = 3000): PathField => ({ ...newPaths(NOW, C, 7, M), shooters: [], wave: 1, nextWaveAt: NOW + ms });
+  const street = (ms = 3000): PathField => ({ ...newPaths(NOW, CS, 7, M), shooters: [], wave: 1, nextWaveAt: NOW + ms });
   it('when a wave ends, the side whose units got further down the street takes a life from the other', () => {
     // side 1's unit (walking at side 0) is far ahead of side 0's (walking at side 1), and they are nowhere near meeting
-    let f = withUnits(street(), unit('x', 0, 'soldier', 0.2, C), unit('y', 1, 'soldier', 0.05, C));
-    f = advance(f, NOW + 2900, C);
-    expect(f.reach[0]).toBeGreaterThan(f.reach[1] + C.street!);
-    expect(streetWinner(f, C)).toBe(1);
-    expect(f.sides.map((s) => s.lives)).toEqual([C.lives, C.lives]);        // nothing until the wave is over
-    f = advance(f, NOW + 3100, C);
-    expect(f.sides.map((s) => s.lives)).toEqual([C.lives - 1, C.lives]);
+    let f = withUnits(street(), unit('x', 0, 'soldier', 0.2, CS), unit('y', 1, 'soldier', 0.05, CS));
+    f = advance(f, NOW + 2900, CS);
+    expect(f.reach[0]).toBeGreaterThan(f.reach[1] + CS.street!);
+    expect(streetWinner(f, CS)).toBe(1);
+    expect(f.sides.map((s) => s.lives)).toEqual([CS.lives, CS.lives]);        // nothing until the wave is over
+    f = advance(f, NOW + 3100, CS);
+    expect(f.sides.map((s) => s.lives)).toEqual([CS.lives - 1, CS.lives]);
     expect(f.sides[1].streets).toBe(1);
     expect(f.events.filter((e) => e.kind === 'street')).toMatchObject([{ side: 0 }]);
     // the count starts again from where the units still walking have got to
     expect(f.reach[0]).toBeCloseTo(of(f, 'x')!.pos, 1);
   });
   it('level with each other (within the margin) nobody takes it, and it is decided once a wave, not every step', () => {
-    let f = withUnits(street(), unit('x', 0, 'soldier', 0.2, C), unit('y', 1, 'soldier', 0.2 + C.street! / 2, C));
-    expect(streetWinner({ reach: [0.2, 0.2 + C.street! / 2] }, C)).toBeNull();
-    f = advance(f, NOW + 3100, C);
-    expect(f.sides.map((s) => s.lives)).toEqual([C.lives, C.lives]);
+    let f = withUnits(street(), unit('x', 0, 'soldier', 0.2, CS), unit('y', 1, 'soldier', 0.2 + CS.street! / 2, CS));
+    expect(streetWinner({ reach: [0.2, 0.2 + CS.street! / 2] }, CS)).toBeNull();
+    f = advance(f, NOW + 3100, CS);
+    expect(f.sides.map((s) => s.lives)).toEqual([CS.lives, CS.lives]);
     expect(f.events.some((e) => e.kind === 'street')).toBe(false);
-    let g = withUnits(street(), unit('x', 0, 'soldier', 0.3, C), unit('y', 1, 'soldier', 0.05, C));
-    g = advance(g, NOW + 3100 + C.waveMs - 200, C);                          // a whole further wave has nearly gone by
-    expect(g.sides[0].lives).toBe(C.lives - 1);                              // one life, for the one wave that ended
+    let g = withUnits(street(), unit('x', 0, 'soldier', 0.3, CS), unit('y', 1, 'soldier', 0.05, CS));
+    g = advance(g, NOW + 3100 + CS.waveMs - 200, CS);                          // a whole further wave has nearly gone by
+    expect(g.sides[0].lives).toBe(CS.lives - 1);                              // one life, for the one wave that ended
   });
   it('the very first wave has no street to take, and two paths never have one', () => {
-    const first = advance({ ...newPaths(NOW, C, 7, M), shooters: [] }, NOW + C.firstWaveMs + 100, C);
+    const first = advance({ ...newPaths(NOW, CS, 7, M), shooters: [] }, NOW + CS.firstWaveMs + 100, CS);
     expect(first.wave).toBe(1);
-    expect(first.sides.map((s) => s.lives)).toEqual([C.lives, C.lives]);
+    expect(first.sides.map((s) => s.lives)).toEqual([CS.lives, CS.lives]);
     expect(P.street).toBeUndefined();
     expect(streetWinner({ reach: [0.9, 0.1] }, P)).toBeNull();
     let f: PathField = { ...withUnits(quiet(), unit('x', 0, 'soldier', 0.5), unit('y', 1, 'soldier', 0.1)), shooters: [], wave: 1, nextWaveAt: NOW + 1000 };
@@ -400,9 +412,9 @@ describe('the one path: the street is fought over', () => {
     expect(f.sides.map((s) => s.lives)).toEqual([P.lives, P.lives]);
   });
   it('a stored field with no reach in it is read as nobody having got anywhere, and a pause moves nothing', () => {
-    const f = newPaths(NOW, C, 7, M);
+    const f = newPaths(NOW, CS, 7, M);
     const stored = { ...f, reach: undefined } as unknown as PathField;
-    expect(advance(stored, NOW + 100, C).reach).toEqual([0, 0]);
+    expect(advance(stored, NOW + 100, CS).reach).toEqual([0, 0]);
   });
 });
 
@@ -462,5 +474,22 @@ describe('the one path with a fork', () => {
     const same = advance(withUnits(back(quiet(F)), unit(ours1, 1, 'soldier', 0.74, F), unit(theirs1, 0, 'soldier', 0.24, F)), NOW + 800, F);
     expect(of(same, ours1)!.vs).toBe(theirs1);
     expect(of(same, ours1)!.hp).toBeLessThan(F.units.soldier.hp);
+  });
+});
+
+describe('the one path: a wave gets through a wave', () => {
+  it('three against three: each toy bumps once, the bumps happen one after another along the path, and all six are through in a few seconds', () => {
+    const back = (g: PathField) => put(put(put(put(g, 'a', { post: 7 }), 'b', { post: 6 }), 'c', { post: 7 }), 'd', { post: 6 });
+    const wave = (foe: number, tag: string) => [0, 1, 2].map((i) => unit(`${tag}${i}`, foe, 'soldier', 0.47 - i * C.units.soldier.gap, C));
+    const f = withUnits(back(quiet(C)), ...wave(1, 'r'), ...wave(0, 'g'));
+    let most = 0;
+    for (let t = 100; t <= 6000; t += 100) { const g = advance(f, NOW + t, C); most = Math.max(most, g.units.filter((u) => u.vs).length); }
+    expect(most).toBeLessThanOrEqual(4);                                // never all six stopped at once
+    const end = advance(f, NOW + 6000, C);                              // (before any of them is in reach of an elf)
+    expect(end.units).toHaveLength(6);
+    for (const u of end.units) { expect(u.done, u.id).toBe(true); expect(u.vs, u.id).toBeUndefined(); expect(u.v, u.id).toBe(C.units.soldier.speed); }
+    // each lost one bump's worth of time, no more: the front ones are where they would be less 0.9 s of walking
+    expect(of(end, 'r0')!.pos).toBeCloseTo(0.47 + C.units.soldier.speed * (6 - C.bumpMs / 1000), 1);
+    expect(of(end, 'r2')!.pos).toBeGreaterThan(0.47 - 2 * C.units.soldier.gap + C.units.soldier.speed * (6 - C.bumpMs / 1000) - 0.01);
   });
 });

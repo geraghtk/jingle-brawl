@@ -19,6 +19,16 @@ marked as such. The product was renamed YuleDuel on 2026-11-23 (the repo folder 
   rules walk a forking street (each toy takes a branch by chance; a tower beside a branch reaches only that one),
   eight maps with a fork in either half are baked and a game picks one of the nine from its seed. The village round
   each street is laid out by the composer. The streets themselves are four layouts and their twins, not generated.
+- Elf Tower Wars after Kevin played the maps: toys still bunched in the middle (each bumped every toy it met), so a
+  toy bumps once and then keeps right past the rest; the rule that gave a present for getting further down the
+  street is off (he asked what it was: with toys passing each other, presents are taken at the trees), and with it
+  the dashed ring; a smaller team gets its whole boost again; a toy that reaches a tree is seen stealing a present
+  (he asked for it). Level is gold stars on the tower's foot, not dots under the face (his pick).
+- A simulator for every mini-game (Kevin: "world class"): `arena-sim.ts` plays any game in any mode through the
+  room's own code with simulated people (reaction, fumbles, looking away, skill, a dropped phone; named tables),
+  `npm run test:balance` holds what the numbers must stay within for every game, `npm run analyze:game` prints
+  them. Elf Tower Wars has its own bands and a pinned table of what stops what. It found imbalances straight away
+  (the Conveyor's first captain, Knockout's first duelist, quicker tower teams losing): in the roadmap.
 
 ## 2026-12-04
 

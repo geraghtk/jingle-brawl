@@ -64,9 +64,9 @@ export const PREVIEW_HOW_TO: Record<string, string[]> = {
     'Every toy that reaches your tree takes a present. Watch the shared screen and call it out!',
   ],
   tower_clash: [
-    'One path, a tree at each end. Your toys march at their tree, theirs at yours, and they fight where they meet.',
+    'One street, a tree at each end. Your toys march at their tree, theirs at yours: they bump, then get past each other.',
     'You are an elf on a post on your half: hop, switch launcher, fire the Big One, level up, or pay for more toys.',
-    'Each wave, the team whose toys get further down the street takes a present. Watch the shared screen!',
+    'A toy that reaches your tree steals a present. Where the street forks, see which way they went. Watch the shared screen!',
   ],
 };
 

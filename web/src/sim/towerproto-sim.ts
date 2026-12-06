@@ -1,15 +1,11 @@
-// The two Elf Tower Wars prototypes, hundreds of games through the real runtime: every player presses what
-// the game's own offers() says a simulated hand would, after a person's reaction time. Measures who wins
-// by side, how long a game takes and how it ends, the presents left, what was bought (sends, levels) and
-// which launcher did the hurting.
+// The two Elf Tower Wars prototypes, hundreds of games through the real runtime, played by the shared simulator
+// (arena-sim.ts): every player presses what the game's own offers() says a simulated hand would, after a person's
+// reaction time. Measures who wins by side, how long a game takes and how it ends, the presents left, what was
+// bought (sends, levels) and which launcher did the hurting.
 //   npm run analyze:towerproto [-- --games 200]   (towerproto-report.ts)
-import { rng as makeRng } from '../core/rng';
-import type { Rng } from '../core/rng';
-import { apply, NOW, table } from '../core/testkit';
-import { Tx } from '../core/tx';
-import { assignTeams } from '../core/minigames/engines/teams';
-import { arenaAct, arenaDeadline, arenaOf, arenaOffers, startArena } from '../core/minigames/runtime';
 import type { ProtoState } from '../core/minigames/towerproto/towerproto';
+import { simGame } from './arena-sim';
+import type { Person } from './arena-sim';
 
 export type ProtoId = 'tower_race' | 'tower_clash';
 export interface ProtoGame {
@@ -23,47 +19,29 @@ export interface ProtoGame {
 
 /** What a team mostly spends its coins on: `send` never levels up, `level` never sends (absent: as offers() says). */
 export type Lean = 'send' | 'level' | undefined;
+export interface ProtoHow {
+  /** How long everyone takes to press, in ms (700), or each team's own (team A's, team B's). */
+  react?: number; reactBy?: [number, number];
+  /** How well everyone plays, 1 to 5 (the bots' skill). */
+  skill?: number;
+  /** The people at the table, instead of `react` and `skill`: a table's name (arena-sim.ts TABLES). */
+  people?: 'steady' | 'family' | 'friends' | 'gamers' | 'kids';
+  config?: Record<string, unknown>; lean?: [Lean, Lean];
+}
 
-/** One game: `sizes` players a side, each pressing `react` ms (give or take) after there is something to press. */
-export function protoGame(gameId: ProtoId, sizes: [number, number], seed: number, o: { react?: number; skill?: number; config?: Record<string, unknown>; lean?: [Lean, Lean] } = {}): ProtoGame {
-  const r: Rng = makeRng(seed), react = o.react ?? 700;
-  let g = table(sizes[0] + sizes[1]);
-  if (o.skill != null) g.botSkill = o.skill;
-  g.currentTurn = { phase: 'duel', challengerId: 'p1', defenderId: 'p2', pot: 2 };
-  const ids = Object.keys(g.players!), rest = ids.slice(2);
-  const a = ['p1', ...rest.slice(0, sizes[0] - 1)], b = ['p2', ...rest.slice(sizes[0] - 1)];
-  const deal = { ...assignTeams(['p1', 'p2'], ids, makeRng(1)), teams: [{ teamId: 'A', captainId: 'p1', memberIds: a }, { teamId: 'B', captainId: 'p2', memberIds: b }] };
-  const tx = new Tx(g);
-  const started = startArena(tx, gameId, { mode: 'captain_teams', participants: ids, duelists: ['p1', 'p2'], config: { teams: deal, ...(o.config || {}) } }, { now: NOW, rng: r });
-  if (started.error) throw new Error(started.error);
-  g = apply(g, tx.plan());
-  const ctx = (now: number) => ({ now, rng: r });
-  const pressAt: Record<string, number> = {};
-  let now = NOW;
-  for (; now < NOW + 600_000 && !arenaOf(g)!.result; now += 100) {
-    for (let i = 0; i < 50 && !arenaOf(g)!.result; i++) {
-      const d = [...arenaOf(g)!.deadlines].sort((x, y) => x.at - y.at)[0];
-      if (!d || d.at > now) break;
-      g = apply(g, arenaDeadline(g, d.id, ctx(d.at)));
-    }
-    if (arenaOf(g)!.result) break;
-    for (const id of ids) {
-      if (pressAt[id] != null && now < pressAt[id]) continue;        // (still reacting: it looks again when its hand lands)
-      const lean = o.lean?.[a.includes(id) ? 0 : 1];
-      const os = (arenaOffers(g, id, now, r) as { kind: string }[]).filter((x) => !(lean === 'send' && x.kind === 'level') && !(lean === 'level' && x.kind === 'send'));
-      if (!os.length) { delete pressAt[id]; continue; }
-      if (pressAt[id] == null) { pressAt[id] = now + react * (0.5 + r()); continue; }
-      if (now < pressAt[id]) continue;
-      delete pressAt[id];
-      const plan = arenaAct(g, id, { action: os[Math.floor(r() * os.length)] }, ctx(now));
-      if (!plan.error) g = apply(g, plan);
-    }
-  }
-  const res = arenaOf(g)!.result, s = arenaOf(g)!.state as ProtoState, [x, y] = s.field.sides;
+/** One game: `sizes` players a side. */
+export function protoGame(gameId: ProtoId, sizes: [number, number], seed: number, o: ProtoHow = {}): ProtoGame {
+  const person = (team: 0 | 1 | null): Person => ({ react: o.reactBy?.[team ?? 0] ?? o.react ?? 700, spread: 1, ...(o.skill != null ? { skill: o.skill } : {}) });
+  const g = simGame({
+    gameId, mode: 'captain_teams', players: sizes, seed, config: o.config,
+    people: o.people ?? ((_seat, _id, team) => person(team)),
+    choose: o.lean ? (offers, _id, team) => { const lean = o.lean![team ?? 0]; return (offers as { kind: string }[]).filter((x) => !(lean === 'send' && x.kind === 'level') && !(lean === 'level' && x.kind === 'send')); } : undefined,
+  });
+  const s = g.state as ProtoState, [x, y] = s.field.sides;
   const dealt: Record<string, number> = {};
   for (const side of [x, y]) for (const [k, n] of Object.entries(side.dealt || {})) dealt[k] = (dealt[k] || 0) + n;
   return {
-    winner: res?.status === 'resolved' ? (res.duel?.winningDuelistId === 'p1' ? 'A' : 'B') : null, reason: res?.reason || 'never ended', ms: now - NOW, ended: !!res,
+    winner: g.winner, reason: g.reason, ms: g.ms, ended: g.ended,
     presents: [Math.max(0, x.lives), Math.max(0, y.lives)], sends: [x.sent, y.sent], levels: [x.levels, y.levels], waves: s.field.wave, dealt, map: s.cfg.rules.map ?? 0,
   };
 }

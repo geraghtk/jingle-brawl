@@ -410,15 +410,21 @@ describe('the one field: toys getting round each other on the shared screen', ()
     const edging = sidestep(a1, { units: [a1, b1] }, C, posOf, now);
     expect(edging).toBeGreaterThan(0.3);
     // parted and passing shoulder to shoulder: a full lane out, with no jump from where the bump left it
-    const a2 = toy('a', 1, 0.5, { met: ['b'] }), b2 = toy('b', 0, 0.5, { met: ['a'] });
+    const a2 = toy('a', 1, 0.5, { done: true }), b2 = toy('b', 0, 0.5, { done: true });
     expect(sidestep(a2, { units: [a2, b2] }, C, posOf, now)).toBeCloseTo(1);
-    const a2s = toy('a', 1, 0.49, { met: ['b'] }), b2s = toy('b', 0, 0.49, { met: ['a'] });
+    const a2s = toy('a', 1, 0.49, { done: true }), b2s = toy('b', 0, 0.49, { done: true });
     expect(sidestep(a2s, { units: [a2s, b2s] }, C, posOf, now)).toBeGreaterThanOrEqual(edging);
     // well past: back to the middle
-    const a3 = toy('a', 1, 0.5 + C.meleeReach, { met: ['b'] }), b3 = toy('b', 0, 0.5 + C.meleeReach, { met: ['a'] });
+    const a3 = toy('a', 1, 0.5 + C.meleeReach, { done: true }), b3 = toy('b', 0, 0.5 + C.meleeReach, { done: true });
     expect(sidestep(a3, { units: [a3, b3] }, C, posOf, now)).toBeCloseTo(0);
-    // a toy that never bumped anything walks down the middle, whoever is near
-    expect(sidestep(toy('c', 1, 0.5), { units: [toy('c', 1, 0.5), b2] }, C, posOf, now)).toBe(0);
+    // a toy that has not had its bump walks down the middle at another that has not (they are about to bump) ...
+    expect(sidestep(toy('c', 1, 0.5), { units: [toy('c', 1, 0.5), toy('d', 0, 0.5)] }, C, posOf, now)).toBe(0);
+    // ... but keeps right for one that has had its bump and is walking past, as that one does for it
+    expect(sidestep(toy('c', 1, 0.5), { units: [toy('c', 1, 0.5), b2] }, C, posOf, now)).toBeCloseTo(1);
+    expect(sidestep(b2, { units: [toy('c', 1, 0.5), b2] }, C, posOf, now)).toBeCloseTo(1);
+    // never for its own team, and never for a toy on the other branch of a fork
+    expect(sidestep(a2, { units: [a2, toy('e', 1, 0.5, { done: true })] }, C, posOf, now)).toBe(0);
+    expect(sidestep(a2, { units: [a2, b2] }, C, posOf, now, () => false)).toBe(0);
   });
 });
 

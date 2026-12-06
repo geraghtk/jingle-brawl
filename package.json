@@ -17,6 +17,8 @@
     "analyze:mecha": "vite-node web/src/sim/mecha-report.ts --",
     "analyze:towers": "vite-node web/src/sim/towers-report.ts --",
     "analyze:towerproto": "vite-node web/src/sim/towerproto-report.ts --",
+    "analyze:game": "vite-node web/src/sim/game-report.ts --",
+    "test:balance": "vitest run --config vitest.balance.config.mts",
     "test:e2e": "playwright test",
     "test:e2e:ui": "playwright test --ui",
     "test:e2e:headed": "playwright test --headed",

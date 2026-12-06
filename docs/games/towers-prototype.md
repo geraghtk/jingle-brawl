@@ -36,13 +36,13 @@ The seven buttons (an action is checked by the room; a phone only says what was 
 
 The launchers: the snowball hurts one toy (5 a second). The cannon hurts less (3 a second) and everything within 0.05 of its target too, so it is for a pack of mice. The frost hurts nothing and halves the pace of toys in range, so it is for a brute someone else is hurting.
 
-On the one field, two toys of opposite teams that meet bump, one against one (`pairs`): they stand and knock each other about for 1.2 s (`bumpMs`), then step round each other and walk on, and do not bump each other again (`met`). A toy with nobody free to bump walks on past. A sturdier toy hits as much harder, so two of a kind come out of a bump the same and a brute barges through mice. A team's posts are along its own half, and the first reaches the middle, where two waves meet.
+On the one field, two toys of opposite teams that meet bump, one against one (`pairs`): they stand and knock each other about for 0.9 s (`bumpMs`), then step round each other and walk on. A toy bumps once (`done`): after its bump it keeps to its own side of the street and walks past every toy it meets, so a wave gets through a wave in a couple of seconds instead of every toy stopping for every toy. A sturdier toy hits as much harder, so two of a kind come out of a bump the same and a brute barges through a mouse. A team's posts are along its own half, and the first reaches the middle, where two waves meet. Presents are taken at the trees and nowhere else. (The engine has a rule for fighting over the street itself: as a wave ends, the team whose toys got further along it takes a present, `street`, `streetWinner`, `STREET_RULE`. The one field does not play it; it was for when toys stopped each other dead in the middle.)
 
 On the one field the street may fork (`forks`): for a stretch in each half it runs two ways round a block. Each toy takes one branch or the other by chance (`unitLane`: from the game's seed and the toy, so every screen agrees). Toys on different branches do not meet. A post beside a branch (`postLanes`) reaches only that branch, a cannon's blast and a frost launcher's cold stay on it, and a post where the street is one reaches both branches near a fork's ends (`branchOf`, `postBranch`, `together`). So a team has to see which way the toys went and hop to the towers that matter. The street itself is fought over too: when a wave ends, the team whose toys got further along it than the other's (by `street` at least, `streetWinner`) takes a present from the other team. The shared screen plants a flag in each team's colour where its toys have got to in the wave that is on.
 
 ## Numbers
 
-`ProtoConfig` in `web/src/core/minigames/towerproto/towerproto.ts`; the path's numbers are `rules`, a `PathParams` (`RACE_PATHS` and `CLASH_PATHS` in `web/src/core/minigames/engines/paths.ts`, rules version `2`).
+`ProtoConfig` in `web/src/core/minigames/towerproto/towerproto.ts`; the path's numbers are `rules`, a `PathParams` (`RACE_PATHS` and `CLASH_PATHS` in `web/src/core/minigames/engines/paths.ts`, rules version `3`).
 
 | Setting | Value | |
 | --- | --- | --- |
@@ -61,9 +61,9 @@ On the one field the street may fork (`forks`): for a stretch in each half it ru
 | `rules.big` / `bigReach` / `bigMs` | 12 / 1.5 / 6000 | |
 | `rules.purse` / `trickle` | 4 / 2 | |
 | `rules.meleeReach` | 0.03 | How near two toys are when they have met (one field) |
-| `rules.bumpMs` | 1200 | How long two toys that have met knock each other about before they step round each other (one field) |
-| `rules.street` | 0.02 (one field only) | How much further along the street a team's toys must get than the other's to take a present when a wave ends |
-| `rules.evenUp` | 1 | How much of the bigger team's size over its own a smaller team's throws make up |
+| `rules.bumpMs` | 900 | How long two toys that have met knock each other about before they step round each other (one field) |
+| `rules.street` | absent | The street is not fought over. `STREET_RULE` (0.02) is how much further a team's toys would have to get than the other's to take a present as a wave ends |
+| `rules.evenUp` | 1 (both battlefields) | How much of the bigger team's size over its own a smaller team's throws make up |
 | `rules.sturdy` | 1 | Every toy's health, times this (a knob for trying a tougher field) |
 
 ## Files
@@ -112,21 +112,24 @@ The one field is drawn as a village, not grey boxes (`VillageField.tsx`).
   11.6 units wide (`STREET_WIDTH`; `ROAD` in the composer): room for two toys to pass.
 - **Towers** stand at `CLASH_POSTS` (`postPoint`), by turns either side of the street. A post nobody stands on is a
   bare tower with its number; where an elf stands the tower carries that elf's launcher (a catapult, a brass
-  cannon, an ice crystal: `towerArt`) and the player's face is on its wall with a pip for each level. Every tower
+  cannon, an ice crystal: `towerArt`) and the player's face is on its wall, with a gold star on the tower's foot for each level (one to three). Every tower
   flies its team's pennant. A hop slides the face to the next tower. A face is layered with its tower.
 - **Toys** are wind-up soldiers, clockwork mice (the swarm) and teddy bears (the brute), each in red or green
   (`toyArt`), on a disc of the team's colour, facing the way they march, with a health bar once hurt. Toys,
   towers and faces are layered by how far down the picture their feet are: a toy higher up the picture passes
   behind a tower and its elf's face, one lower down passes in front of both.
 - **Toys that meet** walk down the middle of the street until they bump. For the first part of the bump both
-  rattle on the spot with a bonk star between them; then each edges to its own right (`LANE`, 2.7 units), they
-  pass shoulder to shoulder, and each comes back to the middle once clear (`sidestep`).
+  rattle on the spot with a bonk star between them; then each edges to its own right (`LANE`, 2.7 units) and they
+  pass shoulder to shoulder. A toy that has had its bump keeps right whenever one comes the other way, as does the
+  one coming, and each is back in the middle once clear (`sidestep`).
+- **A present stolen.** A toy that reaches a tree holds a present up over its head with a hop (a box in the colour
+  of the team it was taken from, gold ribbon), then scampers back down the street and fades, while the number
+  taken floats up from the tree (`STEAL_MS`, 1.9 s; a swarm's thieves stand a little apart).
 - **What flies.** A snowball and a cannonball arc from the top of the tower to the toy with a tail behind them: the
   snowball bursts into a splat of snow, the cannonball leaves a puff of smoke at the tower and lands in an orange
   blast. A frost launcher blows a stream of snowflakes at each toy it is slowing (up to three), and a slowed toy
   turns blue and steps slowly. The Big One is a gold bolt that lands with a star and a ring. A stopped toy is a puff
-  of snow. Each elf's reach is a faint band of its team's colour on the cobbles, and a dashed ring marks how far
-  each team's toys have got this wave.
+  of snow. Each elf's reach is a faint band of its team's colour on the cobbles.
 - The field is its own layer (`isolation`), so nothing on it can show over the ending's card.
 - Teams read "Red elves" and "Green elves" on this screen.
 
@@ -163,14 +166,14 @@ Gotchas:
 `npm run analyze:towerproto -- --games 200` plays both with hands that press what `offers()` says (2 v 2, 3 v 3, 4 v 4, 3 v 4). It reports who wins by side, the median length, how games end, the presents left, the sends and levels bought, and which launcher did the hurting. Between even teams it shows:
 
 - **Two paths**: even teams are about level at every size, a game lasts about 75 to 85 s, and nearly every game ends with a tree emptied before the bell, so the bell seldom rings. Three against four goes to the three about 7 times in 10 (two against three is level): the smaller team's harder throws make up more than a missing elf. A team that never levels up loses to one that never buys toys. The cannon and the Big One do most of the hurting; the snowball about a sixth.
-- **One field** (games land on all nine maps, by seed; each game's result says which, `map`): nearly every game ends with a winner: about four in five at the bell (90 s), the rest in sudden death, with seven or eight presents left a team. Even teams come out near level, three against four is about even, and a team that only buys toys wins a little less often than one that only levels up (45 to 56). Bumps between toys do a quarter to four tenths of the hurt (more at a bigger table), the cannon and the Big One about a quarter each, the snowball a tenth.
+- **One field** (games land on all nine maps, by seed; each game's result says which, `map`): every game ends with a winner. About seven in ten go to the bell, one or two in ten end with a tree emptied, the rest in sudden death; a team has five or six presents left. Even teams come out level (45 to 52 in 100 over 240 games a size) and no map leans to a side. Three against four is 56 to 44 for the three; two against three 44 to 56. A team that only buys toys loses to one that only levels up three times in four. Bumps do about a tenth of the hurt, the cannon a third, the Big One nearly four tenths, the snowball a sixth.
 
 ## Open questions
 
 Not built, and for the owner to decide:
 
 - Which battlefield, if either, replaces Elf Tower Wars. Until then both stay previews and Elf Tower Wars stays as it is.
-- The one field goes to the bell nearly every time (no tree is ever emptied): a present changes hands in about half the waves. Whether a wave should always be decided, or a street win be worth more late on, is for play to say.
+- Whether the bump should cost a toy anything (it knocks a little health off both; a tenth of all hurt).
 - Three against four on two paths: `evenUp` at 1 favours the three, at 0.5 the four.
 - Whether a Big One with nothing in reach should be thrown away or refused.
 - Whether a paid-for toy should pay a bounty (it pays none: with a bounty every purchase funded the next).

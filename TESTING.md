@@ -129,6 +129,43 @@ Guard tests inside `npm run test:unit` that fail on a whole class of mistakes:
 | `web/src/ui/cssBraces.test.ts` | an unbalanced brace in a stylesheet (the CSS is one bundle: one lost brace blanks the games after it) |
 | `web/src/ui/copy.test.ts` | an em dash or an old product name in anything a player sees |
 
+### Balance: simulated games (`npm run test:balance`)
+
+Thousands of games of every mini-game, played in memory through the room's own code by simulated people, with what
+the numbers must stay within. Minutes long, so it is not part of `npm run test:unit`. Run it after a change to a
+mini-game's numbers or to what its simulated hand presses (`offers()`).
+
+```bash
+npm run test:balance                                             # every *.balance.ts file, side by side
+npm run analyze:game -- --list                                   # the games, their modes, the tables of people
+npm run analyze:game -- mecha_santa --players 3v3 --table family --games 300
+npm run analyze:game -- tower_clash --sweep rules.units.brute.hp=30,40,50     # one number changed, a line each
+npm run analyze:game -- nutcracker_knockout --seed 3 --trace     # one game, with the game's own log
+npm run analyze:towerproto -- --matchups                         # Elf Tower Wars: what stops what, a toy past one tower
+```
+
+| File | What it holds |
+|------|---------------|
+| `web/src/sim/arena-sim.ts` | The simulator: `simGame` (one game from a seed), `playMany`, a share with its 95% interval (`share`, `said`), `withNumber`. It knows no game's rules: a game is its id, and each seat presses what the game's `offers()` says |
+| `web/src/sim/arena-sim.ts`: `Person`, `PEOPLE`, `TABLES` | A simulated person: reaction time and how much it varies, fumbles, looking away, skill (1 to 5), a phone that drops out. Named people (`steady`, `gamer`, `adult`, `child`, `grandparent`, `distracted`) and tables of them (`family`, `friends`, ...). Both sides of a game are dealt the same people. The numbers are estimates: nobody has timed real players |
+| `web/src/sim/arena.balance.ts` | What every registered game must manage, in every mode: it ends, it names a winner, neither seat is better (40 to 60), a family table gets through it, a dropped phone does not break it, quicker hands do better. A game is covered the day it is registered |
+| `web/src/sim/towerproto-sizes.balance.ts`, `towerproto-maps.balance.ts`, `towerproto-choices.balance.ts` | Elf Tower Wars (one field): by table size, by map, by how coins are spent and how well people play |
+| `web/src/sim/towerproto-matchups.test.ts` | In the unit suite (it is quick): the table of what stops what, pinned, and what it is meant to say |
+
+How to read it:
+
+- Every game is played from a fixed seed, so the same rules give the same numbers every time. A band is passed or it
+  is not; nothing is flaky.
+- A run's log has a line for each set of games: who won with the interval (`52% (44 to 60)`), the length, how games
+  ended. Read a failing band against its line.
+- **`WANTED`** tests are things known to be off. They are written with `it.fails`: they pass while the problem is
+  there and fail the day it is gone, and are then made plain tests. The list of them is the list of balance work
+  to do (`ROADMAP.md`).
+- A band is a decision about the game, not a measurement. Change one when the owner changes what the game should do.
+
+The Gremlin, Mecha Santa and today's Elf Tower Wars also have their older simulators and reports
+(`npm run analyze:gremlin`, `:mecha`, `:towers`), with numbers of their own that the shared simulator does not print.
+
 ### Agent play-testing (playability & balance)
 
 `agents/` has persona agents (The Accountant, The Alpha, The Endgame Shark …) that play

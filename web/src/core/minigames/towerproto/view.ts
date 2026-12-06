@@ -161,15 +161,19 @@ export const STREET_WIDTH = 11.6;
 export const LANE = 2.7;
 /** How much of a bump is the knock itself; the rest of it the two are already edging round each other. */
 const KNOCK = 0.45;
-/** How far a toy has stepped aside, 0 to 1: nothing while it is knocked back, then out as it edges round the toy it
- *  bumped, widest as they pass shoulder to shoulder, and back to the middle of the street as they get clear.
- *  `posOf` is where a toy is drawn now, `now` the field's clock. */
-export function sidestep(u: PathUnit, f: Pick<PathField, 'units'>, p: Pick<PathParams, 'meleeReach' | 'bumpMs'>, posOf: (x: PathUnit) => number, now: number): number {
+/** How far a toy has stepped aside, 0 to 1. Two toys that have not had their bump walk at each other down the
+ *  middle and meet face to face: nothing while the knock lasts, then each edges out round the other. A toy that has
+ *  had its bump keeps right whenever one comes the other way (and so does the one coming, bumped or not), widest as
+ *  they pass shoulder to shoulder and back to the middle once clear. `same` says whether two toys are on the same
+ *  branch of a fork (toys on different branches are nowhere near each other). `posOf` is where a toy is drawn now. */
+export function sidestep(u: PathUnit, f: Pick<PathField, 'units'>, p: Pick<PathParams, 'meleeReach' | 'bumpMs'>, posOf: (x: PathUnit) => number, now: number, same: (a: PathUnit, b: PathUnit) => boolean = () => true): number {
   const clear = p.meleeReach * 2, ease = (k: number) => k * k * (3 - 2 * k);
   let most = 0;
   for (const v of f.units) {
-    const bumping = u.vs === v.id, round = !!u.met?.includes(v.id);
-    if (!bumping && !round) continue;
+    if (v.foe === u.foe) continue;
+    const bumping = u.vs === v.id;
+    if (!bumping && !(u.done || v.done)) continue;                      // (two that are about to bump: down the middle)
+    if (!bumping && !same(u, v)) continue;
     const near = ease(Math.max(0, Math.min(1, 1 - gapOf({ pos: posOf(u) }, { pos: posOf(v) }) / clear)));
     const through = bumping ? Math.max(0, Math.min(1, (1 - ((u.until || 0) - now) / (p.bumpMs || 1) - KNOCK) / (1 - KNOCK))) : 1;
     most = Math.max(most, near * ease(through));

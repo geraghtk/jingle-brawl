@@ -39,6 +39,8 @@ python -m unittest discover -s tests   # the local critic's unit tests
 
 npm run analyze:economics        # chip flows and incentives (ECONOMICS.md)
 npm run analyze:gremlin | :mecha | :towers   # simulated rounds of one mini-game
+npm run test:balance             # every mini-game's balance, thousands of simulated games (minutes; TESTING.md)
+npm run analyze:game -- <gameId> # any mini-game simulated: who wins, how long (--list, --table family, --sweep, --trace)
 npm run agents:watch | agents:sweep          # persona agents play the real app
 
 node tools/shots/tv-audit.mjs <out> [--players 15]      # every TV scene at six window sizes + a measured report
@@ -107,8 +109,8 @@ directly.
   `readyCheck` and `practiceRound`; a test that needs them switches them on.
 - Guard tests: `web/src/core/boundary.test.ts`, and in `web/src/ui/`: `hookOrder.test.ts`, `serverClock.test.ts`,
   `cssBraces.test.ts`, `copy.test.ts`, `docs.test.ts`.
-- A rule change that moves chips or bids re-runs `npm run analyze:economics`. A change to a mini-game's numbers
-  re-runs its `analyze:` script.
+- A rule change that moves chips or bids re-runs `npm run analyze:economics`. A change to a mini-game's numbers,
+  or to what its simulated hand presses, re-runs `npm run test:balance` (and its `analyze:` script if it has one).
 
 **When behaviour changes**, update in the same change: `docs/RULES.md`, `web/public/rules.html`,
 `web/public/quick-reference.html` (rules), and the page under `docs/` for the area.

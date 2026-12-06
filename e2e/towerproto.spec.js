@@ -107,6 +107,8 @@ for (const [gameId, layout] of [['tower_race', 'race'], ['tower_clash', 'clash']
       await H.dbPut(r.roomCode, 'arena/state', { ...a1.state, field: { ...f, asOf: Date.now(), nextWaveAt: Date.now() + 60000, sides, units } });
       await H.dbPut(r.roomCode, 'arena/deadlines', [{ id: 'end', at: a1.state.endsAt }, { id: 'tick', at: Date.now() + 400 }]);
       await H.dbPut(r.roomCode, 'arena/stateVersion', a1.stateVersion + 50);
+      // in the village the toy that got there is seen making off with a present
+      if (layout === 'clash') await expect(tv.locator('[data-testid="tp-thief"] .vl-present')).toHaveCount(1, { timeout: 15000 });
       const done = await H.waitForGame(r.roomCode, (g) => (g.arena?.lifecycle === 'completed' ? g : false), { label: 'a tree with no presents', timeout: 40000 });
       expect(done.arena.result).toMatchObject({ status: 'resolved', reason: 'the other team has no presents left' });
       expect(done.arena.result.duel.winningDuelistId).toBe(a1.state.teams[0].captainId);

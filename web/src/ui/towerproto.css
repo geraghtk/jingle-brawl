@@ -94,7 +94,6 @@
 .vl-reach.frost { stroke: #49b4f2; opacity: .26; }
 .vl-reach.cannon { stroke-width: 11.4; opacity: .12; }
 .vl-reach.idle { opacity: .06; }
-.vl-mark ellipse { fill: none; stroke-width: .7; stroke-dasharray: 1.6 1.2; opacity: .85; }
 
 /* a tower: its foot at the post, its team's pennant, its number while nobody stands in it */
 .vl-tower { position: absolute; width: 0; height: 0; }
@@ -110,8 +109,9 @@
 .tp-elf.vl-elf { transition: left .7s cubic-bezier(.5, 0, .3, 1), top .7s cubic-bezier(.5, 0, .3, 1); }
 .tp-elf.vl-elf .f6-avatar { width: calc(var(--u) * 5.8) !important; height: calc(var(--u) * 5.8) !important; background: #fff; box-shadow: 0 0 0 calc(var(--u) * .6) var(--team), 0 0 0 calc(var(--u) * .85) #1d2a3a, 0 0 calc(var(--u) * 1.4) calc(var(--u) * 1.5) rgba(255, 244, 190, .95), 0 0 calc(var(--u) * 3.4) calc(var(--u) * 2.2) rgba(255, 205, 70, .6); }
 .tp-elf.vl-elf.idle .f6-avatar { opacity: 1; filter: saturate(.55) brightness(1.05); box-shadow: 0 0 0 calc(var(--u) * .6) var(--team), 0 0 0 calc(var(--u) * .85) #1d2a3a; }
-.tp-elf.vl-elf .tp-pips { top: calc(var(--u) * 3.8); gap: calc(var(--u) * .3); }
-.tp-elf.vl-elf .tp-pips i { width: calc(var(--u) * 1.05); height: calc(var(--u) * 1.05); box-shadow: 0 0 0 calc(var(--u) * .22) #1d2a3a; }
+/* the elf's level: gold stars along the foot of its tower (one, two, three) */
+.vl-stars { position: absolute; left: 0; bottom: calc(var(--u) * -1.7); transform: translateX(-50%); display: flex; gap: calc(var(--u) * .1); z-index: 3; filter: drop-shadow(0 0 calc(var(--u) * .18) #1d2a3a) drop-shadow(0 calc(var(--u) * .12) 0 #1d2a3a); }
+.vl-stars i { width: calc(var(--u) * 2.9); height: calc(var(--u) * 2.9); background: linear-gradient(#ffe36b, #ffb300); clip-path: polygon(50% 0, 62% 35%, 98% 36%, 69% 58%, 80% 94%, 50% 72%, 20% 94%, 31% 58%, 2% 36%, 38% 35%); }
 .tp-elf.vl-elf .tp-miss { top: calc(var(--u) * -5); font-size: calc(var(--u) * 1.7); text-shadow: 0 0 calc(var(--u) * .4) #fff, 0 0 calc(var(--u) * .4) #fff; }
 
 /* a wind-up toy: on a disc of its team's colour, stepping along, its health over its head once it is hurt */
@@ -122,6 +122,13 @@
 .vl-step img.flip { transform: translateX(-50%) scaleX(-1); }
 .vl-toy.brute .vl-step { animation-duration: .7s; }
 .vl-toy.mouse .vl-step { animation-duration: .3s; }
+/* a toy making off with a present from the tree it reached: the present over its head, in the colour of the team it
+   was taken from, with a gold ribbon; it is held up high for the grab, then carried */
+.vl-thief .vl-step { animation-duration: .22s; }
+.vl-present { position: absolute; left: 0; bottom: calc(var(--u) * (var(--h) + .3)); width: calc(var(--u) * 3); height: calc(var(--u) * 2.6); transform: translateX(-50%) rotate(-8deg); border-radius: calc(var(--u) * .35); background: var(--theirs); box-shadow: 0 0 0 calc(var(--u) * .3) #1d2a3a; transition: bottom .2s var(--mo-out); }
+.vl-present.up { bottom: calc(var(--u) * (var(--h) + 1.6)); transform: translateX(-50%) rotate(6deg) scale(1.2); }
+.vl-present::before { content: ''; position: absolute; left: 50%; top: 0; bottom: 0; width: calc(var(--u) * .6); transform: translateX(-50%); background: #ffc21a; }
+.vl-present::after { content: ''; position: absolute; left: 50%; top: calc(var(--u) * -1); width: calc(var(--u) * 1.6); height: calc(var(--u) * 1); transform: translateX(-50%); border-radius: 50% 50% 0 0; background: #ffc21a; box-shadow: 0 0 0 calc(var(--u) * .25) #1d2a3a; }
 /* knocked back by a toy coming the other way: it rattles on the spot; slowed by frost: it goes blue and steps slowly */
 .vl-toy.knocked .vl-step { animation: moShake .3s ease-in-out infinite; }
 .vl-toy.slowed .vl-step { animation-duration: 1s; }
