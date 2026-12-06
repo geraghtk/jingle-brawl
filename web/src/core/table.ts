@@ -189,8 +189,11 @@ function phoneOffers(game: Game, me: PlayerId, now: number): Offer[] {
     }
     case 'minigame_arena': {
       const a = arenaOf(game);
-      if (fillOpen(a) && a!.fill!.captainId === me) return [{ type: 'arena_fill', bot: true }, { type: 'arena_fill', bot: false }];
-      if (a?.lifecycle === 'briefing') return a.participants.includes(me) && !a.briefing?.ready?.[me] ? [{ type: 'arena_ready' }] : [];
+      if (a?.lifecycle === 'briefing') {
+        // the short team's captain may send the bot away, or have it back, until the count starts
+        const swap: Offer[] = fillOpen(a) && a.fill!.captainId === me ? [{ type: 'arena_fill', bot: a.fill!.choice !== 'bot' }] : [];
+        return [...swap, ...(a.participants.includes(me) && !a.briefing?.ready?.[me] ? [{ type: 'arena_ready' } as Offer] : [])];
+      }
       return arenaOffers(game, me, now, seeded(now)).map((action): Offer => ({ type: 'arena', action }));
     }
     default:

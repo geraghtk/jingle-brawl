@@ -1,86 +1,41 @@
-// Mecha Santa Mayhem, hundreds of races through the real engine: people with different reaction
-// times and slip rates do their jobs (through the game's own offers, late and sometimes wrong).
-// Measures how long a race takes, how often it reaches the bell, whether the better team wins, and
-// what each kind of mistake costs.
-//   npm run analyze:mecha [-- --races 400]   (mecha-report.ts)
-import { rng as makeRng } from '../core/rng';
-import type { Rng } from '../core/rng';
-import { apply, NOW, table } from '../core/testkit';
-import { Tx } from '../core/tx';
-import type { Game } from '../core/types';
-import { assignTeams } from '../core/minigames/engines/teams';
-import { mecha, onDuty } from '../core/minigames/mecha/mecha';
+// Mecha Santa Mayhem, played by the shared simulator (arena-sim.ts): people with different reaction times and slip
+// rates do their jobs through the game's own offers, late and sometimes wrong. Mecha's own measures: how long a race
+// takes, how often it reaches the bell, whether the better team wins, and what a weak player costs in each job.
+//   npm run analyze:mecha [-- --races 300]   (mecha-report.ts)
+import { free } from '../core/minigames/engines/walker';
+import { onDuty } from '../core/minigames/mecha/mecha';
 import type { MechaAction, MechaState } from '../core/minigames/mecha/mecha';
-import { arenaAct, arenaDeadline, arenaOf, startArena } from '../core/minigames/runtime';
+import { simGame } from './arena-sim';
 
 /** A person: how long they take to press once there is something to press (ms), and how often they press the wrong thing. */
 export interface Hands { react: number; slip: number }
-export interface Race { winner: 'A' | 'B' | null; reason: string; ms: number; finished: boolean; distance: [number, number]; slips: [number, number]; kinds: Record<string, number>[] }
+export interface Race { winner: 'A' | 'B' | null; reason: string; ms: number; finished: boolean; distance: [number, number]; slips: [number, number] }
 
-const st = (g: Game) => arenaOf(g)!.state as MechaState;
+/** A slip: the wrong way on the balance; a leg stepping where it should jump. */
+const slipped = (o: MechaAction): MechaAction => (o.kind === 'lean' ? { kind: 'lean', dir: o.dir === 1 ? -1 : 1 } : o.kind === 'jump' ? { kind: 'step', leg: o.leg } : o);
 
-/** One race on a virtual clock: `teams[0]` are team A's people in seat order (captain first), `teams[1]` team B's. */
+/** One race: `teams[0]` are team A's people in seat order (captain first), `teams[1]` team B's. */
 export function race(teams: [Hands[], Hands[]], seed: number, config: Record<string, unknown> = {}): Race {
-  const r: Rng = makeRng(seed);
-  const n = teams[0].length + teams[1].length;
-  let g = table(n);
-  g.currentTurn = { phase: 'duel', challengerId: 'p1', defenderId: 'p2', pot: 2 };
-  const ids = Object.keys(g.players!);
-  // p1 and p2 captain; the rest fill team A then team B in order
-  const rest = ids.slice(2);
-  const a = ['p1', ...rest.slice(0, teams[0].length - 1)], b = ['p2', ...rest.slice(teams[0].length - 1)];
-  const deal = { ...assignTeams(['p1', 'p2'], ids, makeRng(1)), teams: [{ teamId: 'A', captainId: 'p1', memberIds: a }, { teamId: 'B', captainId: 'p2', memberIds: b }] };
   const hands: Record<string, Hands> = {};
-  a.forEach((id, i) => { hands[id] = teams[0][i]; });
-  b.forEach((id, i) => { hands[id] = teams[1][i]; });
-  const tx = new Tx(g);
-  const started = startArena(tx, 'mecha_santa', { mode: 'captain_teams', participants: ids, duelists: ['p1', 'p2'], config: { teams: deal, ...config } }, { now: NOW, rng: r });
-  if (started.error) throw new Error(started.error);
-  g = apply(g, tx.plan());
-  const ctx = (now: number) => ({ now, rng: r });
-  const mctx = (now: number) => ({ ...ctx(now), instanceId: 'x', mode: 'captain_teams' as const, participants: ids, duelists: ['p1', 'p2'] as [string, string], connected: () => true });
-  // each person: the moment they will next press, once they have seen something to press
-  const pressAt: Record<string, number> = {};
-  const kinds: Record<string, number>[] = [{}, {}];
-  let now = NOW;
-  for (; now < NOW + 200_000 && !arenaOf(g)!.result; now += 40) {
-    for (let i = 0; i < 100 && !arenaOf(g)!.result; i++) {
-      const d = [...arenaOf(g)!.deadlines].sort((x, y) => x.at - y.at)[0];
-      if (!d || d.at > now) break;
-      g = apply(g, arenaDeadline(g, d.id, ctx(d.at)));
-    }
-    if (arenaOf(g)!.result) break;
-    for (const id of ids) {
-      const os = mecha.offers(mctx(now), st(g), id) as MechaAction[];
-      if (!os.length) { delete pressAt[id]; continue; }
-      if (pressAt[id] == null) { pressAt[id] = now + hands[id].react * (0.5 + r()); continue; }
-      if (now < pressAt[id]) continue;
-      delete pressAt[id];
-      let o = os[Math.floor(r() * os.length)];
-      // a slip: the wrong way on the balance; a leg stepping where it should jump
-      if (r() < hands[id].slip) {
-        if (o.kind === 'lean') o = { kind: 'lean', dir: o.dir === 1 ? -1 : 1 };
-        else if (o.kind === 'jump') o = { kind: 'step', leg: o.leg };
-      }
-      const plan = arenaAct(g, id, { action: o }, ctx(now));
-      if (!plan.error) g = apply(g, plan);
-    }
-    // an eager leg: sometimes the leg that has just stepped goes again (a stumble)
-    for (const [ti, t] of st(g).teams.entries()) {
-      const w = t.walker;
-      if (w.move || now < w.busyUntil || w.last < 0 || now - w.landedAt > 60) continue;
-      const who = onDuty(t, w.last);
-      if (r() < hands[who].slip * 0.5) { const plan = arenaAct(g, who, { action: { kind: 'step', leg: w.last } }, ctx(now)); if (!plan.error) g = apply(g, plan); }
-      void ti;
-    }
-  }
-  const res = arenaOf(g)!.result;
-  const s = st(g);
-  s.teams.forEach((t, i) => { for (const e of t.walker.events) kinds[i][e.kind] = (kinds[i][e.kind] || 0) + 1; });
-  const m = (res?.metrics || {}) as { distance?: { A: number; B: number }; slips?: { A: number; B: number } };
+  // an eager leg: the hand that has just stepped sometimes goes again (a stumble); decided once each time the robot moves on
+  const eager = new Map<string, boolean>();
+  const g = simGame({
+    gameId: 'mecha_santa', mode: 'captain_teams', players: [teams[0].length, teams[1].length], seed, config,
+    people: (_seat, id, team, place) => { hands[id] = teams[team!][place]; return { react: hands[id].react, spread: 1 }; },
+    choose: (offers, id, team, at) => {
+      const slip = hands[id].slip;
+      if (offers.length) return (offers as MechaAction[]).map((o) => (at.rng() < slip ? slipped(o) : o));
+      const t = (at.state as MechaState).teams[team!], w = t.walker;
+      if (w.last < 0 || onDuty(t, w.last) !== id || !free(w, at.now)) return [];
+      const key = `${id}|${w.n}`;
+      if (!eager.has(key)) eager.set(key, at.rng() < slip * 0.5);
+      return eager.get(key) ? [{ kind: 'step', leg: w.last }] : [];
+    },
+  });
+  const m = g.metrics as { distance?: { A: number; B: number }; slips?: { A: number; B: number } };
   return {
-    winner: res?.status === 'resolved' ? (res.duel?.winningDuelistId === 'p1' ? 'A' : 'B') : null, reason: res?.reason || 'never ended', ms: now - NOW,
-    finished: res?.reason === 'first over the line', distance: [m.distance?.A ?? 0, m.distance?.B ?? 0], slips: [m.slips?.A ?? 0, m.slips?.B ?? 0], kinds,
+    winner: g.winner, reason: g.reason, ms: g.ms, finished: g.reason === 'first over the line',
+    distance: [m.distance?.A ?? 0, m.distance?.B ?? 0], slips: [m.slips?.A ?? 0, m.slips?.B ?? 0],
   };
 }
 

@@ -32,6 +32,8 @@ export interface ArenaInstance {
   result?: GameResult;
   overrides: { at: number; what: string }[];
   startedAt: number;
+  /** How many presses the room has taken from each player in this game (core/bots.ts sets a bot's play by the people's). */
+  pressed?: Record<PlayerId, number>;
   /** When the game itself ended (not when the host stopped it): its ending stays on the screens for RESULT_HOLD_MS. */
   endedAt?: number;
   /** Before it starts (lifecycle `briefing`): who has said they are ready, and when the 3, 2, 1 ends. */
@@ -40,7 +42,7 @@ export interface ArenaInstance {
    *  time is up (`endsAt`, set as it begins) or it ends by itself the same game starts again for real. */
   practice?: { on: true; endsAt?: number };
   /** A team game whose teams are uneven: the short team's captain chooses, while the instructions are up, between
-   *  a bot to make up the numbers and playing one short (`arenaFill`). No choice made: one short. */
+   *  a bot to make up the numbers and playing one short (`arenaFill`). The bot is there unless they say otherwise. */
   fill?: FillIn;
 }
 
@@ -86,11 +88,11 @@ export interface ArenaView {
 const RECENT = 64;
 export const arenaOf = (game: Game) => game.arena as ArenaInstance | null | undefined;
 
-function ctxFor(game: Game, a: Pick<ArenaInstance, 'instanceId' | 'mode' | 'participants' | 'duelists'>, now: number, rng: Rng): MatchCtx {
+function ctxFor(game: Game, a: Pick<ArenaInstance, 'instanceId' | 'mode' | 'participants' | 'duelists'>, now: number, rng: Rng, skill?: number): MatchCtx {
   return { instanceId: a.instanceId, mode: a.mode, participants: a.participants, duelists: a.duelists, now, rng,
     connected: (pid) => game.players?.[pid]?.connected !== false,
     // (read here, not from core/bots.ts, which imports this file)
-    skill: (Math.min(5, Math.max(1, Math.round(game.botSkill ?? 3))) - 1) / 4 };
+    skill: skill ?? (Math.min(5, Math.max(1, Math.round(game.botSkill ?? 3))) - 1) / 4 };
 }
 
 /** Apply a transition: the new state, deadlines, result, events, one version up. */
@@ -113,6 +115,9 @@ export function startArena(tx: Tx, gameId: string, o: { mode: MatchMode; partici
   const def = getDef(gameId);
   if (!def) return { error: `no game ${gameId}` };
   if (!def.supportedModes.includes(o.mode)) return { error: `${def.label} can't be played as ${o.mode.replace(/_/g, ' ')}` };
+  // uneven teams: a bot makes up the numbers from the start (its captain can send it away while the instructions are up)
+  const helped = o.fill ? withBot(tx.game, o.participants, o.config, o.duelists, o.fill, ctx.rng) : null;
+  if (helped) o = { ...o, participants: helped.participants, config: helped.config };
   const config = def.validateConfig(o.config ?? {});
   if (o.duelists) {
     const can = def.canAlwaysResolve(o.mode, config, o.participants.length);
@@ -125,14 +130,16 @@ export function startArena(tx: Tx, gameId: string, o: { mode: MatchMode; partici
     ...base, gameId, defVersion: def.version, config, lifecycle: 'active', stateVersion: 0, state: tr.state,
     deadlines: tr.deadlines || [], recent: [], overrides: [], startedAt: ctx.now,
     ...(o.practice ? { practice: o.briefing ? { on: true as const } : { on: true as const, endsAt: ctx.now + PRACTICE_MS } } : {}),
+    ...(helped ? { fill: { captainId: o.fill!, choice: 'bot' as const, bot: helped.bot } } : {}),
   };
   commit(tx, a, tr, ctx.now);
+  if (helped) tx.event(`🤖 ${helped.bot.name} joins ${tx.game.players?.[o.fill!]?.name || 'the short team'}'s team for this game`, 'duel');
   // the instructions first: the game is made but holds still (like a pause) until everyone is ready
   const made = tx.get('arena') as ArenaInstance;
   if (o.briefing && made.lifecycle === 'active') {
     const left = Object.fromEntries(made.deadlines.map((d) => [d.id, Math.max(0, d.at - ctx.now)]));
     const ready = Object.fromEntries(o.participants.filter((id) => tx.game.players?.[id]?.isBot).map((id) => [id, true as const]));
-    const waiting: ArenaInstance = { ...made, lifecycle: 'briefing', paused: { at: ctx.now, left }, deadlines: [], briefing: { ready }, ...(o.fill ? { fill: { captainId: o.fill } } : {}) };
+    const waiting: ArenaInstance = { ...made, lifecycle: 'briefing', paused: { at: ctx.now, left }, deadlines: [], briefing: { ready } };
     tx.set('arena', awaited(tx.game, waiting).length ? waiting : { ...waiting, briefing: { ready, goAt: ctx.now + READY_COUNT_MS } });
   }
   tx.set('currentTurn/phase', 'minigame_arena').event(`${def.emoji} ${def.label}!`, 'duel');
@@ -151,43 +158,60 @@ export function arenaReady(game: Game, who: PlayerId, now: number): Plan {
   if (a?.lifecycle !== 'briefing') return refuse('The game has started');
   if (!a.participants.includes(who)) return refuse("You're not in this game");
   if (a.briefing?.ready?.[who]) return refuse('Already ready');
-  if (fillOpen(a) && who === a.fill!.captainId) return refuse('Choose first: a bot, or one short');
   const next: ArenaInstance = { ...a, stateVersion: a.stateVersion + 1, briefing: { ...a.briefing, ready: { ...(a.briefing?.ready || {}), [who]: true } } };
   if (!next.briefing!.goAt && !awaited(game, next).length) next.briefing!.goAt = now + READY_COUNT_MS;
   return new Tx(game).set('arena', next).plan();
 }
 
-/** Is the short team's captain still to choose (only while the instructions are up, before the count)? */
-export const fillOpen = (a: ArenaInstance | null | undefined): boolean => !!a?.fill && !a.fill.choice && a.lifecycle === 'briefing' && !a.briefing?.goAt;
+/** May the short team's captain still change their mind (only while the instructions are up, before the count)? */
+export const fillOpen = (a: ArenaInstance | null | undefined): boolean => !!a?.fill && a.lifecycle === 'briefing' && !a.briefing?.goAt;
 
-/** The short team's captain chooses: a bot to make up the numbers, or play one short. With a bot the game is set up
- *  afresh with the bot on their team (nothing has started: the instructions are still up). */
+/** The teams with a bot on the short team (`captainId`'s): who plays, the settings, and the bot. Null when that
+ *  team is not the short one. */
+function withBot(game: Game, participants: PlayerId[], config: unknown, duelists: [PlayerId, PlayerId] | undefined, captainId: PlayerId, rng: Rng) {
+  const cfg = (config || {}) as { teams?: unknown };
+  const deal = checkAssignment(cfg.teams, duelists);
+  const mine = deal?.teams.find((t) => t.captainId === captainId), theirs = deal?.teams.find((t) => t.captainId !== captainId);
+  if (!deal || !mine || !theirs || mine.memberIds.length >= theirs.memberIds.length) return null;
+  let id = '';
+  do id = `fill_${Math.floor(rng() * 36 ** 6).toString(36).padStart(6, '0')}`; while (game.players?.[id] || participants.includes(id));
+  const taken = new Set(Object.values(game.players || {}).map((p) => p.name));
+  const start = parseInt(id.slice(5), 36) % BOT_NAMES.length;
+  const name = BOT_NAMES.map((_, i) => `Bot ${BOT_NAMES[(start + i) % BOT_NAMES.length]}`).find((n) => !taken.has(n)) ?? 'Bot Helper';
+  const teams = deal.teams.map((t) => (t === mine ? { ...t, memberIds: [...t.memberIds, id] } : t));
+  return { participants: [...participants, id], config: { ...cfg, teams: { ...deal, teams } }, bot: { id, name } };
+}
+
+/** The short team's captain changes their mind: play one short (the bot goes), or have the bot back. Either way the
+ *  game is set up afresh with the teams as they now are (nothing has started: the instructions are still up). */
 export function arenaFill(game: Game, who: PlayerId, bot: boolean, ctx: { now: number; rng: Rng }): Plan {
   const a = arenaOf(game);
   const def = getDef(a?.gameId);
   if (!a || !def || !a.fill || a.lifecycle !== 'briefing') return refuse('Nothing to choose');
   if (who !== a.fill.captainId) return refuse('The captain of the short team chooses');
-  if (a.fill.choice) return refuse('Already chosen');
   if (a.briefing?.goAt) return refuse('The game is starting');
-  if (!bot) return new Tx(game).set('arena', { ...a, stateVersion: a.stateVersion + 1, fill: { ...a.fill, choice: 'short' } }).plan();
-  const cfg = (a.config || {}) as { teams?: unknown };
-  const deal = checkAssignment(cfg.teams, a.duelists);
-  const mine = deal?.teams.find((t) => t.captainId === who), theirs = deal?.teams.find((t) => t.captainId !== who);
-  if (!deal || !mine || !theirs || mine.memberIds.length >= theirs.memberIds.length) return refuse('Your team is not short');
-  let id = '';
-  do id = `fill_${Math.floor(ctx.rng() * 36 ** 6).toString(36).padStart(6, '0')}`; while (game.players?.[id] || a.participants.includes(id));
-  const taken = new Set(Object.values(game.players || {}).map((p) => p.name));
-  const start = parseInt(id.slice(5), 36) % BOT_NAMES.length;
-  const name = BOT_NAMES.map((_, i) => `Bot ${BOT_NAMES[(start + i) % BOT_NAMES.length]}`).find((n) => !taken.has(n)) ?? 'Bot Helper';
-  const teams = deal.teams.map((t) => (t === mine ? { ...t, memberIds: [...t.memberIds, id] } : t));
-  const config = { ...cfg, teams: { ...deal, teams } };
+  if ((a.fill.choice === 'bot') === bot) return refuse(bot ? 'The bot is already helping' : 'Already one short');
+  let participants: PlayerId[], config: unknown, fill: FillIn;
+  if (bot) {
+    const helped = withBot(game, a.participants, a.config, a.duelists, who, ctx.rng);
+    if (!helped) return refuse('Your team is not short');
+    ({ participants, config } = helped);
+    fill = { captainId: who, choice: 'bot', bot: helped.bot };
+  } else {
+    const gone = a.fill.bot?.id, cfg = (a.config || {}) as { teams?: unknown };
+    const deal = checkAssignment(cfg.teams, a.duelists);
+    if (!gone || !deal) return refuse('Nothing to choose');
+    participants = a.participants.filter((p) => p !== gone);
+    config = { ...cfg, teams: { ...deal, teams: deal.teams.map((t) => ({ ...t, memberIds: t.memberIds.filter((p) => p !== gone) })) } };
+    fill = { captainId: who, choice: 'short' };
+  }
   const instanceId = `${a.gameId}-${ctx.now.toString(36)}-${Math.floor(ctx.rng() * 1e6).toString(36)}`;
-  const base = { instanceId, mode: a.mode, participants: [...a.participants, id], duelists: a.duelists };
+  const base = { instanceId, mode: a.mode, participants, duelists: a.duelists };
   const tr = def.createInitialState(ctxFor(game, base, ctx.now, ctx.rng), config as never);
   const left = Object.fromEntries((tr.deadlines || []).map((d) => [d.id, Math.max(0, d.at - ctx.now)]));
-  const next: ArenaInstance = { ...a, ...base, config, state: tr.state, stateVersion: a.stateVersion + 1, deadlines: [], paused: { at: ctx.now, left },
-    fill: { ...a.fill, choice: 'bot', bot: { id, name } } };
-  return new Tx(game).set('arena', next).event(`🤖 ${name} joins ${game.players?.[who]?.name || 'the short team'}'s team for this game`, 'duel').plan();
+  const next: ArenaInstance = { ...a, ...base, config, state: tr.state, stateVersion: a.stateVersion + 1, deadlines: [], paused: { at: ctx.now, left }, fill };
+  const team = `${game.players?.[who]?.name || 'the short team'}'s team`;
+  return new Tx(game).set('arena', next).event(bot ? `🤖 ${fill.bot!.name} joins ${team} for this game` : `🤖 ${team} plays one short`, 'duel').plan();
 }
 
 /** Start the countdown without waiting any longer: the host's button, and the room's own step when nobody is left to wait for. */
@@ -250,7 +274,7 @@ export function arenaAct(game: Game, who: PlayerId, msg: { action: unknown; aid?
   const check = def.validateAction(mctx, a.state, who, msg.action);
   if (!check.ok) return refuse(check.error);
   const tx = new Tx(game);
-  commit(tx, a, def.reduce(mctx, a.state, who, check.action), ctx.now, msg.aid ? { recent: [...a.recent, msg.aid].slice(-RECENT) } : {});
+  commit(tx, a, def.reduce(mctx, a.state, who, check.action), ctx.now, { pressed: { ...a.pressed, [who]: (a.pressed?.[who] || 0) + 1 }, ...(msg.aid ? { recent: [...a.recent, msg.aid].slice(-RECENT) } : {}) });
   return tx.plan();
 }
 
@@ -260,12 +284,13 @@ export function canAct(game: Game, who: PlayerId): boolean {
   return !!a && a.lifecycle === 'active' && a.participants.includes(who);
 }
 
-/** Example actions for `who` (the table's offers, the simulator's presses). */
-export function arenaOffers(game: Game, who: PlayerId, now: number, rng: Rng): unknown[] {
+/** Example actions for `who` (the table's offers, the simulator's presses). `skill` (0 to 1): how well this hand
+ *  plays, when it is not the host's level for the bots. */
+export function arenaOffers(game: Game, who: PlayerId, now: number, rng: Rng, skill?: number): unknown[] {
   const a = arenaOf(game);
   const def = getDef(a?.gameId);
   if (!a || !def || !canAct(game, who)) return [];
-  return def.offers(ctxFor(game, a, now, rng), a.state, who);
+  return def.offers(ctxFor(game, a, now, rng, skill), a.state, who);
 }
 
 /** A deadline came due (the server's clock): the game decides what happens. */

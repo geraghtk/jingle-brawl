@@ -81,7 +81,7 @@ On the one field the street may fork (`forks`): for a stretch in each half it ru
 | `web/src/player/TowerProtoCard.tsx` | The phone's pad |
 | `web/src/ui/towerproto.css` | Styles |
 | `web/src/ui/Briefing.tsx` | `PREVIEW_HOW_TO`: the three lines of each prototype's briefing |
-| `web/src/sim/towerproto-sim.ts`, `web/src/sim/towerproto-report.ts` | The simulation behind `npm run analyze:towerproto` |
+| `web/src/sim/towerproto-sim.ts`, `web/src/sim/towerproto-report.ts` | `npm run analyze:towerproto`: games played by the shared simulator (`arena-sim.ts`), with the prototypes' own measures |
 | `web/src/core/minigames/engines/paths.test.ts`, `web/src/core/minigames/towerproto/towerproto.test.ts`, `web/src/core/minigames/preview.test.ts`, `web/src/sim/towerproto-sim.test.ts`, `web/src/ui/previewHowTo.test.ts`, `server/src/room/preview-room.test.ts` | Tests |
 | `e2e/towerproto.spec.js` | Both prototypes on real pages from the Game Lab |
 

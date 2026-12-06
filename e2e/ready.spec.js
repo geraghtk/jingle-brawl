@@ -102,25 +102,28 @@ test('uneven teams: the short team captain takes a bot helper on their phone; it
   try {
     const arena = await H.dbGet(t.roomCode, 'arena');
     expect(arena.lifecycle).toBe('briefing');
-    expect(arena.participants).toHaveLength(5);
+    expect(arena.participants).toHaveLength(6);                 // the bot is there from the start
     const capName = names.find((n) => t.p[n].id === arena.fill.captainId);
     expect([t.opener, t.bidder]).toContain(capName);
     const cap = t.pages[capName];
     const other = t.pages[names.find((n) => n !== capName)];
 
-    // the captain's phone asks; nobody else's does, and they read who is choosing
+    // the captain's phone says who is helping and offers to play one short; everyone else reads it; nobody waits on a choice
     await expect(cap.getByTestId('briefing-fill')).toContainText('Your team is one short');
-    await expect(cap.getByTestId('briefing-ready')).toHaveCount(0);
+    await expect(cap.getByTestId('briefing-ready')).toBeVisible();
     await expect(other.getByTestId('briefing-fill')).toHaveCount(0);
-    await expect(other.getByTestId('briefing-fill-note')).toContainText(`${capName}'s team is one short`);
-    await expect(t.tv.getByTestId('briefing-fill-note')).toContainText(`${capName}'s team is one short`);
-    await expect(t.host.getByTestId('now-playing')).toContainText(`${capName} is choosing`);
+    await expect(other.getByTestId('briefing-fill-note')).toContainText(`${capName}'s team is one short, so Bot `);
+    await expect(t.tv.getByTestId('briefing-fill-note')).toContainText(`${capName}'s team is one short, so Bot `);
+    await expect(t.host.getByTestId('now-playing')).toContainText(`is helping ${capName}'s team`);
     await shot(cap, 'fill-captain-phone'); await shot(other, 'fill-other-phone'); await shot(t.tv, 'fill-tv'); await shot(t.host, 'fill-console');
 
-    // a bot helper: on the roster of every screen, ready; the captain then says Ready like anyone
+    // one short instead: the bot is gone from every roster; then back again
+    await cap.getByTestId('briefing-fill-short').click();
+    await expect(t.tv.getByTestId('briefing-fill-note')).toContainText(`${capName}'s team is playing one short`);
+    await expect(t.tv.locator('.brief-roster li')).toHaveCount(5);
+    await shot(cap, 'fill-captain-short');
     await cap.getByTestId('briefing-fill-bot').click();
-    await expect(cap.getByTestId('briefing-fill')).toHaveCount(0);
-    await expect(t.tv.getByTestId('briefing-fill-note')).toHaveCount(0);
+    await expect(cap.getByTestId('briefing-fill-short')).toBeVisible();
     await expect(t.tv.locator('.brief-roster li')).toHaveCount(6);
     await expect(t.tv.locator('.brief-roster li.ready')).toContainText('Bot ');
     await expect(other.locator('.brief-roster li')).toHaveCount(6);

@@ -59,8 +59,8 @@ export function ArenaNow() {
     state = av.briefing?.goAt ? 'Starting' : 'Instructions are up';
     clock = av.briefing?.goAt ? `${Math.max(1, secsLeft(av.briefing.goAt, now))}s` : undefined;
     line = waiting.length ? `Ready ${av.participants.length - waiting.length} of ${av.participants.length}. Waiting for ${some(waiting.map(name))} to press Ready` : 'Everyone is ready';
-    // uneven teams: the short team's captain is choosing between a bot and one short (runtime.ts: arenaFill)
-    if (av.fill && !av.fill.choice && !av.briefing?.goAt) line += `. ${name(av.fill.captainId)} is choosing: a bot helper, or one short`;
+    // uneven teams: a bot helps the short team unless its captain sent it away (runtime.ts: arenaFill)
+    if (av.fill) line += av.fill.choice === 'bot' ? `. ${av.fill.bot?.name || 'A bot'} is helping ${name(av.fill.captainId)}'s team` : `. ${name(av.fill.captainId)}'s team is playing one short`;
   } else if (av.lifecycle === 'active') {
     state = av.practice ? 'Practice round' : 'Playing';
     clock = av.practice?.endsAt ? `${secsLeft(av.practice.endsAt, now)}s` : undefined;

@@ -21,10 +21,13 @@ export const MAX_BOTS = 8;
 
 /** The chance a bot acts on a tick when it has something to press (its reaction time), per game. */
 const PACE: Record<string, number> = { nutcracker_knockout: 0.5, gift_conveyor: 0.3, mecha_santa: 0.4, elf_tower_wars: 0.25, tower_race: 0.3, tower_clash: 0.3, reindeer_ring_toss: 0.12, pass_the_gremlin: 0.12 };
+/** Whack-an-Elf: how long the bots wait for a person to score before they play their own game. */
+export const WHACK_WAIT_MS = 6000;
 /** The Conveyor: how often a bot fits the wrong piece. */
 const SLIP = 0.06;
 
-/** How well the bots play: 1 (a beginner) to 5 (an expert). The host sets it; 3 plays a little below an average guest. */
+/** How well the bots play a game with no people in it: 1 (a beginner) to 5 (an expert). Until the host sets it,
+ *  a bot in a game with people in it plays as they do (`matched`). */
 export const BOT_SKILLS = 5;
 export const DEFAULT_BOT_SKILL = 3;
 export const botSkill = (game: Game) => Math.min(BOT_SKILLS, Math.max(1, Math.round(game.botSkill ?? DEFAULT_BOT_SKILL)));
@@ -54,13 +57,38 @@ export function standIns(game: Game): PlayerId[] {
 }
 /** The bot a short team's captain took for the game on now (core/minigames/runtime.ts: `arenaFill`), if any. */
 export const fillInId = (game: Game): PlayerId | null => arenaOf(game)?.fill?.bot?.id ?? null;
-/** A fill-in never plays better than this, whatever the host set for the lab's bots: it makes up the numbers,
- *  it does not carry the team. */
+/** A fill-in with nobody to go by never plays better than this, whatever the host set for the lab's bots. */
 export const FILL_IN_SKILL = 3;
-/** How well `id` plays, 0 to 1. */
-const skillOf = (game: Game, id: PlayerId) => (id === fillInId(game) ? (Math.min(botSkill(game), FILL_IN_SKILL) - 1) / (BOT_SKILLS - 1) : skill01(game));
 /** Everyone the room plays right now: the practice bots, the stand-ins, and a short team's fill-in. */
 export const roomPlayed = (game: Game): PlayerId[] => { const f = fillInId(game); return [...botIds(game), ...standIns(game), ...(f ? [f] : [])]; };
+
+/** A bot in a game with people in it plays as the average of those people. The room counts everyone's presses
+ *  (`arena.pressed`): a bot that has pressed less than the people have, each, plays quicker and better, one that
+ *  has pressed more plays slower and worse, so it settles at their pace. Until the people have pressed
+ *  `MATCH_FROM` times each there is nothing to go by, and it plays as a middling guest. */
+export const MATCH_FROM = 3;
+const MATCH_GAIN = 1.5;
+/** How well `id` plays this game, 0 to 1, set by the people playing it; null with no people in it. */
+export function matched(game: Game, id: PlayerId): number | null {
+  const a = arenaOf(game);
+  if (!a) return null;
+  const mine = new Set(roomPlayed(game));
+  const people = a.participants.filter((p) => !mine.has(p));
+  if (!people.length) return null;
+  const pressed = a.pressed || {};
+  const theirs = people.reduce((s, p) => s + (pressed[p] || 0), 0) / people.length, own = pressed[id] || 0;
+  if (theirs < MATCH_FROM) return 0.5;
+  return Math.max(0, Math.min(1, 0.5 + (MATCH_GAIN * (theirs - own)) / Math.max(theirs, own)));
+}
+/** The host has set a level for the practice bots (the Game Lab's slider): they keep to it, people or no people. */
+export const levelSet = (game: Game) => game.botSkill != null;
+/** How well `id` plays, 0 to 1. A practice bot whose level the host set plays at it. Any other (a short team's
+ *  bot, a stand-in for a dropped phone, a practice bot left alone) plays as the people in the game do; with no
+ *  people in it, at the host's level (a short team's bot no higher than `FILL_IN_SKILL`). */
+export const playsAt = (game: Game, id: PlayerId): number => {
+  if (isBot(game, id) && levelSet(game)) return skill01(game);
+  return matched(game, id) ?? (id === fillInId(game) ? (Math.min(botSkill(game), FILL_IN_SKILL) - 1) / (BOT_SKILLS - 1) : skill01(game));
+};
 
 /** A new bot in the lobby. */
 export function addBot(game: Game, ctx: { now: number; rng: Rng }): Plan {
@@ -117,9 +145,9 @@ export function botMove(game: Game, id: PlayerId, ctx: { now: number; rng: Rng }
   if (!isBot(game, id) && !standIns(game).includes(id) && id !== fillInId(game)) return null;
   const a = arenaOf(game);
   if (a?.lifecycle === 'active' && a.participants.includes(id)) {
-    const f = skillOf(game, id);
+    const f = playsAt(game, id);
     if (ctx.rng() >= (PACE[a.gameId] ?? 0.2) * quick(f)) return null;
-    const can = arenaOffers(game, id, ctx.now, ctx.rng) as { kind?: string; variant?: number }[];
+    const can = arenaOffers(game, id, ctx.now, ctx.rng, f) as { kind?: string; variant?: number }[];
     if (!can.length || ctx.rng() < dither(f)) return null;
     let action = can[Math.floor(ctx.rng() * can.length)];
     if (action.kind === 'fit' && typeof action.variant === 'number' && ctx.rng() < SLIP + 0.3 * (1 - f) ** 2) action = { ...action, variant: (action.variant + 1) % 3 };
@@ -136,7 +164,17 @@ export function botMove(game: Game, id: PlayerId, ctx: { now: number; rng: Rng }
     // a bot gets a steady share of what the pop-ups so far could have scored
     const elapsed = Math.max(0, ctx.now - (mg.playStartAt ?? ctx.now));
     const f = skill01(game);   // (a middling bot: 30 to 70% of what could be scored, by its knack; a beginner 10 to 35%, an expert 50 to 95%)
-    const score = Math.round(whackBounds(mg.seed, elapsed - 1500).max * (0.1 + 0.4 * f + (0.25 + 0.3 * f) * knack(id, mg.seed)));
+    const most = whackBounds(mg.seed, elapsed - 1500).max;
+    // with people scoring, a bot scores about what they do, each: a little under or over, by its knack. Someone who
+    // has scored nothing is nobody to go by: the bots give the people `WHACK_WAIT_MS` to get going (a score never
+    // comes down, so a bot that ran ahead would stay ahead), then play their own game
+    const here = levelSet(game) ? [] : (mg.participants || []).filter((p) => !isBot(game, p));
+    const people = here.filter((p) => (Number(mg.scores?.[p]?.score) || 0) > 0);
+    if (here.length && !people.length && !over && elapsed < WHACK_WAIT_MS) return null;
+    const theirs = people.reduce((s, p) => s + (Number(mg.scores![p].score) || 0), 0) / (people.length || 1);
+    const score = people.length
+      ? Math.round(Math.max(0, Math.min(most, theirs * (0.85 + 0.3 * knack(id, mg.seed)))))
+      : Math.round(most * (0.1 + 0.4 * f + (0.25 + 0.3 * f) * knack(id, mg.seed)));
     if (!over && score === (mine?.score ?? 0)) return null;
     return reportWhack(game, id, Math.max(score, mine?.score ?? 0), over, ctx.now);
   }

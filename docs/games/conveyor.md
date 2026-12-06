@@ -91,6 +91,7 @@ Gotcha: views drop nulls and empty lists and maps. A finished game has no toys, 
 ## Scoring and rewards
 
 - First team to `quota` delivered wins at once, whichever got there first by the clock.
+- A dead heat (both reach `quota` in the same instant): fewer rejects wins. Level on rejects too: overtime (`overtimeMs`) from that instant, and the first team ahead wins.
 - At the bell (`roundMs`), more toys on the sleigh wins.
 - Level at the bell: overtime (`overtimeMs`), and the first team ahead wins.
 - Still level after overtime: fewer rejects wins.

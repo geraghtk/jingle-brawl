@@ -187,6 +187,27 @@ describe('The Great Gift Conveyor', () => {
     expect(arenaOf(g)!.result).toMatchObject({ status: 'resolved', reason: 'more toys on the sleigh at the bell', duel: { winningDuelistId: 'p2' } });
   });
 
+  it('a dead heat at the quota is not the first team’s: fewer rejects wins it, and level on those they play on in overtime', () => {
+    // both crews miss nothing, so both sleighs fill in the same instant
+    let g = play(6, { quota: 3 });
+    for (let now = NOW; now < NOW + 60_000 && st(g).stage === 'running' && !arenaOf(g)!.result; now += 100) g = work(g, [0, 1], now, now);
+    expect(arenaOf(g)!.result).toBeUndefined();
+    expect(st(g)).toMatchObject({ stage: 'overtime' });
+    expect(st(g).teams.map((x) => x.delivered)).toEqual([3, 3]);
+    const heat = st(g).endsAt - DEFAULTS.overtimeMs;
+    // only the second team keeps working: the next toy puts it ahead
+    g = work(g, [1], heat + 100, heat + DEFAULTS.overtimeMs);
+    expect(arenaOf(g)!.result).toMatchObject({ status: 'resolved', reason: 'ahead in overtime', duel: { winningDuelistId: 'p2' } });
+
+    // the same heat, the first team with a reject behind it: the second team's
+    let h = play(6, { quota: 3 });
+    for (let now = NOW; now < NOW + 60_000 && !arenaOf(h)!.result && st(h).stage === 'running'; now += 100) {
+      if (st(h).teams[0].delivered === 2 && !st(h).teams[0].rejected) h = { ...h, arena: { ...arenaOf(h)!, state: { ...st(h), teams: st(h).teams.map((x, i) => (i === 0 ? { ...x, rejected: 1 } : x)) } } };
+      h = work(h, [0, 1], now, now);
+    }
+    expect(arenaOf(h)!.result).toMatchObject({ status: 'resolved', reason: 'a dead heat: fewer rejects', duel: { winningDuelistId: 'p2' } });
+  });
+
   it('level at the bell: overtime, and the first team ahead wins', () => {
     let g = work(play(6, { quota: 99 }), [], NOW, NOW + DEFAULTS.roundMs + 200);      // nobody delivers: level
     expect(st(g)).toMatchObject({ stage: 'overtime' });

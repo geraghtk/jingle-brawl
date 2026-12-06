@@ -4,6 +4,23 @@ What was built and decided, newest first. This is the only place the project's h
 docs describe the code as it is. Dates are when the work was done; "Kevin" is the owner and his calls are
 marked as such. The product was renamed YuleDuel on 2026-11-23 (the repo folder is still `jingle-brawl`).
 
+## 2026-12-06
+
+- Why the simulator's first seats won: Knockout's was the simulator's own doing (seat one pressed first in every
+  step, so it was always the one seen coming); which end presses first is now tossed each step and Knockout is even. The Conveyor's is the
+  game's: a dead heat at the quota went to team A. Kevin's ruling: fewer rejects wins it; level on those, overtime.
+  The first captain's team now wins 51 in 100.
+- Bots play as the people in their game do (Kevin: "they should really play as an average player compared to other
+  players"): the room counts each press it takes, and a short team's bot, a stand-in for a dropped phone and a
+  practice bot set themselves by their count against the people's average; in Whack-an-Elf a bot scores about the
+  people's average. The Game Lab's slider still fixes the practice bots' level once the host moves it.
+- A short team gets its bot by default (Kevin: "short team getting a bot should be the default - they can toggle if
+  wanted"): it is there from the start, with or without the instructions, and the captain can play one short
+  instead, or have it back, until the count starts. Nobody is held up by the choice.
+- The older simulators (the Gremlin, Mecha Santa, Elf Tower Wars and its toy study) run on `arena-sim.ts`: each
+  keeps its own measures and report, the game loop is in one place (`watch`, and a `choose` that can press what was
+  not offered). Their numbers moved, as the hands are now the shared simulated person.
+
 ## 2026-12-05
 
 - Guests' feedback (Kevin brought it): the shared screen says when to pick up a device ("Who wins? Vote on your

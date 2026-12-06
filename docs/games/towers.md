@@ -38,8 +38,8 @@ What happens on the field (`web/src/core/minigames/engines/lanes.ts`, a fixed-st
 | `web/src/ui/towers.css` | Styles; `.tw-hud` has a fixed height |
 | `web/public/art/towers/` | The pictures: each team piece saved twice, `-a` for team A and `-b` for team B (reds turned green) |
 | `tools/art/towers.py` | Generates that art |
-| `web/src/sim/towers-sim.ts`, `web/src/sim/towers-report.ts` | The battle simulation behind `npm run analyze:towers` |
-| `web/src/sim/towers-toys.ts`, `web/src/sim/towers-toys-report.ts` | The toy study: follows every toy to its end |
+| `web/src/sim/towers-sim.ts`, `web/src/sim/towers-report.ts` | `npm run analyze:towers`: battles played by the shared simulator (`arena-sim.ts`), with hands that lean (`handOffers`) |
+| `web/src/sim/towers-toys.ts`, `web/src/sim/towers-toys-report.ts` | The toy study: the same battles, with a watcher that follows every toy to its end |
 | `web/src/core/minigames/towers/towers.test.ts` | Engine, rules and simulated-hand tests |
 | `web/src/ui/towers/art.test.ts`, `web/src/ui/towers/motion.test.ts` | Pictures exist and motion timings |
 | `e2e/towers.spec.js` | The game on real pages from the Game Lab |
@@ -100,7 +100,7 @@ Why the reactions scale with a toy's starting health (`zapShare`, `comboShare`, 
 
 Re-check balance:
 
-- `npm run analyze:towers -- --battles 200` (default 200): battles through the real engine with simulated hands. Reports length, how often a workshop falls before the bell, whether the quicker team wins, and whether attack or defence is the better buy. Even teams should be about 50/50 and about 80 s to two and a half minutes; uneven team sizes can swing either way.
+- `npm run analyze:towers -- --battles 200` (default 200): battles played by the shared simulator, each seat pressing what `handOffers` gives for its leaning. Reports length, how often a workshop falls before the bell, whether the quicker team wins, and whether attack or defence is the better buy. Even teams should be about 50/50 and about 80 s to two and a half minutes; uneven team sizes can swing either way.
 - Toy study: `npx vite-node web/src/sim/towers-toys-report.ts -- --battles 300 --match mixed` follows every toy to its end. `--match` is one of `mixed`, `send`, `bdd`, `r2`, `r2v3`, `rounders` (comma lists work). `--tweak '{"tank":{"hp":30}}'` tries a change; `--mode controlled` runs the controlled tables, `--mode check` a self-check, `--mode sweep --tag x` a JSON line per match, `--out dir` saves the tables. Judge a change to a toy or tower on its tables: arrival rate by kind and round, workshop damage per energy, what stopped each kind, what the hands buy per round, and tank arrival by the defence on its lane. All three toys should arrive at similar rates (within about 2 of each other), tanks sent in rounds 2 to 5 should arrive well under half the time, and the match-level numbers must hold. Do not judge by who wins alone.
 
 ## Design rules

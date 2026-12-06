@@ -14,8 +14,6 @@ const GAMES: Record<string, number> = { elf_tower_wars: 80, mecha_santa: 120 };
 const games = (id: string) => GAMES[id] ?? 200;
 /** What is known to be off, by game and mode, and what the numbers were when it was written down. */
 const KNOWN: Record<string, { sides?: string; quick?: string }> = {
-  'gift_conveyor captain_teams': { sides: 'the first captain\'s team wins about 77 games in 100 at a steady table' },
-  'nutcracker_knockout direct_duel': { sides: 'the first duelist wins about 62 games in 100' },
   'elf_tower_wars captain_teams': { quick: 'the quicker team loses about 3 games in 4' },
 };
 

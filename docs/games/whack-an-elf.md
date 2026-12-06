@@ -30,7 +30,7 @@ Phase moves are `advanceParty` (`web/src/core/partyflow.ts`), claimed per phase 
 | `web/src/ui/whack.tsx` | `WhackHole`, `WhackLegend`, `preloadWhackArt`, the art names. |
 | `web/src/ui/party.css`, `web/src/ui/arena.css` | Styles (`wh-*`, `whack-*`). |
 | `web/public/art/whack/` | Art: `hole-back`, `hole-front`, `mallet`, `elf`, `gold`, `grump`, and a `-bonk` twin of each pop-up (all `.webp`, one shared 384 px canvas). Made by `tools/art/whack.py` and `tools/art/whack2d.py`. |
-| `web/src/core/bots.ts` | A bot reports a steady share of what was possible. |
+| `web/src/core/bots.ts` | A bot reports about what the people playing have scored; with nobody to go by, a steady share of what was possible. |
 
 ## State and view
 

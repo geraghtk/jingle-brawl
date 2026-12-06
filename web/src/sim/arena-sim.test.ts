@@ -4,7 +4,10 @@ import { describe, expect, it } from 'vitest';
 import { line, PEOPLE, playMany, said, share, simGame, summarize, TABLES, withNumber } from './arena-sim';
 
 void PEOPLE; void TABLES;
-import type { Person } from './arena-sim';
+import type { Person, SimStep } from './arena-sim';
+import { arenaOf } from '../core/minigames/runtime';
+import { CHALLENGES } from '../core/minigames/gremlin/challenges';
+import type { GremlinState } from '../core/minigames/gremlin/gremlin';
 
 const G = { gameId: 'pass_the_gremlin', mode: 'party_with_duelists' as const, players: 5 };
 
@@ -16,6 +19,13 @@ describe('one simulated game', () => {
     expect(a.ended).toBe(true);
     expect(a.status).toBe('resolved');
   });
+  it('says who lost and the points the result gave', () => {
+    const g = simGame({ ...G, seed: 3 });
+    expect(g.losers.length).toBeGreaterThan(0);
+    expect(g.winners).not.toContain(g.losers[0]);
+    expect(Object.keys(g.rewards).length).toBeGreaterThan(0);
+    expect(Object.values(g.rewards).every((n) => typeof n === 'number')).toBe(true);
+  });
   it('plays any registered game in any of its modes, a team game with the sizes asked for', () => {
     const t = simGame({ gameId: 'mecha_santa', players: [3, 2], seed: 1 });
     expect(t.mode).toBe('captain_teams');
@@ -23,6 +33,10 @@ describe('one simulated game', () => {
     expect(simGame({ gameId: 'nutcracker_knockout', players: 2, seed: 1 }).mode).toBe('direct_duel');
     expect(simGame({ gameId: 'reindeer_ring_toss', mode: 'free_for_all', players: 4, seed: 1 }).winner).toBeNull();
     expect(() => simGame({ gameId: 'no_such_game', players: 2, seed: 1 })).toThrow('no such game');
+  });
+  it('gives neither seat the first press every time: a duel between two alike is won about as often from either seat', () => {
+    const r = playMany({ gameId: 'nutcracker_knockout', players: 2, games: 120 });
+    expect(r.a.p).toBeGreaterThan(0.4); expect(r.a.p).toBeLessThan(0.6);
   });
   it('keeps the game\'s own log when asked', () => {
     const g = simGame({ ...G, seed: 3, trace: true });
@@ -57,6 +71,38 @@ describe('a simulated person', () => {
   it('a way of playing only ever presses what it chooses from', () => {
     const none = simGame({ ...G, seed: 2, choose: () => [], maxMs: 20_000 });
     expect(Object.values(none.presses).every((n) => n === 0)).toBe(true);
+  });
+  it('a way of playing may press what it was not offered, and is told the game, its state, the time and the dice of the people', () => {
+    const mine = new WeakSet<object>();
+    let wrong = 0, asked = 0;
+    simGame({ ...G, seed: 2, choose: (offers, _id, _team, at) => {
+      asked += 1;
+      expect(at.state).toBe(arenaOf(at.game)!.state);
+      expect(at.rng()).toBeLessThan(1);
+      const s = at.state as GremlinState;
+      return (offers as { kind: string }[]).map((o) => {
+        if (o.kind !== 'answer') return o;
+        const miss = { kind: 'answer', value: CHALLENGES[s.challenge.kind].miss(s.challenge, at.now) };
+        mine.add(miss); return miss;
+      });
+    }, watch: (s) => { if (s.action && mine.has(s.action as object)) wrong += 1; } });
+    expect(asked).toBeGreaterThan(0);
+    expect(wrong).toBeGreaterThan(0);                 // the room took wrong answers it never offered
+  });
+  it('a watcher is told of every press the room took and every deadline, with the state before and after', () => {
+    const steps: SimStep[] = [];
+    const g = simGame({ ...G, seed: 3, watch: (s) => steps.push(s) });
+    const pressed = steps.filter((s) => s.who);
+    expect(pressed.length).toBe(Object.values(g.presses).reduce((a, b) => a + b, 0));
+    expect(steps.some((s) => !s.who && s.action === undefined)).toBe(true);
+    expect(steps.every((s) => s.before !== s.after)).toBe(true);
+    expect(steps[steps.length - 1].after).toBe(g.state);
+    expect(steps.map((s) => s.at)).toEqual([...steps.map((s) => s.at)].sort((a, b) => a - b));
+  });
+  it('a function dealing people is told each seat\'s place in its team, the captain first', () => {
+    const places: Record<string, [number | null, number]> = {};
+    simGame({ gameId: 'mecha_santa', players: [3, 2], seed: 1, maxMs: 1000, people: (_s, id, team, place) => { places[id] = [team, place]; return { react: 700 }; } });
+    expect(places).toEqual({ p1: [0, 0], p2: [1, 0], p3: [0, 1], p4: [0, 2], p5: [1, 1] });
   });
   it('a list of people is dealt alike to both sides: the two duelists are both its first person', () => {
     const mixed: Person[] = [{ react: 300, spread: 0 }, { react: 3000, spread: 0 }];

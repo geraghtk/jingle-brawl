@@ -38,7 +38,7 @@ npm run test:flows               # game-flow permutations only
 python -m unittest discover -s tests   # the local critic's unit tests
 
 npm run analyze:economics        # chip flows and incentives (ECONOMICS.md)
-npm run analyze:gremlin | :mecha | :towers   # simulated rounds of one mini-game
+npm run analyze:gremlin | :mecha | :towers   # one mini-game's own measures, on the shared simulator
 npm run test:balance             # every mini-game's balance, thousands of simulated games (minutes; TESTING.md)
 npm run analyze:game -- <gameId> # any mini-game simulated: who wins, how long (--list, --table family, --sweep, --trace)
 npm run agents:watch | agents:sweep          # persona agents play the real app

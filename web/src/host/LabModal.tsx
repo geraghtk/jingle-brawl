@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { MatchMode } from '../core/minigames/contracts';
 import { defaultLabMode, isPartyGame, labGames, labModes, NEEDS_DUELISTS, partyFits, previewsOn } from '../core/minigames/lab';
 import { getDef } from '../core/minigames/registry';
-import { BOT_SKILLS, botSkill } from '../core/bots';
+import { BOT_SKILLS, botSkill, levelSet } from '../core/bots';
 import { Glyphs } from '../ui/icons';
 import { useHost } from './HostContext';
 
@@ -37,6 +37,8 @@ export function LabModal({ onClose }: { onClose: () => void }) {
   }, [here]);
   const players = picked.filter((id) => everyone.some(([e]) => e === id));
   const bots = everyone.filter(([, p]) => p.isBot).length;
+  // (until the host chooses a level the bots play as the people in the game do: core/bots.ts `matched`)
+  const skillWord = levelSet(game) ? SKILL_WORDS[botSkill(game) - 1] : 'Matched';
   const info = games.find((d) => d.id === gameId);
   const party = isPartyGame(gameId);
   const def = party ? undefined : getDef(gameId);
@@ -80,9 +82,10 @@ export function LabModal({ onClose }: { onClose: () => void }) {
       {bots > 0 && (
         <label className="lab-skill" data-testid="lab-skill">
           <span className="lab-skill-k">How good are the bots?</span>
-          <input type="range" min={1} max={BOT_SKILLS} step={1} value={botSkill(game)} data-testid="lab-skill-range" aria-valuetext={SKILL_WORDS[botSkill(game) - 1]}
+          <input type="range" min={1} max={BOT_SKILLS} step={1} value={botSkill(game)} data-testid="lab-skill-range" aria-valuetext={skillWord}
             onChange={(e) => send({ type: 'bot_skill', level: Number(e.target.value) })} />
-          <span className="lab-skill-v" data-testid="lab-skill-word">{SKILL_WORDS[botSkill(game) - 1]}</span>
+          <span className="lab-skill-v" data-testid="lab-skill-word">{skillWord}</span>
+          {!levelSet(game) && <span className="hint lab-skill-note" data-testid="lab-skill-note">They play as well as the people in the game, until you choose a level.</span>}
         </label>
       )}
 

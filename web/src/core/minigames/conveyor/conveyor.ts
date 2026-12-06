@@ -8,8 +8,8 @@
 //   Speed: each belt runs faster the more its own team has delivered (so the team in front has the
 //   harder belt), and both creep up as the round goes on.
 //   Fair: both teams get the same orders in the same order, and the same stations.
-//   Won: first to the quota; at the bell, more toys; level, overtime (the first to get ahead); still
-//   level, fewer rejects; still level, the host decides. The winning captain wins the duel.
+//   Won: first to the quota (a dead heat: fewer rejects, else overtime); at the bell, more toys; level, overtime
+//   (the first to get ahead); still level, fewer rejects; still level, the host decides. The winning captain wins the duel.
 //   Rewards: a recommendation only (the experience applies it): a flat point to the winning team.
 import { crewFor as jobCrews, mayWork as jobOpen } from '../engines/roles';
 import type { Rng } from '../../rng';
@@ -138,7 +138,7 @@ function runTeam(s: ConveyorState, t0: TeamState, now: number): { team: TeamStat
       const credit = { ...t.credit };
       for (const p of toy.by) if (p) credit[p] = (credit[p] || 0) + 1 / PARTS.length;
       t = { ...t, delivered: t.delivered + 1, credit };
-      if (t.delivered >= s.cfg.quota) return { team: { ...t, belt }, wonAt: r.event.at, events };
+      if (s.stage === 'running' && t.delivered >= s.cfg.quota) return { team: { ...t, belt }, wonAt: r.event.at, events };
     } else t = { ...t, rejected: t.rejected + 1 };
   }
   return { team: { ...t, belt }, wonAt: null, events };
@@ -170,6 +170,14 @@ function settle(ctx: MatchCtx, s: ConveyorState): { state: ConveyorState; over?:
   const events = ran.flatMap((r) => r.events);
   const state: ConveyorState = { ...s, teams: ran.map((r) => r.team) as [TeamState, TeamState] };
   const [a, b] = ran;
+  if (a.wonAt != null && a.wonAt === b.wonAt) {
+    // a dead heat (both sleighs full in the same instant): fewer rejects wins; level on those too, they play on in
+    // overtime, where the first team ahead wins
+    const [ha, hb] = state.teams;
+    if (ha.rejected !== hb.rejected) return { state, events, over: finish(ctx, state, ha.rejected < hb.rejected ? 'A' : 'B', 'a dead heat: fewer rejects', events) };
+    const extra: ConveyorState = { ...state, stage: 'overtime', endsAt: a.wonAt + s.cfg.overtimeMs };
+    return { state: extra, events: [...events, '🎁 A dead heat! Overtime: the first team ahead wins'] };
+  }
   if (a.wonAt != null || b.wonAt != null) {
     const first = b.wonAt == null || (a.wonAt != null && a.wonAt <= b.wonAt) ? 'A' : 'B';
     return { state, events, over: finish(ctx, state, first, `first to ${s.cfg.quota} toys`, events) };

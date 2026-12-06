@@ -213,6 +213,26 @@ describe('practice bots', () => {
     expect(teams[0].delivered + teams[1].delivered).toBeGreaterThan(2);
   });
 
+  it('Whack-an-Elf: bots score about what the people playing do, a host-set level aside, and an idle person does not hold them at nothing', () => {
+    const play = (mine: number | null, level?: number) => {
+      const t = room(2, 1);
+      if (level) expect(t.press(HOST, { type: 'bot_skill', level })).toEqual({ ok: true });
+      expect(t.press(HOST, { type: 'lab_start', gameId: 'whack_elf', players: Object.keys(t.game().players!) })).toEqual({ ok: true });
+      t.clock.advance(7000 + 3000);
+      if (mine != null) expect(t.press(t.pids[0], { type: 'whack', score: mine, final: false })).toEqual({ ok: true });
+      t.clock.advance(13_000);
+      const mg = t.game().minigame as PartyGame;
+      return { bots: t.bots().map((b) => mg.scores![b].score), mine: mg.scores?.[t.pids[0]]?.score ?? 0 };
+    };
+    const low = play(3), high = play(12);
+    expect(low.mine).toBe(3); expect(high.mine).toBe(12);
+    for (const b of low.bots) { expect(b).toBeGreaterThanOrEqual(2); expect(b).toBeLessThanOrEqual(4); }
+    for (const b of high.bots) { expect(b).toBeGreaterThanOrEqual(10); expect(b).toBeLessThanOrEqual(14); }
+    for (const b of play(null).bots) expect(b).toBeGreaterThan(4);        // nobody to go by: the bots play their own game
+    for (const b of play(0).bots) expect(b).toBeGreaterThan(4);
+    expect(Math.max(...play(3, 5).bots)).toBeGreaterThan(4);               // the host chose Expert: they keep to it
+  });
+
   it('Whack-an-Elf can be tried in the lab: bots score what a person could, the results stay, nothing is won', () => {
     const t = room(2, 1);
     const all = Object.keys(t.game().players!);

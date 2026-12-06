@@ -44,7 +44,7 @@ It holds 8 (`maxPlayers`): two crews of four. At a bigger table a duel is best o
 | `web/src/ui/mecha/look.ts` | Colours, job signs, obstacle names and recipes, event and busy words |
 | `web/src/ui/toon3d.ts` | The toon look shared with Nutcracker Knockout |
 | `web/src/ui/mecha.css` | Styles, including the strip labels `.ms-strip` |
-| `web/src/sim/mecha-sim.ts`, `web/src/sim/mecha-report.ts` | The balance simulation behind `npm run analyze:mecha` |
+| `web/src/sim/mecha-sim.ts`, `web/src/sim/mecha-report.ts` | `npm run analyze:mecha`: races played by the shared simulator (`arena-sim.ts`), with Mecha's own slips and measures |
 | `web/src/core/minigames/mecha/mecha.test.ts`, `web/src/core/minigames/mecha/course.test.ts`, `web/src/core/minigames/engines/walker.test.ts`, `web/src/ui/mecha/fx.test.ts` | Tests |
 | `e2e/mecha.spec.js` | The game on real pages from the Game Lab |
 | `tools/shots/burst.mjs`, `tools/shots/sheet.py` | Burst capture and contact sheet for motion checks |
@@ -101,7 +101,7 @@ Course rules (`COURSE_RULES`): nothing before 10 or within 9 of the line, 6 obst
 
 Relaxed pace (`RELAXED.mecha_santa`): `roundMs` 120000, `walk.leanRate` 0.42, `graceMs` 220, `jumpWindowMs` 1300.
 
-Re-check balance: `npm run analyze:mecha -- --races 300` (default 300). It runs races through the real engine with quick, average and slow hands (`QUICK`, `AVERAGE`, `SLOW` in `mecha-sim.ts`) and reports race length, how often the bell is reached, whether the better team wins, and what each kind of mistake costs. Change `lightFoot` or `walk` only with a fresh report.
+Re-check balance: `npm run analyze:mecha -- --races 300` (default 300). It plays races on the shared simulator with quick, average and slow hands (`QUICK`, `AVERAGE`, `SLOW` in `mecha-sim.ts`: a reaction time, and a slip rate for the wrong way on the balance, a step for a jump, or an eager leg going twice) and reports race length, how often the bell is reached, whether the better team wins, and what a weak player costs in each job. `npm run analyze:game -- mecha_santa` and `npm run test:balance` cover the shared checks. Change `lightFoot` or `walk` only with a fresh report.
 
 ## Design rules
 

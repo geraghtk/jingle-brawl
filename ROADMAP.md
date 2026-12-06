@@ -91,19 +91,23 @@ Together AI and Mistral AI, and the operator's own endpoint with Ollama (`AI_ART
 
 7. **Balance the simulator has found** (`npm run test:balance`; each is a `WANTED` test that flips when it is fixed).
    These are simulated hands, so each wants a look first: is the game unfair, or is the game's `offers()` foolish?
-   - The Great Gift Conveyor: the first captain's team wins about 77 games in 100 at a steady table.
-   - Knockout: the first duelist wins about 62 in 100.
+   - The Great Gift Conveyor: its simulated hand never fits a wrong piece, so a full crew is too good (four games
+     in ten at a steady table are dead heats settled in overtime): its `offers()` should go wrong by `ctx.skill`.
    - Elf Tower Wars (today's) and the one-field prototype: the quicker team loses, two or three games in four.
    - The one-field prototype: a team that only levels up beats one that also buys toys (70 to 30), and one that only
-     buys toys (80 to 20); two against three, the two win one game in three; a table of beginners goes to sudden
+     buys toys (80 to 20); two against three, the two win one game in three, and three against four, the three win two in three; a table of beginners leaves 4 games in 100 to the host; a table of beginners goes to sudden
      death nearly nine games in ten; the snowball does under a fifth of the hurt.
    - Only Ring Toss and the one-field prototype listen to the skill a simulated hand is given; the other games'
      `offers()` ignore it, so "an expert against a beginner" cannot be asked of them yet.
-8. **The simulator, further.** Fold the Gremlin, Mecha Santa and Elf Tower Wars simulators into `arena-sim.ts`
-   (their reports print numbers of their own); a ledger of where coins and chips come from and go to; ways of
-   playing by name for each game (a hoarder, a spender); the party games (Whack-an-Elf, Sketch-Off) and a whole
-   night, which the runtime simulator does not play. For the owner: whether to record anonymous timings from real
-   games so the simulated people can be set from them (it touches the privacy page).
+8. **The simulator, further.** A ledger of where coins and chips come from and go to; ways of playing by name for
+   each game (a hoarder, a spender); the party games (Whack-an-Elf, Sketch-Off) and a whole night, which the
+   runtime simulator does not play.
+9. **Timings from real games** (the owner said yes). The room measures how long each person takes to press once
+   the game has something for them, and how often the press is the one a sensible hand would make; it keeps the
+   totals by game with no room, name or seat, and they outlive the game. Two uses: the simulated people are set
+   from them, and a bot matches the people by their measured pace rather than by counting presses (`matched` in
+   `core/bots.ts` is the rough version). Before it is built, for the owner: the wording on the privacy page, which
+   today says everything about a game is deleted.
 
 ## 3. Platform tidy
 

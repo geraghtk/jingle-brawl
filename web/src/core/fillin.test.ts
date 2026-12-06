@@ -1,9 +1,10 @@
 // Uneven teams: the short team's captain chooses, while the instructions are up, between a bot to make up the
 // numbers and playing one short. The bot is in that game only: never a player at the table.
 import { describe, expect, it } from 'vitest';
-import { botMove, botsBusy, FILL_IN_SKILL, fillInId, roomPlayed } from './bots';
+import { botMove, botsBusy, FILL_IN_SKILL, fillInId, matched, playsAt, roomPlayed } from './bots';
 import * as G from './duelgame';
-import { arenaBegin, arenaDeadline, arenaForReal, arenaOf } from './minigames/runtime';
+import { arenaBegin, arenaDeadline, arenaForReal, arenaOf, startArena } from './minigames/runtime';
+import { Tx } from './tx';
 import { projectGame } from './projection';
 import { rng } from './rng';
 import { dispatch } from './intents';
@@ -26,54 +27,72 @@ const press = (g: Game, who: string, intent: Record<string, unknown>, now = NOW)
 const sizes = (g: Game) => (arenaOf(g)!.config as { teams: { teams: { memberIds: string[] }[] } }).teams.teams.map((t) => t.memberIds.length);
 
 describe('a bot for the short team', () => {
-  it('uneven teams: the short team captain is asked, and nobody else', () => {
+  it('uneven teams: a bot is on the short team from the start, and only its captain may send it away', () => {
     const g = teamDuel(5);
     const a = arenaOf(g)!;
     expect(a.lifecycle).toBe('briefing');
-    expect([...sizes(g)].sort()).toEqual([2, 3]);
+    expect(sizes(g)).toEqual([3, 3]);
     const cap = a.fill!.captainId;
     expect(['p1', 'p2']).toContain(cap);
-    expect(offers(g, cap, NOW)).toEqual([{ type: 'arena_fill', bot: true }, { type: 'arena_fill', bot: false }]);
+    expect(a.fill).toMatchObject({ captainId: cap, choice: 'bot' });
+    expect(offers(g, cap, NOW)).toEqual([{ type: 'arena_fill', bot: false }, { type: 'arena_ready' }]);
     for (const id of ['p1', 'p2', 'p3', 'p4', 'p5'].filter((x) => x !== cap)) {
       expect(offers(g, id, NOW)).toEqual([{ type: 'arena_ready' }]);
-      expect(press(g, id, { type: 'arena_fill', bot: true }).error).toBeTruthy();
+      expect(press(g, id, { type: 'arena_fill', bot: false }).error).toBeTruthy();
     }
-    expect(press(g, cap, { type: 'arena_ready' }).error).toBeTruthy();   // the choice first
+    expect(press(g, cap, { type: 'arena_ready' }).error).toBeUndefined();   // nothing to choose first
+    expect(press(g, cap, { type: 'arena_fill', bot: true }).error).toBeTruthy();   // it is already helping
   });
 
-  it('even teams, or no instructions: nobody is asked', () => {
+  it('even teams: no bot, and nothing to choose', () => {
     expect(arenaOf(teamDuel(4))!.fill).toBeUndefined();
-    expect(arenaOf(teamDuel(5, 'mecha_santa', { readyCheck: false }))!.fill).toBeUndefined();
   });
 
-  it('a captain who is a bot, or whose phone has dropped, is not asked: they play one short', () => {
+  it('no instructions, a captain who is a bot, a captain whose phone has dropped: the bot is there all the same', () => {
+    const quick = teamDuel(5, 'mecha_santa', { readyCheck: false });
+    expect(arenaOf(quick)!.lifecycle).toBe('active');
+    expect(arenaOf(quick)!.fill).toMatchObject({ choice: 'bot' });
+    expect(sizes(quick)).toEqual([3, 3]);
     for (const patch of [{ isBot: true }, { connected: false }]) {
       const g0 = table(5, { readyCheck: true, duelAppGames: ['mecha_santa'], fullBots: true });
       Object.assign(g0.players!.p1, patch); Object.assign(g0.players!.p2, patch);
       g0.currentTurn = { phase: 'duel', challengerId: 'p2', defenderId: 'p1', giftId: 'gA', pot: 2, duelGame: { name: 'mecha_santa', kind: 'app', app: 'mecha_santa', via: 'picker' } };
       g0.gifts = { gA: { name: 'Gift A', ownerId: 'p1', naughtyLevel: 0 } };
       const g = apply(g0, G.startDuelApp(g0, { now: NOW, rng: rng(3) }));
-      expect(arenaOf(g)!.fill).toBeUndefined();
+      expect(arenaOf(g)!.fill).toMatchObject({ choice: 'bot' });
+      expect(sizes(g)).toEqual([3, 3]);
     }
   });
 
-  it('"Play one short" leaves the teams as dealt, and the captain can then say Ready', () => {
+  it('"Play one short instead" sends the bot away and the teams are as dealt; the captain can have it back until the count starts', () => {
     const g0 = teamDuel(5);
-    const cap = arenaOf(g0)!.fill!.captainId;
-    const { g } = press(g0, cap, { type: 'arena_fill', bot: false });
+    const cap = arenaOf(g0)!.fill!.captainId, was = fillInId(g0)!;
+    const { g, error } = press(g0, cap, { type: 'arena_fill', bot: false });
+    expect(error).toBeUndefined();
     expect(arenaOf(g)!.fill).toEqual({ captainId: cap, choice: 'short' });
-    expect(arenaOf(g)!.participants).toHaveLength(5);
+    expect([...arenaOf(g)!.participants].sort()).toEqual(['p1', 'p2', 'p3', 'p4', 'p5']);
+    expect([...sizes(g)].sort()).toEqual([2, 3]);
     expect(fillInId(g)).toBeNull();
-    expect(offers(g, cap, NOW)).toEqual([{ type: 'arena_ready' }]);
-    expect(press(g, cap, { type: 'arena_fill', bot: true }).error).toBeTruthy();   // chosen once
+    const teams = (arenaOf(g)!.state as { teams: { members: string[] }[] }).teams;
+    expect(teams.flatMap((t) => t.members)).not.toContain(was);
+    expect(offers(g, cap, NOW)).toEqual([{ type: 'arena_fill', bot: true }, { type: 'arena_ready' }]);
+    expect(press(g, cap, { type: 'arena_fill', bot: false }).error).toBeTruthy();
+    const back = press(g, cap, { type: 'arena_fill', bot: true });
+    expect(back.error).toBeUndefined();
+    expect(sizes(back.g)).toEqual([3, 3]);
+    expect(fillInId(back.g)).toMatch(/^fill_/);
+    // everyone ready: the count is on, and the choice is closed
+    let h = back.g;
+    for (const id of ['p1', 'p2', 'p3', 'p4', 'p5']) h = press(h, id, { type: 'arena_ready' }).g;
+    expect(arenaOf(h)!.briefing!.goAt).toBeGreaterThan(NOW);
+    expect(offers(h, cap, NOW)).toEqual([]);
+    expect(press(h, cap, { type: 'arena_fill', bot: false }).error).toBeTruthy();
   });
 
   for (const app of ['mecha_santa', 'gift_conveyor', 'elf_tower_wars']) {
-    it(`${app}: "Add a bot helper" puts a bot on the short team, and it is never a player at the table`, () => {
-      const g0 = teamDuel(5, app);
-      const cap = arenaOf(g0)!.fill!.captainId;
-      const { g, error } = press(g0, cap, { type: 'arena_fill', bot: true });
-      expect(error).toBeUndefined();
+    it(`${app}: the bot is on the short team, and it is never a player at the table`, () => {
+      const g = teamDuel(5, app);
+      const cap = arenaOf(g)!.fill!.captainId;
       const a = arenaOf(g)!, bot = fillInId(g)!;
       expect(bot).toMatch(/^fill_/);
       expect(a.fill).toMatchObject({ captainId: cap, choice: 'bot', bot: { id: bot } });
@@ -138,24 +157,74 @@ describe('a bot for the short team', () => {
     expect(helped).toBeGreaterThan(0);   // (in some of these games the bot's team won: the reward check above ran)
   });
 
-  it('a fill-in never plays above the middle level, whatever the host set for the lab bots', () => {
+  /** A Conveyor of five with a bot on the short team, running; `gap`: the people press once every so many ms. */
+  const paced = (gap: number, level = 3) => {
+    let g = teamDuel(5, 'gift_conveyor');
+    g.botSkill = level;
+    const cap = arenaOf(g)!.fill!.captainId;
+    g = press(g, cap, { type: 'arena_fill', bot: true }).g;
+    const bot = fillInId(g)!;
+    g = apply(g, arenaBegin({ ...g, arena: { ...arenaOf(g)!, briefing: { ready: {}, goAt: NOW } } }, NOW));
+    const people = arenaOf(g)!.participants.filter((p) => p !== bot);
+    const r = rng(5);
+    let now = NOW, skill = 0, n = 0;
+    for (let i = 0; i < 400 && !arenaOf(g)!.result; i++) {
+      now += 150;
+      for (const d of arenaOf(g)!.deadlines) if (d.at <= now && !arenaOf(g)!.result) { const p = arenaDeadline(g, d.id, { now, rng: r }); if (!p.error) g = apply(g, p); }
+      if (arenaOf(g)!.result) break;
+      // (the people's presses are counted here as the room counts them: one each, every `gap`)
+      if (i % Math.round(gap / 150) === 0) g = { ...g, arena: { ...arenaOf(g)!, pressed: { ...arenaOf(g)!.pressed, ...Object.fromEntries(people.map((p) => [p, (arenaOf(g)!.pressed?.[p] || 0) + 1])) } } };
+      const p = botMove(g, bot, { now, rng: r });
+      if (p) g = apply(g, p);
+      if (i >= 100) { skill += matched(g, bot)!; n++; }
+    }
+    const pressed = arenaOf(g)!.pressed || {};
+    return { bot: pressed[bot] || 0, people: pressed[people[0]] || 0, skill: skill / n };
+  };
+
+  it('the room counts each press it takes, by who made it', () => {
+    let g = teamDuel(4, 'nutcracker_knockout');
+    for (const id of ['p1', 'p2']) g = press(g, id, { type: 'arena_ready' }).g;
+    g = apply(g, arenaBegin(g, arenaOf(g)!.briefing!.goAt!));
+    let now = arenaOf(g)!.briefing?.goAt ?? NOW;
+    for (let i = 0; i < 60 && (arenaOf(g)!.pressed?.p1 ?? 0) < 2; i++) {
+      now += 500;
+      for (const d of arenaOf(g)!.deadlines) if (d.at <= now) { const p = arenaDeadline(g, d.id, { now, rng: rng(2) }); if (!p.error) g = apply(g, p); }
+      const p = dispatch(g, 'p1', { type: 'arena', action: { kind: 'punch', punch: 'jab' } } as never, { now, rng: rng(2) });
+      if (!p.error) g = apply(g, p);
+    }
+    expect(arenaOf(g)!.pressed).toEqual({ p1: 2 });
+  });
+
+  it('a bot plays as the people in its game do: quicker and better among quick people, slower among slow ones, whatever the host set', () => {
+    expect(matched(teamDuel(4, 'gift_conveyor'), 'p9')).toBe(0.5);          // (nothing to go by yet: a middling guest)
+    const quick = paced(3000), slow = paced(8000);                          // (a toy passes a station every few seconds)
+    expect(quick.skill).toBeGreaterThan(slow.skill + 0.4);
+    expect(quick.bot).toBeGreaterThanOrEqual(slow.bot);
+    expect(paced(3000, 5)).toEqual(quick);                                    // the host's Expert does not reach it
+    expect(paced(3000, 1)).toEqual(quick);
+  });
+
+  it('with no people in the game there is nobody to go by: the host level, and a fill-in no higher than the middle', () => {
     expect(FILL_IN_SKILL).toBe(3);
-    const acts = (level: number, who: 'fill' | 'lab') => {
-      let g = teamDuel(5, 'gift_conveyor');
-      g.botSkill = level;
-      const cap = arenaOf(g)!.fill!.captainId;
-      g = press(g, cap, { type: 'arena_fill', bot: true }).g;
-      const bot = fillInId(g)!;
-      if (who === 'lab') { g.players![bot] = { name: 'Bot', chips: 0, isBot: true }; g.arena = { ...arenaOf(g)!, fill: { captainId: cap, choice: 'short' } }; }
-      g = apply(g, arenaBegin({ ...g, arena: { ...arenaOf(g)!, briefing: { ready: {}, goAt: NOW } } }, NOW));
-      const r = rng(5);
-      let n = 0, now = NOW;
-      for (let i = 0; i < 400; i++) { now += 150; if (botMove(g, bot, { now, rng: r })) n++; }
-      return n;
-    };
-    expect(acts(5, 'fill')).toBe(acts(3, 'fill'));                 // the host's Expert does not reach the fill-in
-    expect(acts(5, 'lab')).toBeGreaterThan(acts(5, 'fill'));      // (a lab bot at Expert is quicker)
-    expect(acts(1, 'fill')).toBeLessThan(acts(3, 'fill'));        // a lower setting does
+    const g = table(4);
+    for (const id of Object.keys(g.players!)) g.players![id].isBot = true;
+    g.currentTurn = { phase: 'duel', challengerId: 'p2', defenderId: 'p1', pot: 2 };
+    const tx = new Tx(g);
+    expect(startArena(tx, 'gift_conveyor', { mode: 'captain_teams', participants: ['p1', 'p2', 'p3', 'p4'], duelists: ['p1', 'p2'] }, { now: NOW, rng: rng(1) }).error).toBeUndefined();
+    const lab = apply(g, tx.plan());
+    expect(matched(lab, 'p3')).toBeNull();
+    expect(playsAt(lab, 'p3')).toBe(0.5);
+    expect(playsAt({ ...lab, botSkill: 5 }, 'p3')).toBe(1);
+  });
+
+  it('a practice bot whose level the host set keeps to it, with people in the game too', () => {
+    const g = teamDuel(4, 'gift_conveyor');
+    g.players!.p4.isBot = true;
+    const busy: Game = { ...g, arena: { ...arenaOf(g)!, pressed: { p1: 30, p2: 30, p3: 30 } } };
+    expect(playsAt(busy, 'p4')).toBe(1);                                      // left alone: it is behind the people, so it tries harder
+    expect(playsAt({ ...busy, botSkill: 1 }, 'p4')).toBe(0);
+    expect(playsAt({ ...busy, botSkill: 5 }, 'p4')).toBe(1);
   });
 
   it('a practice round first: the bot is still on the team when the game starts again for real, and nobody is asked twice', () => {
@@ -173,13 +242,13 @@ describe('a bot for the short team', () => {
     expect(offers(g, cap, NOW + 5000).some((o) => o.type === 'arena_fill')).toBe(false);
   });
 
-  it('the host starting without waiting leaves the choice unmade: one short', () => {
+  it('the host starting without waiting closes the choice: the bot stays', () => {
     const g0 = teamDuel(5);
     const cap = arenaOf(g0)!.fill!.captainId;
     const { g } = press(g0, 'host', { type: 'arena_start_now' });
     expect(arenaOf(g)!.briefing!.goAt).toBeTruthy();
     expect(offers(g, cap, NOW)).toEqual([{ type: 'arena_ready' }]);   // the count is on: no more choosing
-    expect(press(g, cap, { type: 'arena_fill', bot: true }).error).toBeTruthy();
-    expect(arenaOf(g)!.participants).toHaveLength(5);
+    expect(press(g, cap, { type: 'arena_fill', bot: false }).error).toBeTruthy();
+    expect(arenaOf(g)!.participants).toHaveLength(6);
   });
 });

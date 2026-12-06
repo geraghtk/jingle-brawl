@@ -6,7 +6,9 @@
 //   playMany(...)  many games of one kind, summed up, with how sure each share is
 //   line(...)      one line of that for a log
 // The `*.balance.ts` files beside this hold what the numbers must stay within (`npm run test:balance`), and
-// `npm run analyze:game` prints them for any game.
+// `npm run analyze:game` prints them for any game. A game's own measures live in its own file beside this
+// (`gremlin-sim.ts`, `mecha-sim.ts`, `towers-sim.ts`, `towerproto-sim.ts`), which plays it here with a way of playing
+// (`choose`) and a `watch` on every change.
 import { rng as makeRng } from '../core/rng';
 import type { Rng } from '../core/rng';
 import { apply, NOW, table } from '../core/testkit';
@@ -58,24 +60,33 @@ export interface SimOptions {
   /** How many play: a number, or for a team game the two teams' sizes. */
   players: number | [number, number];
   seed: number;
-  /** Who is in each seat: a table's name, a list (seat 1, seat 2, ...; shorter lists go round again), or a function. */
-  people?: keyof typeof TABLES | Person[] | ((seat: number, id: PlayerId, team: 0 | 1 | null) => Person);
+  /** Who is in each seat: a table's name, a list (seat 1, seat 2, ...; shorter lists go round again), or a function
+   *  (`place`: the seat's place in its team, the captain 0, else the same as `seat`). */
+  people?: keyof typeof TABLES | Person[] | ((seat: number, id: PlayerId, team: 0 | 1 | null, place: number) => Person);
   /** The game's own settings. */
   config?: Record<string, unknown>;
-  /** Which of the offered presses a seat considers (a way of playing: "never level up"); absent: all of them. */
-  choose?: (offers: unknown[], id: PlayerId, team: 0 | 1 | null) => unknown[];
+  /** What a seat would press, given what is offered (a way of playing: "never level up", "answers wrong one time in
+   *  five"): a few of the offers, or presses of its own; absent: all of them. It is asked when the seat looks (an empty
+   *  list: nothing to react to) and again when the hand lands (one of the list is pressed). `at.rng` is the people's dice. */
+  choose?: (offers: unknown[], id: PlayerId, team: 0 | 1 | null, at: { game: Game; state: unknown; now: number; rng: Rng }) => unknown[];
+  /** Told of every change the game takes: a deadline coming due (no `who`), or a press the room took. */
+  watch?: (step: SimStep) => void;
   /** Keep the game's own log (what it said as it went). */
   trace?: boolean;
   /** Give up after this long, in ms of the game's clock (10 minutes). */
   maxMs?: number;
 }
+/** One change to a game: when, who pressed what (absent for a deadline), and the game's state before and after. */
+export interface SimStep { at: number; who?: PlayerId; action?: unknown; before: unknown; after: unknown }
 export interface SimGame {
   gameId: string; mode: MatchMode; seed: number;
   /** It ended by itself; how (the result's status and reason). */
   ended: boolean; status: string; reason: string;
   /** Which duelist (or captain) won: 'A' the first seat, 'B' the second; null when it has none (or it did not end resolved). */
   winner: 'A' | 'B' | null;
-  winners: PlayerId[];
+  winners: PlayerId[]; losers: PlayerId[];
+  /** The points the result gave each player (its rewards). */
+  rewards: Record<PlayerId, number>;
   /** The game's clock from start to end, ms. */
   ms: number;
   /** What the game itself reported about the match (its result's metrics). */
@@ -93,7 +104,7 @@ const MODES: MatchMode[] = ['captain_teams', 'direct_duel', 'party_with_duelists
  *  list's first person, and in a team game each team gets the same people in the same order (captain first). */
 const personOf = (o: SimOptions, seat: number, id: PlayerId, team: 0 | 1 | null, place: number): Person => {
   const p = o.people ?? 'steady';
-  if (typeof p === 'function') return p(seat, id, team);
+  if (typeof p === 'function') return p(seat, id, team, place);
   const list = typeof p === 'string' ? TABLES[p].map((n): Person => PEOPLE[n]) : p;
   return list[(team != null ? place : seat < 2 ? 0 : seat - 1) % list.length];
 };
@@ -138,32 +149,40 @@ export function simGame(o: SimOptions): SimGame {
       const d = [...arenaOf(g)!.deadlines].sort((x, y) => x.at - y.at)[0];
       if (!d || d.at > now) break;
       const plan = arenaDeadline(g, d.id, ctx(d.at)); note(d.at, plan);
+      const was = g;
       g = apply(g, plan);
+      o.watch?.({ at: d.at, before: arenaOf(was)!.state, after: arenaOf(g)!.state });
     }
     if (arenaOf(g)!.result) break;
-    for (const id of ids) {
+    // (which end of the table presses first is tossed for each step: a seat that always pressed first would always be
+    // the one seen coming, and taking turns by the clock would hand every whole second to the same seat)
+    for (const id of who() < 0.5 ? ids : [...ids].reverse()) {
       const me = people[id];
       if (g.players![id].connected === false) { delete pressAt[id]; continue; }
       if (me.lapse && now >= (awayUntil[id] || 0) && who() < (me.lapse * STEP) / 1000) { awayUntil[id] = now + (me.lapseMs ?? 2000); delete pressAt[id]; }
       if (now < (awayUntil[id] || 0)) continue;
       if (pressAt[id] != null && now < pressAt[id]) continue;        // (still reacting: they look again when their hand lands)
-      const seen = me.skill != null && me.skill !== (g.botSkill ?? 3) ? { ...g, botSkill: me.skill } : g;
-      const all = arenaOffers(seen, id, now, r), os = o.choose ? o.choose(all, id, teamOf(id)) : all;
+      const all = arenaOffers(g, id, now, r, me.skill != null ? (Math.min(5, Math.max(1, Math.round(me.skill))) - 1) / 4 : undefined);
+      const os = o.choose ? o.choose(all, id, teamOf(id), { game: g, state: arenaOf(g)!.state, now, rng: who }) : all;
       if (!os.length) { delete pressAt[id]; continue; }
       if (pressAt[id] == null) { pressAt[id] = now + me.react * (1 - (me.spread ?? 1) / 2 + (me.spread ?? 1) * who()); continue; }
       delete pressAt[id];
       if (me.slip && who() < me.slip) { fumbles += 1; continue; }
-      const plan = arenaAct(g, id, { action: os[Math.floor(who() * os.length)] }, ctx(now));
+      const action = os[Math.floor(who() * os.length)];
+      const plan = arenaAct(g, id, { action }, ctx(now));
       if (plan.error) { refused += 1; continue; }
       note(now, plan); presses[id] += 1;
+      const was = g;
       g = apply(g, plan);
+      o.watch?.({ at: now, who: id, action, before: arenaOf(was)!.state, after: arenaOf(g)!.state });
     }
   }
   const a = arenaOf(g)!, res = a.result;
   const w = res?.status === 'resolved' ? res.duel?.winningDuelistId : undefined;
   return {
     gameId: o.gameId, mode, seed: o.seed, ended: !!res, status: res?.status || 'never ended', reason: res?.reason || 'never ended',
-    winner: w === 'p1' ? 'A' : w === 'p2' ? 'B' : null, winners: res?.winners || [], ms: now - NOW, metrics: (res?.metrics as Record<string, unknown>) || {}, state: a.state,
+    winner: w === 'p1' ? 'A' : w === 'p2' ? 'B' : null, winners: res?.winners || [], losers: res?.losers || [],
+    rewards: Object.fromEntries((res?.rewards || []).map((x) => [x.playerId, x.points])), ms: now - NOW, metrics: (res?.metrics as Record<string, unknown>) || {}, state: a.state,
     teams, presses, refused, fumbles, ...(o.trace ? { trace } : {}),
   };
 }

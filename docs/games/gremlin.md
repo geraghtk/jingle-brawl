@@ -35,7 +35,7 @@ Challenges (`web/src/core/minigames/gremlin/challenges.ts`), chosen by the host 
 | `web/src/ui/gremlinSeats.ts` | Seat positions on the oval, `passPath`, `seatSize` (drawing sums, no DOM) |
 | `web/src/ui/gremlinTable.css` | The table's styles |
 | `web/public/art/gremlin/calm.webp`, `uneasy.webp`, `unstable.webp` | One sticker for each danger level |
-| `web/src/sim/gremlin-sim.ts`, `web/src/sim/gremlin-report.ts` | `npm run analyze:gremlin`: simulated rounds (who is doomed, passes, sudden death) |
+| `web/src/sim/gremlin-sim.ts`, `web/src/sim/gremlin-report.ts` | `npm run analyze:gremlin`: rounds played by the shared simulator (`arena-sim.ts`), with the Gremlin's own measures (who is doomed by speed and accuracy, passes, solved first time, sudden death, bystanders caught, everyone ganging up on one duelist) |
 
 ## State and view
 

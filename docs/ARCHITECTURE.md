@@ -215,7 +215,8 @@ no other origins, and every storage key listed there.
 | Tool | What it is |
 |---|---|
 | `web/src/sim/simulate.ts`, `report.ts`, `strategies.ts` | whole games through the real engine for the economics report (`ECONOMICS.md`) |
-| `web/src/sim/*-sim.ts`, `*-report.ts` | per-game balance runs (`npm run analyze:gremlin`, `:mecha`, `:towers`) |
+| `web/src/sim/arena-sim.ts`, `game-report.ts`, `*.balance.ts` | the shared mini-game simulator: any game played by simulated people through the runtime (`npm run analyze:game`, `npm run test:balance`) |
+| `web/src/sim/*-sim.ts`, `*-report.ts` | a game's own measures on the shared simulator (`npm run analyze:gremlin`, `:mecha`, `:towers`, `:towerproto`) |
 | `web/src/sim/table.ts`, `live.ts`, `table-bridge.ts`, `world.ts` | a party at the table for simulated guests, on the engine or on the real app in a browser, behind one JSON-lines protocol |
 | `agents/` | persona agents that play the real app (`agents/README.md`) |
 | `tools/shots/` | photographs and frame bursts of the screens (`docs/DESIGN.md`) |

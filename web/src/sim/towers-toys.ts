@@ -1,22 +1,17 @@
 // Elf Tower Wars, toy balance by simulation: for every toy sent, where it went (arrived / blocked / died, to what, how
 // much health it had left, what it did), what the simulated hands buy, and one-toy-on-a-lane controlled tests.
-// Only reads the real engine (lanes.ts, towers.ts); `battleToys` is `battle()` from towers-sim.ts with a tracker.
+// Only reads the real engine (lanes.ts, towers.ts); `battleToys` is `battle()` from towers-sim.ts with a tracker
+// watching every change.
 //   npx vite-node web/src/sim/towers-toys-report.ts -- --battles 300
-import { rng as makeRng } from '../core/rng';
-import type { Rng } from '../core/rng';
-import { apply, NOW, table } from '../core/testkit';
-import { Tx } from '../core/tx';
-import type { Game } from '../core/types';
-import { assignTeams } from '../core/minigames/engines/teams';
-import { arenaAct, arenaDeadline, arenaOf, startArena } from '../core/minigames/runtime';
 import { advance, build, DEFAULT_LANES, guardTarget, newField, PACK_GAP, powerOf, send, targetOf, wholeField, zap, zapTarget } from '../core/minigames/engines/lanes';
 import type { Field, LaneParams, Unit } from '../core/minigames/engines/lanes';
-import { DEFAULTS, handOffers, toughAt } from '../core/minigames/towers/towers';
-import type { Leaning, TowerAction, TowerState } from '../core/minigames/towers/towers';
+import { DEFAULTS, toughAt } from '../core/minigames/towers/towers';
+import type { TowerAction, TowerState } from '../core/minigames/towers/towers';
+import { AVERAGE, battle, of } from './towers-sim';
+import type { Battle, Hands } from './towers-sim';
 
-export interface Hands { react: number; lean?: Leaning }
-export const AVERAGE: Hands = { react: 700 };
-export const of = (...leans: Leaning[]): Hands[] => leans.map((lean) => ({ ...AVERAGE, lean }));
+export { of };
+export type { Hands };
 export const allrounders = (n: number): Hands[] => Array.from({ length: n }, () => ({ ...AVERAGE }));
 
 export type Src = 'snow' | 'cannon' | 'guard' | 'zap' | 'combo';
@@ -38,8 +33,7 @@ export interface RoundRec {
   stood: string[][];
 }
 export interface Built { round: number; side: number; kind: string; cost: number }
-export interface Run {
-  winner: 'A' | 'B' | null; reason: string; ms: number; fell: boolean; rounds: number; health: [number, number];
+export interface Run extends Battle {
   toys: Toy[]; recs: RoundRec[]; builds: Built[]; sentCards: number; sentUnits: number;
 }
 
@@ -159,67 +153,25 @@ class Tracker {
     }
     return hit;
   }
-  finish() { /* units still walking keep fate 'alive' */ }
 }
 
-const st = (g: Game) => arenaOf(g)!.state as TowerState;
-
+/** A battle (towers-sim.ts `battle`) with every toy followed to its end. */
 export function battleToys(teams: [Hands[], Hands[]], seed: number, config: Record<string, unknown> = {}): Run {
-  const r: Rng = makeRng(seed);
-  const n = teams[0].length + teams[1].length;
-  let g = table(n);
-  g.currentTurn = { phase: 'duel', challengerId: 'p1', defenderId: 'p2', pot: 2 };
-  const ids = Object.keys(g.players!), rest = ids.slice(2);
-  const a = ['p1', ...rest.slice(0, teams[0].length - 1)], b = ['p2', ...rest.slice(teams[0].length - 1)];
-  const deal = { ...assignTeams(['p1', 'p2'], ids, makeRng(1)), teams: [{ teamId: 'A', captainId: 'p1', memberIds: a }, { teamId: 'B', captainId: 'p2', memberIds: b }] };
-  const hands: Record<string, Hands> = {};
-  a.forEach((id, i) => { hands[id] = teams[0][i]; });
-  b.forEach((id, i) => { hands[id] = teams[1][i]; });
-  const sideOf = (id: string) => (a.includes(id) ? 0 : 1);
-  const tx = new Tx(g);
-  const started = startArena(tx, 'elf_tower_wars', { mode: 'captain_teams', participants: ids, duelists: ['p1', 'p2'], config: { teams: deal, ...config } }, { now: NOW, rng: r });
-  if (started.error) throw new Error(started.error);
-  g = apply(g, tx.plan());
-  const ctx = (now: number) => ({ now, rng: r });
-  const mctx = (now: number) => ({ ...ctx(now), instanceId: 'x', mode: 'captain_teams' as const, participants: ids, duelists: ['p1', 'p2'] as [string, string], connected: () => true });
   const T = new Tracker();
-  const pressAt: Record<string, number> = {};
-  let now = NOW;
-  for (; now < NOW + 900_000 && !arenaOf(g)!.result; now += 100) {
-    for (let i = 0; i < 50 && !arenaOf(g)!.result; i++) {
-      const d = [...arenaOf(g)!.deadlines].sort((x, y) => x.at - y.at)[0];
-      if (!d || d.at > now) break;
-      T.observe(st(g), d.at);
-      g = apply(g, arenaDeadline(g, d.id, ctx(d.at)));
-    }
-    if (arenaOf(g)!.result) break;
-    for (const id of ids) {
-      const os: TowerAction[] = handOffers(mctx(now), st(g), id, hands[id].lean);
-      if (!os.length) { delete pressAt[id]; continue; }
-      if (pressAt[id] == null) { pressAt[id] = now + hands[id].react * (0.5 + r()); continue; }
-      if (now < pressAt[id]) continue;
-      delete pressAt[id];
-      const act = os[Math.floor(r() * os.length)];
-      T.observe(st(g), now);
-      const before = st(g), round = before.round, side = sideOf(id), p = before.cfg.rules;
-      const plan = arenaAct(g, id, { action: act }, ctx(now));
-      if (plan.error) continue;
-      g = apply(g, plan);
-      const rr = T.rec(round, side), cost = act.kind === 'build' ? p.towers[act.tower].cost : act.kind === 'send' ? p.units[act.unit].cost : act.kind === 'zap' ? p.zapCost : act.kind === 'shield' ? p.shieldCost : act.kind === 'combo' ? p.comboCost : 0;
-      const bump = (m: Record<string, Spend>, k: string) => { (m[k] ||= { n: 0, e: 0 }).n += 1; m[k].e += cost; };
-      if (act.kind === 'send') { bump(rr.toys, act.unit); T.sentCards += 1; T.sentUnits += Math.max(1, p.units[act.unit].pack || 1); }
-      else if (act.kind === 'build') { bump(rr.towers, act.tower); T.builds.push({ round, side, kind: act.tower, cost }); }
-      else if (act.kind === 'shield') { rr.shield.n += 1; rr.shield.e += cost; }
-      else if (act.kind === 'combo') { rr.combo.n += 1; rr.combo.e += cost; T.afterStrike(st(g), 'combo'); }
-      else if (act.kind === 'zap') { rr.zap.n += 1; rr.zap.e += cost; const hit = T.afterStrike(st(g), 'zap'); if (hit) rr.zapAt[hit.kind] = (rr.zapAt[hit.kind] || 0) + 1; }
-    }
-  }
-  const res = arenaOf(g)!.result, f = st(g).field;
-  T.finish();
-  return {
-    winner: res?.status === 'resolved' ? (res.duel?.winningDuelistId === 'p1' ? 'A' : 'B') : null, reason: res?.reason || 'never ended', ms: now - NOW, fell: /fell/.test(res?.reason || ''), rounds: st(g).round,
-    health: [f.sides[0].hp, f.sides[1].hp], toys: [...T.toys.values()], recs: [...T.recs.values()], builds: T.builds, sentCards: T.sentCards, sentUnits: T.sentUnits,
-  };
+  const b = battle(teams, seed, config, ({ at, who, action, before, after }) => {
+    const s = before as TowerState;
+    T.observe(s, at);                               // (up to the moment before anything changes)
+    if (!who) return;
+    const act = action as TowerAction, round = s.round, side = s.teams.findIndex((t) => (t.members || []).includes(who)), p = s.cfg.rules;
+    const rr = T.rec(round, side), cost = act.kind === 'build' ? p.towers[act.tower].cost : act.kind === 'send' ? p.units[act.unit].cost : act.kind === 'zap' ? p.zapCost : act.kind === 'shield' ? p.shieldCost : act.kind === 'combo' ? p.comboCost : 0;
+    const bump = (m: Record<string, Spend>, k: string) => { (m[k] ||= { n: 0, e: 0 }).n += 1; m[k].e += cost; };
+    if (act.kind === 'send') { bump(rr.toys, act.unit); T.sentCards += 1; T.sentUnits += Math.max(1, p.units[act.unit].pack || 1); }
+    else if (act.kind === 'build') { bump(rr.towers, act.tower); T.builds.push({ round, side, kind: act.tower, cost }); }
+    else if (act.kind === 'shield') { rr.shield.n += 1; rr.shield.e += cost; }
+    else if (act.kind === 'combo') { rr.combo.n += 1; rr.combo.e += cost; T.afterStrike(after as TowerState, 'combo'); }
+    else if (act.kind === 'zap') { rr.zap.n += 1; rr.zap.e += cost; const hit = T.afterStrike(after as TowerState, 'zap'); if (hit) rr.zapAt[hit.kind] = (rr.zapAt[hit.kind] || 0) + 1; }
+  });
+  return { ...b, toys: [...T.toys.values()], recs: [...T.recs.values()], builds: T.builds, sentCards: T.sentCards, sentUnits: T.sentUnits };
 }
 
 // ---------------------------------------------------------------- aggregation

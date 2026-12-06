@@ -129,9 +129,10 @@ export function Briefing({ game, av, label, emoji, rules, now, me, onReady, onFi
   const count = b.goAt ? Math.max(1, secsLeft(b.goAt, now)) : 0;
   const mine = !!me && av.participants.includes(me);
   const iAmReady = !!me && isReady(me);
-  // uneven teams: the short team's captain is choosing between a bot and playing one short (runtime.ts: arenaFill)
-  const choosing = av.fill && !av.fill.choice ? av.fill.captainId : null;
-  const iChoose = where === 'phone' && !!choosing && choosing === me;
+  // uneven teams: a bot helps the short team unless its captain says otherwise (runtime.ts: arenaFill)
+  const fill = av.fill;
+  const helper = fill?.choice === 'bot' ? fill.bot?.name || 'A bot' : null;
+  const iChoose = where === 'phone' && !!fill && fill.captainId === me && !b.goAt;
   // a series: which round this is and the score (core/series.ts)
   const sv = av.series, duo = av.duelists;
   const nm = (id: string) => game.players?.[id]?.name || 'Someone';
@@ -182,7 +183,15 @@ export function Briefing({ game, av, label, emoji, rules, now, me, onReady, onFi
           {lines.map((line, i) => <li key={i} style={{ ['--i']: i } as CSSProperties}><span className="brief-n">{i + 1}</span><span>{line}</span></li>)}
         </ol>
         {av.practice && <p className="brief-practice" data-testid="briefing-practice">First a short practice round: it does not count.</p>}
-        {choosing && !iChoose && <p className="brief-fill-note" data-testid="briefing-fill-note">{nm(choosing)}'s team is one short. {nm(choosing)} is choosing: a bot helper, or play one short.</p>}
+        {fill && !iChoose && <p className="brief-fill-note" data-testid="briefing-fill-note">{helper ? `${nm(fill.captainId)}'s team is one short, so ${helper} is helping.` : `${nm(fill.captainId)}'s team is playing one short.`}</p>}
+        {fill && iChoose && (
+          <div className="brief-fill" role="group" aria-label="Your team is one short" data-testid="briefing-fill">
+            <p className="brief-fill-q"><b>Your team is one short.</b> {helper ? `${helper} is helping, and plays about as well as the rest of you.` : 'You are sharing the jobs between you.'}</p>
+            {helper
+              ? <button type="button" className="brief-fill-btn" data-testid="briefing-fill-short" onClick={() => onFill?.(false)}>Play one short instead</button>
+              : <button type="button" className="brief-fill-btn brief-fill-bot" data-testid="briefing-fill-bot" onClick={() => onFill?.(true)}>Bring the bot helper back</button>}
+          </div>
+        )}
         <ul className="brief-roster" aria-label="Who is ready">
           {people.map(({ id, p }, i) => (
             <li key={id} style={{ ['--i']: i } as CSSProperties} className={`${isReady(id) ? 'ready' : p!.connected === false ? 'away' : ''}`} data-testid={`briefing-player-${id}`}>
@@ -192,13 +201,7 @@ export function Briefing({ game, av, label, emoji, rules, now, me, onReady, onFi
             </li>
           ))}
         </ul>
-        {iChoose ? (
-          <div className="brief-fill" role="group" aria-label="Your team is one short" data-testid="briefing-fill">
-            <p className="brief-fill-q"><b>Your team is one short.</b> Take a bot helper, or share the jobs between you?</p>
-            <button type="button" className="brief-fill-btn brief-fill-bot" data-testid="briefing-fill-bot" onClick={() => onFill?.(true)}>Add a bot helper</button>
-            <button type="button" className="brief-fill-btn" data-testid="briefing-fill-short" onClick={() => onFill?.(false)}>Play one short</button>
-          </div>
-        ) : where === 'phone' && mine && !iAmReady ? (
+        {where === 'phone' && mine && !iAmReady ? (
           <button type="button" className="brief-ready" data-testid="briefing-ready" onPointerDown={(e) => { e.preventDefault(); onReady?.(); }} onClick={() => onReady?.()}>I am ready!</button>
         ) : (
           <p className="brief-wait" role="status" data-testid="briefing-wait">

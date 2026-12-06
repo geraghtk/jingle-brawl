@@ -191,10 +191,12 @@ test('the Game Lab: with a bot at the table the host sets how good the bots are,
     await host.getByTestId('lab-open').click();
     await expect(host.getByTestId('lab-skill')).toHaveCount(0);             // nothing to set until there is a bot
     await host.getByTestId('lab-add-bot').click();
-    await expect(host.getByTestId('lab-skill-word')).toHaveText('Decent');   // the middle, until the host says otherwise
+    await expect(host.getByTestId('lab-skill-word')).toHaveText('Matched');  // as good as the people playing, until the host says otherwise
+    await expect(host.getByTestId('lab-skill-note')).toContainText('as well as the people in the game');
     const range = host.getByTestId('lab-skill-range');
     expect((await range.boundingBox()).height).toBeGreaterThanOrEqual(44);
     await range.fill('5');
+    await expect(host.getByTestId('lab-skill-note')).toHaveCount(0);
     await expect(host.getByTestId('lab-skill-word')).toHaveText('Expert');
     await H.waitForGame(roomCode, (g) => (g.botSkill === 5 ? g : false), { label: 'the room has the level' });
     await range.fill('1');
