@@ -8,7 +8,7 @@ import { toyArt, towerArt, VILLAGE_ART, villageMap } from './villageArt';
 
 const file = (src: string) => resolve(__dirname, `../../public${src}`);
 
-describe("the village's pictures (Elf Tower Wars, one field)", () => {
+describe("the village's pictures (Elf Tower Wars)", () => {
   it('every picture the village draws is in web/public/art/village', () => {
     for (const name of VILLAGE_ART) expect(existsSync(file(`/art/village/${name}.webp`)), name).toBe(true);
     expect(existsSync(file(villageMap()))).toBe(true);

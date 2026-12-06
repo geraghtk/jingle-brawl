@@ -15,7 +15,6 @@ import { RingTossCard } from './RingTossCard';
 import { ConveyorCard } from './ConveyorCard';
 import { RobotCard } from './RobotCard';
 import { MechaCard } from './MechaCard';
-import { TowerCard } from './TowerCard';
 import { TowerProtoCard } from './TowerProtoCard';
 import { PartyCard } from './PartyCard';
 import { usePlayer } from './PlayerContext';
@@ -39,9 +38,7 @@ const ARENA_CARDS: Record<string, ComponentType> = {
   gift_conveyor: ConveyorCard,
   nutcracker_knockout: RobotCard,
   mecha_santa: MechaCard,
-  elf_tower_wars: TowerCard,
-  tower_race: TowerProtoCard,      // (prototypes: the Game Lab only)
-  tower_clash: TowerProtoCard,
+  elf_tower_wars: TowerProtoCard,
 };
 
 /** How the mini-game ended, over the game's own card (it comes up a moment after the ending). */
@@ -95,7 +92,8 @@ export function GameScreen({ onLeave }: { onLeave: () => void }) {
   const showStatus = !iBid && !myReprisal && !party && !drawOff && !arena;
   // the table is bigger than this game holds and I am not one of its players this time (core/roster.ts)
   const partyGame = party ? game.minigame as PartyGame | undefined : undefined;
-  const sitting = arena ? game.arenaView!.mode !== 'direct_duel' && !game.arenaView!.participants.includes(me)
+  // (unless the game has opened something to the watchers, such as the Conveyor's vote: then its own card)
+  const sitting = arena ? game.arenaView!.mode !== 'direct_duel' && !game.arenaView!.participants.includes(me) && !game.arenaView!.open
     : !!partyGame && !!GAMES[partyGame.type] && !(partyGame.participants || []).includes(me);
   const sittingTitle = arena ? getDef(arenaGame!)?.label : partyGame && GAMES[partyGame.type]?.label;
   const go = useGo(game.arenaView?.lifecycle, game.arenaView?.instanceId);

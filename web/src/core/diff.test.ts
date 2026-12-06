@@ -121,7 +121,9 @@ describe('diff', () => {
     const viewers: Viewer[] = [{ kind: 'host' }, { kind: 'tv' }, ...people.map((p) => ({ kind: 'phone' as const, pid: p.id }))];
     const played = new Set<string>();
     let arenaSteps = 0;
-    for (const seed of [1, 2, 3]) {
+    // (nights from seed 1 on, at least three, until the wheel has landed on each game: which games a night plays
+    // depends on everything the games draw from the dice)
+    for (let seed = 1; seed <= 8 && (seed <= 3 || played.size < 3); seed++) {
       const t = new Table({ seed, people, settings: { duelGames: [], duelAppGames: ['pass_the_gremlin', 'reindeer_ring_toss', 'gift_conveyor'], duelPick: 'wheel' }, autoHost: { paceMs: 4000 } });
       const r = rng(seed);
       const screens = viewers.map((v) => screen(projectGame(t.game, v, t.now)));

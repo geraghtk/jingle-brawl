@@ -2,8 +2,10 @@
 // The Great Gift Conveyor on real pages (from the Game Lab): four at the table, so the two captains
 // lead teams of two and everyone works two stations. Unfinished toys roll along each team's belt on
 // the TV; a phone shows its own stations close up, and a piece can only be fitted while the toy is
-// there. One team works, the other watches: the workers' toys reach the sleigh and their belt speeds
-// up; the watchers' toys fall in the bin. At the bell the team with more toys wins.
+// there, and only one of the three pieces on offer. One team works, the other watches: the workers' toys
+// reach the sleigh and their belt speeds up; the watchers' toys fall in the bin. A wrong piece makes a
+// creature. At the bell the team with more toys wins, the creature parade comes up, every phone votes, and the
+// ending names the funniest build.
 const { test, expect } = require('@playwright/test');
 const H = require('./helpers');
 
@@ -12,16 +14,16 @@ const shot = H.shotter('CV_SHOTS');
 const state = H.arenaState;
 
 /** Do what this phone can do right now, as a player would: at each of its stations, if a piece can be
- *  fitted, read what the toy wants and tap that piece (`slip`: another one); shoo a raccoon. */
+ *  fitted, tap the piece the toy wants ("Bear head"; `slip`: another); shoo a raccoon. */
 const work = (page, slip = false) => page.evaluate((wrong) => {
   let did = 0;
   for (const st of document.querySelectorAll('[data-testid^=conveyor-station-]')) {
     const shoo = st.querySelector('.cv-shoo:not(:disabled)');
     if (shoo) { shoo.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); did++; continue; }
-    const want = st.querySelector('.cv-ask strong')?.textContent?.trim();
+    const want = st.querySelector('.cv-choices')?.getAttribute('data-want');   // (a person reads it off the shared screen; the test reads the same fact here)
     const open = [...st.querySelectorAll('.cv-choice:not(:disabled)')];
     if (!want || !open.length) continue;
-    const label = (b) => (b.querySelector(':scope > span:last-child')?.textContent || '').trim();   // the piece's name (the swatch carries a mark too)
+    const label = (b) => (b.querySelector(':scope > span:last-child')?.textContent || '').trim();   // the piece's name (beside its small drawing)
     const pick = open.find((b) => (label(b) === want) !== wrong);
     if (pick) { pick.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); did++; }
   }
@@ -62,12 +64,18 @@ test('the Gift Conveyor: toys roll past your station, fit the piece in time; the
     // the TV: both belts, the first toy on each, every station signed with who works it
     await expect(tv.getByTestId('conveyor-toy-A-0')).toBeVisible();
     await expect(tv.getByTestId('conveyor-toy-B-0')).toBeVisible();
-    await expect(tv.getByTestId('conveyor-zone-A-0')).toContainText('Wheels');
+    await expect(tv.getByTestId('conveyor-zone-A-0')).toContainText('Base');
     await expect(tv.getByTestId('conveyor-zone-A-0')).toContainText(nameOf(A.crew[0][0]));
 
-    // the phone says what the toy coming to its station wants
+    // the phone never says which piece the toy wants (that is on the shared screen): it sends eyes up, and its three buttons are three kinds' pieces
     const first = pages[nameOf(A.crew[0][0])];
-    await expect(first.getByTestId('conveyor-ask-0')).toContainText(/Next one wants|It wants/);
+    await expect(first.getByTestId('conveyor-ask-0')).toContainText(/shared screen|which piece/);
+    await expect(first.getByTestId('conveyor-ask-0')).not.toContainText(/wants/);
+    await expect(first.locator('.cv-belt, [data-testid^=conveyor-toy-]')).toHaveCount(0);
+    await expect(first.locator('[data-testid^=conveyor-fit-0-][data-kind]')).toHaveCount(3);
+    const kinds = await first.locator('[data-testid^=conveyor-fit-0-]').evaluateAll((bs) => bs.map((b) => b.getAttribute('data-kind')));
+    expect(new Set(kinds).size).toBe(3);
+    await expect(tv.getByTestId('conveyor-tag-A-0')).toContainText(/bear|robot|train|car/i);
     // the toy glides on the TV with no message per frame: it has moved along within a second
     const x0 = (await tv.getByTestId('conveyor-toy-A-0').boundingBox()).x;
     await tv.waitForTimeout(1000);
@@ -92,19 +100,41 @@ test('the Gift Conveyor: toys roll past your station, fit the piece in time; the
     expect(await speed('A')).toBeGreaterThan(await speed('B'));
     await shot(tv, 'faster');
 
-    // a wrong piece: the toy is spoiled and the phone says so
+    // a wrong piece: the phone says so, and once the toy has every piece on it is a creature, down its own chute
     let slipped = 0;
     let told = false;                                                   // (the words stay 1.4 s: look for them as we go, not afterwards)
     const wrong = workers[0].locator('.cv-said').filter({ hasText: 'Wrong piece' });
-    for (let i = 0; i < 80 && !(slipped && told); i++) { slipped = (await work(workers[0], true)) || slipped; told = told || (await wrong.count()) > 0; await tv.waitForTimeout(150); told = told || (await wrong.count()) > 0; }
+    for (let i = 0; i < 175 && !(slipped && told && (await state(r.roomCode)).teams[0].made > 0); i++) {
+      slipped = (await work(workers[0], true)) || slipped;
+      await work(workers[1]);                                          // (the other works on, so the toy gets all four pieces)
+      told = told || (await wrong.count()) > 0; await tv.waitForTimeout(150); told = told || (await wrong.count()) > 0;
+    }
     expect(slipped).toBeGreaterThan(0);
     expect(told).toBe(true);
+    const s2 = await state(r.roomCode);
+    expect(s2.teams[0].made).toBeGreaterThan(0);
+    expect(s2.teams[0].creatures[0].name.length).toBeGreaterThan(0);
+    await expect(tv.getByTestId('conveyor-chute-A')).toContainText(String(s2.teams[0].made));
 
-    // the bell: more toys on the sleigh wins, on the TV and on every phone
+    // the bell: more toys on the sleigh wins, on the TV and on every phone; then the creature parade
     await H.dbPut(r.roomCode, 'arena/state/endsAt', Date.now());
     await H.dbPut(r.roomCode, 'arena/deadlines', [{ id: 'end', at: Date.now() }]);
-    await expect.poll(async () => (await H.dbGet(r.roomCode, 'arena')).lifecycle, { timeout: 10000 }).toBe('completed');
+    await expect.poll(async () => (await state(r.roomCode)).stage, { timeout: 10000 }).toBe('parade');
+    expect((await H.dbGet(r.roomCode, 'arena')).lifecycle).toBe('active');
     await expect(tv.getByTestId('conveyor-clock')).toHaveText('Team A wins!');
+    await expect(tv.getByTestId('conveyor-parade')).toBeVisible();
+    await expect(tv.getByTestId('conveyor-parade-clock')).toHaveText(/\d+s/);
+    await shot(tv, 'parade');
+    // every phone votes, the losers too; the last vote ends it
+    const pick = (await state(r.roomCode)).parade.candidates[0];
+    for (const page of [...workers, ...idle]) {
+      await expect(page.getByTestId('conveyor-parade')).toBeVisible();
+      await page.getByTestId(`conveyor-vote-${pick}`).click();
+    }
+    await shot(workers[0], 'parade-phone');
+    await expect.poll(async () => (await H.dbGet(r.roomCode, 'arena')).lifecycle, { timeout: 15000 }).toBe('completed');
+    const top = (await state(r.roomCode)).teams.flatMap((t) => t.creatures || []).find((c) => c.id === pick);
+    await expect(tv.getByTestId('ceremony-note')).toHaveText(`Funniest build: ${top.name}`);
     await expect(workers[0].getByTestId('conveyor-card')).toContainText('Your team won!');
     await expect(idle[0].getByTestId('conveyor-card')).toContainText('The other team won.');
     await shot(tv, 'done');

@@ -1,12 +1,12 @@
-// The two Elf Tower Wars prototypes on a phone: a pad of seven big buttons that never move (hop left,
-// hop right, switch launcher, the Big One, send a swarm, send a brute, level up), my purse, my launcher
+// Elf Tower Wars on a phone: a pad of seven big buttons that never move (hop back, hop forward, switch
+// launcher, the Big One, send a swarm, send a brute, level up), my team, my purse, my launcher
 // and level, my team's presents against theirs, and one line: watch the shared screen. The phone never
 // says when to press: a button is only ever dimmed because it cannot be paid for, is charging, or has
 // nowhere to go. It only says what was pressed; the room decides what happened.
 import { ArenaWatch } from '../ui/ArenaWatch';
 import { getDef } from '../core/minigames/registry';
 import { levelCost, maxLevel, purseOf, throwing } from '../core/minigames/engines/paths';
-import { hopLabel, hopTarget, padDir, postNumber, protoView } from '../core/minigames/towerproto/view';
+import { hopLabel, hopTarget, padDir, postNumber, protoView, TEAM_NAMES } from '../core/minigames/towerproto/view';
 import { useArenaNow } from '../net/hooks';
 import { arenaPress, teamOutcome, useOnDrop, useSaid, UsThem } from '../ui/arenaPhone';
 import { secsLeft } from '../ui/clock';
@@ -52,12 +52,12 @@ export function TowerProtoCard() {
   const top = (elf.level || 1) >= maxLevel(p), cost = levelCost(elf, p);
   const charging = Math.max(0, (elf.bigAt || 0) - now);
   const busy = !throwing(elf, now);
-  const hops = ([-1, 1] as const).map((lr) => ({ lr, dir: padDir(p, ti, lr), to: hopTarget(f, p, me, padDir(p, ti, lr)) }));
+  const hops = ([-1, 1] as const).map((lr) => ({ lr, dir: padDir(lr), to: hopTarget(f, p, me, padDir(lr)) }));
 
   return (
     <div className={`ap tp-pad-card${running ? '' : ' waiting'}`} style={{ ['--team' as string]: color }} data-testid="tp-card">
       <div className="ap-bar">
-        <span className="ap-pill" data-testid="tp-my-team">Team {team.teamId}</span>
+        <span className="ap-pill" data-testid="tp-my-team">{TEAM_NAMES[ti]}</span>
         <UsThem label={`Your presents ${mine}, theirs ${theirs}`} testid="tp-score" ours={mine} theirs={theirs} oursColor={color} theirsColor={theirColor} />
         {running && <span className="ap-clock" data-testid="tp-phone-clock">{v.stage === 'sudden' ? 'Sudden death' : `${secsLeft(v.endsAt, now)}s`}</span>}
       </div>
@@ -75,7 +75,7 @@ export function TowerProtoCard() {
         {hops.map(({ lr, dir, to }) => (
           <button key={lr} type="button" className="tp-btn hop" disabled={!running || to == null} data-testid={lr < 0 ? 'tp-hop-left' : 'tp-hop-right'}
             onPointerDown={(e) => { e.preventDefault(); if (running) void press({ kind: 'hop', dir }); }}>
-            <b>{hopLabel(p, lr)}</b>
+            <b>{hopLabel(lr)}</b>
             <small>{to == null ? 'no free post' : `to post ${postNumber(p, ti, to)}`}</small>
           </button>
         ))}
@@ -93,7 +93,7 @@ export function TowerProtoCard() {
           <button key={unit} type="button" className="tp-btn send" disabled={!running || have + 1e-9 < k.cost} data-testid={`tp-send-${unit}`}
             onPointerDown={(e) => { e.preventDefault(); if (running) void press({ kind: 'send', unit }); }}>
             <b>{SEND_NAMES[unit] || `Send ${unit}`}</b>
-            <small>{p.layout === 'race' ? 'down their path' : 'with your next wave'}</small>
+            <small>with your next wave</small>
             <span className="tp-cost">{k.cost}</span>
           </button>
         ))}

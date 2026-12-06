@@ -32,7 +32,7 @@ ROOT = Path(__file__).resolve().parents[2]
 ART = ROOT / "web/public/art"
 
 # How big each folder's pictures are drawn in the app (px on screen at 1x), for the "use size" column
-USE = {"avatars": 40, "icons": 22, "gremlin": 96, "whack": 120, "wheel": 0.25, "towers": 0.45, "ringtoss": 0.3}
+USE = {"avatars": 40, "icons": 22, "gremlin": 96, "whack": 120, "wheel": 0.25, "ringtoss": 0.3}
 SIZES = {"avatars": (256, 256), "icons": (160, 160)}
 STICKERS = {"avatars", "icons"}
 # the family's rim, as a share of the canvas side (normalize.py FAMILIES makes it; --check holds it)

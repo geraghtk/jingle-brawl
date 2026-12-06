@@ -1,17 +1,32 @@
-// The Great Gift Conveyor: the names and colours its phone card and its TV stage share.
-import type { PartKind } from '../core/minigames/conveyor/conveyor';
+// The Great Gift Conveyor: the names and colours its phone card and its TV stage share. The words
+// themselves (kinds, pieces, stations, creature names) are core/minigames/conveyor/words.ts.
+import { KINDS, PARTS } from '../core/minigames/conveyor/conveyor';
+import type { ToyKind } from '../core/minigames/conveyor/conveyor';
+import { KIND_NAMES, PIECE_NAMES, STATION_NAMES } from '../core/minigames/conveyor/words';
 import { SIDE_COLORS } from './teamColors';
 
 export const TEAM_COLORS: Record<string, string> = { A: SIDE_COLORS[0], B: SIDE_COLORS[1] };
-/** A station's sign. */
-export const PART_NAMES: Record<PartKind, string> = { wheels: 'Wheels', lights: 'Lights', paint: 'Paint', bow: 'Bow' };
-/** The kinds of each piece: a name and a colour (and a mark, so colour is never the only clue). */
-export const VARIANT_NAMES: Record<PartKind, string[]> = {
-  wheels: ['Black', 'Red', 'Gold'], lights: ['Yellow', 'Blue', 'Green'], paint: ['Red', 'Green', 'Blue'], bow: ['Gold', 'Silver', 'Pink'],
+
+/** Each kind's colour family: its main colour, a darker one and a light one. A kind is also told apart by its
+ *  silhouette and its name, never by colour alone. */
+export const KIND_COLORS: Record<ToyKind, { main: string; dark: string; light: string }> = {
+  bear: { main: '#c0803f', dark: '#8a5626', light: '#f1d2a8' },
+  robot: { main: '#8fa6c4', dark: '#5a7092', light: '#dfe8f3' },
+  train: { main: '#d8453b', dark: '#9c2a24', light: '#ffd0c4' },
+  car: { main: '#f2b705', dark: '#b07f00', light: '#fff0b8' },
 };
-export const VARIANT_COLORS: Record<PartKind, string[]> = {
-  wheels: ['#1d2a3a', '#e23b3b', '#f2b705'], lights: ['#ffd84a', '#38b6e6', '#7cc242'], paint: ['#e23b3b', '#1fa36b', '#2f6fde'], bow: ['#f2b705', '#b9c2d0', '#ff7ab6'],
-};
-export const VARIANT_MARKS = ['●', '■', '▲'];
-/** A toy nobody has painted yet. */
-export const PRIMER = '#d5dbe4';
+
+/** A kind by its index ('bear' when out of range). */
+export const kindAt = (i: number): ToyKind => KINDS[i] ?? KINDS[0];
+/** A kind in a word ("Bear"). */
+export const kindName = (i: number): string => KIND_NAMES[kindAt(i)];
+/** A station's sign ("Base"). */
+export const stationName = (k: number): string => STATION_NAMES[k] ?? PARTS[k] ?? '';
+/** A piece in a word: kind `i`'s piece at station `k` ("Bear head"). */
+export const pieceName = (i: number, k: number): string => `${kindName(i)} ${PIECE_NAMES[kindAt(i)][k] ?? ''}`.trim();
+/** What a toy asks for, in a few words: its kind ("Bear"), and any station that wants another kind's piece (a mix,
+ *  or a boss): "Bear, train wheels". */
+export function orderName(kind: number, want: number[]): string {
+  const odd = want.map((w, k) => (w !== kind ? pieceName(w, k).toLowerCase() : '')).filter(Boolean);
+  return [kindName(kind), ...odd].join(', ');
+}

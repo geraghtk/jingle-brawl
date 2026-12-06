@@ -20,6 +20,17 @@ describe('the results ceremony: one announcement for every game', () => {
     expect(myEnding(r, 'zed', ['a', 'b', 'c', 'd', 'e'])).toBe('watched');
   });
 
+  it('a game may add one line of its own from its result (metrics.line); anything else there is not said', () => {
+    const r: GameResult = { ...base, status: 'resolved', mode: 'captain_teams', winners: ['a', 'c'], losers: ['b'],
+      duel: { duelists: ['a', 'b'], winningDuelistId: 'a', losingDuelistId: 'b' }, metrics: { line: 'Funniest build: Sir Beep the Bear' } };
+    expect(ceremonyFor(r, name)!.note).toBe('Funniest build: Sir Beep the Bear');
+    expect(ceremonyFor({ ...r, metrics: { line: 7 } }, name)!.note).toBeUndefined();
+    expect(ceremonyFor({ ...r, metrics: { line: '  ' } }, name)!.note).toBeUndefined();
+    expect(ceremonyFor({ ...r, metrics: {} }, name)!.note).toBeUndefined();
+    // a level result keeps it too
+    expect(ceremonyFor({ ...r, status: 'requires_tiebreaker', winners: [] }, name)!.note).toBe('Funniest build: Sir Beep the Bear');
+  });
+
   it('a duel with the table playing along: the duel winner is the star, bystanders who earned points are listed after, scores best first', () => {
     const r: GameResult = { ...base, status: 'resolved', mode: 'party_with_duelists', winners: ['b'], losers: ['a'],
       duel: { duelists: ['a', 'b'], winningDuelistId: 'b', losingDuelistId: 'a', resolutionReason: 'more points' },

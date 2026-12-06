@@ -1,4 +1,4 @@
-// The balance of Elf Tower Wars (one field) as numbers: many simulated games of one kind, summed up. The
+// The balance of Elf Tower Wars as numbers: many simulated games of one kind, summed up. The
 // `*.balance.ts` files beside this hold what those numbers must stay within; `npm run test:balance` runs them
 // (minutes, so they are not part of the unit suite). Every game is played from a fixed seed, so the same rules
 // give the same numbers every time: a band is passed or it is not, never by luck.
@@ -21,10 +21,10 @@ export interface Played {
 }
 export interface How { react?: number; reactBy?: [number, number]; skill?: number; people?: 'steady' | 'family' | 'friends' | 'gamers' | 'kids'; lean?: [Lean, Lean]; map?: number; rules?: Record<string, unknown>; from?: number }
 
-/** `n` games of the one field with `sizes` a side, from seeds `from`, `from + 1`, ... */
+/** `n` games with `sizes` a side, from seeds `from`, `from + 1`, ... */
 export function play(sizes: [number, number], n: number, how: How = {}): Played {
   const config = how.map != null || how.rules ? { rules: { ...(how.rules || {}), ...(how.map != null ? { map: how.map } : {}) } } : undefined;
-  const all = Array.from({ length: n }, (_, i) => protoGame('tower_clash', sizes, (how.from ?? 1) + i, { react: how.react, reactBy: how.reactBy, skill: how.skill, people: how.people, lean: how.lean, config }));
+  const all = Array.from({ length: n }, (_, i) => protoGame(sizes, (how.from ?? 1) + i, { react: how.react, reactBy: how.reactBy, skill: how.skill, people: how.people, lean: how.lean, config }));
   const share = (f: (g: ProtoGame) => boolean) => all.filter(f).length / n, avg = (f: (g: ProtoGame) => number) => all.reduce((s, g) => s + f(g), 0) / n;
   const total = all.reduce((s, g) => s + Object.values(g.dealt).reduce((m, x) => m + x, 0), 0) || 1;
   const hurt: Record<string, number> = {};

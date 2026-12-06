@@ -62,7 +62,7 @@ export function LabModal({ onClose }: { onClose: () => void }) {
       <select id="lab-game" data-testid="lab-game" value={gameId} onChange={(e) => setGameId(e.target.value)} style={field}>
         {games.map((d) => <option key={d.id} value={d.id} data-preview={d.preview ? 'true' : undefined}>{`${d.emoji} ${d.label}${d.preview ? ' (Prototype)' : ''}`}</option>)}
       </select>
-      {info?.preview && <div className="hint" role="note" data-testid="lab-prototype" style={{ marginTop: 4, fontWeight: 700 }}>Prototype: grey boxes, no art or sound yet. It is here to try the rules.</div>}
+      {info?.preview && <div className="hint" role="note" data-testid="lab-prototype" style={{ marginTop: 4, fontWeight: 700 }}>Prototype: a game still being made, here to try the rules. It may be unfinished.</div>}
       {info && <div className="hint" style={{ marginTop: 4 }}>{info.rules}</div>}
 
       <div style={{ margin: '0.75rem 0 0.35rem', fontWeight: 700 }}>Who plays</div>

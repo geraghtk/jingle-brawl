@@ -1,15 +1,16 @@
-// The two Elf Tower Wars prototypes as a screen receives them (towerproto.ts publicView / projectForPlayer),
-// and where things are drawn: the shape of the path(s) and the posts beside them, in one fixed picture
-// (FIELD_W by FIELD_H) that both the shared screen's stage and the tests read. Everything is public: both
-// teams' presents, every toy and elf, every purse. A view drops empty lists and maps, so a screen reads it
-// through `protoView`. No DOM, and nothing from the screens.
-import { alongOf, gapOf, placeOf, postBranch, wholePaths } from '../engines/paths';
-import type { PathField, PathFork, PathLayout, PathParams, PathUnit } from '../engines/paths';
+// Elf Tower Wars as a screen receives it (towerproto.ts publicView / projectForPlayer), and where things are
+// drawn: the village street and the towers beside it, in one fixed picture (`FIELD`, the map's own units) that
+// both the shared screen's stage and the tests read. Everything is public: both teams' presents, every toy and
+// elf, every purse. A view drops empty lists and maps, so a screen reads it through `protoView`. No DOM, and
+// nothing from the screens.
+import { alongOf, gapOf, postBranch, wholePaths } from '../engines/paths';
+import type { PathField, PathFork, PathParams, PathUnit } from '../engines/paths';
 import { VILLAGE_MAPS } from './maps';
 
 export interface ProtoTeamView { teamId: 'A' | 'B'; captainId: string; members: string[] }
+/** What each team is called on the screens: side 0 (team A) is the red elves, side 1 (team B) the green. */
+export const TEAM_NAMES = ['Red elves', 'Green elves'] as const;
 export interface ProtoView {
-  layout: PathLayout;
   /** `sudden`: level at the bell, the next present taken decides. */
   stage: 'running' | 'sudden' | 'done';
   sudden?: boolean;
@@ -39,13 +40,10 @@ export const protoClock = (v: Pick<ProtoView, 'stage' | 'field'>, now: number) =
 
 // ---- where things are drawn ------------------------------------------------------------------------
 
-export const FIELD_W = 170, FIELD_H = 72;
 export interface Pt { x: number; y: number }
-/** The race: team A's path (team B's is its mirror image). It winds down to the tree at its end. */
-const RACE: Pt[] = [{ x: 8, y: 5 }, { x: 8, y: 20 }, { x: 76, y: 20 }, { x: 76, y: 42 }, { x: 10, y: 42 }, { x: 10, y: 62 }, { x: 66, y: 62 }];
-/** The picture each battlefield is drawn in. The one field is the whole 16:9 shared screen: the village map
- *  (the middle 1920 x 1080 of `/art/village/map.webp`, ten of its pixels to a unit; the map is painted further on every side). */
-export const fieldOf = (layout: PathLayout) => (layout === 'clash' ? { w: 192, h: 108 } : { w: FIELD_W, h: FIELD_H });
+/** The picture the field is drawn in: the whole 16:9 shared screen, the village map (the middle 1920 x 1080 of
+ *  `/art/village/map.webp`, ten of its pixels to a unit; the map is painted further on every side). */
+export const FIELD = { w: 192, h: 108 } as const;
 /** Corners cut twice over, `n` times: the smooth line the map's street was painted along. */
 function rounded(pts: Pt[], n: number): Pt[] {
   for (let i = 0; i < n; i++) {
@@ -55,7 +53,7 @@ function rounded(pts: Pt[], n: number): Pt[] {
   }
   return pts;
 }
-/** The clash: one street winding through the village from team A's tree (bottom left) to team B's (top right). The
+/** The first map's street, winding through the village from team A's tree (bottom left) to team B's (top right). The
  *  second half is the first turned half a turn about the middle of the map, (96, 60), so it is the same walk from
  *  either end. These corners are the ones the map was painted from: move one and the art no longer fits. */
 const CLASH_HALF: Pt[] = [{ x: 15, y: 87 }, { x: 48, y: 87 }, { x: 48, y: 40 }, { x: 80, y: 40 }, { x: 80, y: 60 }, { x: 96, y: 60 }];
@@ -83,18 +81,14 @@ export function mapRules(map: number): { map: number; forks?: PathFork[]; postLa
 }
 /** How far below an elf's face its tower meets the ground, in the village's units. */
 export const TOWER_FOOT = 4;
-/** How far a post stands from its path. */
-export const POST_OFF = 5.5;
+/** How far a post with no spot of its own on the map stands from the street. */
+const POST_OFF = 5.5;
 
-const base = (layout: PathLayout) => (layout === 'race' ? RACE : CLASH);
 const lengthOf = (pts: Pt[]) => pts.slice(1).reduce((n, q, i) => n + Math.hypot(q.x - pts[i].x, q.y - pts[i].y), 0);
-const mirror = (layout: PathLayout, path: number, q: Pt): Pt => (layout === 'race' && path === 1 ? { x: FIELD_W - q.x, y: q.y } : q);
-/** How long a path is, in the picture's units (a range of 0.1 reaches a tenth of this either way). */
-export const trackLength = (layout: PathLayout) => lengthOf(base(layout));
-/** The corners of a path, in the picture's units. */
-export const trackLine = (layout: PathLayout, path: number): Pt[] => base(layout).map((q) => mirror(layout, path, q));
+/** The corners of a map's street (its main line), in the picture's units. */
+export const streetLine = (p: { map?: number }): Pt[] => streetOf(p).line;
 
-/** The point `along` (0 to 1) a base path, and which way the path runs there. */
+/** The point `along` (0 to 1) a line, and which way the line runs there. */
 function walk(pts: Pt[], along: number): Pt & { dx: number; dy: number } {
   let left = Math.max(0, Math.min(1, along)) * lengthOf(pts);
   for (let i = 1; i < pts.length; i++) {
@@ -104,29 +98,21 @@ function walk(pts: Pt[], along: number): Pt & { dx: number; dy: number } {
   }
   return { ...pts[0], dx: 1, dy: 0 };
 }
-/** Where a point `along` path `path` is, in the picture's units. */
-export const trackPoint = (layout: PathLayout, path: number, along: number): Pt => { const q = walk(base(layout), along); return mirror(layout, path, { x: q.x, y: q.y }); };
-/** A point beside the path there, `off` units to one side of it. */
-export function besidePoint(layout: PathLayout, path: number, along: number, off: number): Pt {
-  const q = walk(base(layout), along);
-  return mirror(layout, path, { x: q.x + q.dy * off, y: q.y - q.dx * off });
+/** Where `side`'s post `k` stands: its tower's spot on the map (each team's along its own half, by turns either
+ *  side of the street); a post the map has no spot for, beside the street where it reaches. */
+export function postPoint(p: Pick<PathParams, 'posts' | 'map'>, side: number, k: number): Pt {
+  const spot = streetOf(p).posts[side]?.[k];
+  return spot ?? unitPointBeside(p, side, p.posts[k] ?? 0, k % 2 ? -POST_OFF : POST_OFF);
 }
-/** Where `side`'s post `k` stands. In the clash each team's posts are along its own half, by turns above and below
- *  the path (they are close together along it). */
-export function postPoint(p: Pick<PathParams, 'layout' | 'posts' | 'map'>, side: number, k: number): Pt {
-  if (p.layout === 'clash' && streetOf(p).posts[side]?.[k]) return streetOf(p).posts[side][k];
-  const at = placeOf(side, p.posts[k] ?? 0, p);
-  return besidePoint(p.layout, at.path, at.along, p.layout === 'clash' && k % 2 ? -POST_OFF : POST_OFF);
-}
-/** The number a post wears on the shared screen (from 1). On the one street number 1 is a team's front post, the
- *  one nearest the middle, and the numbers climb back toward its own tree. */
-export const postNumber = (_p: Pick<PathParams, 'layout' | 'posts'>, _side: number, k: number) => k + 1;
-/** Which way along its posts a pad's first (-1) or second (1) hop button goes. Two paths: left and right on the
- *  shared screen. The one street winds, so left and right mean nothing there: the first button is back toward
- *  the team's own tree (a higher number), the second forward toward the middle (a lower one), for both teams. */
-export const padDir = (p: Pick<PathParams, 'layout'>, _side: number, lr: -1 | 1): -1 | 1 => (p.layout === 'clash' ? (lr === 1 ? -1 : 1) : lr);
+/** The number a post wears on the shared screen (from 1). Number 1 is a team's front post, the one nearest the
+ *  middle, and the numbers climb back toward its own tree. */
+export const postNumber = (_p: Pick<PathParams, 'posts'>, _side: number, k: number) => k + 1;
+/** Which way along its posts a pad's first (-1) or second (1) hop button goes. The street winds, so left and right
+ *  mean nothing on it: the first button is back toward the team's own tree (a higher number), the second forward
+ *  toward the middle (a lower one), for both teams. */
+export const padDir = (lr: -1 | 1): -1 | 1 => (lr === 1 ? -1 : 1);
 /** What a pad's hop button says. */
-export const hopLabel = (p: Pick<PathParams, 'layout'>, lr: -1 | 1) => (p.layout === 'clash' ? (lr < 0 ? 'Hop back' : 'Hop forward') : lr < 0 ? 'Hop left' : 'Hop right');
+export const hopLabel = (lr: -1 | 1) => (lr < 0 ? 'Hop back' : 'Hop forward');
 /** The post a hop that way would end on (the next free one), or null. */
 export function hopTarget(f: Pick<PathField, 'shooters'>, p: Pick<PathParams, 'posts'>, who: string, dir: number): number | null {
   const me = (f.shooters || []).find((s) => s.id === who);
@@ -135,11 +121,11 @@ export function hopTarget(f: Pick<PathField, 'shooters'>, p: Pick<PathParams, 'p
   for (let k = me.post + dir; k >= 0 && k < p.posts.length; k += dir) if (!taken.has(k)) return k;
   return null;
 }
-/** Where something `pos` along the line walked at `foe` is (a toy: `placeOf`, then the path's shape). */
-export function unitPoint(p: Pick<PathParams, 'layout' | 'map'>, foe: number, pos: number, lane = 0): Pt {
-  const at = placeOf(foe, Math.max(0, pos), p);
-  if (p.layout === 'clash') { const q = onStreet(p, at.along, lane); return { x: q.x, y: q.y }; }
-  return trackPoint(p.layout, at.path, at.along);
+/** Where something `pos` along the line walked at `foe` is (a toy: `alongOf`, then the street's shape), on branch
+ *  `lane` where the street forks. */
+export function unitPoint(p: Pick<PathParams, 'map'>, foe: number, pos: number, lane = 0): Pt {
+  const q = onStreet(p, alongOf(foe, Math.max(0, pos)), lane);
+  return { x: q.x, y: q.y };
 }
 /** The point `along` the village street on a branch (0: its main line), and which way the street runs there. */
 function onStreet(p: { map?: number }, along: number, lane: number): Pt & { dx: number; dy: number } {
@@ -148,11 +134,9 @@ function onStreet(p: { map?: number }, along: number, lane: number): Pt & { dx: 
   return k ? walk(k.alt, (along - k.from) / (k.to - k.from)) : walk(st.line, along);
 }
 /** The same place, `right` units to the walker's own right (two toys walking at each other step apart this way). */
-export function unitPointBeside(p: Pick<PathParams, 'layout' | 'map'>, foe: number, pos: number, right: number, lane = 0): Pt {
-  const at = placeOf(foe, Math.max(0, pos), p);
-  if (p.layout !== 'clash') return besidePoint(p.layout, at.path, at.along, -right);
+export function unitPointBeside(p: Pick<PathParams, 'map'>, foe: number, pos: number, right: number, lane = 0): Pt {
   // (a street's own direction is the way `along` grows; a toy walking at side 0 walks against it)
-  const q = onStreet(p, at.along, lane), off = foe === 0 ? right : -right;
+  const q = onStreet(p, alongOf(foe, Math.max(0, pos)), lane), off = foe === 0 ? right : -right;
   return { x: q.x + q.dy * off, y: q.y - q.dx * off };
 }
 /** How wide the village's street is painted, in the picture's units (`ROAD` in tools/art/village/compose.py). */
@@ -185,17 +169,17 @@ export const knocked = (u: Pick<PathUnit, 'vs' | 'until'>, p: Pick<PathParams, '
   !!u.vs && (u.until || 0) - now > (p.bumpMs || 0) * (1 - KNOCK);
 
 /** The piece of the line walked at `foe` between two places on it, as points (an elf's reach, drawn on the path). */
-export function stretch(p: Pick<PathParams, 'layout' | 'map'>, foe: number, from: number, to: number, steps = 12, lane = 0): Pt[] {
+export function stretch(p: Pick<PathParams, 'map'>, foe: number, from: number, to: number, steps = 12, lane = 0): Pt[] {
   const a = Math.max(0, Math.min(1, from)), b = Math.max(0, Math.min(1, to));
   return Array.from({ length: steps + 1 }, (_, i) => unitPoint(p, foe, a + ((b - a) * i) / steps, lane));
 }
 /** The stretches of street `side`'s post `k` reaches `r` either way: the branch it is beside; from a post where the
  *  street is one, the main line and as much of a fork's other branch as is in reach. */
-export function reachLines(p: Pick<PathParams, 'layout' | 'map' | 'posts' | 'forks' | 'postLanes'>, side: number, k: number, r: number, steps = 20): Pt[][] {
+export function reachLines(p: Pick<PathParams, 'map' | 'posts' | 'forks' | 'postLanes'>, side: number, k: number, r: number, steps = 20): Pt[][] {
   const at = p.posts[k] ?? 0, branch = postBranch(side, k, p);
   if (branch >= 0) return [stretch(p, side, at - r, at + r, steps, branch % 2)];
   const out = [stretch(p, side, at - r, at + r, steps, 0)];
-  for (const f of (p.layout === 'clash' && p.forks) || []) {
+  for (const f of p.forks || []) {
     // (the fork as places on this side's own line, then the part of it in reach)
     const lo = Math.max(at - r, Math.min(alongOf(side, f.from), alongOf(side, f.to))), hi = Math.min(at + r, Math.max(alongOf(side, f.from), alongOf(side, f.to)));
     if (hi - lo > 0.004) out.push(stretch(p, side, lo + 0.001, hi - 0.001, steps, 1));

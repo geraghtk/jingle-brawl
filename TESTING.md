@@ -96,8 +96,7 @@ npx playwright test -g "AI Art Critic"   # one test by name
 | `conveyor.spec.js` | the Great Gift Conveyor: two teams' belts, stations, sleigh and bin, the team with more toys wins |
 | `robots.spec.js` | Nutcracker Knockout: four pads, blows decided by the room, a robot's parts, the head last |
 | `mecha.spec.js` | Mecha Santa Mayhem: jobs' pads, steps, stumbles, a team crossing the line |
-| `towers.spec.js` | Elf Tower Wars: a hand of cards, a tower built and a toy sent, a workshop falling |
-| `towerproto.spec.js` | The two Elf Tower Wars prototypes from the Game Lab: marked "Prototype", Hop and Switch on a phone move the elf on the shared screen, a tree emptied ends it |
+| `towerproto.spec.js` | Elf Tower Wars from the Game Lab: the village on the shared screen, the phone names its team, Hop and Switch on a phone move the elf on the shared screen, a tree emptied ends it |
 | `whack.spec.js` | Whack-an-Elf's show: full-screen board, live race, 3, 2, 1, the roll |
 | `table-live.spec.js` | the live table: simulated guests (`web/src/sim/live-check.ts`) play a whole game on the real pages |
 | `agents-join.spec.js` | the persona harness's join mode: agents play only their own seats and leave the host and the person alone |
@@ -139,10 +138,10 @@ mini-game's numbers or to what its simulated hand presses (`offers()`).
 npm run test:balance                                             # every *.balance.ts file, side by side
 npm run analyze:game -- --list                                   # the games, their modes, the tables of people
 npm run analyze:game -- mecha_santa --players 3v3 --table family --games 300
-npm run analyze:game -- tower_clash --sweep rules.units.brute.hp=30,40,50     # one number changed, a line each
+npm run analyze:game -- elf_tower_wars --sweep rules.units.brute.hp=30,40,50     # one number changed, a line each
 npm run analyze:game -- nutcracker_knockout --seed 3 --trace     # one game, with the game's own log
-npm run analyze:towerproto -- --matchups                         # Elf Tower Wars: what stops what, a toy past one tower
-npm run analyze:gremlin -- --rounds 3000                         # a game's own measures (also :mecha, :towers, :towerproto)
+npm run analyze:towers -- --matchups                             # Elf Tower Wars: what stops what, a toy past one tower
+npm run analyze:gremlin -- --rounds 3000                         # a game's own measures (also :mecha, :towers)
 ```
 
 | File | What it holds |
@@ -150,9 +149,9 @@ npm run analyze:gremlin -- --rounds 3000                         # a game's own 
 | `web/src/sim/arena-sim.ts` | The simulator: `simGame` (one game from a seed), `playMany`, a share with its 95% interval (`share`, `said`), `withNumber`. It knows no game's rules: a game is its id, and each seat presses what the game's `offers()` says. A game's own file may pass a way of playing (`choose`: some of the offers, or presses of its own, such as a wrong answer), and a `watch` that is told of every press and deadline with the state before and after |
 | `web/src/sim/arena-sim.ts`: `Person`, `PEOPLE`, `TABLES` | A simulated person: reaction time and how much it varies, fumbles, looking away, skill (1 to 5), a phone that drops out. Named people (`steady`, `gamer`, `adult`, `child`, `grandparent`, `distracted`) and tables of them (`family`, `friends`, ...). Both sides of a game are dealt the same people. The numbers are estimates: nobody has timed real players |
 | `web/src/sim/arena.balance.ts` | What every registered game must manage, in every mode: it ends, it names a winner, neither seat is better (40 to 60), a family table gets through it, a dropped phone does not break it, quicker hands do better. A game is covered the day it is registered |
-| `web/src/sim/towerproto-sizes.balance.ts`, `towerproto-maps.balance.ts`, `towerproto-choices.balance.ts` | Elf Tower Wars (one field): by table size, by map, by how coins are spent and how well people play |
+| `web/src/sim/towerproto-sizes.balance.ts`, `towerproto-maps.balance.ts`, `towerproto-choices.balance.ts` | Elf Tower Wars: by table size, by map, by how coins are spent and how well people play |
 | `web/src/sim/towerproto-matchups.test.ts` | In the unit suite (it is quick): the table of what stops what, pinned, and what it is meant to say |
-| `web/src/sim/gremlin-sim.ts`, `mecha-sim.ts`, `towers-sim.ts`, `towers-toys.ts`, `towerproto-sim.ts` | A game's own measures and report, each played by the shared simulator (`npm run analyze:gremlin`, `:mecha`, `:towers`, `:towerproto`, and the Elf Tower Wars toy study, `web/src/sim/towers-toys-report.ts`) |
+| `web/src/sim/gremlin-sim.ts`, `mecha-sim.ts`, `towerproto-sim.ts` | A game's own measures and report, each played by the shared simulator (`npm run analyze:gremlin`, `:mecha`, `:towers`) |
 
 How to read it:
 
@@ -166,8 +165,8 @@ How to read it:
 - A band is a decision about the game, not a measurement. Change one when the owner changes what the game should do.
 
 Some games have numbers of their own that `analyze:game` does not print: who the Gremlin dooms by speed and
-accuracy, what a weak player costs Mecha Santa in each job, which way of spending the energy wins Elf Tower Wars,
-where every toy ends. Their reports (the `analyze:` scripts above) play the same simulator, so the hands are the
+accuracy, what a weak player costs Mecha Santa in each job, which way of spending the coins wins Elf Tower Wars,
+which launcher does its hurting. Their reports (the `analyze:` scripts above) play the same simulator, so the hands are the
 shared `Person`, and the game's file adds only its way of playing and its measures.
 
 ### Agent play-testing (playability & balance)

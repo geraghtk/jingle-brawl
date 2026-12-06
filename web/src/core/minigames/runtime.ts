@@ -77,6 +77,9 @@ export interface ArenaView {
   practice?: { on: true; endsAt?: number };
   /** Uneven teams: the short team's captain, their choice, and the bot they took (if they did). */
   fill?: FillIn;
+  /** Something in the game is open to the table's watchers now (the game's `openTo`, e.g. a vote): a phone sitting
+   *  this game out shows the game's own card instead of the watcher's. */
+  open?: true;
   /** The game named the duel's winner: what they take when it is handed off (core/stakes.ts, added by the projection). */
   stakes?: import('../stakes').DuelStakes;
   /** The duel is a series (a new crew each round): the round and the score (core/series.ts, added by the projection). */
@@ -267,21 +270,30 @@ export function arenaAct(game: Game, who: PlayerId, msg: { action: unknown; aid?
   const def = getDef(a?.gameId);
   if (!a || !def) return refuse('No game running');
   if (a.lifecycle !== 'active') return refuse(a.lifecycle === 'paused' ? 'The game is paused' : 'The game is over');
-  if (!a.participants.includes(who)) return refuse("You're not in this game");
+  const playing = a.participants.includes(who);
+  // someone at the table who is not playing: only what the game opens to them (`openTo`, e.g. a vote)
+  if (!playing && !(game.players?.[who] && def.openTo?.(a.state, msg.action))) return refuse("You're not in this game");
   if (msg.aid && a.recent.includes(msg.aid)) return refuse('Already done');
   if (msg.v != null && msg.v !== a.stateVersion) return refuse('The game moved on: try again');
   const mctx = ctxFor(game, a, ctx.now, ctx.rng);
   const check = def.validateAction(mctx, a.state, who, msg.action);
   if (!check.ok) return refuse(check.error);
   const tx = new Tx(game);
-  commit(tx, a, def.reduce(mctx, a.state, who, check.action), ctx.now, { pressed: { ...a.pressed, [who]: (a.pressed?.[who] || 0) + 1 }, ...(msg.aid ? { recent: [...a.recent, msg.aid].slice(-RECENT) } : {}) });
+  commit(tx, a, def.reduce(mctx, a.state, who, check.action), ctx.now, { ...(playing ? { pressed: { ...a.pressed, [who]: (a.pressed?.[who] || 0) + 1 } } : {}), ...(msg.aid ? { recent: [...a.recent, msg.aid].slice(-RECENT) } : {}) });
   return tx.plan();
+}
+
+/** Is something in the running game open to `who`, a player at the table who is not playing it (the game's `openTo`)? */
+export function openToWatcher(game: Game, who: PlayerId): boolean {
+  const a = arenaOf(game);
+  if (!a || a.lifecycle !== 'active' || a.participants.includes(who) || !game.players?.[who]) return false;
+  return !!getDef(a.gameId)?.openTo?.(a.state);
 }
 
 /** Can `who` act at all right now (the table offers it)? The game's own checks come with the action. */
 export function canAct(game: Game, who: PlayerId): boolean {
   const a = arenaOf(game);
-  return !!a && a.lifecycle === 'active' && a.participants.includes(who);
+  return !!a && a.lifecycle === 'active' && (a.participants.includes(who) || openToWatcher(game, who));
 }
 
 /** Example actions for `who` (the table's offers, the simulator's presses). `skill` (0 to 1): how well this hand
@@ -387,5 +399,6 @@ export function arenaView(a: ArenaInstance, viewer: { kind: 'host' } | { kind: '
     ...(a.endedAt != null ? { endedAt: a.endedAt } : {}),
     ...(a.lifecycle === 'briefing' ? { briefing: { ready: Object.keys(a.briefing?.ready || {}), ...(a.briefing?.goAt ? { goAt: a.briefing.goAt } : {}), ...(a.briefing?.real ? { real: true as const } : {}) } } : {}),
     ...(a.practice ? { practice: a.practice } : {}), ...(a.fill ? { fill: a.fill } : {}),
+    ...(a.lifecycle === 'active' && def?.openTo?.(a.state) ? { open: true as const } : {}),
     participants: a.participants, ...(a.duelists ? { duelists: a.duelists } : {}), ...(a.result ? { result: a.result } : {}), view };
 }

@@ -210,7 +210,7 @@ export function mix(a: string, b: string, k: number): string {
 /** The sticker pictures for the games that have none in the icon set. */
 const APP_ART: Record<string, string> = {
   pass_the_gremlin: 'art/gremlin/calm.webp',
-  elf_tower_wars: 'art/towers/workshop-a.webp',
+  elf_tower_wars: 'art/village/tower-snowball.webp',
   nutcracker_knockout: 'art/icons/knockout.webp',
   mecha_santa: 'art/icons/mecha.webp',
   gift_conveyor: 'art/icons/conveyor.webp',

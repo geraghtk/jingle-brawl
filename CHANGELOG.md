@@ -19,6 +19,17 @@ marked as such. The product was renamed YuleDuel on 2026-11-23 (the repo folder 
   the Grump was lost among the green elves, so the one who pops up is his brown cousin (Kevin's idea). Deletion,
   after he asked whether it is real: it is, and now a screen open on a room deleted for its age is told, old
   contact messages go without waiting for a new one, and deleted rows are scrubbed from the file.
+- The new Elf Tower Wars replaces the old one (Kevin: "should replace the existing one now"; delete both the old game
+  and the two-paths prototype): the one-field village game is `elf_tower_wars`, holds 8, best of three at a bigger
+  table. Gone: the workshops game, its lanes engine, art, simulators and tests. New: sound on the shared screen, the
+  ending says which elves won, "Red elves" and "Green elves" on the phone, a relaxed pace. The prototype switch
+  stays with no game behind it.
+- The Great Gift Conveyor rebuilt from the proposals (Kevin: "let's do all suggestions"): four toy kinds (bear,
+  robot, train, car) on four stations, three kinds' pieces to choose from; a wrong piece makes a named creature
+  instead of a reject; a boss toy every sixth, worth two; the stations come in mixed order as the belt speeds up.
+  After the bell every device votes on the funniest build for 10 seconds, and each player who built it gets a
+  Party point (his call). The piece a toy wants shows only on the shared screen (his idea, against "too easy"):
+  the device has the pieces, not the answer. Drawn parts for now; picture art is still to come.
 - A short team gets its bot by default (Kevin: "short team getting a bot should be the default - they can toggle if
   wanted"): it is there from the start, with or without the instructions, and the captain can play one short
   instead, or have it back, until the count starts. Nobody is held up by the choice.

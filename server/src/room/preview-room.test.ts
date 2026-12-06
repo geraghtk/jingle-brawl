@@ -1,14 +1,20 @@
 // The prototype games' switch (`previewGames`) is the server's: a room is made with it only on a server whose
 // operator turned it on (JB_PREVIEW_GAMES=1, or the debug API), whatever the room's creator asks for; and only
-// such a room's Game Lab starts a prototype.
-import { describe, expect, it } from 'vitest';
+// such a room's Game Lab starts a prototype. No game of the app is a prototype today, so a test-only one
+// (web/src/core/minigames/testgames/previewGame.ts) stands in.
+import { beforeAll, describe, expect, it } from 'vitest';
+import { register } from '../../../web/src/core/minigames/registry';
 import { arenaOf } from '../../../web/src/core/minigames/runtime';
+import { previewGame } from '../../../web/src/core/minigames/testgames/previewGame';
 import { config } from '../../../web/src/core/settings';
 import { HOST } from '../../../web/src/core/table';
 import type { Settings } from '../../../web/src/core/types';
 import { MemoryStore } from '../store/store';
 import { FakeClock } from '../testing/fakeClock';
 import { Rooms } from './rooms';
+
+const PROTO = previewGame.id;
+beforeAll(() => register(previewGame));
 
 function boot(opts: { previewGames?: boolean }, asked: Settings = {}) {
   const clock = new FakeClock();
@@ -25,7 +31,7 @@ describe('prototype games in a room', () => {
     const t = boot({}, { previewGames: true, readyCheck: false } as Settings);
     expect(config(t.room.state.game.settings).previewGames).toBe(false);
     expect(t.room.state.game.settings?.previewGames).toBeUndefined();
-    for (const gameId of ['tower_race', 'tower_clash']) expect(t.press({ type: 'lab_start', gameId, players: t.pids })).toMatchObject({ ok: false });
+    expect(t.press({ type: 'lab_start', gameId: PROTO, players: t.pids })).toMatchObject({ ok: false });
     expect(arenaOf(t.room.state.game)).toBeFalsy();
     t.rooms.close();
   });
@@ -33,18 +39,18 @@ describe('prototype games in a room', () => {
   it('a server with the switch: its rooms carry it, and the Game Lab starts a prototype', () => {
     const t = boot({ previewGames: true }, { readyCheck: false });
     expect(config(t.room.state.game.settings).previewGames).toBe(true);
-    expect(t.press({ type: 'lab_start', gameId: 'tower_clash', players: t.pids })).toEqual({ ok: true });
-    expect(arenaOf(t.room.state.game)).toMatchObject({ gameId: 'tower_clash', mode: 'captain_teams' });
+    expect(t.press({ type: 'lab_start', gameId: PROTO, players: t.pids })).toEqual({ ok: true });
+    expect(arenaOf(t.room.state.game)).toMatchObject({ gameId: PROTO, lifecycle: 'active' });
     t.rooms.close();
   });
 
-  it.each(['tower_race', 'tower_clash'])('bots alone play %s to a result in a real room: the room presses for them', (gameId) => {
+  it('bots alone play a prototype to a result in a real room: the room presses for them', () => {
     const t = boot({ previewGames: true }, { readyCheck: false });
     for (let i = 0; i < 4; i++) expect(t.press({ type: 'lab_add_bot' })).toEqual({ ok: true });
     const bots = Object.keys(t.room.state.game.players!).filter((id) => t.room.state.game.players![id].isBot);
-    expect(t.press({ type: 'lab_start', gameId, players: bots })).toEqual({ ok: true });
+    expect(t.press({ type: 'lab_start', gameId: PROTO, players: bots })).toEqual({ ok: true });
     const v0 = arenaOf(t.room.state.game)!.stateVersion;
-    t.clock.advance(20_000);
+    t.clock.advance(8_000);
     expect(arenaOf(t.room.state.game)!.stateVersion).toBeGreaterThan(v0 + 3);              // they are pressing things
     t.clock.advance(3 * 60_000);
     const a = arenaOf(t.room.state.game)!;

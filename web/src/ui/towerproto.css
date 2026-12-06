@@ -1,5 +1,5 @@
-/* The two Elf Tower Wars prototypes (host/TowerProtoStage.tsx, player/TowerProtoCard.tsx). Grey boxes on purpose:
-   plain shapes that read from across a room. The stage is one picture sized in container units; it never scrolls. */
+/* Elf Tower Wars (host/TowerProtoStage.tsx, host/VillageField.tsx, player/TowerProtoCard.tsx). The stage is one
+   picture sized in container units; it never scrolls. */
 .tp-stage { position: relative; container-type: size; width: 100%; aspect-ratio: 16 / 9; max-height: 78vh; border-radius: 18px; overflow: hidden; color: #1d2a3a; display: flex; flex-direction: column; background: #e9eef4; }
 .arena-full .tp-stage { height: 100%; max-height: none; aspect-ratio: auto; border-radius: 14px; }
 
@@ -17,40 +17,17 @@
 .tp-job.away { opacity: .45; }
 .tp-purse { min-width: 3.4cqh; height: 3.4cqh; padding: 0 .6cqh; box-sizing: border-box; border-radius: 999px; display: grid; place-items: center; background: #ffc21a; box-shadow: 0 0 0 .3cqh #1d2a3a; font: 900 2.1cqh/1 var(--f6-disp, system-ui); font-variant-numeric: tabular-nums; }
 .tp-incoming { font: 800 2cqh/1.1 var(--f6-disp, system-ui); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #4a566a; }
-.tp-proto { font: 800 1.6cqh/1 var(--f6-disp, system-ui); letter-spacing: .08em; text-transform: uppercase; opacity: .6; }
 .tp-sudden { font: 800 1.8cqh/1.2 var(--f6-disp, system-ui); color: #ffc21a; max-width: 16cqw; text-align: center; }
 
-/* the field: a picture of fixed shape, as big as fits under the bar */
+/* the field: a picture of fixed shape, as big as fits */
 .tp-fieldwrap { flex: 1; min-height: 0; margin: 1cqh 1.2cqw 1.6cqh; container-type: size; display: grid; place-items: center; }
-.tp-field { position: relative; container-type: size; aspect-ratio: 170 / 72; width: min(100cqw, 100cqh * 170 / 72); border-radius: 1.2cqh; background: #f6f8fb; box-shadow: inset 0 0 0 .3cqh #c9d3df; overflow: hidden; }
+.tp-field { position: relative; container-type: size; overflow: hidden; }
 .tp-svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-.tp-road { fill: none; stroke: #c4cedb; stroke-width: 5; stroke-linejoin: round; stroke-linecap: round; }
-.tp-road-mid { fill: none; stroke: #fff; stroke-width: .5; stroke-dasharray: 2 2; stroke-linejoin: round; opacity: .9; }
-.tp-tree text { font: 900 4px/1 var(--f6-disp, system-ui); fill: #fff; text-anchor: middle; }
-.tp-reach { fill: none; stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; opacity: .3; }
-.tp-reach.frost { stroke: #3aa0e8; opacity: .45; stroke-dasharray: 1.5 1.5; stroke-linecap: butt; }
-.tp-reach.cannon { stroke-width: 8.5; opacity: .24; }
-.tp-reach.idle { opacity: .1; }
-.tp-post circle { fill: #fff; stroke-width: .7; }
-.tp-post text { font: 800 3px/1 var(--f6-disp, system-ui); fill: #6a7688; text-anchor: middle; }
-.tp-post.taken text { opacity: 0; }
-.tp-shot { stroke-width: .6; stroke-linecap: round; opacity: .85; }
-.tp-shot.cannon { stroke-width: 1.2; stroke-dasharray: 2 1.2; }
-.tp-unit-hp { fill: none; stroke: #18b88a; stroke-width: .8; }
-.tp-unit.brute .tp-unit-hp { stroke-width: 1.1; }
-.tp-big { stroke: #ffc21a; stroke-width: 2.2; stroke-linecap: round; }
-.tp-pop { fill: none; stroke: #1d2a3a; stroke-width: .5; opacity: .5; }
-.tp-leak { font: 900 5px/1 var(--f6-disp, system-ui); fill: #d92d4b; text-anchor: middle; }
 
-/* an elf: the player's avatar on its post, the launcher's letter, a pip for each level */
+/* an elf: the player's face on its tower (the village's own look is below) */
 .tp-elf { position: absolute; width: 0; height: 0; z-index: 5; transition: left .9s ease, top .9s ease; }
 .tp-elf .f6-avatar { position: absolute; left: 0; top: 0; transform: translate(-50%, -50%); width: 3.6cqw !important; height: 3.6cqw !important; border-radius: 50%; box-shadow: 0 0 0 .32cqw var(--team), 0 .2cqw .6cqw rgba(13, 16, 24, .3); }
 .tp-elf.idle .f6-avatar { opacity: .55; }
-.tp-weapon { position: absolute; left: 1.1cqw; top: -2.5cqw; min-width: 1.9cqw; height: 1.9cqw; border-radius: 999px; display: grid; place-items: center; background: #1d2a3a; color: #fff; font: 900 1.25cqw/1 var(--f6-disp, system-ui); }
-.tp-weapon.cannon { background: #b4530a; }
-.tp-weapon.frost { background: #1f7fc4; }
-.tp-pips { position: absolute; left: 0; top: 2.1cqw; transform: translateX(-50%); display: flex; gap: .22cqw; }
-.tp-pips i { width: .72cqw; height: .72cqw; border-radius: 50%; background: #ffc21a; box-shadow: 0 0 0 .14cqw #1d2a3a; }
 .tp-miss { position: absolute; left: 0; top: -3.6cqw; transform: translateX(-50%); font: 900 1.2cqw/1 var(--f6-disp, system-ui); color: #d92d4b; text-transform: uppercase; }
 
 /* the phone: a pad of big buttons that never move (the frame, the top bar and the word line are every game's: ui/arenaPhone.css) */
@@ -70,19 +47,16 @@
 .tp-btn.level { grid-column: 1 / -1; }
 .tp-cost { position: absolute; right: 8px; top: 6px; min-width: 24px; height: 24px; padding: 0 6px; box-sizing: border-box; border-radius: 999px; display: grid; place-items: center; background: #ffc21a; box-shadow: 0 0 0 2px #1d2a3a; font: 900 13px/1 var(--f6-disp, system-ui); color: #1d2a3a; }
 @media (max-height: 640px) { .tp-pad { gap: 6px; } .tp-btn small { display: none; } .tp-mine { padding: 6px 10px; font-size: 14px; } }
-/* the one path: a little flag where each team's toys have got to this wave */
-.tp-flag line { stroke: #1d2a3a; stroke-width: .5; }
-.tp-flag polygon { stroke: #1d2a3a; stroke-width: .3; }
 
-/* ---- the one field: Santa's village (host/VillageField.tsx). The painted map is the whole 16:9 picture, the
-   top bar floats over its sky; everything on it is sized in the map's units (--u: 192 across). */
-.tp-stage.clash { background: #e6eef6; }
-.tp-stage.clash .tp-fieldwrap { position: absolute; inset: 0; margin: 0; overflow: hidden; }
-.tp-stage.clash .tp-hud { position: absolute; left: 0; right: 0; top: 0; z-index: 30; height: 14cqh; padding: 1cqh 1.2cqw 0; pointer-events: none; }
-.tp-stage.clash .ah-team.tp-team { gap: .45cqh; padding: .8cqh 1.1cqw .9cqh; background: rgba(255, 255, 255, .93); }
-.tp-stage.clash .tp-boxes i { width: 1.9cqh; height: 1.9cqh; }
-.tp-stage.clash .tp-presents b { font-size: 3.1cqh; }
-.tp-stage.clash .tp-incoming { font-size: 1.7cqh; }
+/* ---- Santa's village (host/VillageField.tsx). The painted map is the whole 16:9 picture, the top bar floats
+   over its sky; everything on it is sized in the map's units (--u: 192 across). */
+.tp-stage.village { background: #e6eef6; }
+.tp-stage.village .tp-fieldwrap { position: absolute; inset: 0; margin: 0; overflow: hidden; }
+.tp-stage.village .tp-hud { position: absolute; left: 0; right: 0; top: 0; z-index: 30; height: 14cqh; padding: 1cqh 1.2cqw 0; pointer-events: none; }
+.tp-stage.village .ah-team.tp-team { gap: .45cqh; padding: .8cqh 1.1cqw .9cqh; background: rgba(255, 255, 255, .93); }
+.tp-stage.village .tp-boxes i { width: 1.9cqh; height: 1.9cqh; }
+.tp-stage.village .tp-presents b { font-size: 3.1cqh; }
+.tp-stage.village .tp-incoming { font-size: 1.7cqh; }
 /* The play area is 16:9 and always whole on the screen. The village is painted a fifth further on every side
    (the map is 140% of the play area each way), so a screen of another shape shows more village, never a bar. */
 .vl-field { isolation: isolate; flex: none; aspect-ratio: 16 / 9; width: min(100cqw, 100cqh * 16 / 9); border-radius: 0; overflow: visible; box-shadow: none; background: #e6eef6; }

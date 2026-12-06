@@ -67,7 +67,7 @@ def art():
     pub = os.path.join(os.path.dirname(__file__), '..', '..', 'web', 'public')
     for src, dst, width in [('ydlogo3.png', 'logo.webp', 420), ('ydmark.png', 'mark.webp', 240),
                             ('art/ringtoss/reindeer.webp', 'game-ringtoss.webp', 400),
-                            ('art/towers/workshop-a.webp', 'game-towers.webp', 320),
+                            ('art/village/tower-snowball.webp', 'game-towers.webp', 320),
                             ('art/wheel/rim.webp', 'wheel-rim.webp', 480)]:
         im = Image.open(os.path.join(pub, src)).convert('RGBA')
         im = im.resize((width, round(im.height * width / im.width)), Image.LANCZOS)

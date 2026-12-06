@@ -27,9 +27,10 @@ export const HOW_TO: Record<string, string[]> = {
     'A few practice throws first, then throw as many as you can before time runs out.',
   ],
   gift_conveyor: [
-    'Two teams, two belts on the shared screen.',
-    'Toys roll past your station: tap the piece each toy asks for before it has gone by.',
-    'Finished toys land on the sleigh. The first team to fill it wins.',
+    'Two teams, two belts on the shared screen. Toys come in kinds: bear, robot, train and car.',
+    'Toys roll past your station: fit the piece each toy asks for before it has gone by. The faster your belt, the stranger the orders.',
+    'Finished toys land on the sleigh. A boss order counts double. The first team to fill it wins.',
+    'A wrong piece makes a creature. At the end the room votes for the funniest, and its builders get a Party point.',
     'Shoo off the raccoon before it takes a toy!',
   ],
   nutcracker_knockout: [
@@ -46,29 +47,15 @@ export const HOW_TO: Record<string, string[]> = {
     'The first robot over the line wins.',
   ],
   elf_tower_wars: [
-    'Two workshops, three paths between them. Rounds of two halves, until a workshop falls.',
-    'PLAN: everyone gets energy. On your phone pick a card, then tap where it goes: toys line up at a path, towers go on your spots. Talk it over, then press Done.',
-    'MARCH: both armies walk out together. Watch the shared screen! Every toy that reaches the other workshop hurts it.',
-    'Towers stop theirs: a snow tower for soldiers, a cannon for a pack of mice. Build one again to make it better.',
-    'While they march you have a snowball, a shield, and an avalanche that needs two of you on the same path.',
-    'Knock theirs down, or have the stronger one after the last round.',
-  ],
-};
-
-/** The same for the prototype games (the Game Lab only: core/minigames/registry.ts `previewGames`). Kept apart from
- *  `HOW_TO`, whose every line is on the rules page (rulesPages.test.ts); a prototype is not in the rules. */
-export const PREVIEW_HOW_TO: Record<string, string[]> = {
-  tower_race: [
-    'You are an elf on a post beside your own path. You throw by yourself at toys in range.',
-    'Hop to another post, switch launcher, fire the Big One, level up, or pay to send toys at the other team.',
-    'Every toy that reaches your tree takes a present. Watch the shared screen and call it out!',
-  ],
-  tower_clash: [
     'One street, a tree at each end. Your toys march at their tree, theirs at yours: they bump, then get past each other.',
     'You are an elf on a post on your half: hop, switch launcher, fire the Big One, level up, or pay for more toys.',
     'A toy that reaches your tree steals a present. Where the street forks, see which way they went. Watch the shared screen!',
   ],
 };
+
+/** The same for the prototype games (the Game Lab only: core/minigames/registry.ts `previewGames`; none today). Kept
+ *  apart from `HOW_TO`, whose every line is on the rules page (rulesPages.test.ts); a prototype is not in the rules. */
+export const PREVIEW_HOW_TO: Record<string, string[]> = {};
 
 /** True for a moment after the instructions give way to the game: "GO!". */
 export function useGo(lifecycle: string | undefined, instanceId: string | undefined): boolean {

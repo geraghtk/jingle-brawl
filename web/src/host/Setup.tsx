@@ -67,7 +67,7 @@ const GAME_LINE: Record<string, string> = {
   gift_conveyor: 'Two teams build toys on a factory belt',
   nutcracker_knockout: 'The duellists box wind-up robots',
   mecha_santa: 'Each team drives one giant Santa',
-  elf_tower_wars: 'Two workshops, toys against towers',
+  elf_tower_wars: 'Two teams of elves stop toys stealing presents',
 };
 const firstSentence = (text: string) => (text.match(/^[^.!?:]+/)?.[0] || text).trim();
 

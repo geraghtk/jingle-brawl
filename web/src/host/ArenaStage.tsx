@@ -15,7 +15,6 @@ import { RingTossStage } from './RingTossStage';
 import { ConveyorStage } from './ConveyorStage';
 import { RobotStage } from './RobotStage';
 import { MechaStage } from './MechaStage';
-import { TowerStage } from './TowerStage';
 import { TowerProtoStage } from './TowerProtoStage';
 
 const STAGES: Record<string, ComponentType> = {
@@ -24,9 +23,7 @@ const STAGES: Record<string, ComponentType> = {
   gift_conveyor: ConveyorStage,
   nutcracker_knockout: RobotStage,
   mecha_santa: MechaStage,
-  elf_tower_wars: TowerStage,
-  tower_race: TowerProtoStage,     // (prototypes: the Game Lab only)
-  tower_clash: TowerProtoStage,
+  elf_tower_wars: TowerProtoStage,
 };
 
 export function ArenaStage() {

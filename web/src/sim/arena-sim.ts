@@ -7,7 +7,7 @@
 //   line(...)      one line of that for a log
 // The `*.balance.ts` files beside this hold what the numbers must stay within (`npm run test:balance`), and
 // `npm run analyze:game` prints them for any game. A game's own measures live in its own file beside this
-// (`gremlin-sim.ts`, `mecha-sim.ts`, `towers-sim.ts`, `towerproto-sim.ts`), which plays it here with a way of playing
+// (`gremlin-sim.ts`, `mecha-sim.ts`, `towerproto-sim.ts`), which plays it here with a way of playing
 // (`choose`) and a `watch` on every change.
 import { rng as makeRng } from '../core/rng';
 import type { Rng } from '../core/rng';

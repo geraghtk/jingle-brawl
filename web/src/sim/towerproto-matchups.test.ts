@@ -2,7 +2,7 @@
 // is pinned, so a change to any number in the rules (a toy's health or pace, a launcher's hurt, the reach, what a
 // level or a wave adds) shows here as the cells it moved; and the things the table is meant to say are tests of
 // their own, so a change that breaks one of them says which.
-// To see the table: `npm run analyze:towerproto -- --matchups`. After a change that is meant, paste the new one here.
+// To see the table: `npm run analyze:towers -- --matchups`. After a change that is meant, paste the new one here.
 import { describe, expect, it } from 'vitest';
 import { LEVELS, matchupTable, PACKS, pass, SETUPS, WAVES } from './towerproto-matchups';
 import type { Setup } from './towerproto-matchups';

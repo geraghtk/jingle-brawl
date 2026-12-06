@@ -64,7 +64,6 @@ FAMILIES = {
     "icons": ("sticker", {"rim": 0.0375, "fill": 0.94}),
     "gremlin": ("peel", {}),
     "whack": ("peel", {}),                     # the pop-ups: the model's white border left speckles outside the outline
-    "towers": ("defringe", {}),                # measured art (anchored at its bottom edge): alpha, size and place kept
     "wheel": ("defringe", {}),                 # rim.json and the pointer's tip are measured: alpha kept
     "ringtoss": ("defringe", {}),              # pegs are measured on the reindeer: alpha kept
 }
@@ -242,7 +241,7 @@ def main():
             (dst / folder).mkdir(parents=True, exist_ok=True)
             for f in sorted((src / folder).glob("*.webp")):
                 if Image.open(f).mode != "RGBA":
-                    continue                           # an opaque backdrop (towers/field, ringtoss/backdrop): nothing to cut
+                    continue                           # an opaque backdrop (ringtoss/backdrop): nothing to cut
                 im = Image.open(f).convert("RGBA")
                 k = dict(kw)                           # icons/naughty.webp (the imp at 256 px) takes the icons' rim too
                 k.update(OVERRIDES.get(f"{folder}/{f.name}", {}))

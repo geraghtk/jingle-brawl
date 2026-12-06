@@ -1,7 +1,6 @@
-// The two Elf Tower Wars prototypes on the runtime (tower_race: two paths; tower_clash: one field). The same
-// rules on both: every player an elf on a post, seven buttons, ten presents a team, no presents left loses
-// at once, more presents at the bell wins, level at the bell is sudden death; purses of one's own; a pause
-// does not move the field; simulated hands play; and the pictures' geometry the screens draw from.
+// Elf Tower Wars on the runtime: every player an elf on a post, seven buttons, ten presents a team, no presents
+// left loses at once, more presents at the bell wins, level at the bell is sudden death; purses of one's own; a
+// pause does not move the field; simulated hands play; and the village's geometry the screens draw from.
 import { describe, expect, it } from 'vitest';
 import { projectGame } from '../../projection';
 import { rng } from '../../rng';
@@ -14,16 +13,17 @@ import type { PathField, PathUnit } from '../engines/paths';
 import { assignTeams } from '../engines/teams';
 import { getDef } from '../registry';
 import { arenaAct, arenaDeadline, arenaOf, arenaOffers, arenaPause, arenaResume, startArena } from '../runtime';
-import { handOffers, towerClash, towerRace } from './towerproto';
+import { handOffers, towers } from './towerproto';
 import type { ProtoAction, ProtoState } from './towerproto';
-import { besidePoint, FIELD_H, FIELD_W, fieldOf, TOWER_FOOT, hopLabel, hopTarget, padDir, POST_OFF, postNumber, postPoint, protoClock, protoView, stretch, trackLength, trackLine, trackPoint, unitPoint, knocked, LANE, sidestep, unitPointBeside, MAP_COUNT, mapRules, reachLines } from './view';
+import { FIELD, TEAM_NAMES, TOWER_FOOT, hopLabel, hopTarget, padDir, postNumber, postPoint, protoClock, protoView, stretch, streetLine, unitPoint, knocked, LANE, sidestep, unitPointBeside, MAP_COUNT, mapRules, reachLines } from './view';
 import { VILLAGE_MAPS } from './maps';
 
-const IDS = ['tower_race', 'tower_clash'] as const;
+const ID = 'elf_tower_wars';
 const st = (g: Game) => arenaOf(g)!.state as ProtoState;
 const ctx = (now: number) => ({ now, rng: rng(4) });
-/** A game of `n` (p1 and p2 captain; the rest dealt in turn), optionally with extra participants who are not at the table. */
-function play(id: string, n: number, o: { away?: string[]; extra?: string[]; b?: string[] } = {}): Game {
+/** A game of `n` (p1 and p2 captain; the rest dealt in turn), optionally with extra participants who are not at the
+ *  table, or on a map named by its number. */
+function play(n: number, o: { away?: string[]; extra?: string[]; b?: string[]; map?: number } = {}): Game {
   const g = table(n);
   for (const who of o.away || []) g.players![who].connected = false;
   g.currentTurn = { phase: 'duel', challengerId: 'p1', defenderId: 'p2', pot: 2 };
@@ -31,7 +31,7 @@ function play(id: string, n: number, o: { away?: string[]; extra?: string[]; b?:
   const dealt = assignTeams(['p1', 'p2'], ids, rng(1));
   const teams = o.b ? { ...dealt, teams: [{ teamId: 'A', captainId: 'p1', memberIds: ids.filter((x) => !o.b!.includes(x)) }, { teamId: 'B', captainId: 'p2', memberIds: o.b }] } : dealt;
   const tx = new Tx(g);
-  const out = startArena(tx, id, { mode: 'captain_teams', participants: ids, duelists: ['p1', 'p2'], config: { teams } }, ctx(NOW));
+  const out = startArena(tx, ID, { mode: 'captain_teams', participants: ids, duelists: ['p1', 'p2'], config: { teams, ...(o.map != null ? { rules: { map: o.map } } : {}) } }, ctx(NOW));
   expect(out.error).toBeUndefined();
   return apply(g, tx.plan());
 }
@@ -59,23 +59,24 @@ const elf = (g: Game, who: string) => st(g).field.shooters.find((s) => s.id === 
 const tv = (g: Game, now: number) => protoView((projectGame(g, { kind: 'tv' }, now).arenaView as { view: unknown }).view);
 const phone = (g: Game, who: string, now: number) => protoView((projectGame(g, { kind: 'phone', pid: who }, now).arenaView as { view: unknown }).view);
 
-describe.each(IDS)('%s: the rules both prototypes share', (id) => {
-  const def = getDef(id)!;
+describe('Elf Tower Wars: the rules', () => {
+  const def = getDef(ID)!;
 
-  it('is a preview for captains and teams, up to four a side, a series at a bigger table', () => {
-    expect(def).toMatchObject({ preview: true, supportedModes: ['captain_teams'], maxPlayers: 8, bestOf: 3 });
+  it('is a game players get, for captains and teams, up to four a side, a series at a bigger table', () => {
+    expect(def).toBe(towers as unknown as typeof def);
+    expect(def).toMatchObject({ id: 'elf_tower_wars', label: 'Elf Tower Wars', supportedModes: ['captain_teams'], maxPlayers: 8, bestOf: 3 });
+    expect(def.preview).toBeUndefined();
+    expect(Number(def.version)).toBeGreaterThan(2);                       // (versions 1 and 2 of this id were another game)
     expect(def.canAlwaysResolve('captain_teams', def.validateConfig({}), 4)).toEqual({ ok: true });
     expect(def.canAlwaysResolve('direct_duel', def.validateConfig({}), 2).ok).toBe(false);
     expect(() => def.validateConfig({ bellMs: -1 })).toThrow();
-    // (a config cannot turn one battlefield into the other)
-    const other = id === 'tower_race' ? 'clash' : 'race';
-    expect((def.validateConfig({ rules: { layout: other } }) as { rules: { layout: string } }).rules.layout).not.toBe(other);
-    expect(def.label).toMatch(/^Elf Tower Wars: /);
-    expect(def.rules).not.toMatch(/—/);
+    expect(def.rules).not.toMatch(/—|\bTV\b/);
+    expect(def.rules).toContain('Red elves');
+    expect(def.rules).toContain('Green elves');
   });
 
   it('two teams under the captains: every player an elf on a post of their own, ten presents a team, the bell at 90 s; a phone gets its own team and purse', () => {
-    const g = play(id, 4);
+    const g = play(4);
     const s = st(g);
     expect(s).toMatchObject({ stage: 'running', startedAt: NOW, endsAt: NOW + 90_000 });
     expect(s.teams.map((t) => t.captainId)).toEqual(['p1', 'p2']);
@@ -84,7 +85,7 @@ describe.each(IDS)('%s: the rules both prototypes share', (id) => {
     for (const side of [0, 1]) { const posts = s.field.shooters.filter((x) => x.side === side).map((x) => x.post); expect(new Set(posts).size).toBe(posts.length); }
     expect(s.cfg.rules.posts).toHaveLength(8);
     const v = tv(g, NOW);
-    expect(v).toMatchObject({ layout: s.cfg.rules.layout, stage: 'running', endsAt: NOW + 90_000, winner: null });
+    expect(v).toMatchObject({ stage: 'running', endsAt: NOW + 90_000, winner: null, rules: { map: s.cfg.rules.map } });
     expect(v.myTeam).toBeUndefined();
     const mine = phone(g, 'p2', NOW);
     expect(mine).toMatchObject({ myTeam: 'B', myPurse: s.cfg.rules.purse });
@@ -94,7 +95,7 @@ describe.each(IDS)('%s: the rules both prototypes share', (id) => {
   });
 
   it('the pad: hop to the next free post, switch launcher; a press the room does not know is refused', () => {
-    let g = calm(play(id, 4));
+    let g = calm(play(4));
     const me = st(g).teams[0].members[1], was = elf(g, me).post;
     const dir = was < 7 ? 1 : -1;
     g = apply(g, act(g, me, { kind: 'hop', dir }, NOW + 500));
@@ -108,7 +109,7 @@ describe.each(IDS)('%s: the rules both prototypes share', (id) => {
   });
 
   it('coins are one\'s own: what cannot be paid for is refused, and a send or a level comes out of the presser\'s purse only', () => {
-    let g = calm(play(id, 4));
+    let g = calm(play(4));
     const [me, mate] = st(g).teams[0].members;
     expect(act(g, me, { kind: 'level' }, NOW + 100).error).toMatch(/Not enough coins/);
     expect(act(g, me, { kind: 'send', unit: 'brute' }, NOW + 100).error).toMatch(/Not enough coins/);
@@ -126,7 +127,7 @@ describe.each(IDS)('%s: the rules both prototypes share', (id) => {
   });
 
   it('the Big One: once every six seconds', () => {
-    let g = calm(play(id, 4));
+    let g = calm(play(4));
     const me = st(g).teams[0].members[0];
     g = apply(g, act(g, me, { kind: 'big' }, NOW + 100));
     expect(elf(g, me).bigAt).toBe(NOW + 100 + st(g).cfg.rules.bigMs);
@@ -135,50 +136,50 @@ describe.each(IDS)('%s: the rules both prototypes share', (id) => {
   });
 
   it('a toy that reaches a tree takes a present; a team with none left loses at once, and the other captain wins', () => {
-    let g = wake(toys(lives(calm(play(id, 4)), 1, 10), toy('x', 0, 'soldier', 0.995)), NOW + 500);
+    let g = wake(toys(lives(calm(play(4)), 1, 10), toy('x', 0, 'soldier', 0.995)), NOW + 500);
     g = tick(g, NOW + 1000);
     const a = arenaOf(g)!;
     expect(a.lifecycle).toBe('completed');
-    expect(a.result).toMatchObject({ status: 'resolved', reason: 'the other team has no presents left', duel: { winningDuelistId: 'p2', losingDuelistId: 'p1' } });
+    expect(a.result).toMatchObject({ status: 'resolved', reason: 'the Red elves have no presents left', duel: { winningDuelistId: 'p2', losingDuelistId: 'p1' } });
     expect(a.result!.winners.sort()).toEqual([...st(g).teams[1].members].sort());
     expect(a.result!.rewards!.map((r) => r.playerId).sort()).toEqual([...st(g).teams[1].members].sort());
     expect(st(g)).toMatchObject({ stage: 'done', winner: 'B' });
     expect(tv(g, NOW + 5000)).toMatchObject({ stage: 'done', winner: 'B' });
     expect(act(g, 'p1', { kind: 'big' }, NOW + 2000).error).toBeDefined();
     // a brute takes three
-    const three = tick(wake(toys(calm(play(id, 4)), toy('b', 1, 'brute', 0.995)), NOW + 500), NOW + 1000);
+    const three = tick(wake(toys(calm(play(4)), toy('b', 1, 'brute', 0.995)), NOW + 500), NOW + 1000);
     expect(st(three).field.sides.map((x) => x.lives)).toEqual([10, 7]);
     expect(arenaOf(three)!.result).toBeUndefined();
   });
 
   it('the bell: the team with more presents wins', () => {
-    const g = tick(lives(calm(play(id, 4)), 6, 9), NOW + 90_000);
-    expect(arenaOf(g)!.result).toMatchObject({ status: 'resolved', reason: 'more presents at the bell', duel: { winningDuelistId: 'p2' } });
-    expect(arenaOf(tick(lives(calm(play(id, 4)), 6, 9), NOW + 89_000))!.result).toBeUndefined();
+    const g = tick(lives(calm(play(4)), 6, 9), NOW + 90_000);
+    expect(arenaOf(g)!.result).toMatchObject({ status: 'resolved', reason: 'the Green elves have more presents at the bell', duel: { winningDuelistId: 'p2' } });
+    expect(arenaOf(tick(lives(calm(play(4)), 6, 9), NOW + 89_000))!.result).toBeUndefined();
   });
 
   it('level at the bell is sudden death: play goes on and the next present taken decides', () => {
-    let g = tick(calm(play(id, 4)), NOW + 90_000);
+    let g = tick(calm(play(4)), NOW + 90_000);
     expect(arenaOf(g)!.result).toBeUndefined();
     expect(st(g)).toMatchObject({ stage: 'sudden', endsAt: NOW + 120_000 });
     expect(tv(g, NOW + 90_500)).toMatchObject({ stage: 'sudden', sudden: true });
     expect(act(g, 'p1', { kind: 'switch' }, NOW + 91_000).error).toBeUndefined();    // still playing
     g = tick(wake(toys(g, toy('x', 1, 'soldier', 0.995)), NOW + 92_000), NOW + 93_000);
-    expect(arenaOf(g)!.result).toMatchObject({ status: 'resolved', reason: 'sudden death: the next present', duel: { winningDuelistId: 'p1' } });
+    expect(arenaOf(g)!.result).toMatchObject({ status: 'resolved', reason: 'sudden death: the Red elves took the next present', duel: { winningDuelistId: 'p1' } });
     expect(st(g).field.sides.map((x) => x.lives)).toEqual([10, 9]);
   });
 
   it('sudden death is called off 30 s later: whoever stopped more toys, and dead level is the host\'s to decide', () => {
     const stopped = (g: Game, a: number, b: number) => field(g, (f) => ({ sides: [{ ...f.sides[0], stopped: a }, { ...f.sides[1], stopped: b }] }));
-    const more = tick(stopped(calm(play(id, 4)), 5, 3), NOW + 120_000);
-    expect(arenaOf(more)!.result).toMatchObject({ status: 'resolved', reason: 'level after sudden death: stopped more toys', duel: { winningDuelistId: 'p1' } });
-    const dead = tick(calm(play(id, 4)), NOW + 120_000);
+    const more = tick(stopped(calm(play(4)), 5, 3), NOW + 120_000);
+    expect(arenaOf(more)!.result).toMatchObject({ status: 'resolved', reason: expect.stringMatching(/^level after sudden death: the (Red|Green) elves stopped more toys$/), duel: { winningDuelistId: 'p1' } });
+    const dead = tick(calm(play(4)), NOW + 120_000);
     expect(arenaOf(dead)!.result).toMatchObject({ status: 'requires_tiebreaker', reason: 'level after sudden death', winners: [] });
-    expect(arenaOf(tick(calm(play(id, 4)), NOW + 119_000))!.result).toBeUndefined();
+    expect(arenaOf(tick(calm(play(4)), NOW + 119_000))!.result).toBeUndefined();
   });
 
   it('the same game whether the room wakes once or many times', () => {
-    const g0 = play(id, 4);
+    const g0 = play(4);
     const mctx = (now: number): MatchCtx => ({ ...ctx(now), instanceId: 'x', mode: 'captain_teams', participants: ['p1', 'p2', 'p3', 'p4'], duelists: ['p1', 'p2'], connected: () => true });
     const once = def.onDeadline(mctx(NOW + 45_000), st(g0), 'tick').state as ProtoState;
     let bit = st(g0);
@@ -188,7 +189,7 @@ describe.each(IDS)('%s: the rules both prototypes share', (id) => {
   });
 
   it('a pause does not move the field on: the toys, the bell and the next wave are where they were', () => {
-    let g = tick(play(id, 4), NOW + 5000);
+    let g = tick(play(4), NOW + 5000);
     const before = tv(g, NOW + 5000);
     expect(before.field.units.length).toBeGreaterThan(0);
     g = apply(g, arenaPause(g, NOW + 5000));
@@ -204,17 +205,17 @@ describe.each(IDS)('%s: the rules both prototypes share', (id) => {
   });
 
   it('a smaller team throws harder, and a dropped phone\'s share of the coins goes to its teammates', () => {
-    const uneven = play(id, 7);
+    const uneven = play(7);
     const sizes = st(uneven).teams.map((t) => t.members.length);
     expect(sizes.sort()).toEqual([3, 4]);
     const small = st(uneven).teams.findIndex((t) => t.members.length === 3);
-    // (all of the way to the bigger team's size over its own on two paths; a little of it on the one path)
+    // (`evenUp` of the way to the bigger team's size over its own: all of it, at 1)
     expect(st(uneven).field.sides[small].power).toBeCloseTo(1 + st(uneven).cfg.rules.evenUp * (4 / 3 - 1));
     expect(st(uneven).field.sides[small].power).toBeGreaterThan(1);
     expect(st(uneven).field.sides[1 - small].power).toBe(1);
     expect(st(uneven).cfg.rules.crowd).toBe(4);
     // p3 is away: the wave's coins for team A all go to whoever is here
-    const g0 = play(id, 4, { away: ['p3'] });
+    const g0 = play(4, { away: ['p3'] });
     const team = st(g0).teams.find((t) => t.members.includes('p3'))!, mate = team.members.find((m) => m !== 'p3')!;
     const p = st(g0).cfg.rules;
     const g = tick(g0, NOW + p.firstWaveMs + 500);
@@ -224,7 +225,7 @@ describe.each(IDS)('%s: the rules both prototypes share', (id) => {
 
   it('a short team\'s fill-in bot is one more elf: it stands on a post, has a purse, and the room can press for it', () => {
     const bot = 'fill_abc123';
-    let g = calm(play(id, 3, { extra: [bot], b: ['p2', bot] }));
+    let g = calm(play(3, { extra: [bot], b: ['p2', bot] }));
     expect(st(g).teams[1].members).toEqual(['p2', bot]);
     expect(elf(g, bot)).toMatchObject({ side: 1, weapon: 'snowball', level: 1 });
     expect(purseOf(st(g).field, bot)).toBe(st(g).cfg.rules.purse);
@@ -240,20 +241,8 @@ describe.each(IDS)('%s: the rules both prototypes share', (id) => {
 });
 
 describe('where the toys a team pays for go', () => {
-  it('two paths: down the other team\'s path, with its next wave', () => {
-    let g = coins(play('tower_race', 4), 'p1', 30);
-    g = apply(g, act(g, 'p1', { kind: 'send', unit: 'swarm' }, NOW + 100));
-    const v = tv(tick(g, NOW + 2500), NOW + 2500);
-    const mice = v.field.units.filter((u) => u.kind === 'mouse');
-    expect(mice).toHaveLength(4);
-    for (const u of mice) expect(u).toMatchObject({ foe: 1, sent: true });
-    expect(v.field.units.filter((u) => u.foe === 0).some((u) => u.kind === 'mouse')).toBe(false);
-    // on the picture: team B's path is the right-hand one
-    expect(unitPoint(v.rules, 1, 0.5).x).toBeGreaterThan(FIELD_W / 2);
-    expect(unitPoint(v.rules, 0, 0.5).x).toBeLessThan(FIELD_W / 2);
-  });
-  it('one field: with the sender\'s own next wave, from its own tree', () => {
-    let g = coins(play('tower_clash', 4), 'p1', 30);
+  it('with the sender\'s own next wave, from its own tree', () => {
+    let g = coins(play(4), 'p1', 30);
     g = apply(g, act(g, 'p1', { kind: 'send', unit: 'brute' }, NOW + 100));
     const v = tv(tick(g, NOW + 2500), NOW + 2500);
     const brute = v.field.units.find((u) => u.kind === 'brute')!;
@@ -266,20 +255,22 @@ describe('where the toys a team pays for go', () => {
 
 describe('simulated hands', () => {
   const mctx = (now: number, skill?: number): MatchCtx => ({ ...ctx(now), instanceId: 'x', mode: 'captain_teams', participants: ['p1', 'p2', 'p3', 'p4'], duelists: ['p1', 'p2'], connected: () => true, ...(skill != null ? { skill } : {}) });
-  const scene = () => calm(play('tower_race', 4));
+  // (the first map: no fork, so every toy here is in reach of the posts beside it)
+  const scene = () => calm(play(4, { map: 0 }));
   const hands = (g: Game, who: string, now = NOW + 100, skill?: number) => handOffers(mctx(now, skill), st(g), who);
 
   it('with nothing in range they hop towards the toy nobody is throwing at; only the nearest teammate goes', () => {
     const g0 = scene();
     const [a, b] = st(g0).teams[0].members;
     const p = st(g0).cfg.rules;
-    const far = Math.max(elf(g0, a).post, elf(g0, b).post), near = Math.min(elf(g0, a).post, elf(g0, b).post);
-    expect(hands(g0, a)).toEqual([]);                                             // an empty path: nothing to press
-    const g = toys(g0, toy('x', 0, 'soldier', p.posts[0] - 0.05));                // a toy coming in at the top of the path
+    const near = Math.min(elf(g0, a).post, elf(g0, b).post);
+    expect(hands(g0, a)).toEqual([]);                                             // an empty street: nothing to press
+    // a toy just through the middle of the street, past the reach of both elves and of their Big Ones, but not of post 1
+    const g = toys(g0, toy('x', 0, 'soldier', p.posts[0] - 0.09));
     const who = elf(g, a).post === near ? a : b, other = who === a ? b : a;
+    expect(Math.abs(p.posts[elf(g, who).post] - (p.posts[0] - 0.09))).toBeGreaterThan(p.range * p.bigReach);
     expect(hands(g, who)).toEqual([{ kind: 'hop', dir: -1 }]);
     expect(hands(g, other)).toEqual([]);
-    void far;
   });
 
   it('the Big One when a toy is in its reach; a level when it can be paid for; toys for the other team when the purse is well over that', () => {
@@ -291,8 +282,10 @@ describe('simulated hands', () => {
     expect(hands(spent, me)).toEqual([]);                                         // 4 coins: nothing to buy
     expect(hands(coins(spent, me, 10), me)).toEqual([{ kind: 'level' }]);
     expect(hands(coins(spent, me, 40), me, NOW + 100, 1)).toEqual([{ kind: 'level' }, { kind: 'send', unit: 'swarm' }, { kind: 'send', unit: 'brute' }]);
-    expect(hands(coins(spent, me, 9), me, NOW + 100, 1)).toEqual([{ kind: 'send', unit: 'swarm' }]);     // an expert keeps little back
-    expect(hands(coins(spent, me, 9), me, NOW + 100, 0)).toEqual([]);                                    // a beginner saves for the level
+    // at level 2 (the next is 18) with 13 coins: a swarm (8) leaves an expert enough of a start on it, a beginner not
+    const two = field(coins(spent, me, 13), (f) => ({ shooters: f.shooters.map((s) => (s.id === me ? { ...s, level: 2 } : s)) }));
+    expect(hands(two, me, NOW + 100, 1)).toEqual([{ kind: 'send', unit: 'swarm' }]);                    // an expert keeps little back
+    expect(hands(two, me, NOW + 100, 0)).toEqual([]);                                                   // a beginner saves for the level
   });
 
   it('the cannon for a crowd, the frost for a brute a teammate is hurting; a beginner leaves the launcher alone', () => {
@@ -314,32 +307,26 @@ describe('simulated hands', () => {
 });
 
 describe('the picture the screens draw from', () => {
-  it('two paths: the same shape mirrored, side by side, each ending at its team\'s tree', () => {
-    const a = trackLine('race', 0), b = trackLine('race', 1);
-    expect(b).toEqual(a.map((q) => ({ x: FIELD_W - q.x, y: q.y })));
-    for (const q of a) { expect(q.x).toBeLessThan(FIELD_W / 2); expect(q.y).toBeGreaterThan(0); expect(q.y).toBeLessThan(FIELD_H); }
-    expect(trackPoint('race', 0, 0)).toEqual(a[0]);
-    expect(trackPoint('race', 0, 1)).toEqual(a[a.length - 1]);
-    expect(trackPoint('race', 1, 1).x).toBeCloseTo(FIELD_W - a[a.length - 1].x);
-    expect(a.length).toBeGreaterThan(4);                                          // it winds
-  });
-  it('one field: the village street, the same walk from either end, inside the 16:9 map', () => {
-    const F = fieldOf('clash'), line = trackLine('clash', 0);
+  /** Where the first map's street is `along` (0 to 1) from team A's tree. */
+  const along = (t: number) => unitPoint({}, 1, t);
+  it('the village street, the same walk from either end, inside the 16:9 map', () => {
+    const F = FIELD, line = streetLine({});
     expect(F).toEqual({ w: 192, h: 108 });                                       // the map is 1920 x 1080: ten pixels a unit
-    expect(fieldOf('race')).toEqual({ w: FIELD_W, h: FIELD_H });
-    expect(line).toEqual(trackLine('clash', 1));
+    expect(streetLine({ map: 0 })).toEqual(line);
     expect(line.length).toBeGreaterThan(40);                                      // it winds, with rounded corners
     for (const q of line) { expect(q.x).toBeGreaterThan(8); expect(q.x).toBeLessThan(F.w - 8); expect(q.y).toBeGreaterThan(22); expect(q.y).toBeLessThan(F.h - 8); }   // (clear of the top bar)
     // the second half is the first turned half a turn about the middle of the street, (96, 60)
-    const mid = trackPoint('clash', 0, 0.5);
+    const mid = along(0.5);
     expect(mid.x).toBeCloseTo(96);
     expect(mid.y).toBeCloseTo(60);
-    for (const t of [0, 0.2, 0.37]) { const q = trackPoint('clash', 0, t), r = trackPoint('clash', 0, 1 - t); expect(r.x).toBeCloseTo(192 - q.x); expect(r.y).toBeCloseTo(120 - q.y); }
-    expect(trackPoint('clash', 0, 0)).toEqual({ x: 15, y: 87 });                  // team A's tree, bottom left
-    expect(trackPoint('clash', 0, 1)).toEqual({ x: 177, y: 33 });                 // team B's, top right
+    for (const t of [0, 0.2, 0.37]) { const q = along(t), r = along(1 - t); expect(r.x).toBeCloseTo(192 - q.x); expect(r.y).toBeCloseTo(120 - q.y); }
+    expect(along(0)).toEqual({ x: 15, y: 87 });                                   // team A's tree, bottom left
+    expect(along(1)).toEqual({ x: 177, y: 33 });                                  // team B's, top right
+    expect(along(0)).toEqual(line[0]);
+    expect(along(1)).toEqual(line[line.length - 1]);
   });
   it('the village towers: beside the street near their own stretch of it, apart, their feet on the map', () => {
-    const rules = towerClash.validateConfig({}).rules, F = fieldOf('clash');
+    const rules = towers.validateConfig({}).rules, F = FIELD;
     const pts = [0, 1].flatMap((side) => rules.posts.map((_, k) => ({ side, k, q: postPoint(rules, side, k) })));
     for (const { side, k, q } of pts) {
       expect(q.x).toBeGreaterThan(6); expect(q.x).toBeLessThan(F.w - 6); expect(q.y + TOWER_FOOT - 12.6).toBeGreaterThan(14.5);   // (a manned tower clears the top bar)
@@ -350,43 +337,37 @@ describe('the picture the screens draw from', () => {
     }
     for (let a = 0; a < pts.length; a++) for (let b = a + 1; b < pts.length; b++) expect(Math.hypot(pts[a].q.x - pts[b].q.x, pts[a].q.y - pts[b].q.y), `${a} ${b}`).toBeGreaterThan(11);
   });
-  it('posts stand beside the path inside the picture, apart from each other; the reach is a stretch of the path', () => {
-    for (const rules of [towerRace.validateConfig({}).rules]) {
-      const pts = [0, 1].flatMap((side) => rules.posts.map((_, k) => postPoint(rules, side, k)));
-      for (const q of pts) { expect(q.x).toBeGreaterThan(2); expect(q.x).toBeLessThan(FIELD_W - 2); expect(q.y).toBeGreaterThan(2); expect(q.y).toBeLessThan(FIELD_H - 2); }
-      for (let i = 0; i < pts.length; i++) for (let j = i + 1; j < pts.length; j++) expect(Math.hypot(pts[i].x - pts[j].x, pts[i].y - pts[j].y), `${rules.layout} ${i} ${j}`).toBeGreaterThan(6);
-      const on = unitPoint(rules, 0, rules.posts[3]), off = postPoint(rules, 0, 3);
-      expect(Math.hypot(on.x - off.x, on.y - off.y)).toBeCloseTo(POST_OFF);
-      const piece = stretch(rules, 0, rules.posts[3] - rules.range, rules.posts[3] + rules.range, 8);
+  it('an elf\'s reach is a stretch of the street', () => {
+    const rules = towers.validateConfig({}).rules;
+    for (const side of [0, 1]) {
+      const piece = stretch(rules, side, rules.posts[3] - rules.range, rules.posts[3] + rules.range, 8);
       expect(piece).toHaveLength(9);
-      expect(piece[0]).toEqual(unitPoint(rules, 0, rules.posts[3] - rules.range));
-      expect(trackLength(rules.layout)).toBeGreaterThan(FIELD_W * 0.8);
+      expect(piece[0]).toEqual(unitPoint(rules, side, rules.posts[3] - rules.range));
+      expect(piece[8]).toEqual(unitPoint(rules, side, rules.posts[3] + rules.range));
     }
-    expect(besidePoint('race', 1, 0.3, 4).x).toBeCloseTo(FIELD_W - besidePoint('race', 0, 0.3, 4).x);
   });
-  it('post numbers and the pad\'s left and right: on the one field team A\'s run the other way, so lower is left for both', () => {
-    const race = towerRace.validateConfig({}).rules, clash = towerClash.validateConfig({}).rules;
-    expect([0, 7].map((k) => postNumber(race, 0, k))).toEqual([1, 8]);
-    // the one street winds, so a pad says forward and back: post 1 is each team's front post, by the middle
-    expect([0, 7].map((k) => postNumber(clash, 0, k))).toEqual([1, 8]);
-    expect([0, 7].map((k) => postNumber(clash, 1, k))).toEqual([1, 8]);
-    expect([hopLabel(clash, -1), hopLabel(clash, 1)]).toEqual(['Hop back', 'Hop forward']);
-    expect([hopLabel(race, -1), hopLabel(race, 1)]).toEqual(['Hop left', 'Hop right']);
-    for (const side of [0, 1]) { expect(padDir(clash, side, 1)).toBe(-1); expect(padDir(clash, side, -1)).toBe(1); }
-    expect(padDir(race, 0, -1)).toBe(-1);
-    // back on the pad is nearer the team's own tree, for both teams (further along the walk their foes make)
-    for (const side of [0, 1]) { const back = 3 + padDir(clash, side, -1); expect(clash.posts[back]).toBeGreaterThan(clash.posts[3]); }
+  it('the teams by name, post numbers and the pad\'s two hop buttons: back toward a team\'s own tree, forward toward the middle', () => {
+    const rules = towers.validateConfig({}).rules;
+    expect(TEAM_NAMES).toEqual(['Red elves', 'Green elves']);                     // side 0 (team A) is red
+    // the street winds, so a pad says forward and back: post 1 is each team's front post, by the middle
+    expect([0, 7].map((k) => postNumber(rules, 0, k))).toEqual([1, 8]);
+    expect([0, 7].map((k) => postNumber(rules, 1, k))).toEqual([1, 8]);
+    expect([hopLabel(-1), hopLabel(1)]).toEqual(['Hop back', 'Hop forward']);
+    expect(padDir(1)).toBe(-1); expect(padDir(-1)).toBe(1);
+    // back on the pad is nearer the team's own tree (further along the walk their foes make)
+    const back = 3 + padDir(-1);
+    expect(rules.posts[back]).toBeGreaterThan(rules.posts[3]);
     const f = { shooters: [{ id: 'a', side: 0, post: 2 }, { id: 'b', side: 0, post: 3 }, { id: 'c', side: 1, post: 1 }] } as unknown as PathField;
-    expect(hopTarget(f, race, 'a', 1)).toBe(4);
-    expect(hopTarget(f, race, 'a', -1)).toBe(1);
-    expect(hopTarget(f, race, 'b', 1)).toBe(4);
-    expect(hopTarget({ shooters: [{ id: 'a', side: 0, post: 0 }] } as unknown as PathField, race, 'a', -1)).toBeNull();
+    expect(hopTarget(f, rules, 'a', 1)).toBe(4);
+    expect(hopTarget(f, rules, 'a', -1)).toBe(1);
+    expect(hopTarget(f, rules, 'b', 1)).toBe(4);
+    expect(hopTarget({ shooters: [{ id: 'a', side: 0, post: 0 }] } as unknown as PathField, rules, 'a', -1)).toBeNull();
     expect(protoClock({ stage: 'done', field: { asOf: 5 } as PathField }, 99)).toBe(5);
     expect(protoClock({ stage: 'running', field: { asOf: 5 } as PathField }, 99)).toBe(99);
   });
 });
 
-describe('the one field: toys getting round each other on the shared screen', () => {
+describe('toys getting round each other on the shared screen', () => {
   const C = CLASH_PATHS;
   const toy = (id: string, foe: number, pos: number, more: Partial<PathUnit> = {}): PathUnit => ({ id, foe, kind: 'soldier', pos, hp: 12, max: 12, v: 0.05, ...more });
   const posOf = (u: PathUnit) => u.pos;
@@ -428,8 +409,8 @@ describe('the one field: toys getting round each other on the shared screen', ()
   });
 });
 
-describe('the one field: the village maps', () => {
-  const C = CLASH_PATHS, F = fieldOf('clash');
+describe('the village maps', () => {
+  const C = CLASH_PATHS, F = FIELD;
   const rules = (map: number) => ({ ...C, ...mapRules(map) });
 
   it('there is the first map and eight with forks; a map the set does not have is the first', () => {
@@ -496,7 +477,7 @@ describe('the one field: the village maps', () => {
   it('a game picks its map from its seed, and the rules get that map\'s forks and post branches; a config can name one', () => {
     const start = (seedRng: () => number, cfg: Record<string, unknown> = {}) => {
       const g = table(4); const ctx = { now: NOW, rng: seedRng, duelists: ['p1', 'p2'] as [string, string], mode: 'captain_teams' as const, instanceId: 'x', participants: ['p1', 'p2', 'p3', 'p4'], connected: () => true, players: g.players! } as unknown as MatchCtx;
-      return (towerClash.createInitialState(ctx, towerClash.validateConfig(cfg)).state as ProtoState).cfg.rules;
+      return (towers.createInitialState(ctx, towers.validateConfig(cfg)).state as ProtoState).cfg.rules;
     };
     const seen = new Set<number>();
     for (let i = 0; i < 60; i++) { const r = rng(i + 1); const rules = start(r); seen.add(rules.map!); expect(rules.forks?.length ?? 0).toBe(rules.map ? 2 : 0); expect(rules.postLanes).toEqual(mapRules(rules.map!).postLanes); }
@@ -504,9 +485,8 @@ describe('the one field: the village maps', () => {
     const named = start(rng(3), { rules: { map: 4 } });
     expect(named.map).toBe(4);
     expect(named.forks).toEqual(mapRules(4).forks);
-    // two paths: no map, no forks
-    const g = table(4); const ctx = { now: NOW, rng: rng(2), duelists: ['p1', 'p2'] as [string, string], mode: 'captain_teams' as const, instanceId: 'x', participants: ['p1', 'p2', 'p3', 'p4'], connected: () => true, players: g.players! } as unknown as MatchCtx;
-    const race = (towerRace.createInitialState(ctx, towerRace.validateConfig({})).state as ProtoState).cfg.rules;
-    expect(race.map).toBeUndefined(); expect(race.forks).toBeUndefined();
+    // the first map: no forks, and no post beside a branch
+    const first = start(rng(3), { rules: { map: 0 } });
+    expect(first.map).toBe(0); expect(first.forks).toBeUndefined(); expect(first.postLanes).toBeUndefined();
   });
 });

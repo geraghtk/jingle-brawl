@@ -1,138 +1,162 @@
 # Elf Tower Wars
 
-Two teams each own a workshop on the TV, with three lanes between them. In each round the team plans (spends energy on towers and on toys lined up at the door), then both armies march out and everyone watches the TV with a snowball, a shield and a two-person avalanche in hand. Every toy that reaches the other workshop hurts it. It supports `captain_teams` only (`supportedModes` in `web/src/core/minigames/towers/towers.ts`): the two duelists captain the teams, dealt by `web/src/core/minigames/engines/teams.ts`, and play like everyone else.
+"You are the tower." One street winds through Santa's village between the two teams' Christmas trees. Wind-up toys of both teams march at the other tree to take the presents from under it; where two meet they bump, then get past each other. Every player is an elf with a launcher on a post beside the street, on their own team's half, and throws by themselves at toys in range. There is no plan phase, no round and no turn: waves never stop and each is sturdier. The phone is a pad of seven buttons that never move, and never says when to press.
 
-Game id: `elf_tower_wars`. There are no jobs: every player has every move and their own energy.
+Game id: `elf_tower_wars`. It supports `captain_teams` only: the two duelists captain, `web/src/core/minigames/engines/teams.ts` deals everyone else, and a short team's fill-in bot is one more elf. The teams read "Red elves" (side 0, team A) and "Green elves" (side 1, team B) on every screen (`TEAM_NAMES` in `view.ts`). It holds 8 (`maxPlayers`, four a side) with `bestOf` 3: at a bigger table it is a best of three with a new crew each round, as Mecha Santa Mayhem and the Conveyor are.
 
 ## How it plays
 
-The game is played in rounds of two halves (`phase` in `TowerState`), until a workshop falls. `rounds` (8) is the most it may take.
+- **Presents.** Each team has 10 (`lives`). A toy that reaches a tree takes one; a brute takes 3 (`leak`). A team with none left loses at once.
+- **The bell.** At 90 s (`bellMs`) the team with more presents wins. Level at the bell is sudden death (`stage` becomes `sudden`): play goes on and the next present taken decides. 30 s later (`suddenMs`) it is called off: whoever stopped more toys wins, and dead level is `requires_tiebreaker` (the host decides).
+- **Waves.** One every 9 s (`waveMs`), the first 2 s in (`firstWaveMs`). Each wave both teams' toys set out from their own tree at the other. What a wave is made of follows from the game's seed (`waveOf`), the same for both teams: soldiers (two, and one more every third wave), from wave 3 sometimes four mice, every fourth wave a brute. Every wave is 25% sturdier than the first (`toughen`). A bigger table meets sturdier toys, not more of them (`crowd`: the bigger team's size over two).
+- **Elves.** Every player stands on one of their team's 8 posts (`posts`), along the team's own half of the street; the first reaches the middle, where two waves meet. Two never share one. An elf throws at the toy furthest along within its range (`range`, 0.1 of the street) without anyone pressing anything.
+- **A smaller team throws harder**: by the bigger team's size over its own (`power`, `smallPower`; `evenUp` 1 is all of that).
+- **Coins.** Each player has a purse of their own (`purse`, 4 to start). A stopped toy pays its bounty, shared evenly between the members of the team who are here (`active`); a dropped phone's share goes to its teammates. Every member also earns 2 a wave (`trickle`). A toy that a player paid for pays no bounty, and neither does a toy no elf ever hit (one that fell in a bump with another toy).
 
-1. `plan`: the field stands still. At the start each team gets its share of the round's energy (`paid`, `incomeOf`). Each player has six cards: three toys (soldier, mice, teddy tank) and three towers (snow, cannon, frost). A player picks a card, then taps where it goes. A toy lines up at the door of a lane (`queue`, shown on every screen, at most `maxQueue` a lane). A tower goes on one of the team's spots at once. The same tower again on its spot goes up a level (to `maxLevel` 3). A dearer kind replaces a cheaper one. Each player pays from their own energy. A player presses Done (`done`) when ready. When every player who is here has said Done, the march starts after `doneMs`. Otherwise it starts when `planMs` runs out.
-2. `march` (`toMarch`): the queued toys of both teams walk out one behind the other, in the order they were played, and the battle runs. The phone is quiet: "Watch the TV!" and three reactions (below). Plan moves are refused in a march, and reactions are refused in a plan.
+The seven buttons (an action is checked by the room; a phone only says what was pressed):
 
-A march ends when the last toy is home or down, never while one is walking. It is not allowed to end before `minMarchMs`. `marchMs` is only a backstop. Then the next round's plan begins.
+| Button | Action | What it does |
+| --- | --- | --- |
+| Hop back, Hop forward | `{ kind: 'hop', dir }` | The elf runs to the next free post that way, past an occupied one: back toward the team's own tree, or forward toward the middle. It does not throw for 1 s (`hopMs`). |
+| Switch | `{ kind: 'switch' }` | Snowball, cannon, frost, and round again. Free; no throwing for 1.5 s (`switchMs`). |
+| Big One | `{ kind: 'big' }` | A charged shot at the toy furthest along within 1.5 ranges: 12 for each level. Ready again after 6 s (`bigMs`). With nothing in reach it is thrown away and charges again all the same. |
+| Send swarm, Send brute | `{ kind: 'send', unit }` | Pays from the presser's own purse for toys that set out with the team's own next wave: four mice for 8, a brute for 11. At most 6 groups a team wait for one wave (`maxQueue`). |
+| Level up | `{ kind: 'level' }` | Pays 10, then 18, from the presser's own purse. Each level is half as hard again; three is the top. A frost launcher reaches further instead. |
 
-What happens on the field (`web/src/core/minigames/engines/lanes.ts`, a fixed-step simulation, `stepMs` 100, advanced lazily by `advance`):
+The launchers: the snowball hurts one toy (5 a second). The cannon hurts less (3 a second) and everything within 0.05 of its target too, so it is for a pack of mice. The frost hurts nothing and halves the pace of toys in range, so it is for a brute someone else is hurting.
 
-- Toys walk a lane towards the other workshop. The armies pass; only towers, a thrown snowball and a shield stop toys.
-- A tower hits the toy nearest its base within reach (`targetOf`). A cannon has `splash`: a pack of mice dies to it, a teddy tank shrugs it off, and a pack swamps a one-at-a-time snow tower. A frost lamp does no damage and slows toys in reach.
-- A workshop throws at what gets close (`guard`, within `guardReach`), in every lane. A lone toy limps in; a tower in front of the workshop stops it. Attacks have to be massed or timed.
-- Toys are sturdier each round: a toy sent in round `r` has `hp * (1 + toughen * (r - 1))`. Its health bar is measured against what it set out with (`healthOf`, `max`).
-- Snowball (`zap`): hits the biggest toy in reach on the path, by health it set out with, and of those the one nearest your workshop (`zapTarget`). Nobody picks a toy on a phone. Only the path is sent.
-- Shield: closes a lane for `shieldMs`; whatever arrives is stopped.
-- Avalanche (`combo`): the first player arms a lane, a second different player on the same lane within `comboMs` sets it off, and everything of theirs on your half takes the damage. Alone it fizzles; with one player on the team a single press is enough.
+Two toys of opposite teams that meet bump, one against one (`pairs`): they stand and knock each other about for 0.9 s (`bumpMs`), then step round each other and walk on. A toy bumps once (`done`): after its bump it keeps to its own side of the street and walks past every toy it meets, so a wave gets through a wave in a couple of seconds instead of every toy stopping for every toy. A sturdier toy hits as much harder, so two of a kind come out of a bump the same and a brute barges through a mouse. Presents are taken at the trees and nowhere else. (The engine has a rule for fighting over the street itself: as a wave ends, the team whose toys got further along it takes a present, `street`, `streetWinner`, `STREET_RULE`. The game does not play it.)
+
+The street may fork (`forks`): for a stretch in each half it runs two ways round a block. Each toy takes one branch or the other by chance (`unitLane`: from the game's seed and the toy, so every screen agrees). Toys on different branches do not meet. A post beside a branch (`postLanes`) reaches only that branch, a cannon's blast and a frost launcher's cold stay on it, and a post where the street is one reaches both branches near a fork's ends (`branchOf`, `postBranch`, `together`). So a team has to see which way the toys went and hop to the towers that matter.
+
+At a relaxed pace (`RELAXED` in `web/src/core/minigames/pace.ts`) every toy walks a fifth slower and the bell rings at 110 s.
+
+## Numbers
+
+`ProtoConfig` in `web/src/core/minigames/towerproto/towerproto.ts` (game version `3`); the street's numbers are `rules`, a `PathParams` (`CLASH_PATHS` in `web/src/core/minigames/engines/paths.ts`, rules version `3`).
+
+| Setting | Value | |
+| --- | --- | --- |
+| `bellMs` / `suddenMs` | 90000 / 30000 | The bell, and how long sudden death may last |
+| `tickMs` | 400 | How often the room wakes while toys are walking |
+| `rewardBase` | 1 | Party points for each member of the winning team |
+| `rules.lives` | 10 | Presents a team |
+| `rules.range` | 0.1 | An elf's reach along the street, either way |
+| `rules.posts` | 8 a team | Along the team's own half, from 0.57 to 0.92 of the line its foes walk |
+| `rules.weapons` | snowball 5, cannon 3 with splash 0.05, frost slows to half | Hurt a second |
+| `rules.units.soldier` | health 12, pace 0.05, takes 1, bounty 2 | The street takes it 20 s |
+| `rules.units.mouse` | health 5, pace 0.065, takes 1, bounty 1 | Close together, so a cannon catches several |
+| `rules.units.brute` | health 40, pace 0.03, takes 3, bounty 5 | |
+| `rules.sends` | swarm: 4 mice for 8; brute: 1 for 11 | |
+| `rules.toughen` | 0.25 | More health each wave |
+| `rules.levelUp` / `levelCosts` | 0.5 / 10, 18 | |
+| `rules.big` / `bigReach` / `bigMs` | 12 / 1.5 / 6000 | |
+| `rules.purse` / `trickle` | 4 / 2 | |
+| `rules.meleeReach` | 0.03 | How near two toys are when they have met |
+| `rules.bumpMs` | 900 | How long two toys that have met knock each other about before they step round each other |
+| `rules.street` | absent | The street is not fought over. `STREET_RULE` (0.02) is how much further a team's toys would have to get than the other's to take a present as a wave ends |
+| `rules.evenUp` | 1 | How much of the bigger team's size over its own a smaller team's throws make up |
+| `rules.sturdy` | 1 | Every toy's health, times this (a knob for trying a tougher field) |
+| `rules.map` | from the seed | Which village map (see "The maps") |
 
 ## Files
 
 | File | What it holds |
 | --- | --- |
-| `web/src/core/minigames/towers/towers.ts` | The game definition: config, state, plan and march, energy, the ending, simulated hands (`handOffers`, `thoughtful`, `watchful`), the public view |
-| `web/src/core/minigames/towers/view.ts` | `TowerView`, `Queued`, `energyOf`, `fieldClock`, `towerView()` |
-| `web/src/core/minigames/engines/lanes.ts` | Theme-free lane battle: `send`, `build`, `zap`, `shield`, `arm`, `advance`, `unitAt`, `healthOf`, `zapTarget`, `DEFAULT_LANES` |
-| `web/src/core/minigames/engines/teams.ts` | Dealing the two teams |
-| `web/src/player/TowerCard.tsx` | The phone: a map of the lanes, six plan cards, three reaction cards, Done |
-| `web/src/host/TowerStage.tsx` | The TV: the field, workshops, gates, toys, towers, energy per player, plan clock |
-| `web/src/ui/towers/art.tsx` | Pictures and names (`UnitArt`, `TowerArt`, `WorkshopArt`, `towerPiece`, card hints) |
-| `web/src/ui/towers/motion.ts` | Tower kick and toy stagger timings |
-| `web/src/ui/towers.css` | Styles; `.tw-hud` has a fixed height |
-| `web/public/art/towers/` | The pictures: each team piece saved twice, `-a` for team A and `-b` for team B (reds turned green) |
-| `tools/art/towers.py` | Generates that art |
-| `web/src/sim/towers-sim.ts`, `web/src/sim/towers-report.ts` | `npm run analyze:towers`: battles played by the shared simulator (`arena-sim.ts`), with hands that lean (`handOffers`) |
-| `web/src/sim/towers-toys.ts`, `web/src/sim/towers-toys-report.ts` | The toy study: the same battles, with a watcher that follows every toy to its end |
-| `web/src/core/minigames/towers/towers.test.ts` | Engine, rules and simulated-hand tests |
-| `web/src/ui/towers/art.test.ts`, `web/src/ui/towers/motion.test.ts` | Pictures exist and motion timings |
-| `e2e/towers.spec.js` | The game on real pages from the Game Lab |
-| `tools/shots/tv-audit.mjs`, `tools/shots/burst.mjs`, `tools/shots/sheet.py` | TV audit at several window sizes, burst capture, contact sheet |
+| `web/src/core/minigames/engines/paths.ts` | The theme-free engine: a fixed-step simulation (`stepMs` 100) advanced lazily by `advance`, waves from a seed, bumps, forks, `hop`, `switchWeapon`, `bigShot`, `sendUnits`, `levelUp`, `unitAt`, `alongOf`, `shiftPaths` |
+| `web/src/core/minigames/towerproto/towerproto.ts` | The definition (`towers`) and its rules text (`TOWER_RULES`): the bell, sudden death, the result, simulated hands (`handOffers`) |
+| `web/src/core/minigames/towerproto/view.ts` | `ProtoView`, `protoView()`, `TEAM_NAMES`, and the picture: the street and where posts stand (`streetLine`, `unitPoint`, `postPoint`, `postNumber`, `padDir`, `hopLabel`), and how a toy steps round another (`sidestep`, `knocked`, `unitPointBeside`, `LANE`) |
+| `web/src/core/minigames/towerproto/maps.ts` | The maps with forking streets (`VILLAGE_MAPS`): each street's line, its forks' other branches, its tower spots and which branch each post is beside. Written by `tools/art/village/streets.py --ts`, not by hand |
+| `web/src/host/TowerProtoStage.tsx` | The shared screen: the top bar (each team's presents, what waits to walk at it, every purse, the clock) over the field |
+| `web/src/host/VillageField.tsx`, `web/src/ui/villageArt.ts`, `web/public/art/village/map.webp` | The field as Santa's village: the painted map, towers, toys, what is thrown; the names and sizes of its pictures |
+| `web/src/player/TowerProtoCard.tsx` | The phone's pad |
+| `web/src/ui/towerproto.css` | Styles |
+| `web/src/ui/Briefing.tsx` | `HOW_TO.elf_tower_wars`: the three lines of the briefing (the rule pages carry them word for word) |
+| `web/src/sim/towerproto-sim.ts`, `web/src/sim/towerproto-report.ts`, `web/src/sim/towerproto-matchups.ts` | `npm run analyze:towers`: games played by the shared simulator (`arena-sim.ts`) with the game's own measures; `-- --matchups`: the table of what stops what, a toy past one tower |
+| `web/src/sim/towerproto-balance.ts`, `web/src/sim/towerproto-sizes.balance.ts`, `web/src/sim/towerproto-maps.balance.ts`, `web/src/sim/towerproto-choices.balance.ts` | The bands its balance must stay within (`npm run test:balance`) |
+| `web/src/core/minigames/engines/paths.test.ts`, `web/src/core/minigames/towerproto/towerproto.test.ts`, `web/src/sim/towerproto-sim.test.ts`, `web/src/sim/towerproto-matchups.test.ts`, `web/src/ui/villageArt.test.ts` | Tests |
+| `e2e/towerproto.spec.js` | The game on real pages from the Game Lab |
+
+## The maps
+
+A game is played on one of nine maps, picked from the game's seed in `createInitialState` (`seed % MAP_COUNT`; a config may name one with `rules.map`). The rules carry the map's number, its forks and its posts' branches (`mapRules`).
+
+- **Map 0** is the first map: `CLASH` and `CLASH_POSTS` in `view.ts`, painted as `map.webp`, no fork.
+- **Maps 1 to 8** (`maps.ts`, painted as `map-1.webp` to `map-8.webp`) each have a fork in either half: four layouts (`LAYOUTS` in `tools/art/village/streets.py`), and each again upside down. A fork is a block the street goes two ways round, both as long: the main line turns at one corner, the other branch goes straight on and turns at the opposite corner.
+- Every street is the same walk from either end (its second half is its first turned half a turn about (96, 60)), and the rules are in shares of the street, not units of the map, so a longer street plays the same and only looks faster.
+- The village round a street is laid out by the composer: parks in the roomiest open spots (a pond in the biggest), houses, pines and odds and ends where there is room on the red half, each with its twin in green on the other, and each tower on the side of its post that is clear of every stretch of street, the edges and the other towers.
+- `streetOf`, `unitPoint(p, foe, pos, lane)`, `unitPointBeside`, `stretch` and `reachLines` in `view.ts` draw from the map the rules name.
+
+To add or change a map: edit `LAYOUTS`, run `python tools/art/village/streets.py --sheet out.png` (it says if two stretches are too close), bake with `compose.py --street N`, then `streets.py --ts`. `tools/art/village/README.md` has the steps.
+
+## On the shared screen: Santa's village
+
+The field is drawn as a village (`VillageField.tsx`).
+
+- **The map** (the first is `web/public/art/village/map.webp`, 2688 x 1512; the others are described under "The maps"): snow, the cobbled street winding from the red elves'
+  Christmas tree (bottom left) to the green elves' (top right), parks, a pond, workshops. Red roofs are on the left
+  half, green on the right. Its middle 1920 x 1080 is the play area, which is always whole on the screen; the
+  village is painted a fifth further on every side, so a screen that is not 16:9 shows more village, never a bar.
+  The top bar floats over the top of the play area, and the map keeps that strip and every tower's spot clear.
+- **Units.** Everything is placed in the play area's units, 192 x 108 (`FIELD`): ten of the map's pixels to
+  one. The first map's street is `CLASH` in `view.ts`: six corners, mirrored by a half turn about (96, 60), rounded three
+  times. These are the corners the map was painted from, so a change to either needs the other. The cobbles are
+  11.6 units wide (`STREET_WIDTH`; `ROAD` in the composer): room for two toys to pass.
+- **Towers** stand at the map's tower spots (`postPoint`), by turns either side of the street. A post nobody stands on is a
+  bare tower with its number; where an elf stands the tower carries that elf's launcher (a catapult, a brass
+  cannon, an ice crystal: `towerArt`) and the player's face is on its wall, with a gold star on the tower's foot for each level (one to three). Every tower
+  flies its team's pennant. A hop slides the face to the next tower. A face is layered with its tower.
+- **Toys** are wind-up soldiers, clockwork mice (the swarm) and teddy bears (the brute), each in red or green
+  (`toyArt`), on a disc of the team's colour, facing the way they march, with a health bar once hurt. Toys,
+  towers and faces are layered by how far down the picture their feet are: a toy higher up the picture passes
+  behind a tower and its elf's face, one lower down passes in front of both.
+- **Toys that meet** walk down the middle of the street until they bump. For the first part of the bump both
+  rattle on the spot with a bonk star between them; then each edges to its own right (`LANE`, 2.7 units) and they
+  pass shoulder to shoulder. A toy that has had its bump keeps right whenever one comes the other way, as does the
+  one coming, and each is back in the middle once clear (`sidestep`).
+- **A present stolen.** A toy that reaches a tree holds a present up over its head with a hop (a box in the colour
+  of the team it was taken from, gold ribbon), then scampers back down the street and fades, while the number
+  taken floats up from the tree (`STEAL_MS`, 1.9 s; a swarm's thieves stand a little apart).
+- **What flies.** A snowball and a cannonball arc from the top of the tower to the toy with a tail behind them: the
+  snowball bursts into a splat of snow, the cannonball leaves a puff of smoke at the tower and lands in an orange
+  blast. A frost launcher blows a stream of snowflakes at each toy it is slowing (up to three), and a slowed toy
+  turns blue and steps slowly. The Big One is a gold bolt that lands with a star and a ring. A stopped toy is a puff
+  of snow. Each elf's reach is a faint band of its team's colour on the cobbles.
+- The field is its own layer (`isolation`), so nothing on it can show over the ending's card.
+
+The map and sprites are made by `tools/art/village/compose.py` (how: `tools/art/village/README.md`). The rule page's picture and the wheel's slice are the village's snowball tower (`web/public/art/village/tower-snowball.webp`).
+
+Not built: sound cues, the phone in the village's look, an end-of-game picture of its own.
 
 ## State and view
 
-`TowerState` (server only): `cfg`, `stage` (`running`, `overtime`, `done`), `phase`, `round`, `phaseAt`, `phaseEndsAt`, `field` (units, both sides' `hp`, towers, cooldowns), `queue`, `teams` (two `TeamState`: `purses`, `active`, `done`, `credit`), `winner`.
+`ProtoState` (server only): `cfg`, `stage` (`running`, `sudden`, `done`), `startedAt`, `endsAt` (the bell; in sudden death, when it is called off), `field`, `teams`, `winner`. The `field` (`PathField`) has `asOf`, `seed`, `wave`, `nextWaveAt`, `units`, `shooters` (one a player: `post`, `weapon`, `level`, `idleUntil`, `bigAt`), `queue` (what was paid for and waits for the next wave), two `sides` (`lives`, `power`, `members`, `active`, `purses`, and counts) and the last 16 `events`.
 
-`TowerView`: the same without secrets (there are none): `stage`, `phase`, `round`, `rounds`, `phaseAt`, `phaseEndsAt`, `winner`, `rules` (the `LaneParams`, so a screen needs no copy of the numbers), `field`, `queue`, per team `purses`, `active`, `done`. A phone also gets `myTeam`. Side 0 is team A, with its workshop on the left.
+`ProtoView` is the same without `cfg`: `stage`, `sudden`, `startedAt`, `endsAt`, `winner`, `rules`, `field`, `teams`. A phone also gets `myTeam` and `myPurse`. Side 0 is team A.
+
+A toy is described from the side it walks at: `foe` is that side and `pos` how far it has got (0 where it set out, 1 that side's tree). `alongOf` turns that into a place on the street, from team A's tree (0) to team B's (1).
+
+The result's `performance` carries the presents left, toys stopped, sends, levels, the hurt by what did it, the waves, the length, the engine's version and the map.
 
 Gotchas:
 
-- Views drop empty lists and maps. Read through `towerView()`.
-- In `plan`, the field stands still. A screen draws the field at `fieldClock(v, now)`, which is `field.asOf` during a plan and `now` during a march. In a march, a screen glides each toy from its position at `field.asOf` with `unitAt`.
-- Energy comes only at the start of a round and goes down only when spent (`energyOf`). There is no clock in it. Unspent energy is kept, up to `purse.max`.
-- A dropped phone gets no share of the next round's energy: it goes to teammates who are here (`active`, `present`).
-- The room wakes every `tickMs` while toys are on the field, and early to end an empty march (`deadlines`).
-- The top and bottom lanes have a gate at each end, and toys come out of it. The middle lane's toys step out of the workshop's side (`gateAt`, `MID_GATE_AT`, `shownAt` in `web/src/host/TowerStage.tsx`). A toy still behind its gate is not drawn.
-- The phone sends only the path. Anything else in a `zap` action is dropped by `parse`.
-- The phone never loads three.js (this game has none); the TV is HTML and CSS in `cqh` units.
-- The engine has a `patch` (mend the workshop) that the game does not expose.
+- Views drop empty lists and maps. Read through `protoView()`.
+- A screen glides each toy on from `field.asOf` with `unitAt`; in a bump its pace is 0.
+- An elf's reach is a stretch of the street, not a circle: on a winding street a circle would cover a stretch it does not reach. The shared screen draws the stretch.
+- The street winds through the village from team A's tree (bottom left) to team B's (top right), the second half the first turned half a turn. Left and right mean nothing on it, so the pad's hop buttons say Hop back (toward the team's own tree) and Hop forward (toward the middle) (`hopLabel`, `padDir`), and post 1 is each team's front post.
+- Nothing in the engine draws a random number: the same state and the same presses give the same game however often the room wakes.
 
-## Tuning
+## Simulated games
 
-Config is `TowerConfig` (`DEFAULTS` in `towers.ts`); the lane numbers are `rules`, laid over `DEFAULT_LANES` in `lanes.ts` (rules version `1`, game version `2`).
+`npm run analyze:towers -- --games 200` plays it with hands that press what `offers()` says (2 v 2, 3 v 3, 4 v 4, 3 v 4, and a team that only buys toys against one that only levels up). It reports who wins by side, the median length, how games end, the presents left, the sends and levels bought, and which launcher did the hurting. `npm run analyze:towers -- --matchups` prints the table of what stops what (a toy past one tower; pinned in `towerproto-matchups.test.ts`).
 
-| Setting | Default | Why |
-| --- | --- | --- |
-| `rounds` | 8 | The most a battle may take; after that the healthier workshop wins |
-| `planMs` | 12000 | At most, for the plan half |
-| `marchMs` | 45000 | A backstop only; a march lasts until the last toy is home or down |
-| `minMarchMs` | 4000 | So a quiet round still reads as a march |
-| `doneMs` | 1200 | The march starts this long after everyone says Done |
-| `tickMs` | 400 | How often the room wakes while toys are out |
-| `rewardBase` | 1 | Party points for each member of the winning team |
-| `toughen` | 0.5 | Toys get this much sturdier each round, so it cannot end in a stand-off |
-| `income` / `incomeStep` | 16 / 6 | A team's energy in round 1, and more each round; the same for both teams whatever their sizes |
-| `minShare` | 4 | A big table gets more so nobody's share falls under this |
-| `crowd` | 1 | The bigger team gets this much more for each player it has over the smaller (a share split more ways buys less) |
-| `maxQueue` | 5 | Toys one team may line up in one lane in one round |
-| `rules.baseHp` | 16 | A workshop's health; set so nearly every battle ends with a workshop down in about two and a half minutes |
-| `rules.guard` / `guardReach` | 4 / 0.15 | The workshop's own defence, so attacks must be massed or timed |
-| `rules.purse.max` | 24 | The most energy a player can hold |
-| `rules.slots` | `[0.2, 0.38]` | Where towers may stand, from the workshop |
-| `rules.units.soldier` | cost 2, hp 12, speed 0.1, damage 1 | The steady toy |
-| `rules.units.mouse` | cost 3, hp 5, speed 0.13, damage 1, pack of 3 | At 3 it is worth buying next to the soldier and tank |
-| `rules.units.tank` | cost 6, hp 32, speed 0.055, damage 3 | Heavier made it the only toy worth buying, lighter made it arrive too often against a defending team |
-| `rules.towers.snow` | cost 4, dps 6, range 0.09 | At dps 8 only the tank arrives; at 6 the small toys live |
-| `rules.towers.cannon` | cost 7, dps 6, range 0.08, splash 0.06 | The answer to a pack |
-| `rules.towers.frost` | cost 5, dps 0, range 0.14, slow 0.5 | Slows what is in reach |
-| `rules.levelUp` / `maxLevel` | 0.6 / 3 | A tower built again does 60% more per level |
-| `rules.zap`, `zapCost`, `zapMs`, `zapReach`, `zapShare` | 4, 2, 500, 0.55, 0.2 | A snowball takes at least a fifth of what a toy set out with, so it counts against a late tank |
-| `rules.combo`, `comboCost`, `comboMs`, `comboEveryMs`, `comboReach`, `comboShare` | 30, 3, 2500, 20000, 0.6, 0.5 | The avalanche takes at least half of what a toy set out with |
-| `rules.shieldCost`, `shieldMs`, `shieldEveryMs` | 5, 4000, 12000 | One lane closed for a moment, once every 12 s |
-
-Why the reactions scale with a toy's starting health (`zapShare`, `comboShare`, `zapHurt`, `comboHurt`): toys get sturdier every round (`toughen`), and a flat snowball did nothing to a late tank. Without the per-round toughening nobody's workshop falls, so the reactions scale instead.
-
-Re-check balance:
-
-- `npm run analyze:towers -- --battles 200` (default 200): battles played by the shared simulator, each seat pressing what `handOffers` gives for its leaning. Reports length, how often a workshop falls before the bell, whether the quicker team wins, and whether attack or defence is the better buy. Even teams should be about 50/50 and about 80 s to two and a half minutes; uneven team sizes can swing either way.
-- Toy study: `npx vite-node web/src/sim/towers-toys-report.ts -- --battles 300 --match mixed` follows every toy to its end. `--match` is one of `mixed`, `send`, `bdd`, `r2`, `r2v3`, `rounders` (comma lists work). `--tweak '{"tank":{"hp":30}}'` tries a change; `--mode controlled` runs the controlled tables, `--mode check` a self-check, `--mode sweep --tag x` a JSON line per match, `--out dir` saves the tables. Judge a change to a toy or tower on its tables: arrival rate by kind and round, workshop damage per energy, what stopped each kind, what the hands buy per round, and tank arrival by the defence on its lane. All three toys should arrive at similar rates (within about 2 of each other), tanks sent in rounds 2 to 5 should arrive well under half the time, and the match-level numbers must hold. Do not judge by who wins alone.
+Games land on all nine maps, by seed; each game's result says which (`map`). Every game ends with a winner. About seven in ten go to the bell, one or two in ten end with a tree emptied, the rest in sudden death; a team has five or six presents left. Even teams come out level (45 to 52 in 100 over 240 games a size) and no map leans to a side. Three against four is 56 to 44 for the three; two against three 44 to 56. A team that only buys toys loses to one that only levels up three times in four. Bumps do about a tenth of the hurt, the cannon a third, the Big One nearly four tenths, the snowball a sixth. What the simulator finds wrong is a `WANTED` test in the balance files (and in `ROADMAP.md`).
 
 ## Design rules
 
-- Plan, then watch. During a march a phone has only its three reactions, so eyes are on the TV. With everything live at once players stared at their phones.
-- A march has no clock on the screens. It ends when the last toy is home or down, never while one is walking (a bell would stop toys dead mid-lane).
-- Nobody aims on a phone. A snowball goes at the biggest toy in reach on the path, so stopping a tank is a team shout of a path. Aiming buttons pulled eyes back to the phone.
-- The reactions scale with a toy's starting health (`zapShare`, `comboShare`) so they still matter against a late tank.
-- Toys get sturdier each round (`toughen`) so the battle cannot end in a stand-off.
-- A team gets the same energy whatever its size, plus `crowd` for each extra player. Energy comes in lumps at the start of a round, never by the clock.
-- A toy's health bar is measured against what it set out with. Measured against its kind, a sturdy toy's bar stays full while it is hit and towers look as if they do nothing.
-- The TV's top bar has a fixed height (`.tw-hud`). Laying the field out again whenever the bar's contents changed size made the whole battle jump.
-- Towers stand on the verge beside the path, clear of the toys (`.tw-spot`), so they do not look like they hover on the soldiers.
-- Each counter has an answer: a snow tower stops one toy at a time, a cannon stops a pack, a tower built up stops a tank. Judge any change with the toy study tables.
-- Simulated hands play as people do (`thoughtful`: read the queue, keep snowballs back, build where the threat is, raise the shield), because balance is judged by them: hands that never look at the queue give false numbers.
+- Eyes on the shared screen: the phone is the same seven buttons all game and never says when to press; the elf throws by itself.
+- No plan phase and no rounds: the waves never stop, so the street is always moving.
+- A bigger table meets sturdier toys, not more of them, and a smaller team throws harder: a crowd of toys was easy for four and hopeless for two.
+- A toy bumps once and then walks past: when every toy stopped for every toy, the middle of the street jammed.
+- A toy that a player paid for pays no bounty: with a bounty every purchase funded the next.
 - A game never moves chips or gifts: the result recommends rewards and `handoff()` applies them.
-
-## Scoring and rewards
-
-A workshop at 0 health loses (checked in `settle`). If both fall in the same step, the one hit harder fell first and loses; if equal, whoever stopped more toys wins (`stopped`); if equal, the result is `requires_tiebreaker` and the host picks.
-
-If a march ends after the last round (`rounds`), the healthier workshop wins. If level, there is one extra round (`stage` becomes `overtime`, `rounds` goes up by one), once. Still level: whoever stopped more toys, then the host picks, with nobody paid.
-
-The winning team's captain wins the duel, and each member of the winning team gets `rewardBase` Party points (`captainTeams` in `web/src/core/minigames/scoring.ts`). The losing team gets none. `credit` (energy spent) is in the result's `performance` for show only.
-
-## Tests
-
-| Test | Pins |
-| --- | --- |
-| `web/src/core/minigames/towers/towers.test.ts` (the lane battle) | Walking and gliding, arriving and shields, towers target the toy nearest the base, the guard, counters (pack, cannon, levels), the avalanche takes two, frost and snowball, the same battle in one step or many |
-| `web/src/core/minigames/towers/towers.test.ts` (plan, then watch) | A plan opens with the field still and a fair share of energy, planning and queueing rules, the march sends both queues together, a march ends only when the field is empty, sturdier toys and health bars, a battle goes to a fall or eight rounds, nobody waits for nothing, a fallen workshop loses and rewards, last-round and overtime rules, sturdier later toys, reactions in a march, a dropped phone's share, pause, simulated hands play to an end, the duel game starts with four at the table |
-| `web/src/core/minigames/towers/towers.test.ts` (tank and hands) | A snowball takes a share of a tank's starting health, snowballs go at the biggest toy, a phone sends only the path, a tank can be stopped by built-up towers, the all-rounder reads the queue, keeps snowballs back and shields |
-| `web/src/ui/towers/art.test.ts` | Every picture the game draws exists, team colours, a picture for each tower level |
-| `web/src/ui/towers/motion.test.ts` | A tower kicks in time with its shot, toys are out of step with each other |
-| `e2e/towers.spec.js` | A plan (a tower goes up, toys line up), then the march on the TV with quiet phones, a fallen workshop loses |

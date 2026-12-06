@@ -12,18 +12,21 @@ when it is done; what was done is in `CHANGELOG.md`. How the system works is in 
   live page has been fetched, so which shops allow it is unknown.
 - The Setup screen's one Games group (room duels ticked, your own through a card, phone games by who plays), and a
   tied bid settled by one of the ticked phone games instead of a setting of its own.
-- How many each game holds at a big table (`maxPlayers`: 8 for Mecha Santa and the Conveyor, 8 for Pass the Gremlin,
-  10 for Tower Wars, 15 for Sketch-Off; Whack-an-Elf and Ring Toss take everyone), best of three with new crews for
-  Mecha Santa and the Conveyor, and how sitting a game out feels with a real crowd. Not yet tried with people: any
+- How many each game holds at a big table (`maxPlayers`: 8 for Mecha Santa, the Conveyor and Elf Tower Wars, 8 for
+  Pass the Gremlin, 15 for Sketch-Off; Whack-an-Elf and Ring Toss take everyone), best of three with new crews for
+  Mecha Santa, the Conveyor and Elf Tower Wars, and how sitting a game out feels with a real crowd. Not yet tried with people: any
   table above 15. Not built: letting those who are not drawing vote in Sketch-Off.
 - The Play anywhere guide's advice on gifts when apart (`web/public/play-anywhere.html`), and the video-call switch in Setup with the ratings behind it (`web/src/core/minigames/remote.ts`).
 - The room moving the turn on by itself: the pace of the automatic steps with real people (the pause before the
   bids reveal, before the next name is drawn, before an in-app game starts).
 - The drawn player naming their own gift on their phone.
-- Elf Tower Wars on one field in Santa's village (`tower_clash` in the Game Lab with `npm run dev`, or
-  `JB_PREVIEW_GAMES=1`): play it and say when it replaces today's Elf Tower Wars. Not built: sound, the phone in the
-  village's look, the setting for how many play at once. `docs/games/towers-prototype.md`.
-- Elf Tower Wars maps (`docs/games/towers-prototype.md`, "The maps"): nine are baked, eight with forks, and a game
+- Elf Tower Wars in Santa's village (`docs/games/towers.md`): see it move and play it. Not built: sound cues, the
+  phone in the village's look, the win card naming the elves' colour, a setting for how many play at once. Its
+  rule page picture and wheel slice are the village's snowball tower, to look at. Its relaxed pace (toys a fifth
+  slower, the bell at 110 s) has not been balanced. For the owner to say: whether a bump should cost a toy anything
+  (it knocks a little health off both: a tenth of all the hurt), whether a Big One with nothing in reach should be
+  thrown away or refused, and whether a toy a player paid for should pay a bounty (today it pays none).
+- Elf Tower Wars maps (`docs/games/towers.md`, "The maps"): nine are baked, eight with forks, and a game
   picks one from its seed. For the owner to look at and say: which maps stay (a contact sheet, or play them: maps 4
   and 8 are tight in the middle), and whether a host should be able to choose. Not built: a street generator (the
   eight are four layouts and their upside-down twins: a search over a grid found too few good streets), maps drawn
@@ -54,6 +57,9 @@ when it is done; what was done is in `CHANGELOG.md`. How the system works is in 
 - Claude's default model for the AI critic: it is the most capable one; a cheaper one would cost a host less per
   duel (`server/src/critic/providers.ts`, or `JB_ANTHROPIC_MODEL`).
 - Whether Reindeer Ring Toss counts as fine through a shared call (`web/src/core/minigames/remote.ts`).
+- Picture art for the Conveyor's four toy kinds (bear, robot, train, car), to be chosen from takes: today each
+  piece is drawn in code, one small component per piece (`PIECE_ART` in `web/src/ui/conveyorBelt.tsx`), and the
+  creature names' words (`web/src/core/minigames/conveyor/words.ts`) await the owner's yes.
 - Art that still differs in hand: Whack-an-Elf's pop-ups (thin outlines, soft shading) beside the bold stickers;
   the `party` and `swap` icons are weak at small sizes.
 
@@ -91,13 +97,12 @@ Together AI and Mistral AI, and the operator's own endpoint with Ollama (`AI_ART
 
 7. **Balance the simulator has found** (`npm run test:balance`; each is a `WANTED` test that flips when it is fixed).
    These are simulated hands, so each wants a look first: is the game unfair, or is the game's `offers()` foolish?
-   - The Great Gift Conveyor: its simulated hand never fits a wrong piece, so a full crew is too good (four games
-     in ten at a steady table are dead heats settled in overtime): its `offers()` should go wrong by `ctx.skill`.
-   - Elf Tower Wars (today's) and the one-field prototype: the quicker team loses, two or three games in four.
-   - The one-field prototype: a team that only levels up beats one that also buys toys (70 to 30), and one that only
-     buys toys (80 to 20); two against three, the two win one game in three, and three against four, the three win two in three; a table of beginners leaves 4 games in 100 to the host; a table of beginners goes to sudden
-     death nearly nine games in ten; the snowball does under a fifth of the hurt.
-   - Only Ring Toss and the one-field prototype listen to the skill a simulated hand is given; the other games'
+   - Elf Tower Wars: the quicker team loses, about two games in three; a team that only levels up beats one that
+     also buys toys (70 to 30), and one that only buys toys (80 to 20); two against three, the two win one game in
+     three, and three against four, the three win two in three; a table of beginners leaves 4 games in 100 to the
+     host; a table of beginners goes to sudden death nearly nine games in ten; the snowball does under a fifth of
+     the hurt.
+   - Only Ring Toss, Elf Tower Wars and the Conveyor listen to the skill a simulated hand is given; the other games'
      `offers()` ignore it, so "an expert against a beginner" cannot be asked of them yet.
 8. **The simulator, further.** A ledger of where coins and chips come from and go to; ways of playing by name for
    each game (a hoarder, a spender); the party games (Whack-an-Elf, Sketch-Off) and a whole night, which the

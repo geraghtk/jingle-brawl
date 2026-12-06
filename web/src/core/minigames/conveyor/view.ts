@@ -3,35 +3,50 @@
 // `asOf`; a screen draws it where it is now (engines/belt posAt) with no message per frame. A view
 // drops empty lists and maps: normalise with conveyorView(). No DOM, and nothing from the screens.
 import type { Zone } from '../engines/belt';
-import type { PartKind } from './conveyor';
+import type { PartKind, ToyKind } from './conveyor';
 
-export interface ConveyorToyView { id: string; pos: number; want: number[]; fitted: number[]; stowaway: boolean }
+/** A toy on a belt. Kinds are indexes into the view's `kinds`: the toy's own, what each station should get (a boss
+ *  wants another kind at one), the three pieces each station offers, and what has been fitted (-1: nothing yet). */
+export interface ConveyorToyView { id: string; pos: number; kind: number; boss: boolean; want: number[]; choices: number[][]; fitted: number[]; stowaway: boolean }
+/** A creature: what it was meant to be, what went on it and who fitted each piece, how many are wrong, its name. */
+export interface ConveyorCreatureView { id: string; teamId: 'A' | 'B'; kind: number; boss: boolean; want: number[]; fitted: number[]; by: string[]; wrong: number; name: string }
 export interface ConveyorTeamView {
   teamId: 'A' | 'B'; captainId: string; members: string[];
   /** Who works each station, by `parts`. */
   crew: string[][];
   delivered: number; rejected: number; stolen: number;
+  /** Creatures made in all, and the newest few. */
+  made: number; creatures: ConveyorCreatureView[];
   /** How fast the belt runs: its level (shown), and belt lengths a second as of `asOf`. */
   level: number; speed: number; asOf: number;
   toys: ConveyorToyView[];
 }
+/** The creature parade: the line-up, the votes each has, how many have voted, when it closes; `top` once it is over
+ *  (the room's funniest); `myVote` on a phone that has voted. */
+export interface ConveyorParadeView { endsAt: number; candidates: ConveyorCreatureView[]; votes: Record<string, number>; voters: number; top?: string; myVote?: string }
 export interface ConveyorView {
-  stage: 'running' | 'overtime' | 'done'; endsAt: number; quota: number; winner: 'A' | 'B' | null;
-  parts: readonly PartKind[]; variants: number; zones: Zone[];
+  /** `parade`: the winner is settled (`winner`) and the room votes for the funniest creature. */
+  stage: 'running' | 'overtime' | 'parade' | 'done'; endsAt: number; quota: number; winner: 'A' | 'B' | null;
+  kinds: readonly ToyKind[]; parts: readonly PartKind[]; variants: number; zones: Zone[];
   teams: ConveyorTeamView[];
+  parade?: ConveyorParadeView;
   myTeam?: 'A' | 'B' | null;
   /** The stations this phone works (indexes into `parts`). */
   myStations?: number[];
 }
 
+const creature = (c: ConveyorCreatureView): ConveyorCreatureView => ({ ...c, kind: c.kind ?? 0, boss: !!c.boss, want: c.want || [], fitted: c.fitted || [], by: c.by || [], wrong: c.wrong || 0, name: c.name || '' });
+
 /** A view as it arrives: empty lists don't always travel. */
 export function conveyorView(raw: unknown): ConveyorView {
   const v = (raw || {}) as ConveyorView;
+  const parts = v.parts || [];
   return {
-    ...v, parts: v.parts || [], zones: v.zones || [], myStations: v.myStations || [],
+    ...v, kinds: v.kinds || [], parts, zones: v.zones || [], myStations: v.myStations || [],
     teams: (v.teams || []).map((t) => ({
-      ...t, members: t.members || [], crew: (v.parts || []).map((_, k) => t.crew?.[k] || []),
-      toys: (t.toys || []).map((y) => ({ ...y, want: y.want || [], fitted: y.fitted || [], stowaway: !!y.stowaway })),
+      ...t, members: t.members || [], crew: parts.map((_, k) => t.crew?.[k] || []), made: t.made || 0, creatures: (t.creatures || []).map(creature),
+      toys: (t.toys || []).map((y) => ({ ...y, kind: y.kind ?? 0, boss: !!y.boss, want: y.want || [], choices: parts.map((_, k) => y.choices?.[k] || []), fitted: y.fitted || [], stowaway: !!y.stowaway })),
     })),
+    ...(v.parade ? { parade: { ...v.parade, candidates: (v.parade.candidates || []).map(creature), votes: v.parade.votes || {}, voters: v.parade.voters || 0 } } : {}),
   };
 }

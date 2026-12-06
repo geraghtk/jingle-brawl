@@ -4,16 +4,16 @@
 // hopper and into the checker at the far end; and beside it the sleigh filling up and the reject bin.
 // Like the belt itself (ui/conveyorBelt.tsx) it decides nothing: a toy is drawn where it is NOW from
 // the view; the sparks, stamps and "+1"s are read off what changed between two views (so are a toy's
-// little squash as a piece snaps on, the raccoon turning up and being shooed off, and the toy that
-// tumbles into the bin).
+// little squash as a piece snaps on, its shake when a wrong one does, the raccoon turning up and being
+// shooed off, the toy that tumbles into the bin and the creature that tumbles out of its own chute).
 import { useEffect, useRef, useState } from 'react';
 import type { MutableRefObject } from 'react';
 import { posAt, zoneOf } from '../core/minigames/engines/belt';
-import type { PartKind } from '../core/minigames/conveyor/conveyor';
-import type { ConveyorTeamView, ConveyorToyView, ConveyorView } from '../core/minigames/conveyor/view';
+import type { ConveyorCreatureView, ConveyorTeamView, ConveyorToyView, ConveyorView } from '../core/minigames/conveyor/view';
 import { Avatar } from './avatar';
-import { PART_NAMES } from './conveyor';
-import { ToyCar } from './conveyorBelt';
+import { secsLeft } from './clock';
+import { stationName, TEAM_COLORS } from './conveyor';
+import { CreatureFigure, Toy, ToyTag } from './conveyorBelt';
 
 const NONE = -1;
 const INK = '#1d2a3a';
@@ -23,13 +23,15 @@ export interface Worker { name: string; avatar?: string | null }
     left the belt (a shooed raccoon) and where it was. */
 type Fx = { id: number; kind: 'good' | 'bad' | 'delivered' | 'rejected' | 'stolen' | 'faster' | 'raccoon' | 'shooed'; k?: number; toy?: string; ghost?: ConveyorToyView; p?: number };
 const FX_MS = 1100;
+/** A creature's name stays up this long as it tumbles out of its chute. */
+export const CREATURE_MS = 2600;
 
-/** Do something FX_MS from now, whatever else happens meanwhile (only leaving the screen calls it off).
+/** Do something FX_MS (or `ms`) from now, whatever else happens meanwhile (only leaving the screen calls it off).
     (An effect that cleared its own timer when the next change came left its sparks and notes up for good.) */
-function useAfter(): (fn: () => void) => void {
+function useAfter(): (fn: () => void, ms?: number) => void {
   const timers = useRef(new Set<ReturnType<typeof setTimeout>>());
   useEffect(() => { const all = timers.current; return () => { for (const t of all) clearTimeout(t); all.clear(); }; }, []);
-  return (fn) => { const t = setTimeout(() => { timers.current.delete(t); fn(); }, FX_MS); timers.current.add(t); };
+  return (fn, ms = FX_MS) => { const t = setTimeout(() => { timers.current.delete(t); fn(); }, ms); timers.current.add(t); };
 }
 
 /** What changed on a line between two views: pieces fitted (right or wrong, on which toy, at which
@@ -74,16 +76,20 @@ function useLineFx(team: ConveyorTeamView, where: MutableRefObject<Map<string, n
   return { fx, stamps };
 }
 
-/** The tool that hangs over a station. */
-function Tool({ part }: { part: PartKind }) {
+/** The tool that hangs over a station (by station: base, body, sides, top). */
+function Tool({ k }: { k: number }) {
   const common = { stroke: INK, strokeWidth: 3, strokeLinejoin: 'round' as const, strokeLinecap: 'round' as const };
   return (
     <svg viewBox="0 0 48 48" className="cvf-tool" aria-hidden>
       <rect x="20" y="0" width="8" height="12" fill="#9aa7b8" {...common} />
-      {part === 'wheels' && <g><circle cx="24" cy="29" r="15" fill={INK} {...common} /><circle cx="24" cy="29" r="6.5" fill="#fff" {...common} /></g>}
-      {part === 'lights' && <g><path d="M24,12 C12,12 8,22 13,30 C16,34 17,36 17,40 L31,40 C31,36 32,34 35,30 C40,22 36,12 24,12 Z" fill="#ffd84a" {...common} /><path d="M18,44 L30,44" {...common} /></g>}
-      {part === 'paint' && <g><path d="M12,12 L36,12 L32,28 L16,28 Z" fill="#fff" {...common} /><path d="M19,28 L29,28 L27,36 L21,36 Z" fill="#9aa7b8" {...common} /><path d="M16,42 L16,45 M24,40 L24,46 M32,42 L32,45" {...common} stroke="#2f6fde" /></g>}
-      {part === 'bow' && <g><path d="M24,28 L8,16 L8,40 Z M24,28 L40,16 L40,40 Z" fill="#ff7ab6" {...common} /><circle cx="24" cy="28" r="6" fill="#ff7ab6" {...common} /></g>}
+      {/* a wheel press */}
+      {k === 0 && <g><circle cx="24" cy="29" r="15" fill={INK} {...common} /><circle cx="24" cy="29" r="6.5" fill="#fff" {...common} /></g>}
+      {/* a riveter */}
+      {k === 1 && <g><path d="M12,12 L36,12 L32,28 L16,28 Z" fill="#fff" {...common} /><path d="M19,28 L29,28 L27,36 L21,36 Z" fill="#9aa7b8" {...common} /><path d="M16,42 L16,45 M24,40 L24,46 M32,42 L32,45" {...common} stroke="#f2b705" /></g>}
+      {/* a pair of grippers */}
+      {k === 2 && <g><path d="M24,12 L24,22 M10,22 L38,22" {...common} fill="none" /><path d="M10,22 L6,36 L12,40 M38,22 L42,36 L36,40" fill="none" {...common} /></g>}
+      {/* a crane hook */}
+      {k === 3 && <g><path d="M24,12 L24,26" {...common} fill="none" /><path d="M24,26 Q24,40 15,38 Q10,36 12,31" fill="none" {...common} strokeWidth={4} /></g>}
     </svg>
   );
 }
@@ -125,7 +131,7 @@ export function FactoryLine({ v, team, now, who }: { v: ConveyorView; team: Conv
           <div key={k} className={`cvf-station${waiting ? ' waiting' : ''}${alarm ? ' alarm' : ''}`} style={{ left: pct(z.from), width: pct(z.to - z.from) }} data-testid={`conveyor-zone-${team.teamId}-${k}`}>
             <span className="cvf-post l" aria-hidden /><span className="cvf-post r" aria-hidden />
             <div className="cvf-head">
-              <div className={`cvf-sign${burst.some((b) => b.kind === 'good') ? ' good' : ''}`}><i className="cvf-lamp" aria-hidden /><span>{PART_NAMES[v.parts[k]]}</span></div>
+              <div className={`cvf-sign${burst.some((b) => b.kind === 'good') ? ' good' : ''}`}><i className="cvf-lamp" aria-hidden /><span>{stationName(k)}</span></div>
               <div className={`cvf-crew${crew.length > 2 ? ' crowd' : ''}`}>
                 {crew.map((id) => { const w = who(id); return <span key={id} className="cvf-worker"><Avatar name={w.name} avatar={w.avatar} size={40} /><b>{w.name}</b></span>; })}
                 {!crew.length && <span className="cvf-worker nobody"><b>nobody here</b></span>}
@@ -133,7 +139,9 @@ export function FactoryLine({ v, team, now, who }: { v: ConveyorView; team: Conv
               {/* the machine lights up as a piece goes on (red for a wrong one) */}
               {burst.map((b) => (b.kind === 'good' || b.kind === 'bad' ? <i key={b.id} className={`cvf-flash ${b.kind}`} aria-hidden /> : null))}
             </div>
-            <div className="cvf-arm" key={stamps[k] || 0} data-stamped={stamps[k] ? '' : undefined} aria-hidden><Tool part={v.parts[k]} /></div>
+            {/* the toy in reach of this station: a ring on the belt under it */}
+            {waiting && <i className="cvf-reach" aria-hidden />}
+            <div className="cvf-arm" key={stamps[k] || 0} data-stamped={stamps[k] ? '' : undefined} aria-hidden><Tool k={k} /></div>
             {burst.map((b) => (
               <span key={b.id} className={`cvf-burst ${b.kind}`} aria-hidden>
                 {b.kind === 'good' ? Array.from({ length: 8 }, (_, i) => <i key={i} style={{ ['--a' as string]: `${i * 45}deg` }} />) : <b>✕</b>}
@@ -151,15 +159,16 @@ export function FactoryLine({ v, team, now, who }: { v: ConveyorView; team: Conv
       <div className="cvf-legs" aria-hidden />
 
       {here.map(({ t, p }) => (p < -0.08 || p > 1.08 ? null : (
-        <div key={t.id} className={`cvf-rider${t.stowaway ? ' stowaway' : ''}${done(t.id)}`} style={{ left: pct(p) }} data-testid={`conveyor-toy-${t.id}`}>
-          <ToyCar toy={t} parts={v.parts} />
+        <div key={t.id} className={`cvf-rider${t.stowaway ? ' stowaway' : ''}${t.boss ? ' boss' : ''}${done(t.id)}`} style={{ left: pct(p) }} data-testid={`conveyor-toy-${t.id}`}>
+          <Toy toy={t} />
+          <ToyTag toy={t} />
           {t.stowaway && <span className="cvf-alert" aria-hidden>!</span>}
         </div>
       )))}
       {/* a raccoon shooed off the belt: it jumps clear, from where it was */}
       {fx.map((x) => (x.kind === 'shooed' && x.ghost && x.p != null ? (
         <div key={x.id} className="cvf-shooed" style={{ left: pct(Math.max(0.13, x.p)) }} aria-hidden>
-          <span className="cvf-rider stowaway"><ToyCar toy={x.ghost} parts={v.parts} /></span>
+          <span className="cvf-rider stowaway"><Toy toy={x.ghost} /></span>
           <i /><i /><i />
           <b>Shoo!</b>
         </div>
@@ -212,11 +221,66 @@ export function Sleigh({ count, quota, color, teamId, bump }: { count: number; q
   );
 }
 
+/** The creature parade, over both factories: the line-up large with their names, the room's clock, the votes as they
+ *  come in; once it is over, the room's funniest build picked out. */
+export function ParadePanel({ v, now }: { v: ConveyorView; now: number }) {
+  const p = v.parade;
+  if (!p) return null;
+  const over = v.stage === 'done';
+  const secs = secsLeft(p.endsAt, now);
+  const most = Math.max(0, ...p.candidates.map((c) => p.votes[c.id] || 0));
+  return (
+    <div className={`cvp${over ? ' over' : ''}`} data-testid="conveyor-parade">
+      <div className="cvp-head mo-down">
+        <h2>The creature parade!</h2>
+        <p>{over ? (p.top ? 'The room picked the funniest build' : 'Nobody voted') : 'Vote on your device for the funniest build'}</p>
+        {!over && <span className={`cvp-clock${secs <= 3 ? ' mo-hurry' : ''}`} data-testid="conveyor-parade-clock">{secs}s</span>}
+      </div>
+      <ol className="cvp-line" style={{ ['--n' as string]: p.candidates.length }}>
+        {p.candidates.map((c, i) => {
+          const n = p.votes[c.id] || 0;
+          return (
+            <li key={c.id} className={`cvp-card mo-pop${p.top === c.id ? ' top' : ''}${!over && n > 0 && n === most ? ' lead' : ''}`} style={{ ['--i' as string]: i, ['--team' as string]: TEAM_COLORS[c.teamId] }} data-testid={`conveyor-candidate-${c.id}`}>
+              <span className="cvp-toy"><CreatureFigure c={c} /></span>
+              <b className="cvp-name">{c.name}</b>
+              <span className="cvp-team">Team {c.teamId}</span>
+              <span className="cvp-votes" data-testid={`conveyor-votes-${c.id}`}><b key={n} className="mo-bump">{n}</b> {n === 1 ? 'vote' : 'votes'}</span>
+            </li>
+          );
+        })}
+      </ol>
+    </div>
+  );
+}
+
+/** The creature chute beside the bin: how many creatures this team has made. */
+export function Chute({ count, teamId, bump }: { count: number; teamId: string; bump: boolean }) {
+  return (
+    <div className={`cvf-chute${bump ? ' bump' : ''}`} aria-label={`${count} creatures`} data-testid={`conveyor-chute-${teamId}`}>
+      <svg viewBox="0 0 40 40" aria-hidden>
+        <path d="M4,6 L22,6 L36,30 L36,36 L26,36 L12,14 L4,14 Z" fill="#c9b8ff" stroke={INK} strokeWidth="3" strokeLinejoin="round" />
+        <circle cx="28" cy="20" r="3" fill={INK} /><circle cx="18" cy="10" r="2.2" fill={INK} />
+      </svg>
+      <span>creatures <b key={count}>{count}</b></span>
+    </div>
+  );
+}
+
+/** A creature tumbling out of its chute, its name up for a moment (CREATURE_MS). */
+export function CreaturePop({ c }: { c: ConveyorCreatureView }) {
+  return (
+    <div className="cvf-creature" role="status" data-testid={`conveyor-creature-${c.id}`}>
+      <span className="cvf-creature-toy"><CreatureFigure c={c} /></span>
+      <b className="mo-pop" style={{ ['--i' as string]: 3 }}>{c.name}</b>
+    </div>
+  );
+}
+
 /** The reject bin under it. `lost`: the toy that has just been thrown out (it tumbles in). */
-export function Bin({ count, teamId, bump, lost, parts }: { count: number; teamId: string; bump: boolean; lost?: ConveyorToyView | null; parts?: readonly PartKind[] }) {
+export function Bin({ count, teamId, bump, lost }: { count: number; teamId: string; bump: boolean; lost?: ConveyorToyView | null }) {
   return (
     <div className={`cvf-bin${bump ? ' bump' : ''}`} aria-label={`${count} lost`} data-testid={`conveyor-bin-${teamId}`}>
-      {bump && lost && parts && <span key={lost.id} className="cvf-tumble" aria-hidden><ToyCar toy={lost} parts={parts} /></span>}
+      {bump && lost && <span key={lost.id} className="cvf-tumble" aria-hidden><Toy toy={lost} /></span>}
       <svg viewBox="0 0 40 40" aria-hidden>
         <path d="M6,12 L34,12 L31,36 Q30.5,38 28,38 L12,38 Q9.5,38 9,36 Z" fill="#c9d2df" stroke={INK} strokeWidth="3" strokeLinejoin="round" />
         <path d="M3,12 L37,12 M15,6 L25,6 M14,19 L15,32 M20,19 L20,32 M26,19 L25,32" stroke={INK} strokeWidth="3" strokeLinecap="round" />
@@ -232,22 +296,42 @@ export function binned(was: ConveyorToyView[], toys: ConveyorToyView[]): Conveyo
   return was.filter((t) => !t.stowaway && !still.has(t.id)).sort((a, b) => b.pos - a.pos)[0] || null;
 }
 
-/** What changed at the end of the line just now (the stage uses it for the sleigh's and the bin's bump).
-    `lost`: the toy that was thrown out, as it was when it left the belt. */
-export function useEndFx(team: ConveyorTeamView): { delivered: boolean; rejected: boolean; lost: ConveyorToyView | null } {
-  const [on, setOn] = useState<{ delivered: boolean; rejected: boolean; lost: ConveyorToyView | null }>({ delivered: false, rejected: false, lost: null });
-  const was = useRef({ d: team.delivered, r: team.rejected + team.stolen, thrown: team.rejected, toys: team.toys });
-  const turn = useRef(0);
+/** The toys thrown in the bin (rejects that were not creatures) and the raccoons that got away with one. */
+export const lostCount = (t: Pick<ConveyorTeamView, 'rejected' | 'made' | 'stolen'>) => Math.max(0, t.rejected - t.made) + t.stolen;
+
+/** The creature that came off the belt between two views (the newest, if the team made one). */
+export function newCreature(was: { made: number }, team: Pick<ConveyorTeamView, 'made' | 'creatures'>): ConveyorCreatureView | null {
+  return team.made > was.made ? team.creatures[team.creatures.length - 1] ?? null : null;
+}
+
+type EndFx = { delivered: boolean; rejected: boolean; made: boolean; lost: ConveyorToyView | null };
+const QUIET: EndFx = { delivered: false, rejected: false, made: false, lost: null };
+/** What changed at the end of the line just now (the stage uses it for the sleigh's, the chute's and the bin's bump).
+    `lost`: the toy that was thrown out, as it was when it left the belt; `creature`: one that has just tumbled out of
+    its chute (up for CREATURE_MS). */
+export function useEndFx(team: ConveyorTeamView): EndFx & { creature: ConveyorCreatureView | null } {
+  const [on, setOn] = useState<EndFx>(QUIET);
+  const [creature, setCreature] = useState<ConveyorCreatureView | null>(null);
+  const was = useRef({ d: team.delivered, r: lostCount(team), thrown: team.rejected - team.made, made: team.made, toys: team.toys });
+  const turn = useRef(0), shown = useRef(0);
   const after = useAfter();
-  const sig = `${team.delivered}.${team.rejected}.${team.stolen}|${team.toys.map((t) => `${t.id}:${t.fitted.join('')}`).join(',')}`;
+  const sig = `${team.delivered}.${team.rejected}.${team.stolen}.${team.made}|${team.toys.map((t) => `${t.id}:${t.fitted.join('')}`).join(',')}`;
   useEffect(() => {
     const before = was.current;
-    const d = team.delivered > before.d, r = team.rejected + team.stolen > before.r;
-    was.current = { d: team.delivered, r: team.rejected + team.stolen, thrown: team.rejected, toys: team.toys };
-    if (!d && !r) return;
-    setOn({ delivered: d, rejected: r, lost: team.rejected > before.thrown ? binned(before.toys, team.toys) : null });
+    const lost = lostCount(team), thrown = team.rejected - team.made;
+    const d = team.delivered > before.d, r = lost > before.r, m = team.made > before.made;
+    was.current = { d: team.delivered, r: lost, thrown, made: team.made, toys: team.toys };
+    if (!d && !r && !m) return;
+    const c = newCreature(before, team);
+    // (the toy in the bin is not the creature that went down its chute in the same moment)
+    setOn({ delivered: d, rejected: r, made: m, lost: thrown > before.thrown ? binned(before.toys.filter((t) => t.id !== c?.id), team.toys) : null });
     const mine = ++turn.current;                                        // (a later bump keeps the lamp on for its own second)
-    after(() => { if (turn.current === mine) setOn({ delivered: false, rejected: false, lost: null }); });
+    after(() => { if (turn.current === mine) setOn(QUIET); });
+    if (c) {
+      setCreature(c);
+      const n = ++shown.current;
+      after(() => { if (shown.current === n) setCreature(null); }, CREATURE_MS);
+    }
   }, [sig]); // eslint-disable-line react-hooks/exhaustive-deps
-  return on;
+  return { ...on, creature };
 }

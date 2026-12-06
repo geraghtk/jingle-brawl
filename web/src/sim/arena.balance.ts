@@ -14,7 +14,8 @@ const GAMES: Record<string, number> = { elf_tower_wars: 80, mecha_santa: 120 };
 const games = (id: string) => GAMES[id] ?? 200;
 /** What is known to be off, by game and mode, and what the numbers were when it was written down. */
 const KNOWN: Record<string, { sides?: string; quick?: string }> = {
-  'elf_tower_wars captain_teams': { quick: 'the quicker team loses about 3 games in 4' },
+  // (the same finding as towerproto-choices.balance.ts, "quicker hands win")
+  'elf_tower_wars captain_teams': { quick: 'the quicker team loses about 2 games in 3' },
 };
 
 const KINDS = registered().flatMap((d) => d.supportedModes.map((mode) => ({ id: d.id, mode, key: `${d.id} ${mode}`, players: (mode === 'captain_teams' ? [3, 3] : mode === 'direct_duel' ? 2 : 5) as number | [number, number] })));

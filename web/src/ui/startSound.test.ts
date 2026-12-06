@@ -30,7 +30,7 @@ describe('a mini-game makes its start sound once, at the start', () => {
   });
 
   it('no game stage sounds a start of its own on its first render', () => {
-    for (const stage of ['MechaStage', 'TowerStage']) {
+    for (const stage of ['MechaStage', 'TowerProtoStage', 'VillageField']) {
       const src = readFileSync(resolve(__dirname, `../host/${stage}.tsx`), 'utf8');
       expect(src, stage).not.toMatch(/play\('go'\)/);
       expect(src, stage).not.toMatch(/onFirst/);

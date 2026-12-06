@@ -20,11 +20,9 @@ export const BOT_TICK_MS = 150;
 export const MAX_BOTS = 8;
 
 /** The chance a bot acts on a tick when it has something to press (its reaction time), per game. */
-const PACE: Record<string, number> = { nutcracker_knockout: 0.5, gift_conveyor: 0.3, mecha_santa: 0.4, elf_tower_wars: 0.25, tower_race: 0.3, tower_clash: 0.3, reindeer_ring_toss: 0.12, pass_the_gremlin: 0.12 };
+const PACE: Record<string, number> = { nutcracker_knockout: 0.5, gift_conveyor: 0.3, mecha_santa: 0.4, elf_tower_wars: 0.3, reindeer_ring_toss: 0.12, pass_the_gremlin: 0.12 };
 /** Whack-an-Elf: how long the bots wait for a person to score before they play their own game. */
 export const WHACK_WAIT_MS = 6000;
-/** The Conveyor: how often a bot fits the wrong piece. */
-const SLIP = 0.06;
 
 /** How well the bots play a game with no people in it: 1 (a beginner) to 5 (an expert). Until the host sets it,
  *  a bot in a game with people in it plays as they do (`matched`). */
@@ -147,10 +145,10 @@ export function botMove(game: Game, id: PlayerId, ctx: { now: number; rng: Rng }
   if (a?.lifecycle === 'active' && a.participants.includes(id)) {
     const f = playsAt(game, id);
     if (ctx.rng() >= (PACE[a.gameId] ?? 0.2) * quick(f)) return null;
-    const can = arenaOffers(game, id, ctx.now, ctx.rng, f) as { kind?: string; variant?: number }[];
+    // (how often it presses the wrong thing is the game's own: its offers() hears the bot's skill)
+    const can = arenaOffers(game, id, ctx.now, ctx.rng, f);
     if (!can.length || ctx.rng() < dither(f)) return null;
-    let action = can[Math.floor(ctx.rng() * can.length)];
-    if (action.kind === 'fit' && typeof action.variant === 'number' && ctx.rng() < SLIP + 0.3 * (1 - f) ** 2) action = { ...action, variant: (action.variant + 1) % 3 };
+    const action = can[Math.floor(ctx.rng() * can.length)];
     const plan = arenaAct(game, id, { action }, ctx);
     return plan.error ? null : plan;
   }

@@ -1,5 +1,5 @@
-// npm run analyze:towerproto [-- --games 200]: the two Elf Tower Wars prototypes, simulated (towerproto-sim.ts).
-// npm run analyze:towerproto -- --matchups [--table 4]: what stops what, a toy past one tower (towerproto-matchups.ts).
+// npm run analyze:towers [-- --games 200]: Elf Tower Wars, simulated (towerproto-sim.ts).
+// npm run analyze:towers -- --matchups [--table 4]: what stops what, a toy past one tower (towerproto-matchups.ts).
 import { matchupTable } from './towerproto-matchups';
 import { report } from './towerproto-sim';
 

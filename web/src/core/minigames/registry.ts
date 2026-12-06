@@ -5,8 +5,7 @@ import { ringToss } from './ringtoss/ringtoss';
 import { conveyor } from './conveyor/conveyor';
 import { robots } from './robots/robots';
 import { mecha } from './mecha/mecha';
-import { towers } from './towers/towers';
-import { towerClash, towerRace } from './towerproto/towerproto';
+import { towers } from './towerproto/towerproto';
 
 const defs = new Map<string, GameDefinition>();
 
@@ -22,9 +21,7 @@ register(conveyor);
 register(robots);
 register(mecha);   // game #5: Mecha Santa Mayhem
 register(towers);  // game #6: Elf Tower Wars
-// prototypes (`preview`): Elf Tower Wars redesigned, on two battlefields, for the Game Lab only (docs/games/towers-prototype.md)
-register(towerRace);
-register(towerClash);
+// (a game marked `preview` registers here too: see `previewGames`)
 
 /** Any game by its id, a prototype included (the runtime and the screens draw whatever is running). */
 export const getDef = (id: string | undefined | null): GameDefinition | undefined => (id ? defs.get(id) : undefined);

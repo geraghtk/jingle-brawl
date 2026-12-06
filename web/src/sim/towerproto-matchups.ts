@@ -1,9 +1,14 @@
 // Toys against towers, one at a time: a toy (or a pack) walks past one elf's post through the real engine, and
 // this says how much of it is left. Nothing here is a game: no waves, no coins, no other team. It is the table
 // behind "what stops what", for the tests that pin it (towerproto-matchups.test.ts) and for
-// `npm run analyze:towerproto -- --matchups`.
-import { advance, bigShot, bigTarget, newPaths, RACE_PATHS, toughAt } from '../core/minigames/engines/paths';
+// `npm run analyze:towers -- --matchups`.
+import { advance, bigShot, bigTarget, CLASH_PATHS, newPaths, toughAt } from '../core/minigames/engines/paths';
 import type { PathField, PathParams, PathUnit } from '../core/minigames/engines/paths';
+
+/** The game's rules with the posts spread along the whole line, as far apart as the table was first measured
+ *  with: one elf's post, and the one beside it where a frost launcher stands, 0.11 apart. Nothing walks at the
+ *  other team here, so nothing meets. */
+export const MATCHUP_RULES: PathParams = { ...CLASH_PATHS, posts: Array.from({ length: 8 }, (_, k) => Math.round((0.12 + 0.11 * k) * 1000) / 1000) };
 
 /** Who is throwing: one launcher at a level, perhaps firing the Big One whenever it is charged, perhaps with a
  *  level-1 frost launcher on the next post along (the toy reaches the frost first). */
@@ -29,8 +34,8 @@ export const LEVELS = [1, 2, 3];
 const NOW = 1_000_000, POST = 4;
 
 /** `pack` of wave `wave` walks past `setup` at a table of `aSide` a side (2: the toys are as sturdy as their kind). */
-export function pass(pack: keyof typeof PACKS | string, setup: Setup, wave: number, aSide = 2, rules: PathParams = RACE_PATHS): Pass {
-  const p: PathParams = { ...rules, layout: 'race', crowd: aSide };
+export function pass(pack: keyof typeof PACKS | string, setup: Setup, wave: number, aSide = 2, rules: PathParams = MATCHUP_RULES): Pass {
+  const p: PathParams = { ...rules, crowd: aSide };
   const { kind, count } = PACKS[pack], k = p.units[kind], hp = k.hp * toughAt(wave, p);
   let f: PathField = { ...newPaths(NOW, p, 7, [setup.frost ? ['a', 'f'] : ['a'], ['x']]), nextWaveAt: NOW + 1e9 };
   // (side 0's elf on a post in the middle of its path; the frost one post nearer the toys; power 1: a team of its own size)
@@ -55,7 +60,7 @@ export function pass(pack: keyof typeof PACKS | string, setup: Setup, wave: numb
 export const cell = (r: Pass) => (r.stopped === r.of ? (r.of > 1 ? `all ${r.of}` : 'stops it') : r.stopped ? `${r.stopped} of ${r.of}` : `${Math.round(r.taken * 100)}%`);
 
 /** The whole table as text: for each pack and setup, a row a level, a column a wave. */
-export function matchupTable(aSide = 2, rules: PathParams = RACE_PATHS): string {
+export function matchupTable(aSide = 2, rules: PathParams = MATCHUP_RULES): string {
   const lines: string[] = [`Toys against one tower, at a table of ${aSide} a side. Columns: wave ${WAVES.join(', ')}.`];
   for (const pack of Object.keys(PACKS)) {
     lines.push('', `${pack}:`);

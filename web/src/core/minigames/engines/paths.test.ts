@@ -1,13 +1,16 @@
 // The path defence (engines/paths.ts): waves from a seed, the same at both sides; shooters on posts throw by
 // themselves at the furthest-along unit in range; hop, switch, the charged shot, paying for units and levels;
-// a unit that arrives takes lives; bounties shared among who is here; a smaller side hits harder; on the one
-// path opposing units stop and fight; and the same field however the clock is stepped.
+// a unit that arrives takes lives; bounties shared among who is here; a smaller side hits harder; opposing
+// units bump, then pass; and the same field however the clock is stepped.
 import { describe, expect, it } from 'vitest';
 import { NOW } from '../../testkit';
 import { STREET_RULE, alongOf, branchOf, forkAt, postBranch, targetsOf, together, unitLane } from './paths';
-import { advance, aimOf, bigShot, bigTarget, busy, CLASH_PATHS as C, decided, healthOf, hop, incoming, levelCost, levelUp, maxLevel, newPaths, pairs, placeOf, streetWinner, postPlace, powerOf, purseOf, RACE_PATHS as P, reachOf, sendUnits, shiftPaths, smallPower, startPosts, switchWeapon, throwing, toughAt, unitAt, waveOf, wholePaths } from './paths';
+import { advance, aimOf, bigShot, bigTarget, busy, CLASH_PATHS as C, decided, healthOf, hop, incoming, levelCost, levelUp, maxLevel, newPaths, pairs, streetWinner, powerOf, purseOf, reachOf, sendUnits, shiftPaths, smallPower, startPosts, switchWeapon, throwing, toughAt, unitAt, waveOf, wholePaths } from './paths';
 import type { Did, PathField, PathParams, PathUnit } from './paths';
 
+/** The rules with each side's posts spread along the whole of its line (the game's own are on its half), so a
+ *  test of what one elf does to one side's units has room to stand the others well away. */
+const P: PathParams = { ...C, posts: Array.from({ length: 8 }, (_, k) => Math.round((0.12 + 0.11 * k) * 1000) / 1000) };
 const M: [string[], string[]] = [['a', 'b'], ['c', 'd']];
 const must = (d: Did): PathField => { if (!d.field) throw new Error(d.error); return d.field; };
 /** A field no wave walks onto: only what a test puts on the path. */
@@ -94,10 +97,11 @@ describe('the path defence: shooters', () => {
     expect(new Set(startPosts(8, P)).size).toBe(8);
     const f = quiet();
     expect(f.shooters.map((s) => [s.id, s.side, s.post, s.weapon, s.level])).toEqual([['a', 0, 2, 'snowball', 1], ['b', 0, 6, 'snowball', 1], ['c', 1, 2, 'snowball', 1], ['d', 1, 6, 'snowball', 1]]);
-    expect(postPlace(1, 2, P)).toEqual({ path: 1, along: P.posts[2] });
+    expect(alongOf(1, P.posts[2])).toBe(P.posts[2]);                    // team B's posts from team A's tree
+    expect(alongOf(0, P.posts[2])).toBeCloseTo(1 - P.posts[2]);         // team A's from the other end
   });
 
-  it('a shooter throws by itself at the furthest-along unit in range, and at nothing out of range or on the other path', () => {
+  it('a shooter throws by itself at the furthest-along unit in range, and at nothing out of range or walking at the other team', () => {
     const post = P.posts[2];
     const f = withUnits(quiet(), unit('lead', 0, 'soldier', post + 0.02), unit('behind', 0, 'soldier', post - 0.04), unit('far', 0, 'soldier', post + 0.2), unit('theirs', 1, 'soldier', 0.5));
     expect(aimOf(f, elf(f, 'a'), P)?.id).toBe('lead');
@@ -151,7 +155,7 @@ describe('the path defence: shooters', () => {
     expect(of(during, 'x')!.hp).toBe(P.units.brute.hp);                 // running: not throwing
     const after = advance(hopped, NOW + P.hopMs + 1000, P);
     expect(of(after, 'x')!.hp).toBeCloseTo(P.units.brute.hp - P.weapons.snowball.dps);
-    // the other team's elf on the same number is on another path: it is not in the way
+    // the other team's elf on the same number stands on its own team's half: it is not in the way
     expect(elf(must(hop(put(f, 'c', { post: 1 }), 'a', -1, NOW, P)), 'a').post).toBe(1);
     expect(hop(put(f, 'a', { post: 0 }), 'a', -1, NOW, P).error).toMatch(/No free post/);
     expect(hop(put(put(f, 'a', { post: 6 }), 'b', { post: 7 }), 'a', 1, NOW, P).error).toMatch(/No free post/);
@@ -255,24 +259,15 @@ describe('the path defence: paying for units', () => {
     expect(sendUnits(full, 'a', 'swarm', NOW, P).error).toMatch(/full/);
   });
 
-  it('the race: they join the next wave on the OTHER team\'s path', () => {
-    const g = advance(must(sendUnits(soon(P), 'a', 'swarm', NOW, P)), NOW + 1100, P);
-    const theirs = g.units.filter((u) => u.foe === 1), ours = g.units.filter((u) => u.foe === 0);
-    expect(ours.map((u) => u.kind)).toEqual(['soldier', 'soldier']);
-    expect(theirs.map((u) => u.kind)).toEqual(['soldier', 'soldier', 'mouse', 'mouse', 'mouse', 'mouse']);
-    expect(theirs.filter((u) => u.sent).map((u) => u.kind)).toEqual(['mouse', 'mouse', 'mouse', 'mouse']);
-    for (const u of theirs) expect(placeOf(u.foe, Math.max(0, u.pos), P).path).toBe(1);   // team B's own path
-    expect(g.queue).toEqual([]);
-  });
-
-  it('the clash: they join the sender\'s OWN wave, setting out from its own tree at the other', () => {
+  it('they join the sender\'s OWN wave, setting out from its own tree at the other', () => {
     const g = advance(must(sendUnits(soon(C), 'a', 'swarm', NOW, C)), NOW + 1100, C);
     const ours = g.units.filter((u) => u.foe === 1);                      // team A's toys walk at team B
     expect(ours.map((u) => u.kind)).toEqual(['soldier', 'soldier', 'mouse', 'mouse', 'mouse', 'mouse']);
+    expect(ours.filter((u) => u.sent).map((u) => u.kind)).toEqual(['mouse', 'mouse', 'mouse', 'mouse']);
     expect(g.units.filter((u) => u.foe === 0).map((u) => u.kind)).toEqual(['soldier', 'soldier']);
-    for (const u of ours) expect(placeOf(u.foe, Math.max(0, u.pos), C)).toMatchObject({ path: 0 });
-    expect(placeOf(1, 0, C).along).toBe(0);                               // team A's tree is the path's start
-    expect(placeOf(0, 0, C).along).toBe(1);                               // and team B's toys set out from its end
+    expect(g.queue).toEqual([]);
+    expect(alongOf(1, 0)).toBe(0);                                        // team A's tree is the path's start
+    expect(alongOf(0, 0)).toBe(1);                                        // and team B's toys set out from its end
   });
 
   it('a paid-for unit pays no bounty when it is stopped (a wave\'s unit does)', () => {
@@ -284,7 +279,7 @@ describe('the path defence: paying for units', () => {
   });
 });
 
-describe('the path defence: arriving, and the one path', () => {
+describe('the path defence: arriving, and toys that meet', () => {
   it('a unit that arrives takes a life (the brute three), and it is decided when a side has none', () => {
     const f = withUnits(quiet(), unit('s', 0, 'soldier', 0.99), unit('b', 1, 'brute', 0.99));
     const g = advance(f, NOW + 1000, P);
@@ -307,7 +302,7 @@ describe('the path defence: arriving, and the one path', () => {
     expect(sudden.asOf).toBeLessThan(NOW + 2000);
   });
 
-  it('the clash: units of opposite sides that meet bump, one against one, then step round each other and walk on', () => {
+  it('units of opposite sides that meet bump, one against one, then step round each other and walk on', () => {
     // (both teams' elves stand back by their trees, out of this)
     const back = (g: PathField) => put(put(put(put(g, 'a', { post: 7 }), 'b', { post: 6 }), 'c', { post: 7 }), 'd', { post: 6 });
     const f = withUnits(back(quiet(C)), unit('ours', 1, 'soldier', 0.45, C), unit('theirs', 0, 'soldier', 0.45, C), unit('extra', 1, 'soldier', 0.38, C));
@@ -350,23 +345,20 @@ describe('the path defence: arriving, and the one path', () => {
     expect(of(weak, 'brute')!.v).toBe(C.units.brute.speed);
     // a paused game: the bump lasts as long as it would have
     expect(of(shiftPaths(met, 5000, C), 'ours')!.until).toBe(of(met, 'ours')!.until! + 5000);
-    // in the race nobody meets: each team's toys are on its own path
-    expect(pairs(withUnits(quiet(P), unit('x', 1, 'soldier', 0.49), unit('y', 0, 'soldier', 0.49)), P).size).toBe(0);
   });
 
-  it('the clash: a team\'s posts are on its own half, and the first reaches the middle where the waves meet', () => {
+  it('a team\'s posts are on its own half, and the first reaches the middle where the waves meet', () => {
     expect(C.posts).toHaveLength(8);
-    expect(P.posts).toHaveLength(8);
     for (const q of C.posts) expect(q).toBeGreaterThan(0.5);
     expect(C.posts[0] - C.range).toBeLessThan(0.5 - C.meleeReach / 2);
-    expect(postPlace(0, 0, C).along).toBeCloseTo(1 - C.posts[0]);       // team A's are near the path's start (its tree)
-    expect(postPlace(1, 0, C).along).toBe(C.posts[0]);
+    expect(alongOf(0, C.posts[0])).toBeCloseTo(1 - C.posts[0]);         // team A's are near the path's start (its tree)
+    expect(alongOf(1, C.posts[0])).toBe(C.posts[0]);
   });
 });
 
 const CS: PathParams = { ...C, street: STREET_RULE };
-describe('the one path: the street can be fought over (a rule a table may switch on)', () => {
-  it('the one field does not play it: units pass each other and take lives at the bases', () => {
+describe('the street can be fought over (a rule a table may switch on)', () => {
+  it('the game does not play it: units pass each other and take lives at the bases', () => {
     expect(C.street).toBeUndefined();
     expect(streetWinner({ reach: [0.9, 0.1] }, C)).toBeNull();
     expect(C.evenUp).toBe(1);                                            // (and a smaller team gets the whole of its boost)
@@ -375,7 +367,7 @@ describe('the one path: the street can be fought over (a rule a table may switch
     expect(f.sides.map((s) => s.lives)).toEqual([C.lives, C.lives]);
     expect(f.events.some((e) => e.kind === 'street')).toBe(false);
   });
-  /** A one-path field with nobody throwing (so only what walks decides), whose next wave is `ms` away. */
+  /** A field with nobody throwing (so only what walks decides), whose next wave is `ms` away. */
   const street = (ms = 3000): PathField => ({ ...newPaths(NOW, CS, 7, M), shooters: [], wave: 1, nextWaveAt: NOW + ms });
   it('when a wave ends, the side whose units got further down the street takes a life from the other', () => {
     // side 1's unit (walking at side 0) is far ahead of side 0's (walking at side 1), and they are nowhere near meeting
@@ -401,7 +393,7 @@ describe('the one path: the street can be fought over (a rule a table may switch
     g = advance(g, NOW + 3100 + CS.waveMs - 200, CS);                          // a whole further wave has nearly gone by
     expect(g.sides[0].lives).toBe(CS.lives - 1);                              // one life, for the one wave that ended
   });
-  it('the very first wave has no street to take, and two paths never have one', () => {
+  it('the very first wave has no street to take, and without the rule no wave has one', () => {
     const first = advance({ ...newPaths(NOW, CS, 7, M), shooters: [] }, NOW + CS.firstWaveMs + 100, CS);
     expect(first.wave).toBe(1);
     expect(first.sides.map((s) => s.lives)).toEqual([CS.lives, CS.lives]);
@@ -418,7 +410,7 @@ describe('the one path: the street can be fought over (a rule a table may switch
   });
 });
 
-describe('the one path with a fork', () => {
+describe('the path with a fork', () => {
   // a fork in either half (the same from either end); side 1's posts 2 to 5 are beside it, by turns on each branch
   const F: PathParams = { ...C, forks: [{ from: 0.1, to: 0.35 }, { from: 0.65, to: 0.9 }], postLanes: [0, 0, 0, 1, 0, 1, 0, 0] };
   const lanes = (id: string, k: number) => unitLane(7, id, k);
@@ -477,7 +469,7 @@ describe('the one path with a fork', () => {
   });
 });
 
-describe('the one path: a wave gets through a wave', () => {
+describe('a wave gets through a wave', () => {
   it('three against three: each toy bumps once, the bumps happen one after another along the path, and all six are through in a few seconds', () => {
     const back = (g: PathField) => put(put(put(put(g, 'a', { post: 7 }), 'b', { post: 6 }), 'c', { post: 7 }), 'd', { post: 6 });
     const wave = (foe: number, tag: string) => [0, 1, 2].map((i) => unit(`${tag}${i}`, foe, 'soldier', 0.47 - i * C.units.soldier.gap, C));

@@ -1,4 +1,4 @@
-# The village map (Elf Tower Wars, one field)
+# The village map (Elf Tower Wars)
 
 The shared screen's picture of Santa's village (`web/public/art/village/`) is composed, not painted in one go:
 a one-shot generated map ignores where the street has to be. The street, verge, parks, pond and cobbles are

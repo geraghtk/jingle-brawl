@@ -97,6 +97,7 @@ export function CeremonyCard({ c, game, where, mine = 'watched', me, practice = 
         {/* (a phone that won alone has just been told so: not twice) */}
         {!(where === 'phone' && mine === 'won' && c.stars.length === 1) && <h2 className={`cer-headline ${where === 'phone' && words.mine ? 'mo-up' : 'mo-slam'}`} data-testid="ceremony-headline">{words.headline}</h2>}
         {c.sub && <p className="cer-sub mo-up" style={{ ['--i']: 1 } as CSSProperties} data-testid="ceremony-sub">{c.sub}</p>}
+        {c.note && <p className="cer-note mo-up" style={{ ['--i']: 2 } as CSSProperties} data-testid="ceremony-note">{c.note}</p>}
         {c.stars.length > 0 && <ul className="cer-stars" aria-label="The winners">{c.stars.map((r, i) => person(r, i, 'star'))}</ul>}
         <StakesLines stakes={stakes} game={game} style={{ ['--i']: 3 } as CSSProperties} />
         {picture && picture.img.length > 6 && (

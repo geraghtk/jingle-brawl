@@ -1,4 +1,4 @@
-# The village map of Elf Tower Wars (one field) and its sprites, composed from the painted pieces in pieces/.
+# The village map of Elf Tower Wars and its sprites, composed from the painted pieces in pieces/.
 #   python tools/art/village/compose.py                 -> web/public/art/village: map.webp, the towers, the toys
 #   python tools/art/village/compose.py --mock out.png  -> one picture of a game in progress (towers, elves, toys, top bar)
 # The street is drawn here along the same corners as CLASH in web/src/core/minigames/towerproto/view.ts, and the

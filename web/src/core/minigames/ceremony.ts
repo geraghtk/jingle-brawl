@@ -26,7 +26,15 @@ export interface Ceremony {
   scores: CeremonyRow[];
   /** What a score counts, one and many (["vote", "votes"]); none: a bare number. */
   unit?: [string, string];
+  /** One line of the game's own, from its result (`metrics.line`: "Funniest build: Sir Beep the Bear"). */
+  note?: string;
 }
+
+/** The game's own line for its ending: a short string in the result's `metrics.line`, if it has one. */
+export const noteOf = (r: GameResult): string | undefined => {
+  const line = r.metrics?.line;
+  return typeof line === 'string' && line.trim() ? line.trim().slice(0, 80) : undefined;
+};
 
 const SCORES = 5;
 const cap = (s: string) => (s ? s[0].toUpperCase() + s.slice(1) : s);
@@ -34,6 +42,12 @@ const list = (names: string[]) => (names.length <= 1 ? names.join('') : `${names
 
 /** What to announce for `r` (null: nothing, e.g. the host cancelled it). `practice`: a Game Lab round, where no points are paid. */
 export function ceremonyFor(r: GameResult | null | undefined, name: (id: PlayerId) => string, practice = false): Ceremony | null {
+  const c = ceremonyOf(r, name, practice);
+  const note = c && r ? noteOf(r) : undefined;
+  return c && note ? { ...c, note } : c;
+}
+
+function ceremonyOf(r: GameResult | null | undefined, name: (id: PlayerId) => string, practice: boolean): Ceremony | null {
   if (!r || r.status === 'cancelled') return null;
   const pts: Record<PlayerId, number> = {};
   if (!practice) for (const w of r.rewards || []) if (w.points > 0) pts[w.playerId] = (pts[w.playerId] || 0) + Math.round(w.points);

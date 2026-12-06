@@ -1,20 +1,20 @@
-// Elf Tower Wars on the one field, as the shared screen draws it: Santa's village. The painted map
+// Elf Tower Wars' field, as the shared screen draws it: Santa's village. The painted map
 // (`/art/village/map.webp`) is the whole picture; over it stand the towers at each team's posts (a bare one
 // where nobody is, the launcher its elf carries where somebody is, the player's face on its wall), the wind-up
 // toys marching along the street in their team's colour, and what is thrown at them. Everything is placed in
-// the map's own units (`fieldOf('clash')`), so the art and the rules agree about where the street is.
+// the map's own units (`FIELD`), so the art and the rules agree about where the street is.
 import type { ReactNode } from 'react';
 import { branchOf, healthOf, postBranch, reachOf, targetsOf, throwing, together, unitAt } from '../core/minigames/engines/paths';
 import type { PathEvent, PathField, PathParams, PathUnit, Shooter } from '../core/minigames/engines/paths';
 import { shotOf } from '../core/minigames/towerproto/towerproto';
-import { fieldOf, knocked, LANE, postNumber, postPoint, reachLines, sidestep, TOWER_FOOT, unitPoint, unitPointBeside } from '../core/minigames/towerproto/view';
+import { FIELD, knocked, LANE, postNumber, postPoint, reachLines, sidestep, TOWER_FOOT, unitPoint, unitPointBeside } from '../core/minigames/towerproto/view';
 import type { Pt } from '../core/minigames/towerproto/view';
 import type { Game } from '../core/types';
 import { Avatar } from '../ui/avatar';
 import { SIDE_COLORS } from '../ui/teamColors';
 import { toyArt, towerArt, villageMap } from '../ui/villageArt';
 
-const F = fieldOf('clash');
+const F = FIELD;
 const pct = (q: Pt) => ({ left: `${(q.x / F.w) * 100}%`, top: `${(q.y / F.h) * 100}%` });
 const line = (pts: Pt[]) => pts.map((q) => `${q.x.toFixed(2)},${q.y.toFixed(2)}`).join(' ');
 const recent = (e: PathEvent, now: number, ms: number) => now - e.at >= 0 && now - e.at < ms;

@@ -30,14 +30,14 @@ const ctx = (seed = 3) => ({ now: NOW, rng: rng(seed) });
 describe('every game the table plays says how many it holds', () => {
   it('a game with jobs or passing has a limit; one where everybody plays their own game has none', () => {
     const max = (id: string) => G.maxPlayers(id);
-    // four parts a robot, four stations a belt: two crews of four, and a bigger table plays best of three
-    for (const id of ['mecha_santa', 'gift_conveyor']) { expect(max(id), id).toBe(8); expect(G.seriesOf(id), id).toBe(3); }
-    expect(max('elf_tower_wars')).toBe(10);
+    // four parts a robot, four stations a belt, eight posts a team's half (four elves a side): two crews of four,
+    // and a bigger table plays best of three
+    for (const id of ['mecha_santa', 'gift_conveyor', 'elf_tower_wars']) { expect(max(id), id).toBe(8); expect(G.seriesOf(id), id).toBe(3); }
     expect(max('pass_the_gremlin')).toBe(8);
     expect(max('sketch_off')).toBe(15);
     // nobody waits on anybody: the whole table, however big
     for (const id of ['whack_elf', 'reindeer_ring_toss', 'draw_off', 'nutcracker_knockout']) expect(max(id), id).toBeUndefined();
-    for (const id of ['elf_tower_wars', 'pass_the_gremlin', 'sketch_off', 'whack_elf']) expect(G.seriesOf(id), id).toBeUndefined();
+    for (const id of ['pass_the_gremlin', 'sketch_off', 'whack_elf']) expect(G.seriesOf(id), id).toBeUndefined();
     // a team game never holds an odd number, and every limit leaves room beside the duelists
     for (const d of registered()) if (d.maxPlayers != null) { expect(d.maxPlayers, d.id).toBeGreaterThanOrEqual(4); if (d.supportedModes.includes('captain_teams')) expect(d.maxPlayers % 2, d.id).toBe(0); }
   });
@@ -46,7 +46,7 @@ describe('every game the table plays says how many it holds', () => {
     expect(G.whoPlaysLine('pass_the_gremlin', 12)).toBe('8 play, the rest back a side');
     expect(G.whoPlaysLine('reindeer_ring_toss', 40)).toBe('everyone plays');
     expect(G.whoPlaysLine('whack_elf', 40)).toBe('everyone plays');
-    expect(G.whoPlaysLine('elf_tower_wars', 12)).toBe('in teams: 10 play, the rest back a side');
+    expect(G.whoPlaysLine('elf_tower_wars', 12)).toBe('in teams: best of 3, 8 a round, a new crew each round');
     expect(G.whoPlaysLine('gift_conveyor', 8)).toBe('in teams: everyone plays');
     expect(G.whoPlaysLine('gift_conveyor', 12)).toBe('in teams: best of 3, 8 a round, a new crew each round');
     expect(G.whoPlaysLine('nutcracker_knockout', 12)).toBe('just the two duelists');
@@ -110,11 +110,12 @@ describe('a duel whose game holds fewer than the table', () => {
   it('a team game deals only the roster into teams', () => {
     let g = duel(14, { duelAppGames: ['elf_tower_wars'] });
     g = apply(g, G.chooseDuelGame(g, 'p1', 0, NOW));
-    expect(g.currentTurn!.duelSeries).toBeUndefined();   // not a game with a crew to change: one game, as ever
+    expect(g.currentTurn!.duelSeries).toMatchObject({ of: 3, round: 1 });   // four elves a side, a new crew each round
     g = apply(g, G.startDuelApp(g, ctx()));
     expect(g.arena).toMatchObject({ mode: 'captain_teams', duelists: ['p2', 'p1'] });
-    expect(g.arena!.participants).toHaveLength(10);
-    expect(Object.keys(g.satOut || {})).toHaveLength(4);
+    expect(g.arena!.participants).toHaveLength(8);
+    expect([...g.arena!.participants].sort()).toEqual([...g.currentTurn!.duelRoster!].sort());
+    expect(Object.keys(g.satOut || {})).toHaveLength(6);
   });
   it('a party game plays with the roster, and someone who left since is not on it', () => {
     let g = duel(18, { duelAppGames: ['sketch_off'] });

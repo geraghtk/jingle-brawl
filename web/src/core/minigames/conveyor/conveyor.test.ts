@@ -1,36 +1,42 @@
-// The Great Gift Conveyor on the runtime: two captain-led teams, each with a belt of unfinished toys
-// rolling past its stations; a piece can only be fitted while the toy is at your station; a finished
-// toy reaches the sleigh, anything else the bin; a belt speeds up with its own team's deliveries;
-// the bell, overtime, the winning captain winning the duel, a point for the winning team only.
+// The Great Gift Conveyor on the runtime: two captain-led teams, each with a belt of unfinished toys of four
+// kinds rolling past its stations; a piece can only be fitted while the toy is at your station, and only one of
+// the three on offer; a right toy reaches the sleigh, one with a wrong piece is a creature (kept, named, a reject),
+// one with a piece missing the bin; a boss is worth two; a belt speeds up with its own team's deliveries; the bell,
+// overtime, the winning captain winning the duel, a point for the winning team; the creature parade and its vote.
 import { describe, expect, it } from 'vitest';
 import { startDuelApp } from '../../duelgame';
+import { dispatch } from '../../intents';
 import { projectGame } from '../../projection';
 import { rng } from '../../rng';
+import { offers as tableOffers } from '../../table';
 import { apply, NOW, table } from '../../testkit';
 import { Tx } from '../../tx';
 import type { Game } from '../../types';
 import { posAt, zoneOf } from '../engines/belt';
 import { assignTeams } from '../engines/teams';
 import { arenaAct, arenaDeadline, arenaOf, arenaPause, arenaResume, handoff, startArena } from '../runtime';
-import { conveyor, crewFor, DEFAULTS, PARTS, speedAt, VARIANTS, zones } from './conveyor';
+import { conveyor, creatureName, crewFor, DEFAULTS, funniest, KINDS, makeOrders, mixShare, orderAt, PARTS, speedAt, TOP, VARIANTS, zones } from './conveyor';
 import type { ConveyorAction, ConveyorState } from './conveyor';
 import { conveyorView } from './view';
+import * as WORDS from './words';
 
 const st = (g: Game) => arenaOf(g)!.state as ConveyorState;
 const ctx = (now: number) => ({ now, rng: rng(4) });
 const ZONES = zones(DEFAULTS);
 
-function play(n: number, config: Record<string, unknown> = {}, away: string[] = []): Game {
+/** A game of `n` (with `sitOut` at the table but not playing). No bosses unless asked for. */
+function play(n: number, config: Record<string, unknown> = {}, away: string[] = [], sitOut: string[] = []): Game {
   const g = table(n);
   for (const id of away) g.players![id].connected = false;
   g.currentTurn = { phase: 'duel', challengerId: 'p1', defenderId: 'p2', pot: 2 };
   const tx = new Tx(g);
-  const teams = assignTeams(['p1', 'p2'], Object.keys(g.players!), rng(1));
-  const out = startArena(tx, 'gift_conveyor', { mode: 'captain_teams', participants: Object.keys(g.players!), duelists: ['p1', 'p2'], config: { teams, stowawayChance: 0, ...config } }, ctx(NOW));
+  const playing = Object.keys(g.players!).filter((id) => !sitOut.includes(id));
+  const teams = assignTeams(['p1', 'p2'], playing, rng(1));
+  const out = startArena(tx, 'gift_conveyor', { mode: 'captain_teams', participants: playing, duelists: ['p1', 'p2'], config: { teams, stowawayChance: 0, bossEvery: 0, ...config } }, ctx(NOW));
   expect(out.error).toBeUndefined();
   return apply(g, tx.plan());
 }
-const mctx = (g: Game, now: number) => ({ ...ctx(now), instanceId: 'x', mode: 'captain_teams' as const, participants: [], duelists: ['p1', 'p2'] as [string, string], connected: (p: string) => g.players?.[p]?.connected !== false });
+const mctx = (g: Game, now: number) => ({ ...ctx(now), instanceId: 'x', mode: 'captain_teams' as const, participants: arenaOf(g)!.participants, duelists: ['p1', 'p2'] as [string, string], connected: (p: string) => g.players?.[p]?.connected !== false });
 const offer = (g: Game, who: string, now: number) => conveyor.offers(mctx(g, now), st(g), who)[0] as ConveyorAction | undefined;
 const act = (g: Game, who: string, action: unknown, now: number, aid?: string) => arenaAct(g, who, { action, aid }, ctx(now));
 /** Everything the room's clock owes by `now`, in order. */
@@ -42,17 +48,42 @@ function tick(g: Game, now: number): Game {
   }
   return g;
 }
+/** The toy `id` on team `ti`'s belt, and the station it is at `now`. */
+function toyAt(g: Game, ti: number, id: string, now: number) {
+  const belt = st(g).teams[ti].belt;
+  const it = belt.items.find((x) => x.id === id)!;
+  return { data: it.data, k: zoneOf(ZONES, posAt(belt, it.pos, now)) };
+}
+/** A wrong piece for that toy at that station: one of the others on offer. */
+const wrongFor = (d: { want: number[]; choices: number[][] }, k: number) => d.choices[k].find((x) => x !== d.want[k])!;
+/** What a hand presses instead of the right piece (`o`): itself, another action, or nothing. */
+type Hand = (o: ConveyorAction, who: string, g: Game, now: number) => ConveyorAction | null;
+/** Every piece wrong. */
+const allWrong: Hand = (o, _who, g, now) => {
+  if (o.kind !== 'fit') return o;
+  const ti = st(g).teams.findIndex((t) => t.belt.items.some((x) => x.id === o.toy));
+  const { data, k } = toyAt(g, ti, o.toy, now);
+  return { ...o, variant: wrongFor(data, k) };
+};
+/** A wrong top on the toys listed, the right pieces everywhere else. */
+const wrongTop = (toys: string[]): Hand => (o, _who, g, now) => {
+  if (o.kind !== 'fit' || !toys.includes(o.toy)) return o;
+  const ti = st(g).teams.findIndex((t) => t.belt.items.some((x) => x.id === o.toy));
+  const { data, k } = toyAt(g, ti, o.toy, now);
+  return k === TOP ? { ...o, variant: wrongFor(data, k) } : o;
+};
 /** From `from` to `to`, the listed teams' players each do the right thing with whatever is at their station
- *  (`slip`: fit a wrong piece instead). Returns the game. */
-function work(g: Game, teams: number[], from: number, to: number, slip = false, noShoo = false): Game {
-  for (let now = from; now <= to && !arenaOf(g)!.result; now += 100) {
+ *  (`hand`: something else; `true`: a wrong piece every time). Stops when the game is decided. Returns the game. */
+function work(g: Game, teams: number[], from: number, to: number, hand: boolean | Hand = false, noShoo = false): Game {
+  const h: Hand | null = hand === true ? allWrong : hand || null;
+  for (let now = from; now <= to && !arenaOf(g)!.result && st(g).stage !== 'parade'; now += 100) {
     g = tick(g, now);
-    if (arenaOf(g)!.result) break;
+    if (arenaOf(g)!.result || st(g).stage === 'parade') break;
     for (const ti of teams) for (const p of st(g).teams[ti].members) {
       let o = offer(g, p, now);
       if (!o || (noShoo && o.kind === 'shoo')) continue;
-      if (slip && o.kind === 'fit') o = { ...o, variant: (o.variant + 1) % VARIANTS };
-      g = apply(g, act(g, p, o, now));
+      if (h) o = h(o, p, g, now) ?? undefined;
+      if (o) g = apply(g, act(g, p, o, now));
     }
   }
   return g;
@@ -62,6 +93,8 @@ const phone = (g: Game, who: string, now: number) => conveyorView((projectGame(g
 const counts = (g: Game) => st(g).teams.map((t) => [t.delivered, t.rejected]);
 /** When the first toy of a belt at level 0 is in the middle of station `k`. */
 const atStation = (k: number) => NOW + (((ZONES[k].from + ZONES[k].to) / 2) / DEFAULTS.baseSpeed) * 1000;
+/** The first order's pieces on offer at station `k`. */
+const offered = (g: Game, k: number) => st(g).orders[0].choices[k];
 
 describe('The Great Gift Conveyor', () => {
   it('captains lead opposite teams; every station on both belts has someone; a toy is on each belt at once', () => {
@@ -86,11 +119,33 @@ describe('The Great Gift Conveyor', () => {
     expect(phone(g, 'p1', NOW).myTeam).toBe('A');
   });
 
-  it('both teams get the same orders in the same order', () => {
-    const g = work(play(6), [], NOW, NOW + 30_000);
-    const wants = st(g).teams.map((t) => t.belt.items.map((it) => it.data.want.join('')));
-    expect(wants[0]).toEqual(wants[1]);
-    expect(wants[0].length).toBeGreaterThan(1);
+  it('toys come in kinds: each station offers three pieces of different kinds, the right one among them', () => {
+    const orders = makeOrders(rng(7), 60, 0.2, 6);
+    for (const o of orders) {
+      expect(o.kind).toBeGreaterThanOrEqual(0);
+      expect(o.kind).toBeLessThan(KINDS.length);
+      expect(o.choices).toHaveLength(PARTS.length);
+      o.choices.forEach((c, k) => {
+        expect(c).toHaveLength(VARIANTS);
+        expect(new Set(c).size).toBe(VARIANTS);
+        expect(c).toContain(o.want[k]);
+        expect(c.every((x) => x >= 0 && x < KINDS.length)).toBe(true);
+      });
+    }
+    // the right piece is not always in the same place on the buttons
+    expect(new Set(orders.map((o) => o.choices[0].indexOf(o.want[0]))).size).toBeGreaterThan(1);
+    expect(new Set(orders.map((o) => o.kind)).size).toBe(KINDS.length);
+  });
+
+  it('both teams get the same orders in the same order: the same kinds, the same pieces on the same buttons, the same bosses', () => {
+    const g = work(play(6, { bossEvery: 3 }), [], NOW, NOW + 30_000);
+    const seen = st(g).teams.map((t) => t.belt.items.map((it) => JSON.stringify([it.data.n, it.data.kind, it.data.want, it.data.choices, it.data.boss])));
+    expect(seen[0]).toEqual(seen[1]);
+    expect(seen[0].length).toBeGreaterThan(1);
+    // and on every screen
+    const v = tv(g, NOW + 30_000);
+    expect(v.teams[0].toys.map((y) => [y.kind, y.want, y.choices, y.boss])).toEqual(v.teams[1].toys.map((y) => [y.kind, y.want, y.choices, y.boss]));
+    expect(v.kinds).toEqual([...KINDS]);
   });
 
   it('a screen draws a toy where it is now from where it was and how fast the belt runs', () => {
@@ -98,47 +153,144 @@ describe('The Great Gift Conveyor', () => {
     const v = tv(g, NOW);
     const t = v.teams[0];
     expect(t).toMatchObject({ speed: DEFAULTS.baseSpeed, asOf: NOW, level: 0 });
-    expect(t.toys[0]).toMatchObject({ id: 'A-0', pos: 0, stowaway: false, fitted: PARTS.map(() => -1) });
+    expect(t.toys[0]).toMatchObject({ id: 'A-0', pos: 0, stowaway: false, boss: false, fitted: PARTS.map(() => -1), kind: st(g).orders[0].kind, choices: st(g).orders[0].choices });
     expect(posAt(t, t.toys[0].pos, NOW + 3000)).toBeCloseTo(0.3);
     expect(v.zones).toHaveLength(PARTS.length);
     expect(v.parts).toEqual([...PARTS]);
   });
 
-  it('a piece can only be fitted while the toy is at YOUR station', () => {
+  it('a piece can only be fitted while the toy is at YOUR station, and only one of the three on offer', () => {
     const g = play(6);
     const a = st(g).teams[0];
     const [first, second] = [a.crew[0][0], a.crew[1][0]];
     expect(first).not.toBe(second);
+    const [c0, c1] = [offered(g, 0), offered(g, 1)];
     // before it gets there
-    expect(act(tick(g, NOW + 300), first, { kind: 'fit', toy: 'A-0', variant: 0 }, NOW + 300).error).toBe('It is between stations');
+    expect(act(tick(g, NOW + 300), first, { kind: 'fit', toy: 'A-0', variant: c0[0] }, NOW + 300).error).toBe('It is between stations');
     const t0 = atStation(0);
     const at0 = tick(g, t0);
-    expect(act(at0, second, { kind: 'fit', toy: 'A-0', variant: 0 }, t0).error).toBe('That is not your station');
-    expect(act(at0, st(g).teams[1].members[0], { kind: 'fit', toy: 'A-0', variant: 0 }, t0).error).toBe('That one has gone by');   // the other team's belt
-    expect(act(at0, first, { kind: 'fit', toy: 'A-0', variant: VARIANTS }, t0).error).toBe('Pick one of the pieces');
+    expect(act(at0, second, { kind: 'fit', toy: 'A-0', variant: c0[0] }, t0).error).toBe('That is not your station');
+    expect(act(at0, st(g).teams[1].members[0], { kind: 'fit', toy: 'A-0', variant: c0[0] }, t0).error).toBe('That one has gone by');   // the other team's belt
+    const notOffered = KINDS.map((_, i) => i).find((i) => !c0.includes(i))!;
+    expect(act(at0, first, { kind: 'fit', toy: 'A-0', variant: notOffered }, t0).error).toBe('Pick one of the pieces');
     expect(act(at0, first, { kind: 'fit', toy: 'A-0', variant: 1.5 }, t0).error).toBe('Pick one of the pieces');
+    expect(act(at0, first, { kind: 'fit', toy: 'A-0', variant: 'bear' }, t0).error).toBe('Pick one of the pieces');
     expect(act(at0, first, { kind: 'shoo', toy: 'A-0' }, t0).error).toBe('Nothing to shoo');
     expect(act(at0, first, { kind: 'load', toy: 'A-0' }, t0).error).toBe('Fit a piece, or shoo');
-    const fitted = apply(at0, act(at0, first, { kind: 'fit', toy: 'A-0', variant: 2 }, t0));
-    expect(st(fitted).teams[0].belt.items[0].data).toMatchObject({ fitted: [2, -1, -1, -1], by: [first, '', '', ''] });
-    expect(act(fitted, first, { kind: 'fit', toy: 'A-0', variant: 1 }, t0 + 50).error).toBe('That piece is already on');
+    expect(act(at0, first, { kind: 'vote', creature: 'A-0' }, t0).error).toBe('Nothing to vote on yet');
+    const fitted = apply(at0, act(at0, first, { kind: 'fit', toy: 'A-0', variant: c0[2] }, t0));
+    expect(st(fitted).teams[0].belt.items[0].data).toMatchObject({ fitted: [c0[2], -1, -1, -1], by: [first, '', '', ''] });
+    expect(act(fitted, first, { kind: 'fit', toy: 'A-0', variant: c0[1] }, t0 + 50).error).toBe('That piece is already on');
     // once it has rolled on, the first station can't reach it; the second can
     const t1 = atStation(1);
     const at1 = tick(fitted, t1);
-    expect(act(at1, first, { kind: 'fit', toy: 'A-0', variant: 0 }, t1).error).toBe('That is not your station');
-    expect(act(at1, second, { kind: 'fit', toy: 'A-0', variant: 0 }, t1).error).toBeUndefined();
+    expect(act(at1, first, { kind: 'fit', toy: 'A-0', variant: c1[0] }, t1).error).toBe('That is not your station');
+    expect(act(at1, second, { kind: 'fit', toy: 'A-0', variant: c1[0] }, t1).error).toBeUndefined();
   });
 
-  it('a toy with every piece right goes on the sleigh; one nobody finished, or with a wrong piece, goes in the bin', () => {
-    const idle = work(play(6), [], NOW, NOW + 11_000);                 // nobody touches it: it rides to the end
+  it('every piece right: the sleigh. Every piece on and one wrong: a creature, kept, named, and a reject. A piece missing: the bin', () => {
+    const idle = work(play(6), [], NOW, NOW + 11_000);                 // nobody touches it: it rides to the end unfinished
     expect(counts(idle)).toEqual([[0, 1], [0, 1]]);
+    expect(st(idle).teams.map((t) => [t.made, t.creatures.length])).toEqual([[0, 0], [0, 0]]);
     const right = work(play(6), [0], NOW, NOW + 11_000);
     expect(counts(right)).toEqual([[1, 0], [0, 1]]);
-    const wrong = work(play(6), [0], NOW, NOW + 11_000, true);
-    expect(counts(wrong)).toEqual([[0, 1], [0, 1]]);
     // credit: a share of the delivered toy to each who fitted a piece of it
     const credit = st(right).teams[0].credit;
     expect(Object.values(credit).reduce((n, x) => n + x, 0)).toBeCloseTo(1);
+
+    const wrong = work(play(6), [0], NOW, NOW + 11_000, true);
+    expect(counts(wrong)).toEqual([[0, 1], [0, 1]]);                   // a reject all the same
+    const [c] = st(wrong).teams[0].creatures;
+    const order = st(wrong).orders[0];
+    expect(st(wrong).teams[0].made).toBe(1);
+    expect(c).toMatchObject({ id: 'A-0', teamId: 'A', kind: order.kind, want: order.want, wrong: 4, boss: false });
+    expect(c.fitted.every((f, k) => f !== order.want[k] && order.choices[k].includes(f))).toBe(true);
+    expect(c.by).toEqual(st(wrong).teams[0].crew.map((crew) => crew[0]));   // who fitted each piece
+    expect(c.name).toBe(creatureName(order.kind, c.fitted, order.want));
+    expect(tv(wrong, NOW + 11_000).teams[0].creatures[0]).toMatchObject({ id: 'A-0', name: c.name, by: c.by });
+
+    // one wrong piece, the top: "a bear with a robot head" and its like
+    const top = work(play(6), [0], NOW, NOW + 11_000, wrongTop(['A-0']));
+    const [one] = st(top).teams[0].creatures;
+    expect(one.wrong).toBe(1);
+    expect(one.fitted.filter((f, k) => f !== order.want[k])).toHaveLength(1);
+    expect(one.fitted[TOP]).not.toBe(order.want[TOP]);
+    expect(one.name).toBe(`${WORDS.TITLE[KINDS[one.fitted[TOP]]]} the ${WORDS.KIND_WORD[KINDS[order.kind]]}`);
+  });
+
+  it('a team keeps only its newest few creatures, but counts them all', () => {
+    const g = work(play(6, { quota: 99, roundMs: 200_000, timeLevelMs: 10_000_000 }), [0], NOW, NOW + 60_000, true);
+    expect(st(g).teams[0].made).toBeGreaterThan(8);
+    expect(st(g).teams[0].creatures).toHaveLength(8);
+    expect(st(g).teams[0].creatures.at(-1)!.id).toBe(`A-${st(g).teams[0].made - 1}`);
+  });
+
+  it('a boss order: a mix on purpose (one station wants another kind), drawn for both teams, worth two on the sleigh', () => {
+    const orders = makeOrders(rng(3), 30, 0, 6);
+    expect(orders.map((o, i) => (o.boss ? i : -1)).filter((i) => i >= 0)).toEqual([5, 11, 17, 23, 29]);
+    for (const o of orders) {
+      const odd = o.want.filter((w) => w !== o.kind);
+      expect(odd).toHaveLength(o.boss ? 1 : 0);
+    }
+    expect(makeOrders(rng(3), 30, 0, 1).slice(0, 3).some((o) => o.boss)).toBe(false);   // never among the first three
+    expect(makeOrders(rng(3), 30, 0, 0).some((o) => o.boss)).toBe(false);
+    expect(makeOrders(rng(3), 30, 1, 2).every((o) => !(o.boss && o.stowaway))).toBe(true);
+    // every order from the fourth a boss, the belt at one speed: the first three toys are worth one, the fourth two
+    const cfg = { bossEvery: 1, quota: 99, perLevel: 99, timeLevelMs: 10_000_000 };
+    let g = work(play(6, cfg), [0], NOW, NOW + 17_500);
+    expect(st(g).teams[0].delivered).toBe(3);
+    const boss = st(g).teams[0].belt.items.find((it) => it.data.n === 3)!.data;
+    expect(boss.boss).toBe(true);
+    expect(tv(g, NOW + 17_500).teams[0].toys.find((y) => y.id === 'A-3')).toMatchObject({ boss: true, want: boss.want });
+    g = work(g, [0], NOW + 17_600, NOW + 21_500);
+    expect(st(g).teams[0].delivered).toBe(5);
+    expect(Object.values(st(g).teams[0].credit).reduce((n, x) => n + x, 0)).toBeCloseTo(5);
+  });
+
+  it('the faster the belt, the stranger the orders: a share of ordinary orders ask for a mix, none at level 0, growing to a cap', () => {
+    const orders = makeOrders(rng(21), 4000, 0, 6);
+    const isMix = (o: (typeof orders)[number], level: number) => { const w = orderAt(DEFAULTS, o, level).want; return w.some((x) => x !== o.kind); };
+    const plain = orders.filter((o) => !o.boss);
+    // level 0: never
+    expect(plain.some((o) => isMix(o, 0))).toBe(false);
+    for (const o of plain) expect(orderAt(DEFAULTS, o, 0)).toEqual({ want: o.want, choices: o.choices });
+    // a mix: the same toy, one station wanting another kind's piece, and that piece on offer there
+    for (const o of plain.slice(0, 200)) {
+      const m = o.mixed;
+      expect(m.want.filter((w, k) => w !== o.want[k])).toHaveLength(1);
+      m.choices.forEach((c, k) => { expect(c).toContain(m.want[k]); expect(new Set(c).size).toBe(VARIANTS); });
+    }
+    // the share follows the level, to the cap
+    const share = (level: number) => plain.filter((o) => isMix(o, level)).length / plain.length;
+    expect(mixShare(DEFAULTS, 2)).toBeCloseTo(0.24);
+    expect(share(2)).toBeCloseTo(0.24, 1);
+    expect(share(DEFAULTS.maxLevel)).toBeCloseTo(DEFAULTS.mixCap, 1);
+    expect(mixShare(DEFAULTS, 99)).toBe(DEFAULTS.mixCap);
+    // a mix at one level stays a mix higher up (the same orders turn, in the same order)
+    expect(plain.every((o) => !isMix(o, 2) || isMix(o, 3))).toBe(true);
+    // a boss is a boss at every level
+    for (const o of orders.filter((x) => x.boss)) expect(orderAt(DEFAULTS, o, 7)).toEqual({ want: o.want, choices: o.choices });
+  });
+
+  it('a team at the same level gets the same toy; the team in front, on the faster belt, gets the mixes', () => {
+    // every order a mix from level 1; team A gets there by delivering, team B does nothing
+    const g = work(play(6, { quota: 99, mixStep: 1, mixCap: 1, timeLevelMs: 10_000_000 }), [0], NOW, NOW + 16_000);
+    expect(st(g).teams[0].delivered).toBeGreaterThanOrEqual(DEFAULTS.perLevel);
+    const byN = (ti: number) => new Map(st(g).teams[ti].belt.items.map((it) => [it.data.n, it.data]));
+    const [a, b] = [byN(0), byN(1)];
+    const both = [...a.keys()].filter((n) => b.has(n));
+    expect(both.length).toBeGreaterThan(0);
+    let differ = 0;
+    for (const n of both) {
+      const [x, y] = [a.get(n)!, b.get(n)!];
+      expect(x.kind).toBe(y.kind);
+      expect(y.want.every((w) => w === y.kind)).toBe(true);                // level 0: plain
+      if (JSON.stringify(x.want) !== JSON.stringify(y.want)) { differ++; expect(x.want.filter((w) => w !== x.kind)).toHaveLength(1); }
+    }
+    expect(differ).toBeGreaterThan(0);
+    // and level for level the two teams' toys are the same
+    const o = st(g).orders[5];
+    expect(orderAt(st(g).cfg, o, 1)).toEqual(orderAt(st(g).cfg, o, 1));
   });
 
   it('a belt speeds up with its OWN team\'s deliveries; the other team\'s belt does not', () => {
@@ -164,7 +316,7 @@ describe('The Great Gift Conveyor', () => {
     expect((DEFAULTS.zone / speedAt(DEFAULTS, DEFAULTS.maxLevel)) * 1000).toBeGreaterThan(700);
   });
 
-  it('first to the quota wins: the winning captain wins the duel; the winning team alone gets a point each', () => {
+  it('first to the quota wins: the winning captain wins the duel; the winning team alone gets a point each; no creatures, no parade', () => {
     let g = work(play(6, { quota: 2 }), [0], NOW, NOW + 40_000);
     const r = arenaOf(g)!.result!;
     expect(r).toMatchObject({ status: 'resolved', reason: 'first to 2 toys', duel: { winningDuelistId: 'p1', losingDuelistId: 'p2' } });
@@ -172,7 +324,10 @@ describe('The Great Gift Conveyor', () => {
     expect(r.rewards!.map((x) => x.playerId).sort()).toEqual([...teamA].sort());
     expect(r.rewards!.map((x) => x.points)).toEqual(teamA.map(() => 1));
     expect(r.rewards!.some((x) => teamB.includes(x.playerId))).toBe(false);
+    expect(r.metrics).toMatchObject({ creatures: { A: 0, B: 0 } });
+    expect(r.metrics!.line).toBeUndefined();
     expect(st(g).stage).toBe('done');
+    expect(st(g).parade).toBeUndefined();
     expect(tv(g, NOW + 50_000).teams[0]).toMatchObject({ speed: 0, toys: [] });   // the belts stop
     expect(act(g, 'p1', { kind: 'fit', toy: 'A-9', variant: 0 }, NOW + 50_000).error).toBeTruthy();
     const before = Object.fromEntries(teamA.map((p) => [p, g.players![p].partyPoints || 0]));
@@ -264,12 +419,13 @@ describe('The Great Gift Conveyor', () => {
     const g0 = play(6);
     const a = st(g0).teams[0];
     const gone = a.crew[1][0], mate = a.members.find((p) => p !== gone && !a.crew[1].includes(p))!;
+    const piece = offered(g0, 1)[0];
     const t1 = atStation(1);
     const there = tick(g0, t1);
-    expect(act(there, mate, { kind: 'fit', toy: 'A-0', variant: 0 }, t1).error).toBe('That is not your station');
+    expect(act(there, mate, { kind: 'fit', toy: 'A-0', variant: piece }, t1).error).toBe('That is not your station');
     const dropped = { ...there, players: { ...there.players!, [gone]: { ...there.players![gone], connected: false } } };
-    expect(act(dropped, mate, { kind: 'fit', toy: 'A-0', variant: 0 }, t1).error).toBeUndefined();
-    expect(act(dropped, st(g0).teams[1].members[0], { kind: 'fit', toy: 'A-0', variant: 0 }, t1).error).toBeTruthy();   // not the other team
+    expect(act(dropped, mate, { kind: 'fit', toy: 'A-0', variant: piece }, t1).error).toBeUndefined();
+    expect(act(dropped, st(g0).teams[1].members[0], { kind: 'fit', toy: 'A-0', variant: piece }, t1).error).toBeTruthy();   // not the other team
   });
 
   it('a late press changes nothing: the room judges where the toy is on its own clock', () => {
@@ -334,10 +490,280 @@ describe('The Great Gift Conveyor', () => {
     expect(Object.values(g.teamPairs || {}).reduce((n, x) => n + x, 0)).toBe(6);     // 3 + 3 pairs within two teams of three
   });
 
+  it('a simulated hand fits a wrong piece now and then, more often the less skilled it is; without a skill it never does', () => {
+    const g = tick(play(6), atStation(0));
+    const who = st(g).teams[0].crew[0][0];
+    const want = st(g).orders[0].want[0], on = offered(g, 0);
+    const wrongRate = (skill: number | undefined) => {
+      const r = rng(11);
+      let wrong = 0;
+      for (let i = 0; i < 3000; i++) {
+        const o = conveyor.offers({ ...mctx(g, atStation(0)), rng: r, ...(skill != null ? { skill } : {}) }, st(g), who)[0] as ConveyorAction & { kind: 'fit' };
+        expect(on).toContain(o.variant);                                  // always one of the pieces on offer
+        if (o.variant !== want) wrong++;
+      }
+      return wrong / 3000;
+    };
+    expect(wrongRate(undefined)).toBe(0);
+    const [novice, middling, expert] = [wrongRate(0), wrongRate(0.5), wrongRate(1)];
+    expect(novice).toBeCloseTo(DEFAULTS.slipChance + DEFAULTS.slipSpread, 1);
+    expect(expert).toBeCloseTo(DEFAULTS.slipChance, 1);
+    expect(novice).toBeGreaterThan(middling);
+    expect(middling).toBeGreaterThan(expert);
+    expect(expert).toBeGreaterThan(0);
+  });
+
   it('bad settings are refused', () => {
     expect(() => conveyor.validateConfig({ quota: 0 })).toThrow();
     expect(() => conveyor.validateConfig({ zone: 0.5 })).toThrow();            // stations would overlap
     expect(() => conveyor.validateConfig({ baseSpeed: 0 })).toThrow();
+    expect(() => conveyor.validateConfig({ bossEvery: -1 })).toThrow();
+    expect(() => conveyor.validateConfig({ bossEvery: 2.5 })).toThrow();
+    expect(() => conveyor.validateConfig({ voteMs: 0 })).toThrow();
+    expect(() => conveyor.validateConfig({ slipChance: 2 })).toThrow();
+    expect(() => conveyor.validateConfig({ mixStep: 2 })).toThrow();
+    expect(() => conveyor.validateConfig({ mixCap: -0.1 })).toThrow();
     expect(conveyor.validateConfig({}).quota).toBe(DEFAULTS.quota);
+    expect(conveyor.validateConfig({})).toMatchObject({ bossEvery: 6, voteMs: 10_000, mixStep: 0.12, mixCap: 0.6 });
+  });
+});
+
+describe('the creature parade', () => {
+  /** Team A makes a creature of its first toy (a wrong top), then wins with two right ones; team B does nothing. */
+  const paraded = (config: Record<string, unknown> = {}, sitOut: string[] = []) => {
+    const g = work(play(sitOut.length ? 7 : 6, { quota: 2, ...config }, [], sitOut), [0], NOW, NOW + 40_000, wrongTop(['A-0']));
+    expect(st(g).stage).toBe('parade');
+    return g;
+  };
+  const decidedAt = (g: Game) => st(g).parade!.endsAt - DEFAULTS.voteMs;
+
+  it('comes only when someone made a creature: the winner is settled and on show, the room votes, nothing has ended yet', () => {
+    const g = paraded();
+    const now = decidedAt(g);
+    expect(arenaOf(g)!.result).toBeUndefined();
+    expect(arenaOf(g)!.lifecycle).toBe('active');
+    expect(st(g)).toMatchObject({ winner: 'A', parade: { candidates: ['A-0'] } });
+    expect(Object.keys(st(g).parade!.votes || {})).toEqual([]);
+    expect(arenaOf(g)!.deadlines).toEqual([{ id: 'vote', at: now + DEFAULTS.voteMs }]);
+    const v = tv(g, now);
+    expect(v).toMatchObject({ stage: 'parade', winner: 'A', parade: { endsAt: now + DEFAULTS.voteMs, voters: 0 } });
+    expect(v.parade!.candidates.map((c) => c.id)).toEqual(['A-0']);
+    expect(v.teams.every((t) => t.speed === 0 && t.toys.length === 0)).toBe(true);     // the belts have stopped
+    expect(projectGame(g, { kind: 'tv' }, now).arenaView!.open).toBe(true);
+    // the belts are done with: no more pieces
+    expect(act(g, 'p1', { kind: 'fit', toy: 'A-5', variant: 0 }, now + 100).error).toBe('The sleigh has left');
+    expect(act(g, 'p1', { kind: 'vote', creature: 'B-0' }, now + 100).error).toBe('Pick one of the creatures');
+  });
+
+  it('the line-up: up to four, the most wrong pieces first, then the newest, from both teams', () => {
+    const g = work(play(6, { quota: 99, roundMs: 40_000 }), [0, 1], NOW, NOW + 40_000, (o, who, h, now) => {
+      if (o.kind !== 'fit') return o;
+      const ti = st(h).teams.findIndex((t) => t.members.includes(who));
+      const { data, k } = toyAt(h, ti, o.toy, now);
+      // team A: every piece wrong on its even toys; team B: a wrong top on every toy
+      const n = data.n;
+      return (ti === 0 && n % 2 === 0) || (ti === 1 && k === TOP) ? { ...o, variant: wrongFor(data, k) } : o;
+    });
+    const s = st(g);
+    expect(s.stage).toBe('parade');
+    const all = s.teams.flatMap((t) => t.creatures);
+    expect(all.length).toBeGreaterThan(4);
+    expect(s.parade!.candidates).toHaveLength(4);
+    const four = s.parade!.candidates.map((id) => all.find((c) => c.id === id)!);
+    expect(four.every((c) => c.wrong === 4 && c.teamId === 'A')).toBe(true);
+    // the newest of them
+    const newest = all.filter((c) => c.wrong === 4).sort((x, y) => y.at - x.at).slice(0, 4).map((c) => c.id);
+    expect(s.parade!.candidates).toEqual(newest);
+  });
+
+  it('one vote each, changed until time is up; the count is on every screen and a phone sees its own', () => {
+    let g = paraded({ quota: 2 });
+    const now = decidedAt(g) + 500;
+    g = apply(g, act(g, 'p3', { kind: 'vote', creature: 'A-0' }, now));
+    g = apply(g, act(g, 'p3', { kind: 'vote', creature: 'A-0' }, now + 100));          // the same vote again: still one
+    g = apply(g, act(g, 'p2', { kind: 'vote', creature: 'A-0' }, now + 200));
+    expect(tv(g, now).parade).toMatchObject({ votes: { 'A-0': 2 }, voters: 2 });
+    expect(phone(g, 'p3', now).parade!.myVote).toBe('A-0');
+    expect(phone(g, 'p4', now).parade!.myVote).toBeUndefined();
+    // a simulated hand votes once, for one of them
+    expect(conveyor.offers(mctx(g, now), st(g), 'p4')).toEqual([{ kind: 'vote', creature: 'A-0' }]);
+    expect(conveyor.offers(mctx(g, now), st(g), 'p3')).toEqual([]);
+  });
+
+  it('a changed vote counts once, for the new pick; level votes go to more wrong pieces, then the earlier creature', () => {
+    const g = work(play(6, { quota: 99, roundMs: 30_000 }), [0], NOW, NOW + 40_000, (o, _who, h, now) => {
+      if (o.kind !== 'fit') return o;
+      const { data, k } = toyAt(h, 0, o.toy, now);
+      // A-0: one wrong piece; A-1: two; A-2: one
+      const wrongAt: Record<number, number[]> = { 0: [TOP], 1: [0, TOP], 2: [TOP] };
+      return (wrongAt[data.n] || []).includes(k) ? { ...o, variant: wrongFor(data, k) } : o;
+    });
+    const s = st(g);
+    expect(s.stage).toBe('parade');
+    const now = s.parade!.endsAt - 1000;
+    let h = apply(g, act(g, 'p1', { kind: 'vote', creature: 'A-0' }, now));
+    h = apply(h, act(h, 'p1', { kind: 'vote', creature: 'A-2' }, now + 10));           // changed
+    expect(tv(h, now).parade!.votes).toMatchObject({ 'A-0': 0, 'A-2': 1 });
+    const withVotes = (votes: Record<string, string>): ConveyorState => ({ ...s, parade: { ...s.parade!, votes } });
+    // one each for A-0 and A-1: A-1 has more wrong pieces
+    expect(funniest(withVotes({ p1: 'A-0', p2: 'A-1' }))!.id).toBe('A-1');
+    // one each for A-0 and A-2 (one wrong each): the earlier
+    expect(funniest(withVotes({ p1: 'A-2', p2: 'A-0' }))!.id).toBe('A-0');
+    // more votes beat more wrong pieces
+    expect(funniest(withVotes({ p1: 'A-0', p2: 'A-0', p3: 'A-1' }))!.id).toBe('A-0');
+    // no votes: no funniest build
+    expect(funniest(withVotes({}))).toBeUndefined();
+  });
+
+  it('ends as soon as everyone playing has voted: the winner as it was, a point to each builder merged with the team point', () => {
+    let g = paraded();
+    const now = decidedAt(g) + 300;
+    const ids = arenaOf(g)!.participants;
+    for (const id of ids) { if (arenaOf(g)!.result) break; g = apply(g, act(g, id, { kind: 'vote', creature: 'A-0' }, now)); }
+    const r = arenaOf(g)!.result!;
+    expect(r).toMatchObject({ status: 'resolved', reason: 'first to 2 toys', duel: { winningDuelistId: 'p1' } });
+    expect(st(g)).toMatchObject({ stage: 'done', parade: { top: 'A-0' } });
+    const a = st(g).teams[0];
+    const builders = [...new Set(a.creatures[0].by)];
+    for (const p of a.members) {
+      const mine = r.rewards!.filter((x) => x.playerId === p);
+      expect(mine).toHaveLength(1);                                       // merged: one entry each
+      expect(mine[0].points).toBe(builders.includes(p) ? 2 : 1);
+      if (builders.includes(p)) expect(mine[0].reason).toMatch(/funniest build/);
+    }
+    expect(r.metrics).toMatchObject({ line: `Funniest build: ${a.creatures[0].name}`, creatures: { A: 1, B: 0 }, parade: { votes: { 'A-0': ids.length }, winner: { id: 'A-0', name: a.creatures[0].name, teamId: 'A', builders } } });
+  });
+
+  it('a creature on the losing team: its builders earn a point, and the vote never changes who won the duel', () => {
+    // team B slips its tops and wins nothing; team A wins cleanly
+    let g = work(play(6, { quota: 3 }), [0, 1], NOW, NOW + 40_000, (o, who, h, now) => (st(h).teams[1].members.includes(who) ? wrongTop(st(h).teams[1].belt.items.map((x) => x.id))(o, who, h, now) : o));
+    expect(st(g).stage).toBe('parade');
+    const now = decidedAt(g) + 100;
+    const [c] = st(g).parade!.candidates;
+    expect(c.startsWith('B-')).toBe(true);
+    g = tick(apply(g, act(g, 'p1', { kind: 'vote', creature: c }, now)), now + DEFAULTS.voteMs);   // only one vote, then time is up
+    const r = arenaOf(g)!.result!;
+    expect(r.duel).toMatchObject({ winningDuelistId: 'p1' });
+    const b = st(g).teams[1], builders = [...new Set(b.creatures.find((x) => x.id === c)!.by)];
+    for (const p of builders) expect(r.rewards!.find((x) => x.playerId === p)).toMatchObject({ points: 1, reason: 'the funniest build' });
+    expect(r.winners.some((p) => b.members.includes(p))).toBe(false);
+  });
+
+  it('a level game with creatures still has its parade, and goes to the host after it', () => {
+    let g = work(play(6, { quota: 99 }), [0, 1], NOW, NOW + DEFAULTS.roundMs + DEFAULTS.overtimeMs + 200, true);
+    expect(st(g).stage).toBe('parade');
+    expect(st(g).winner).toBeUndefined();
+    expect(tv(g, NOW).winner).toBeNull();
+    g = tick(g, st(g).parade!.endsAt);
+    expect(arenaOf(g)!.result).toMatchObject({ status: 'requires_tiebreaker' });
+    expect(arenaOf(g)!.result!.metrics!.line).toBeUndefined();                           // nobody voted
+  });
+
+  it('a pause in the parade stops its clock too', () => {
+    let g = paraded();
+    const t0 = decidedAt(g) + 2000;
+    const left = st(g).parade!.endsAt - t0;
+    g = apply(g, arenaPause(g, t0));
+    g = apply(g, arenaResume(g, t0 + 60_000));
+    expect(st(g).parade!.endsAt).toBe(t0 + 60_000 + left);
+    expect(arenaOf(g)!.deadlines).toEqual([{ id: 'vote', at: t0 + 60_000 + left }]);
+    // nothing ends while the time is not up
+    expect(arenaDeadline(g, 'vote', ctx(t0 + 60_000)).error).toBeTruthy();
+    g = tick(g, t0 + 60_000 + left);
+    expect(arenaOf(g)!.result).toBeTruthy();
+  });
+
+  it('someone at the table who is not playing may vote, and do nothing else; a stranger may not', () => {
+    const watcher = 'p7';
+    let g = paraded({}, [watcher]);
+    const now = decidedAt(g) + 400;
+    expect(arenaOf(g)!.participants).not.toContain(watcher);
+    // the phone shows the game's card and the vote, and the table offers the vote to them
+    const pv = projectGame(g, { kind: 'phone', pid: watcher }, now).arenaView!;
+    expect(pv.open).toBe(true);
+    expect(tableOffers(g, watcher, now)).toEqual([{ type: 'arena', action: { kind: 'vote', creature: 'A-0' } }]);
+    const vote = dispatch(g, watcher, { type: 'arena', action: { kind: 'vote', creature: 'A-0' } }, { now, rng: rng(1) });
+    expect(vote.error).toBeUndefined();
+    g = apply(g, vote);
+    expect(tv(g, now).parade!.votes['A-0']).toBe(1);
+    expect(phone(g, watcher, now).parade!.myVote).toBe('A-0');
+    expect(arenaOf(g)!.pressed?.[watcher]).toBeUndefined();                // (not a press in the game: bots go by those)
+    // nothing else
+    for (const action of [{ kind: 'fit', toy: 'A-9', variant: 0 }, { kind: 'shoo', toy: 'A-9' }]) {
+      expect(dispatch(g, watcher, { type: 'arena', action }, { now, rng: rng(1) }).error).toBe("You're not in this game");
+    }
+    expect(dispatch(g, 'zz', { type: 'arena', action: { kind: 'vote', creature: 'A-0' } }, { now, rng: rng(1) }).error).toBeTruthy();
+    expect(act(g, 'zz', { kind: 'vote', creature: 'A-0' }, now).error).toBe("You're not in this game");
+    // and before the parade, not even a vote
+    const running = play(7, {}, [], [watcher]);
+    expect(projectGame(running, { kind: 'phone', pid: watcher }, NOW).arenaView!.open).toBeUndefined();
+    expect(tableOffers(running, watcher, NOW)).toEqual([]);
+    expect(act(running, watcher, { kind: 'vote', creature: 'A-0' }, NOW).error).toBe("You're not in this game");
+    expect(act(running, watcher, { kind: 'fit', toy: 'A-0', variant: 0 }, atStation(0)).error).toBe("You're not in this game");
+    // a watcher's vote does not hold the parade up, nor does waiting for one
+    let h = paraded({}, [watcher]);
+    for (const id of arenaOf(h)!.participants) h = apply(h, act(h, id, { kind: 'vote', creature: 'A-0' }, now));
+    expect(arenaOf(h)!.result).toBeTruthy();
+  });
+
+  it('a bot filling in on a short team earns nothing from the parade', () => {
+    const g0 = table(5);
+    g0.currentTurn = { phase: 'duel', challengerId: 'p1', defenderId: 'p2', pot: 2 };
+    const ids = Object.keys(g0.players!);
+    const teams = assignTeams(['p1', 'p2'], ids, rng(1));
+    const short = teams.teams.find((t) => t.memberIds.length < Math.max(...teams.teams.map((x) => x.memberIds.length)))!;
+    const tx = new Tx(g0);
+    expect(startArena(tx, 'gift_conveyor', { mode: 'captain_teams', participants: ids, duelists: ['p1', 'p2'], config: { teams, stowawayChance: 0, bossEvery: 0, quota: 1 }, fill: short.captainId }, ctx(NOW)).error).toBeUndefined();
+    let g = apply(g0, tx.plan());
+    const bot = arenaOf(g)!.fill!.bot!.id;
+    const si = st(g).teams.findIndex((t) => t.members.includes(bot)), li = 1 - si;
+    expect(st(g).teams[si].crew.flat()).toContain(bot);
+    // the long team delivers its first toy and wins; the short team (the bot too) makes a creature of its first
+    g = work(g, [si, li], NOW, NOW + 20_000, (o, who, h, now) => (st(h).teams[si].members.includes(who) ? allWrong(o, who, h, now) : o));
+    expect(st(g).stage).toBe('parade');
+    const c = st(g).parade!.candidates[0];
+    expect(st(g).teams[si].creatures[0].by).toContain(bot);
+    const now = st(g).parade!.endsAt - 1000;
+    for (const id of ids) g = apply(g, act(g, id, { kind: 'vote', creature: c }, now));
+    g = tick(g, st(g).parade!.endsAt);
+    const r = arenaOf(g)!.result!;
+    expect(r.rewards!.map((x) => x.playerId)).not.toContain(bot);
+    const humans = [...new Set(st(g).teams[si].creatures[0].by)].filter((p) => p !== bot);
+    expect(humans.length).toBeGreaterThan(0);
+    for (const p of humans) expect(r.rewards!.find((x) => x.playerId === p)).toMatchObject({ points: 1 });
+  });
+});
+
+describe('a creature\'s name', () => {
+  it('is made from what it was meant to be and what went on it: the same parts, the same name', () => {
+    const [bear, robot, train, car] = [0, 1, 2, 3];
+    expect(creatureName(bear, [bear, bear, bear, robot])).toBe('Sir Beep the Bear');
+    expect(creatureName(train, [train, train, bear, train])).toBe('The Huggable Express');
+    expect(creatureName(robot, [car, car, car, car])).toBe('A Robot, Allegedly');
+    expect(creatureName(car, [car, bear, train, car])).toBe(WORDS.MUDDLE.car);
+    // a boss: measured against what it asked for
+    expect(creatureName(bear, [train, bear, bear, bear], [train, bear, bear, bear])).toBe(WORDS.KIND_WORD.bear);
+    expect(creatureName(bear, [bear, bear, bear, bear], [train, bear, bear, bear])).toBe('The Huggable Teddy');
+  });
+
+  it('for every toy and every way to build it: never empty, never long, no em dash, and the same every time', () => {
+    const seen = new Set<string>();
+    for (let meant = 0; meant < KINDS.length; meant++) {
+      for (let n = 0; n < KINDS.length ** PARTS.length; n++) {
+        const fitted = PARTS.map((_, k) => Math.floor(n / KINDS.length ** k) % KINDS.length);
+        const name = creatureName(meant, fitted);
+        expect(name.trim().length, fitted.join()).toBeGreaterThan(0);
+        expect(name.length, name).toBeLessThanOrEqual(24);
+        expect(name).not.toMatch(/—/);
+        expect(creatureName(meant, [...fitted])).toBe(name);
+        seen.add(name);
+      }
+    }
+    expect(seen.size).toBeGreaterThan(30);                                // plenty of names
+    // and every word table's words are free of em dashes too
+    for (const table of [WORDS.KIND_NAMES, WORDS.KIND_WORD, WORDS.NICKNAME, WORDS.TITLE, WORDS.ADJECTIVE, WORDS.MUDDLE, WORDS.ALLEGEDLY]) {
+      expect(Object.keys(table).sort()).toEqual([...KINDS].sort());
+      for (const w of Object.values(table)) expect(w).not.toMatch(/—/);
+    }
   });
 });

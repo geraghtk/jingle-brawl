@@ -1,5 +1,5 @@
-"""The duel wheel's trim (web/public/art/wheel/): Flux schnell in the local ComfyUI, in the games' flat 2D look
-(as towers.py). The slices, labels and pegs are drawn by the app (ui/DuelWheel.tsx) so they are exact for any
+"""The duel wheel's trim (web/public/art/wheel/): Flux schnell in the local ComfyUI, in the games' flat 2D look.
+The slices, labels and pegs are drawn by the app (ui/DuelWheel.tsx) so they are exact for any
 number of games; these are the fixed pieces laid over them.
 
     python wheel.py out_dir [--seeds 6] [--only rim,cap]     takes of each piece + a contact sheet (sheet.png)

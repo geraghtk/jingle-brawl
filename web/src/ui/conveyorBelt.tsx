@@ -2,119 +2,238 @@
 // and the toys riding it, each drawn as far as it has been built. A toy is placed where it is NOW
 // (engines/belt posAt: where it was, how fast the belt runs), so it glides with no message per frame.
 // The TV shows the whole belt; a phone shows a close-up of one station (`from`..`to`).
-import type { ReactNode } from 'react';
+//
+// A toy is four pieces on one skeleton (base, body, sides, top), the same for every kind, so any kind's
+// piece lines up with any other's in every slot: that is what makes a creature. Each piece is one small
+// component (PIECE_ART), so a picture can replace any of them later. A piece not fitted yet is a dashed
+// outline of the one the order asks for.
+import type { CSSProperties, ReactNode } from 'react';
 import { posAt } from '../core/minigames/engines/belt';
-import type { PartKind } from '../core/minigames/conveyor/conveyor';
-import type { ConveyorTeamView, ConveyorToyView, ConveyorView } from '../core/minigames/conveyor/view';
-import { PART_NAMES, PRIMER, VARIANT_COLORS, VARIANT_MARKS, VARIANT_NAMES } from './conveyor';
+import type { ToyKind } from '../core/minigames/conveyor/conveyor';
+import type { ConveyorCreatureView, ConveyorTeamView, ConveyorToyView, ConveyorView } from '../core/minigames/conveyor/view';
+import { KIND_COLORS, kindAt, kindName, orderName, pieceName, stationName } from './conveyor';
 
 const NONE = -1;
 const INK = '#1d2a3a';
-/** An empty wheel arch or lamp socket. */
-const WELL = '#46536a';
-const BODY = 'M10,58 L10,44 Q10,38 18,37 L30,35 L38,24 Q40,21 45,21 L66,21 Q71,21 74,25 L80,36 L88,39 Q93,41 93,47 L93,58 Z';
+const LINE = { stroke: INK, strokeWidth: 2.5, strokeLinejoin: 'round' as const, strokeLinecap: 'round' as const };
+/** The order the slots are drawn in (back to front): base, sides, body, top. */
+const DRAW = [0, 2, 1, 3];
 
-/** A little toy car, as far as it has been built: bare riveted tin until painted, up on stands until its
- *  wheels are on, an empty lamp socket, no bow until fitted. A wrong piece is on it all the same, with a cross. `tag`: what its order asks for. */
-export function ToyCar({ toy, parts, tag = false }: { toy: ConveyorToyView; parts: readonly PartKind[]; tag?: boolean }) {
-  const at = (p: PartKind) => parts.indexOf(p);
-  const fit = (p: PartKind) => (at(p) >= 0 ? toy.fitted[at(p)] ?? NONE : NONE);
-  const col = (p: PartKind) => (fit(p) === NONE ? null : VARIANT_COLORS[p][fit(p)]);
-  const wrong = parts.some((_p, k) => (toy.fitted[k] ?? NONE) !== NONE && toy.fitted[k] !== toy.want[k]);
-  if (toy.stowaway) {
-    return (
-      <svg viewBox="0 0 100 80" className="cv-toy stowaway" role="img" aria-label="A raccoon">
-        <ellipse cx="50" cy="52" rx="30" ry="22" fill="#8b8f99" stroke="#1d2a3a" strokeWidth="3" />
-        <circle cx="50" cy="30" r="20" fill="#a7abb5" stroke="#1d2a3a" strokeWidth="3" />
-        <path d="M34,14 L30,2 L42,10 Z M66,14 L70,2 L58,10 Z" fill="#8b8f99" stroke="#1d2a3a" strokeWidth="3" strokeLinejoin="round" />
-        <path d="M30,28 Q50,18 70,28 Q62,40 50,34 Q38,40 30,28 Z" fill="#1d2a3a" />
-        <circle cx="42" cy="29" r="3.5" fill="#fff" /><circle cx="58" cy="29" r="3.5" fill="#fff" />
-        <ellipse cx="50" cy="38" rx="3.5" ry="2.5" fill="#1d2a3a" />
-        <path d="M78,58 Q96,50 90,34" fill="none" stroke="#1d2a3a" strokeWidth="9" strokeLinecap="round" />
-        <path d="M78,58 Q96,50 90,34" fill="none" stroke="#a7abb5" strokeWidth="5" strokeLinecap="round" strokeDasharray="6 6" />
-      </svg>
-    );
-  }
-  const painted = col('paint') != null;
-  const body = col('paint') || PRIMER;
+// --- the pieces: the skeleton is 100 x 84; the top meets the body at y 30, the body the base at y 62, the sides
+// --- the body at x 26 and 74 -------------------------------------------------------------------------------
+type Art = (p: { c: { main: string; dark: string; light: string } }) => ReactNode;
+/** A side piece drawn on the left, and its mirror on the right. */
+const both = (left: ReactNode) => <>{left}<g transform="translate(100 0) scale(-1 1)">{left}</g></>;
+
+const BearLegs: Art = ({ c }) => (
+  <g {...LINE}>
+    <rect x="30" y="56" width="17" height="24" rx="8" fill={c.main} />
+    <rect x="53" y="56" width="17" height="24" rx="8" fill={c.main} />
+    <ellipse cx="38.5" cy="74" rx="5.5" ry="3.6" fill={c.light} strokeWidth="1.6" />
+    <ellipse cx="61.5" cy="74" rx="5.5" ry="3.6" fill={c.light} strokeWidth="1.6" />
+  </g>
+);
+const BearTummy: Art = ({ c }) => (
+  <g {...LINE}>
+    <ellipse cx="50" cy="46" rx="27" ry="19.5" fill={c.main} />
+    <ellipse cx="50" cy="48" rx="15" ry="11.5" fill={c.light} strokeWidth="1.8" />
+  </g>
+);
+const BearArms: Art = ({ c }) => both(
+  <g {...LINE}>
+    <rect x="6" y="38" width="26" height="13" rx="6.5" fill={c.main} transform="rotate(-18 19 44.5)" />
+    <circle cx="10" cy="48" r="4.2" fill={c.light} strokeWidth="1.6" />
+  </g>,
+);
+const BearHead: Art = ({ c }) => (
+  <g {...LINE}>
+    <circle cx="37" cy="6.5" r="6" fill={c.main} /><circle cx="63" cy="6.5" r="6" fill={c.main} />
+    <circle cx="37" cy="6.5" r="2.8" fill={c.light} strokeWidth="1.4" /><circle cx="63" cy="6.5" r="2.8" fill={c.light} strokeWidth="1.4" />
+    <circle cx="50" cy="17.5" r="14" fill={c.main} />
+    <ellipse cx="50" cy="22.5" rx="6.5" ry="4.8" fill={c.light} strokeWidth="1.8" />
+    <ellipse cx="50" cy="20.6" rx="2.4" ry="1.7" fill={INK} stroke="none" />
+    <circle cx="44" cy="14.5" r="1.9" fill={INK} stroke="none" /><circle cx="56" cy="14.5" r="1.9" fill={INK} stroke="none" />
+  </g>
+);
+
+const RobotTracks: Art = ({ c }) => (
+  <g {...LINE}>
+    <rect x="21" y="59" width="58" height="21" rx="10.5" fill={c.dark} />
+    {[32, 50, 68].map((x) => <circle key={x} cx={x} cy="69.5" r="5.4" fill={c.light} strokeWidth="2" />)}
+    <path d="M27,62.5 L73,62.5 M27,77 L73,77" stroke="rgba(255,255,255,.35)" strokeWidth="1.6" strokeDasharray="3 3" />
+  </g>
+);
+const RobotChassis: Art = ({ c }) => (
+  <g {...LINE}>
+    <rect x="25" y="28" width="50" height="36" rx="5" fill={c.main} />
+    <rect x="35" y="35" width="30" height="13" rx="2.5" fill={c.light} strokeWidth="2" />
+    <path d="M40,41.5 L46,41.5 M51,41.5 L60,41.5" strokeWidth="1.8" />
+    <circle cx="40" cy="56" r="2.6" fill="#e23b3b" strokeWidth="1.5" /><circle cx="50" cy="56" r="2.6" fill="#ffd84a" strokeWidth="1.5" /><circle cx="60" cy="56" r="2.6" fill="#7cc242" strokeWidth="1.5" />
+  </g>
+);
+const RobotClaws: Art = ({ c }) => both(
+  <g {...LINE}>
+    <rect x="13" y="42" width="16" height="7" rx="2" fill={c.main} />
+    <path d="M15,34.5 Q3,35 3.5,45.5 Q3,56 15,56.5 L15,51 Q9,51 9,45.5 Q9,40 15,40 Z" fill={c.dark} />
+  </g>,
+);
+const RobotHead: Art = ({ c }) => (
+  <g {...LINE}>
+    <path d="M50,8 L50,2.5" />
+    <circle cx="50" cy="2.5" r="2.6" fill="#e23b3b" strokeWidth="1.6" />
+    <rect x="33" y="8" width="34" height="24" rx="4.5" fill={c.main} />
+    <rect x="38" y="13" width="24" height="8.5" rx="4.2" fill={c.light} strokeWidth="2" />
+    <circle cx="44.5" cy="17.2" r="2" fill={INK} stroke="none" /><circle cx="55.5" cy="17.2" r="2" fill={INK} stroke="none" />
+    <path d="M42,26.5 L58,26.5 M45,24.5 L45,28.5 M50,24.5 L50,28.5 M55,24.5 L55,28.5" strokeWidth="1.6" />
+  </g>
+);
+
+const TrainWheels: Art = ({ c }) => (
+  <g {...LINE}>
+    {[34, 66].map((x) => (
+      <g key={x}>
+        <circle cx={x} cy="71" r="10.5" fill={c.dark} />
+        <path d={`M${x - 7},71 L${x + 7},71 M${x},64 L${x},78`} stroke={c.light} strokeWidth="1.8" />
+        <circle cx={x} cy="71" r="3.3" fill={c.light} strokeWidth="1.6" />
+      </g>
+    ))}
+    <path d="M34,74 L66,74" strokeWidth="3.4" stroke={INK} />
+  </g>
+);
+const TrainBoiler: Art = ({ c }) => (
+  <g {...LINE}>
+    <rect x="23" y="29" width="54" height="34" rx="15" fill={c.main} />
+    <rect x="34" y="29" width="5" height="34" fill="#f2b705" strokeWidth="1.8" /><rect x="61" y="29" width="5" height="34" fill="#f2b705" strokeWidth="1.8" />
+    <circle cx="50" cy="46" r="7" fill={c.light} strokeWidth="2" />
+    <circle cx="50" cy="46" r="2.4" fill={INK} stroke="none" />
+  </g>
+);
+const TrainPistons: Art = ({ c }) => both(
+  <g {...LINE}>
+    <path d="M14,49 L29,49" strokeWidth="3" />
+    <rect x="4" y="41" width="14" height="15" rx="3" fill={c.dark} />
+    <path d="M7,45 L15,45 M7,52 L15,52" stroke={c.light} strokeWidth="1.6" />
+  </g>,
+);
+const TrainFunnel: Art = ({ c }) => (
+  <g {...LINE}>
+    <path d="M42.5,32 L44.5,13 L37,6 L63,6 L55.5,13 L57.5,32 Z" fill={c.dark} />
+    <rect x="35" y="2" width="30" height="5.5" rx="2" fill={INK} />
+    <path d="M47,15 L46,29" stroke="rgba(255,255,255,.45)" strokeWidth="2" />
+  </g>
+);
+
+const CarWheels: Art = ({ c }) => (
+  <g {...LINE}>
+    {[32, 68].map((x) => (
+      <g key={x}>
+        <circle cx={x} cy="71" r="10.5" fill={INK} />
+        <circle cx={x} cy="71" r="4.6" fill={c.main} strokeWidth="1.8" />
+      </g>
+    ))}
+  </g>
+);
+const CarBody: Art = ({ c }) => (
+  <g {...LINE}>
+    <rect x="22" y="30" width="56" height="34" rx="9" fill={c.main} />
+    <rect x="24" y="55" width="52" height="5" rx="2.5" fill={c.light} strokeWidth="1.6" />
+    <circle cx="31" cy="43" r="4.6" fill="#fffbe6" strokeWidth="2" /><circle cx="69" cy="43" r="4.6" fill="#fffbe6" strokeWidth="2" />
+    <path d="M42,40 L58,40 M42,45 L58,45" strokeWidth="2" />
+  </g>
+);
+const CarDoors: Art = ({ c }) => both(
+  <g {...LINE}>
+    <rect x="7" y="34" width="20" height="24" rx="4" fill={c.main} />
+    <rect x="10" y="37" width="14" height="8" rx="2" fill="#dff0ff" strokeWidth="1.8" />
+    <path d="M13,50 L19,50" strokeWidth="2.2" />
+  </g>,
+);
+const CarRoof: Art = ({ c }) => (
+  <g {...LINE}>
+    <path d="M30,32 L37,12 Q39,7.5 45,7.5 L55,7.5 Q61,7.5 63,12 L70,32 Z" fill={c.main} />
+    <path d="M37.5,29 L42,14 Q43,12 46,12 L54,12 Q57,12 58,14 L62.5,29 Z" fill="#dff0ff" strokeWidth="2" />
+    <path d="M44,26 L47,16" stroke="#fff" strokeWidth="2" />
+  </g>
+);
+
+/** Every piece, by kind and station (base, body, sides, top): one small component each. */
+export const PIECE_ART: Record<ToyKind, [Art, Art, Art, Art]> = {
+  bear: [BearLegs, BearTummy, BearArms, BearHead],
+  robot: [RobotTracks, RobotChassis, RobotClaws, RobotHead],
+  train: [TrainWheels, TrainBoiler, TrainPistons, TrainFunnel],
+  car: [CarWheels, CarBody, CarDoors, CarRoof],
+};
+
+/** Kind `kind`'s piece at station `slot`, in place on the skeleton. `ghost`: a dashed outline (not fitted yet). */
+export function ToyPiece({ kind, slot, ghost = false }: { kind: number; slot: number; ghost?: boolean }) {
+  const k = kindAt(kind);
+  const Draw = PIECE_ART[k][slot];
+  if (!Draw) return null;
+  return <g className={`cv-piece${ghost ? ' cv-ghost' : ''}`} data-kind={k} data-slot={slot}>{Draw({ c: KIND_COLORS[k] })}</g>;
+}
+
+/** A toy as far as it has been built: the pieces fitted, and a dashed outline of what is still wanted. */
+export function ToyFigure({ want, fitted, label, className = '' }: { want: number[]; fitted: number[]; label: string; className?: string }) {
   return (
-    <svg viewBox="0 0 100 80" className={`cv-toy${wrong ? ' wrong' : ''}`} role="img"
-      aria-label={`A toy: ${parts.map((p, k) => `${PART_NAMES[p]} ${(toy.fitted[k] ?? NONE) === NONE ? 'missing' : VARIANT_NAMES[p][toy.fitted[k]]}`).join(', ')}`}>
-      {tag && (
-        <g className="cv-tag">
-          <rect x="8" y="0" width="84" height="17" rx="5" fill="#fff" stroke="#1d2a3a" strokeWidth="2" />
-          {parts.map((p, k) => <circle key={p} cx={22 + k * 19} cy="8.5" r="5.5" fill={VARIANT_COLORS[p][toy.want[k]]} stroke="#1d2a3a" strokeWidth="1.5" />)}
-        </g>
-      )}
-      <ellipse cx="51" cy="74" rx="42" ry="4" fill="rgba(20, 30, 50, .22)" />
-      {/* the bow sits on the roof, its tails down the back */}
-      {col('bow') && (
-        <g stroke={INK} strokeWidth="2.5" strokeLinejoin="round" fill={col('bow')!}>
-          <path d="M47,22 L40,31 L45,31 Z M53,22 L60,31 L55,31 Z" />
-          <path d="M50,21 Q40,8 34,13 Q31,20 50,21 Z M50,21 Q60,8 66,13 Q69,20 50,21 Z" />
-          <circle cx="50" cy="20.5" r="4.2" />
-          <path d="M39,14 Q42,13 45,16 M61,14 Q58,13 55,16" fill="none" stroke="rgba(255,255,255,.7)" strokeWidth="1.6" strokeLinecap="round" />
-        </g>
-      )}
-      {/* bumpers, behind the body */}
-      <rect x="5" y="50" width="10" height="7" rx="3.5" fill="#eef2f7" stroke={INK} strokeWidth="2.5" />
-      <rect x="88" y="50" width="9" height="7" rx="3.5" fill="#eef2f7" stroke={INK} strokeWidth="2.5" />
-      {/* the body: bare tin until it is painted */}
-      <path d={BODY} fill={body} stroke={INK} strokeWidth="3" strokeLinejoin="round" />
-      <path d="M11.5,51 L91.5,51 L91.5,56.5 L11.5,56.5 Z" fill="rgba(20, 30, 50, .16)" />
-      <path d="M16,41.5 Q22,39.5 31,38.5" fill="none" stroke="rgba(255,255,255,.6)" strokeWidth="2.4" strokeLinecap="round" />
-      {!painted && (
-        <g fill="#8d97a6">
-          {[[17, 46], [44, 43], [61, 43], [84, 44], [52, 53]].map(([x, y]) => <circle key={`${x}-${y}`} cx={x} cy={y} r="1.5" />)}
-        </g>
-      )}
-      {/* the windows, a door */}
-      <path d="M42,26 L62,26 Q66,26 68,29 L72,36 L36,36 Z" fill="#dff0ff" stroke={INK} strokeWidth="2.5" strokeLinejoin="round" />
-      <path d="M53,26 L53,36" stroke={INK} strokeWidth="2.5" />
-      <path d="M42.5,33.5 L46,28.5 M58,33.5 L61.5,28.5" stroke="#fff" strokeWidth="2" strokeLinecap="round" />
-      <path d="M53,36 L53,50" stroke="rgba(20, 30, 50, .3)" strokeWidth="1.8" strokeLinecap="round" />
-      <rect x="56" y="40" width="7" height="2.6" rx="1.3" fill="rgba(20, 30, 50, .45)" />
-      {/* the headlight: an empty socket until it is fitted */}
-      {col('lights')
-        ? (
-          <g>
-            <circle cx="88" cy="46" r="10" fill={col('lights')!} opacity=".3" />
-            <circle cx="87" cy="46" r="6" fill={col('lights')!} stroke={INK} strokeWidth="2.5" />
-            <circle cx="85.2" cy="44.2" r="1.9" fill="#fff" />
-          </g>
-        )
-        : <circle cx="87" cy="46" r="5" fill={WELL} stroke={INK} strokeWidth="2.5" />}
-      {/* the wheels: empty arches and a bare axle until they are fitted */}
-      {[28, 72].map((x) => (
-        <g key={x}>
-          <path d={`M${x - 13.5},58.5 A13.5,13.5 0 0 1 ${x + 13.5},58.5 Z`} fill={WELL} stroke={INK} strokeWidth="2.5" strokeLinejoin="round" />
-          {col('wheels')
-            ? (
-              <g>
-                <circle cx={x} cy="62" r="11.5" fill={col('wheels')!} stroke={INK} strokeWidth="3" />
-                <circle cx={x} cy="62" r="7.4" fill="none" stroke="rgba(20, 30, 50, .28)" strokeWidth="2.2" />
-                <circle cx={x} cy="62" r="3.8" fill="#fff" stroke={INK} strokeWidth="2" />
-                <path d={`M${x - 8},${56} Q${x - 4},${52.5} ${x + 1},${52.6}`} fill="none" stroke="rgba(255,255,255,.65)" strokeWidth="1.8" strokeLinecap="round" />
-              </g>
-            )
-            : (
-              <g>
-                <rect x={x - 2} y="57" width="4" height="13" rx="1.5" fill="#8d97a6" stroke={INK} strokeWidth="2" />
-                <rect x={x - 7} y="68" width="14" height="5" rx="2" fill="#8d97a6" stroke={INK} strokeWidth="2" />
-              </g>
-            )}
-        </g>
-      ))}
-      {wrong && <path d="M70,4 L92,26 M92,4 L70,26" stroke="#e0143c" strokeWidth="6" strokeLinecap="round" />}
+    <svg viewBox="0 0 100 84" className={`cv-toy ${className}`.trim()} role="img" aria-label={label}>
+      <ellipse cx="50" cy="81.5" rx="38" ry="3" fill="rgba(20, 30, 50, .2)" />
+      {DRAW.map((k) => {
+        const f = fitted[k] ?? NONE;
+        return f === NONE ? (want[k] != null ? <ToyPiece key={k} kind={want[k]} slot={k} ghost /> : null) : <ToyPiece key={k} kind={f} slot={k} />;
+      })}
     </svg>
   );
 }
 
-/** A colour and its mark, for a button or a sign (the mark is the clue that isn't colour). */
-export function Swatch({ part, variant, big = false }: { part: PartKind; variant: number; big?: boolean }) {
+/** The crop of the skeleton that shows one slot's piece on its own. */
+const SLOT_BOX = ['18 52 64 32', '18 24 64 44', '0 30 100 30', '30 0 40 34'];
+/** One piece on its own, for a button. */
+export function PieceIcon({ kind, slot }: { kind: number; slot: number }) {
+  return <svg viewBox={SLOT_BOX[slot]} className={`cv-piece-icon slot-${slot}`} aria-hidden><ToyPiece kind={kind} slot={slot} /></svg>;
+}
+/** A kind in a small picture (its top piece), for a tag. */
+export function KindIcon({ kind }: { kind: number }) {
+  return <svg viewBox={SLOT_BOX[3]} className="cv-kind-icon" aria-hidden><ToyPiece kind={kind} slot={3} /></svg>;
+}
+
+/** The pieces on a toy, said ("bear legs, base missing, ..."). */
+const pieces = (fitted: number[], parts: number) => Array.from({ length: parts }, (_, k) => ((fitted[k] ?? NONE) === NONE ? `${stationName(k).toLowerCase()} missing` : pieceName(fitted[k], k).toLowerCase())).join(', ');
+/** What a toy is and has, said (the drawing's label). */
+const said = (kind: number, fitted: number[], parts: number) => `A ${kindName(kind).toLowerCase()}: ${pieces(fitted, parts)}`;
+
+function Raccoon() {
   return (
-    <span className={`cv-swatch${big ? ' big' : ''}`} style={{ background: VARIANT_COLORS[part][variant] }} aria-hidden>
-      <span className="cv-mark">{VARIANT_MARKS[variant]}</span>
+    <svg viewBox="0 0 100 84" className="cv-toy stowaway" role="img" aria-label="A raccoon">
+      <ellipse cx="50" cy="56" rx="30" ry="22" fill="#8b8f99" stroke={INK} strokeWidth="3" />
+      <circle cx="50" cy="34" r="20" fill="#a7abb5" stroke={INK} strokeWidth="3" />
+      <path d="M34,18 L30,6 L42,14 Z M66,18 L70,6 L58,14 Z" fill="#8b8f99" stroke={INK} strokeWidth="3" strokeLinejoin="round" />
+      <path d="M30,32 Q50,22 70,32 Q62,44 50,38 Q38,44 30,32 Z" fill={INK} />
+      <circle cx="42" cy="33" r="3.5" fill="#fff" /><circle cx="58" cy="33" r="3.5" fill="#fff" />
+      <ellipse cx="50" cy="42" rx="3.5" ry="2.5" fill={INK} />
+      <path d="M78,62 Q96,54 90,38" fill="none" stroke={INK} strokeWidth="9" strokeLinecap="round" />
+      <path d="M78,62 Q96,54 90,38" fill="none" stroke="#a7abb5" strokeWidth="5" strokeLinecap="round" strokeDasharray="6 6" />
+    </svg>
+  );
+}
+
+/** A toy on the belt (or a raccoon riding it). */
+export function Toy({ toy }: { toy: ConveyorToyView }) {
+  if (toy.stowaway) return <Raccoon />;
+  return <ToyFigure want={toy.want} fitted={toy.fitted} label={said(toy.kind, toy.fitted, toy.want.length)} className={toy.boss ? 'boss' : ''} />;
+}
+/** A creature, as it left the belt. */
+export function CreatureFigure({ c }: { c: ConveyorCreatureView }) {
+  return <ToyFigure want={c.want} fitted={c.fitted} label={`${c.name}, meant to be a ${kindName(c.kind).toLowerCase()}: ${pieces(c.fitted, c.fitted.length)}`} />;
+}
+
+/** The tag a toy wears: its kind in a word and a small picture; a mix (or a boss) also says the other kind's piece it
+ *  asks for, with that piece drawn; a boss has its "x2". */
+export function ToyTag({ toy, style }: { toy: ConveyorToyView; style?: CSSProperties }) {
+  if (toy.stowaway) return null;
+  const odd = toy.want.findIndex((w) => w !== toy.kind);
+  return (
+    <span className={`cv-tag${toy.boss ? ' boss' : odd >= 0 ? ' mixed' : ''}`} style={style} data-testid={`conveyor-tag-${toy.id}`}>
+      <KindIcon kind={toy.kind} />{odd >= 0 && <PieceIcon kind={toy.want[odd]} slot={odd} />}<span>{orderName(toy.kind, toy.want)}</span>{toy.boss && <b>x2</b>}
     </span>
   );
 }
@@ -123,7 +242,7 @@ export function Swatch({ part, variant, big = false }: { part: PartKind; variant
  *  where they are at `now`. `booth(k)`: what stands at station k (who works it, on the TV). */
 export function Belt({ v, team, now, from = 0, to = 1, tags = false, booth, mine }: {
   v: ConveyorView; team: ConveyorTeamView; now: number; from?: number; to?: number;
-  /** Show each toy's order above it (the phone: you need to read it; the TV would be a wall of dots). */
+  /** Show each toy's tag above it. */
   tags?: boolean;
   booth?: (k: number) => ReactNode;
   /** Stations to light up as "yours". */
@@ -139,7 +258,7 @@ export function Belt({ v, team, now, from = 0, to = 1, tags = false, booth, mine
       <div className="cv-tread" style={{ backgroundPositionX: `${run}cqw` }} aria-hidden />
       {v.zones.map((z, k) => (z.to < from || z.from > to ? null : (
         <div key={k} className={`cv-zone${mine?.includes(k) ? ' mine' : ''}`} style={{ left: pct(z.from), width: w(z.to - z.from) }} data-testid={`conveyor-zone-${team.teamId}-${k}`}>
-          <span className="cv-zone-name">{PART_NAMES[v.parts[k]]}</span>
+          <span className="cv-zone-name">{stationName(k)}</span>
           {booth?.(k)}
         </div>
       )))}
@@ -147,8 +266,9 @@ export function Belt({ v, team, now, from = 0, to = 1, tags = false, booth, mine
         const p = posAt(team, toy.pos, now);
         if (p < from - 0.08 || p > to + 0.08) return null;
         return (
-          <div key={toy.id} className="cv-rider" style={{ left: pct(p) }} data-testid={`conveyor-toy-${toy.id}`}>
-            <ToyCar toy={toy} parts={v.parts} tag={tags} />
+          <div key={toy.id} className={`cv-rider${toy.boss ? ' boss' : ''}`} style={{ left: pct(p) }} data-testid={`conveyor-toy-${toy.id}`}>
+            {tags && <ToyTag toy={toy} />}
+            <Toy toy={toy} />
           </div>
         );
       })}

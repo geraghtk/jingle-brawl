@@ -1,29 +1,25 @@
-// A path defence (theme-free: toys and elves, ants and sprinklers). Units walk a path at a side's base;
-// every player is a shooter standing on a post beside the path, throwing by themselves at what is in
-// range. Waves never stop and each is sturdier; a unit that gets to the base takes lives from it.
-// Two layouts share every rule:
-//   race   each side has its own path. Both get the same wave at the same moment; a side's shooters
-//          stand beside its own path. Units a side pays for join the wave on the other side's path.
-//   clash  one path between the two bases. Each wave both sides' units set out from their own base at
-//          the other; units of opposite sides that meet bump, one against one: they stand and knock each other
-//          about for a moment (`bumpMs`), then step round each other and walk on. A unit bumps once; after that
-//          it keeps to its own side of the path and walks past everything coming the other way. A side's shooters stand along
-//          its own half. Units a side pays for join its own wave. When a wave is over, the side whose units got
-//          further along the street takes a life from the other (`street`).
-//          The one path may fork (`forks`): for a stretch there are two branches, and each unit takes one or the
-//          other by chance (from the seed). On different branches units do not meet, and a shooter whose post is
-//          beside one branch (`postLanes`) reaches only that one.
-// In both a unit is described the same way: `foe` is the side it walks at, `pos` how far it has got
-// (0 where it set out, 1 that side's base), and a side's posts are places on that 0 to 1 line.
-// Like the lane battle (lanes.ts) this is a fixed-step simulation advanced lazily to `now`: the same
-// steps in the same order whoever asks and however often, nothing sent per frame (a screen glides each
-// unit on from `asOf` at its speed, `unitAt`). Nothing here draws a random number: the waves follow
-// from `seed`. Versioned: a result says which rules made it.
+// A path defence (theme-free: toys and elves, ants and sprinklers). One path runs between the two sides'
+// bases; every player is a shooter standing on a post beside it, throwing by themselves at what is in
+// range. Waves never stop and each is sturdier; a unit that gets to a base takes lives from it.
+// Each wave both sides' units set out from their own base at the other; units of opposite sides that meet
+// bump, one against one: they stand and knock each other about for a moment (`bumpMs`), then step round each
+// other and walk on. A unit bumps once; after that it keeps to its own side of the path and walks past
+// everything coming the other way. A side's shooters stand along its own half. Units a side pays for join its
+// own wave. The engine can also fight over the path itself: when a wave is over, the side whose units got
+// further along it takes a life from the other (`street`; off unless the rules set it).
+// The path may fork (`forks`): for a stretch there are two branches, and each unit takes one or the other by
+// chance (from the seed). On different branches units do not meet, and a shooter whose post is beside one
+// branch (`postLanes`) reaches only that one.
+// A unit is described from the side it walks at: `foe` is that side, `pos` how far it has got (0 where it set
+// out, 1 that side's base), and a side's posts are places on that 0 to 1 line (`alongOf` turns it into a place
+// on the one path, from side 0's base to side 1's).
+// A fixed-step simulation advanced lazily to `now`: the same steps in the same order whoever asks and however
+// often, nothing sent per frame (a screen glides each unit on from `asOf` at its speed, `unitAt`). Nothing
+// here draws a random number: the waves follow from `seed`. Versioned: a result says which rules made it.
 
 export const PATHS_VERSION = '3';
 
-export type PathLayout = 'race' | 'clash';
-export interface PathUnitKind { hp: number; speed: number; /** How far behind the one in front it sets out. */ gap: number; /** Lives it takes when it arrives. */ leak: number; bounty: number; /** Hurt a second to a unit it has met (clash). */ melee: number }
+export interface PathUnitKind { hp: number; speed: number; /** How far behind the one in front it sets out. */ gap: number; /** Lives it takes when it arrives. */ leak: number; bounty: number; /** Hurt a second to a unit it has met. */ melee: number }
 export interface PathWeapon { dps: number; /** Hurts every unit within this of its target too. */ splash?: number; /** Units in range walk at this share of their speed. */ slow?: number }
 export interface PathSend { unit: string; count: number; cost: number }
 /** One line of a wave's recipe: `base` units of `kind` from wave `from` on, `grow` more each wave after; only every
@@ -31,7 +27,6 @@ export interface PathSend { unit: string; count: number; cost: number }
 export interface WaveLine { kind: string; from: number; base: number; grow?: number; every?: number; chance?: number }
 export interface PathParams {
   version: string;
-  layout: PathLayout;
   stepMs: number;
   lives: number;
   /** Where a side's posts stand along the line its foes walk (0 to 1), in order. */
@@ -56,17 +51,17 @@ export interface PathParams {
   /** What a shooter starts with, and what each member earns a wave. */
   purse: number; trickle: number;
   meleeReach: number;
-  /** One path: how long two units that have met stand and knock each other about before they step round each other. */
+  /** How long two units that have met stand and knock each other about before they step round each other. */
   bumpMs: number;
   /** How many paid-for groups may wait for one wave, a side. */
   maxQueue: number;
   /** A smaller side hits harder: this share of the way to the bigger side's size over its own (1: all of it). */
   evenUp: number;
-  /** One path only: as each wave ends, the side whose units got at least this much further along the path than
-   *  the other's takes a life from it (absent: the street is not fought over). */
+  /** As each wave ends, the side whose units got at least this much further along the path than the other's
+   *  takes a life from it (absent: the street is not fought over). */
   street?: number;
-  /** One path only: the stretches where it runs as two branches, as places along it from side 0's base (0) to
-   *  side 1's (1). The set is the same from either end: with [a, b] there is [1 - b, 1 - a]. */
+  /** The stretches where the path runs as two branches, as places along it from side 0's base (0) to side 1's
+   *  (1). The set is the same from either end: with [a, b] there is [1 - b, 1 - a]. */
   forks?: PathFork[];
   /** Which branch (0 or 1) each post stands beside, where its place is on a fork. */
   postLanes?: number[];
@@ -75,26 +70,24 @@ export interface PathParams {
 }
 export interface PathFork { from: number; to: number }
 
-const BASE: Omit<PathParams, 'layout' | 'posts'> = {
+/** The rules. Eight posts along each side's own half of the path: the first reaches the middle, where the two
+ *  waves meet. */
+// (The street is not fought over (`street` is absent): units pass each other and get to the bases, so lives are
+//  taken there. `STREET_RULE` is that rule's number for a table that wants to try it.)
+export const CLASH_PATHS: PathParams = {
   version: PATHS_VERSION, stepMs: 100, lives: 10, range: 0.1,
+  posts: Array.from({ length: 8 }, (_, k) => Math.round((0.57 + 0.05 * k) * 1000) / 1000),
   weapons: { snowball: { dps: 5 }, cannon: { dps: 3, splash: 0.05 }, frost: { dps: 0, slow: 0.5 } },
   units: { soldier: { hp: 12, speed: 0.05, gap: 0.06, leak: 1, bounty: 2, melee: 1.5 }, mouse: { hp: 5, speed: 0.065, gap: 0.02, leak: 1, bounty: 1, melee: 1 }, brute: { hp: 40, speed: 0.03, gap: 0.08, leak: 3, bounty: 5, melee: 3 } },
-  sends: { swarm: { unit: 'mouse', count: 4, cost: 6 }, brute: { unit: 'brute', count: 1, cost: 9 } },
+  sends: { swarm: { unit: 'mouse', count: 4, cost: 8 }, brute: { unit: 'brute', count: 1, cost: 11 } },
   wave: [{ kind: 'soldier', from: 1, base: 2, grow: 0.34 }, { kind: 'mouse', from: 3, base: 4, chance: 0.5 }, { kind: 'brute', from: 4, base: 1, every: 4 }],
   waveMs: 9000, firstWaveMs: 2000, toughen: 0.25, sturdy: 1, crowd: 2,
   levelUp: 0.5, levelCosts: [10, 18], big: 12, bigReach: 1.5, bigMs: 6000, hopMs: 1000, switchMs: 1500,
   purse: 4, trickle: 2, meleeReach: 0.03, bumpMs: 900, maxQueue: 6, evenUp: 1,
 };
-/** Eight posts spread along each side's own path. */
-export const RACE_PATHS: PathParams = { ...BASE, layout: 'race', posts: Array.from({ length: 8 }, (_, k) => Math.round((0.12 + 0.11 * k) * 1000) / 1000) };
-/** Eight posts along each side's own half of the one path. The first reaches the middle, where the two waves meet. */
-// (One path: a paid-for group costs more than on two, since it walks at the other side with the sender's own wave.
-//  The street is not fought over (`street` is absent): units pass each other and get to the bases, so lives are
-//  taken there. `STREET_RULE` is that rule's number for a table that wants to try it.)
-export const CLASH_PATHS: PathParams = { ...BASE, layout: 'clash', sends: { swarm: { unit: 'mouse', count: 4, cost: 8 }, brute: { unit: 'brute', count: 1, cost: 11 } }, posts: Array.from({ length: 8 }, (_, k) => Math.round((0.57 + 0.05 * k) * 1000) / 1000) };
 export const STREET_RULE = 0.02;
 
-export interface PathUnit { id: string; /** The side it walks at. */ foe: number; kind: string; pos: number; hp: number; max: number; v: number; /** A shooter has hit it: stopping it pays its bounty (one that only ever fought other units pays nothing). */ shot?: true; /** Paid for by a player, not part of the wave: it pays no bounty (else every purchase would fund the next). */ sent?: true; /** The unit it has bumped into and when they part (clash). */ vs?: string; until?: number; /** It has had its bump: it keeps to its own side of the path and walks past every unit it meets from now on. */ done?: true }
+export interface PathUnit { id: string; /** The side it walks at. */ foe: number; kind: string; pos: number; hp: number; max: number; v: number; /** A shooter has hit it: stopping it pays its bounty (one that only ever fought other units pays nothing). */ shot?: true; /** Paid for by a player, not part of the wave: it pays no bounty (else every purchase would fund the next). */ sent?: true; /** The unit it has bumped into and when they part. */ vs?: string; until?: number; /** It has had its bump: it keeps to its own side of the path and walks past every unit it meets from now on. */ done?: true }
 export interface Shooter { id: string; side: number; post: number; weapon: string; level: number; /** It does not throw until then (a hop, a switch). */ idleUntil: number; /** When the charged shot is ready again. */ bigAt: number }
 export interface PathSide {
   lives: number;
@@ -105,7 +98,7 @@ export interface PathSide {
   active: string[];
   purses: Record<string, number>;
   stopped: number; leaked: number; sent: number; levels: number;
-  /** Waves in which its units got further down the street than the other side's (one path). */
+  /** Waves in which its units got further down the street than the other side's. */
   streets: number;
   /** Hurt done for this side, by what did it (a weapon's name, `big`, `melee`). */
   dealt: Record<string, number>;
@@ -159,26 +152,19 @@ export const reachOf = (s: Pick<Shooter, 'level' | 'weapon'>, p: PathParams) => 
 export const healthOf = (u: Pick<PathUnit, 'hp' | 'max'>) => Math.max(0, Math.min(1, u.hp / (u.max || 1)));
 /** Where a unit is at `now` (a screen's glide between the room's steps). */
 export const unitAt = (u: Pick<PathUnit, 'pos' | 'v'>, asOf: number, now: number) => Math.min(1, u.pos + (u.v * Math.max(0, now - asOf)) / 1000);
-/** Where something that is `pos` along the line walked at `foe` is drawn: which path, and how far along it
- *  (race: that side's own path, from its far end; clash: the one path, from side 0's base to side 1's). */
-export const placeOf = (foe: number, pos: number, p: Pick<PathParams, 'layout'>): { path: number; along: number } =>
-  (p.layout === 'race' ? { path: foe, along: pos } : { path: 0, along: foe === 1 ? pos : 1 - pos });
-/** Where `side`'s post `k` is drawn. */
-export const postPlace = (side: number, k: number, p: Pick<PathParams, 'layout' | 'posts'>) => placeOf(side, p.posts[k] ?? 0, p);
-
-/** How far along the one path, from side 0's base to side 1's, something `pos` along the line walked at `foe` is. */
+/** How far along the path, from side 0's base to side 1's, something `pos` along the line walked at `foe` is. */
 export const alongOf = (foe: number, pos: number) => (foe === 1 ? pos : 1 - pos);
-/** Which fork a place along the one path is on, or -1 (the path is one there). */
-export const forkAt = (p: Pick<PathParams, 'forks' | 'layout'>, along: number): number => (p.layout === 'clash' && p.forks ? p.forks.findIndex((k) => along > k.from && along < k.to) : -1);
+/** Which fork a place along the path is on, or -1 (the path is one there). */
+export const forkAt = (p: Pick<PathParams, 'forks'>, along: number): number => (p.forks ? p.forks.findIndex((k) => along > k.from && along < k.to) : -1);
 /** The branch a unit takes at fork `k`: by chance, from the seed and the unit alone, so it is the same whoever asks. */
 export const unitLane = (seed: number, id: string, k: number): number => (hash01(seed, Number(id.replace(/\D/g, '')) || 0, 40 + k) < 0.5 ? 0 : 1);
 /** Where a unit is across the path: -1 where the path is one, else its fork and branch as one number (fork * 2 + branch). */
-export function branchOf(f: Pick<PathField, 'seed'>, u: Pick<PathUnit, 'id' | 'foe' | 'pos'>, p: Pick<PathParams, 'forks' | 'layout'>, pos = u.pos): number {
+export function branchOf(f: Pick<PathField, 'seed'>, u: Pick<PathUnit, 'id' | 'foe' | 'pos'>, p: Pick<PathParams, 'forks'>, pos = u.pos): number {
   const k = forkAt(p, alongOf(u.foe, Math.max(0, pos)));
   return k < 0 ? -1 : k * 2 + unitLane(f.seed, u.id, k);
 }
 /** The same for a side's post. */
-export function postBranch(side: number, post: number, p: Pick<PathParams, 'forks' | 'layout' | 'posts' | 'postLanes'>): number {
+export function postBranch(side: number, post: number, p: Pick<PathParams, 'forks' | 'posts' | 'postLanes'>): number {
   const k = forkAt(p, alongOf(side, p.posts[post] ?? 0));
   return k < 0 ? -1 : k * 2 + (p.postLanes?.[post] ? 1 : 0);
 }
@@ -288,7 +274,7 @@ function fell(f: PathField, u: PathUnit, at: number, p: PathParams) {
   say(f, { at, kind: 'died', side: u.foe, what: u.kind, pos: u.pos, ...(b >= 0 ? { lane: b % 2 } : {}) });
 }
 
-/** How far apart two units of opposite sides are along the one path (0: side by side). */
+/** How far apart two units of opposite sides are along the path (0: side by side). */
 export const gapOf = (u: Pick<PathUnit, 'pos'>, v: Pick<PathUnit, 'pos'>) => Math.abs(1 - u.pos - v.pos);
 /** Bumps that are over: each of the two has had its bump (`done`) and is free. A unit bumps once: after it, it
  *  keeps to its own side of the path and walks past whatever comes the other way, so a wave gets through a wave
@@ -300,12 +286,11 @@ function part(f: PathField, at: number) {
     if (u.vs && (!v || (v.vs !== u.id && !v.done) || at >= (u.until || 0))) { u.done = true; delete u.vs; delete u.until; }
   }
 }
-/** Who is bumping whom on the one path: each unit at most one of the other side's, and once only. A bump lasts
- *  `bumpMs` (`vs`, `until`); a unit that has not had its bump is paired, the furthest along first, with the nearest
- *  unit it has met that has not had one either. A sturdier unit hits as much harder, so two of a kind come out of it the same. */
+/** Who is bumping whom: each unit at most one of the other side's, and once only. A bump lasts `bumpMs` (`vs`,
+ *  `until`); a unit that has not had its bump is paired, the furthest along first, with the nearest unit it has
+ *  met that has not had one either. A sturdier unit hits as much harder, so two of a kind come out of it the same. */
 export function pairs(f: Pick<PathField, 'units' | 'seed'>, p: PathParams): Map<PathUnit, PathUnit> {
   const fight = new Map<PathUnit, PathUnit>();
-  if (p.layout !== 'clash') return fight;
   const byId = new Map(f.units.map((u) => [u.id, u]));
   for (const u of f.units) { const v = u.vs ? byId.get(u.vs) : undefined; if (v && v.vs === u.id && v.foe !== u.foe) fight.set(u, v); }
   const theirs = f.units.filter((u) => u.foe === 0);
@@ -320,7 +305,7 @@ export function pairs(f: Pick<PathField, 'units' | 'seed'>, p: PathParams): Map<
 /** One step, `dt` ms long, ending at `at`. */
 function step(f: PathField, dt: number, at: number, p: PathParams) {
   while (at >= f.nextWaveAt) spawn(f, f.nextWaveAt, p);
-  // one path: units of opposite sides that have met bump, one against one (from where everyone stood as the step
+  // units of opposite sides that have met bump, one against one (from where everyone stood as the step
   // began), stand a moment knocking each other about, then step round each other; whoever has nobody to bump walks on
   part(f, at);
   const fight = pairs(f, p);

@@ -130,6 +130,8 @@
 .cer-headline { margin: 0; font: 900 32px/1.08 var(--f6-disp, system-ui); overflow-wrap: anywhere; }
 .cer-win .cer-headline { color: #c2185b; }
 .cer-sub { margin: 0; font: 700 16px/1.3 var(--f6-body, system-ui); color: #4a5568; }
+/* a game's own line (the Conveyor's funniest build) */
+.cer-note { margin: 0; padding: 4px 14px; border-radius: 999px; background: #eef4fb; box-shadow: inset 0 0 0 2px #d5dde8; font: 800 15px/1.3 var(--f6-disp, system-ui); color: #1d2a3a; max-width: 100%; overflow-wrap: anywhere; }
 .cer-stars, .cer-also { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
 .cer-person { position: relative; display: grid; justify-items: center; gap: 3px; padding: 8px 10px 6px; border-radius: 16px; min-width: 76px; background: #fff; box-shadow: inset 0 0 0 3px #ffc21a, 0 4px 0 rgba(29, 42, 58, .14); }
 .cer-person.also { box-shadow: inset 0 0 0 2px #d5dde8; min-width: 64px; }
@@ -154,6 +156,7 @@
 .cer-tv .cer-card { max-width: min(1200px, 88vw); gap: 2.2vh; padding: 5vh 3vw 4vh; border-radius: 4vh; box-shadow: 0 0 0 .5vh #1d2a3a, 0 2vh 6vh rgba(13, 16, 24, .5); }
 .cer-tv .cer-headline { font-size: clamp(40px, 9vh, 110px); }
 .cer-tv .cer-sub { font-size: clamp(18px, 3.2vh, 38px); }
+.cer-tv .cer-note { font-size: clamp(16px, 2.8vh, 32px); padding: .6vh 1.6vw; box-shadow: inset 0 0 0 .35vh #d5dde8; }
 .cer-tv .cer-stars, .cer-tv .cer-also { gap: 1.2vw; }
 .cer-tv .cer-person { padding: 1.4vh 1.2vw 1.1vh; min-width: 13vh; border-radius: 2.4vh; gap: .6vh; box-shadow: inset 0 0 0 .5vh #ffc21a, 0 .8vh 0 rgba(29, 42, 58, .14); }
 .cer-tv .cer-person .f6-avatar { width: 13vh !important; height: 13vh !important; }

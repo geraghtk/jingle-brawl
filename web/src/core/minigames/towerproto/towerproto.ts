@@ -1,22 +1,20 @@
-// Elf Tower Wars, the two prototypes ("you are the tower"). Wind-up toys march to take presents from under
-// a team's tree. Every player is an elf with a launcher on a post beside the path, throwing by themselves
-// at toys in range. No plan phase, no rounds, no turns: waves never stop and each is sturdier. A phone is a
-// pad of seven buttons: hop left or right, switch launcher, the Big One, send a swarm or a brute, level up.
-// Each team has ten presents; a team with none left loses at once; else at the bell the team with more
-// wins, and level at the bell is sudden death (the next present taken decides).
-// Two battlefields share every rule (engines/paths.ts, a fixed-step simulation the room advances lazily):
-//   tower_race    each team has its own path and both get the same wave: who is leaking?
-//   tower_clash   one path between the two trees; the toys of the two teams meet and fight: a tug of war.
-// Both are previews (`preview`): only the Game Lab of a room whose server allows it can start them
-// (core/minigames/lab.ts, settings `previewGames`). Mode `captain_teams` only, as Elf Tower Wars.
+// Elf Tower Wars ("you are the tower"). One street winds through Santa's village between the two teams'
+// trees; wind-up toys of both teams march at the other tree to take the presents from under it, and where
+// two meet they bump, then get past each other. Every player is an elf with a launcher on a post beside the
+// street, on their own team's half, throwing by themselves at toys in range. No plan phase, no rounds, no
+// turns: waves never stop and each is sturdier. A phone is a pad of seven buttons: hop back or forward,
+// switch launcher, the Big One, send a swarm or a brute, level up. Each team has ten presents; a team with
+// none left loses at once; else at the bell the team with more wins, and level at the bell is sudden death
+// (the next present taken decides). The street is one of the village maps (view.ts), picked from the seed.
+// The rules are engines/paths.ts, a fixed-step simulation the room advances lazily. Mode `captain_teams` only.
 import type { PlayerId } from '../../types';
 import type { GameDefinition, MatchCtx, Transition } from '../contracts';
-import { advance, aimOf, bigShot, bigTarget, busy, CLASH_PATHS, decided, hop, levelCost, levelUp, maxLevel, newPaths, PATHS_VERSION, purseOf, RACE_PATHS, sendUnits, shiftPaths, switchWeapon, targetsOf, throwing, wholePaths } from '../engines/paths';
+import { advance, aimOf, bigShot, bigTarget, busy, CLASH_PATHS, decided, hop, levelCost, levelUp, maxLevel, newPaths, PATHS_VERSION, purseOf, sendUnits, shiftPaths, switchWeapon, targetsOf, throwing, wholePaths } from '../engines/paths';
 import type { Did, PathField, PathParams, PathSide, PathUnit } from '../engines/paths';
 import { dealTeams, myTeamOf, teamIndexOf } from '../engines/teams';
 import type { TeamAssignment } from '../engines/teams';
 import { captainTeams } from '../scoring';
-import { MAP_COUNT, mapRules } from './view';
+import { MAP_COUNT, mapRules, TEAM_NAMES } from './view';
 import type { ProtoView } from './view';
 
 export interface ProtoConfig {
@@ -81,17 +79,21 @@ function press(f: PathField, who: PlayerId, a: ProtoAction, now: number, p: Path
   }
 }
 
-/** Build one of the two prototypes: everything but the battlefield's layout is shared. */
-export function makeTowerProto(o: { id: string; label: string; rules: string; base: PathParams }): GameDefinition<ProtoConfig, ProtoState, ProtoAction> {
+export const TOWER_RULES = "The duellists captain two teams, the Red elves and the Green elves. One street runs between the two teams' Christmas trees, and on some maps it forks. Every few seconds both teams' wind-up toys set out at the other tree; where two meet they bump, then get past each other. You are an elf on a post on your team's half: you throw by yourself at their toys in range. Hop to another post, switch launcher, fire the Big One, or spend your coins to level up or to add toys to your team's next wave. A toy that reaches a tree steals a present. A team with no presents left loses at once; at the bell the team with more presents wins, and level at the bell is sudden death: the next present taken decides.";
+
+function define(o: { id: string; label: string; rules: string; base: PathParams }): GameDefinition<ProtoConfig, ProtoState, ProtoAction> {
   const logLabel = `🏰 ${o.label}`;
 
-  function finish(ctx: MatchCtx, s: ProtoState, winner: 'A' | 'B' | null, reason: string): Transition<ProtoState> {
+  /** `why` may name the teams as `{win}` and `{lose}`: the win card then says which elves ("the Red elves have more presents at the bell"). */
+  function finish(ctx: MatchCtx, s: ProtoState, winner: 'A' | 'B' | null, why: string): Transition<ProtoState> {
+    const w = winner === 'A' ? 0 : 1;
+    const reason = winner ? why.replace('{win}', TEAM_NAMES[w]).replace('{lose}', TEAM_NAMES[1 - w]) : why;
     const done: ProtoState = { ...s, stage: 'done', ...(winner ? { winner } : {}) };
     const [a, b] = s.field.sides;
     const metrics = {
       presents: { A: Math.max(0, a.lives), B: Math.max(0, b.lives) }, stopped: { A: a.stopped, B: b.stopped }, sends: { A: a.sent, B: b.sent }, levels: { A: a.levels, B: b.levels },
       dealt: { A: a.dealt, B: b.dealt }, waves: s.field.wave, ms: s.field.asOf - s.startedAt,
-      teams: s.teams.map((t) => ({ teamId: t.teamId, captainId: t.captainId, members: t.members })), paths: PATHS_VERSION, layout: s.cfg.rules.layout,
+      teams: s.teams.map((t) => ({ teamId: t.teamId, captainId: t.captainId, members: t.members })), paths: PATHS_VERSION, map: s.cfg.rules.map ?? 0,
     };
     const { result, event } = captainTeams({ gameId: o.id, instanceId: ctx.instanceId, mode: ctx.mode, duelists: ctx.duelists!, policyVersion: '1', label: logLabel }, s.teams, winner, reason, s.cfg.rewardBase, metrics);
     return { state: done, result, events: [event] };
@@ -112,13 +114,13 @@ export function makeTowerProto(o: { id: string; label: string; rules: string; ba
       s = { ...s, field: advance(s.field, Math.min(ctx.now, s.endsAt), p) };
       const [a, b] = lives();
       if (a <= 0 || b <= 0) {
-        if (a > 0 || b > 0) return { state: s, over: finish(ctx, s, a <= 0 ? 'B' : 'A', 'the other team has no presents left') };
+        if (a > 0 || b > 0) return { state: s, over: finish(ctx, s, a <= 0 ? 'B' : 'A', 'the {lose} have no presents left') };
         // both in the same step: the one that lost more loses; then whoever stopped more toys; then the host
-        if (a !== b) return { state: s, over: finish(ctx, s, a > b ? 'A' : 'B', 'both trees emptied together, theirs by more') };
+        if (a !== b) return { state: s, over: finish(ctx, s, a > b ? 'A' : 'B', 'both trees emptied together, the {lose} lost more') };
         return { state: s, over: byStopped(ctx, s, 'both trees emptied in the same moment') };
       }
       if (ctx.now < s.endsAt) return { state: s };
-      if (a !== b) return { state: s, over: finish(ctx, s, a > b ? 'A' : 'B', 'more presents at the bell') };
+      if (a !== b) return { state: s, over: finish(ctx, s, a > b ? 'A' : 'B', 'the {win} have more presents at the bell') };
       s = { ...s, stage: 'sudden', endsAt: s.endsAt + s.cfg.suddenMs };
       said.push(`${logLabel}: level at the bell. Sudden death: the next present taken decides`);
     }
@@ -126,7 +128,7 @@ export function makeTowerProto(o: { id: string; label: string; rules: string; ba
     s = { ...s, field: advance(s.field, Math.min(ctx.now, s.endsAt), p, { sudden: true }) };
     const [a, b] = lives();
     if (decided(s.field, true)) {
-      if (a !== b) return { state: s, over: finish(ctx, s, a > b ? 'A' : 'B', 'sudden death: the next present') };
+      if (a !== b) return { state: s, over: finish(ctx, s, a > b ? 'A' : 'B', 'sudden death: the {win} took the next present') };
       return { state: s, over: byStopped(ctx, s, 'both lost a present in the same moment') };
     }
     if (ctx.now >= s.endsAt) return { state: s, over: byStopped(ctx, s, 'level after sudden death') };
@@ -135,22 +137,21 @@ export function makeTowerProto(o: { id: string; label: string; rules: string; ba
   /** Dead level: whoever stopped more toys; still level, the host decides. */
   function byStopped(ctx: MatchCtx, s: ProtoState, why: string): Transition<ProtoState> {
     const [a, b] = s.field.sides;
-    return a.stopped !== b.stopped ? finish(ctx, s, a.stopped > b.stopped ? 'A' : 'B', `${why}: stopped more toys`) : finish(ctx, s, null, why);
+    return a.stopped !== b.stopped ? finish(ctx, s, a.stopped > b.stopped ? 'A' : 'B', `${why}: the {win} stopped more toys`) : finish(ctx, s, null, why);
   }
 
   /** The game as every screen draws it: the field as of its last step (a screen glides each toy on from there). */
   function publicView(s: ProtoState, now: number): ProtoView {
     const p = s.cfg.rules;
     return {
-      layout: p.layout, stage: s.stage, ...(s.stage === 'sudden' ? { sudden: true } : {}), startedAt: s.startedAt, endsAt: s.endsAt, winner: s.winner ?? null, rules: p,
+      stage: s.stage, ...(s.stage === 'sudden' ? { sudden: true } : {}), startedAt: s.startedAt, endsAt: s.endsAt, winner: s.winner ?? null, rules: p,
       field: s.stage === 'done' ? s.field : advance(s.field, Math.min(now, s.endsAt), p, { sudden: s.stage === 'sudden' }),
       teams: s.teams.map((t) => ({ teamId: t.teamId, captainId: t.captainId, members: t.members })),
     };
   }
 
   const def: GameDefinition<ProtoConfig, ProtoState, ProtoAction> = {
-    id: o.id, version: '1', label: o.label, emoji: '🏰', rules: o.rules,
-    preview: true,
+    id: o.id, version: '3', label: o.label, emoji: '🏰', rules: o.rules,
     categories: ['team_based', 'cross_device', 'real_time_action'],
     supportedModes: ['captain_teams'],
     maxPlayers: 8, bestOf: 3,
@@ -162,8 +163,7 @@ export function makeTowerProto(o: { id: string; label: string; rules: string; ba
     validateConfig(raw) {
       const r = (raw && typeof raw === 'object' ? raw : {}) as Partial<ProtoConfig>;
       const d = defaults(o.base);
-      // (the battlefield is the game: a config cannot turn one prototype into the other)
-      const c: ProtoConfig = { ...d, ...r, rules: { ...d.rules, ...(r.rules || {}), layout: o.base.layout } };
+      const c: ProtoConfig = { ...d, ...r, rules: { ...d.rules, ...(r.rules || {}) } };
       const p = c.rules;
       const ok = c.bellMs > 0 && c.suddenMs >= 0 && c.tickMs >= 100 && c.rewardBase >= 0 && p.stepMs >= 20 && p.lives >= 1 && p.posts.length >= 4 && p.posts.every((q) => q > 0 && q < 1)
         && p.range > 0 && p.waveMs >= 1000 && p.firstWaveMs >= 0 && p.toughen >= 0 && Object.keys(p.weapons).length >= 1 && p.wave.length >= 1
@@ -183,9 +183,9 @@ export function makeTowerProto(o: { id: string; label: string; rules: string; ba
       if (members.some((m) => m.length > c.rules.posts.length)) throw new Error(`${o.label} holds ${c.rules.posts.length} a side`);
       // waves are sized for the bigger team; the smaller one throws harder (newPaths)
       const seed = Math.floor(ctx.rng() * 0x7fffffff);
-      // the one field: a village map for this game, from its seed (a config may name one: `rules.map`); its street's
-      // forks and the branch each post is beside come with the map
-      const map = c.rules.layout === 'clash' ? mapRules(c.rules.map ?? seed % MAP_COUNT) : {};
+      // a village map for this game, from its seed (a config may name one: `rules.map`); its street's forks and the
+      // branch each post is beside come with the map
+      const map = mapRules(c.rules.map ?? seed % MAP_COUNT);
       const { forks: _f, postLanes: _l, map: _m, ...plain } = c.rules;
       const rules: PathParams = { ...plain, ...map, crowd: Math.max(members[0].length, members[1].length) };
       const cfg: ProtoConfig = { ...c, rules };
@@ -193,7 +193,7 @@ export function makeTowerProto(o: { id: string; label: string; rules: string; ba
         cfg, stage: 'running', startedAt: ctx.now, endsAt: ctx.now + c.bellMs, field: newPaths(ctx.now, rules, seed, members),
         teams: deal.teams.map((t): ProtoTeam => ({ teamId: t.teamId, captainId: t.captainId, members: t.memberIds, credit: {} })) as [ProtoTeam, ProtoTeam],
       });
-      return { state, deadlines: deadlines(state, ctx.now), events: [`${logLabel}: team A against team B. The toys are coming!`] };
+      return { state, deadlines: deadlines(state, ctx.now), events: [`${logLabel}: the Red elves against the Green elves. The toys are coming!`] };
     },
 
     validateAction(ctx, raw, who, a0) {
@@ -305,13 +305,7 @@ export function handOffers(ctx: MatchCtx, s: ProtoState, who: PlayerId): ProtoAc
   return out;
 }
 
-export const RACE_RULES = 'Wind-up toys march down each team\'s own path to take the presents under its tree. You are an elf with a launcher on a post beside your path: you throw by yourself at toys in range. Hop to another post, switch launcher, fire the Big One, level up, or pay to send toys down the other team\'s path. Both teams get the same waves, and they never stop. A team with no presents left loses at once; at the bell, more presents wins.';
-export const CLASH_RULES = "One street runs between the two trees, and on some maps it forks. Each wave both teams' wind-up toys set out at the other tree; where they meet they bump, then get past each other. You are an elf with a launcher on a post on your half: you throw by yourself at their toys in range. Hop to another post, switch launcher, fire the Big One, level up, or pay to add toys to your own next wave. A toy that reaches a tree steals a present. A team with no presents left loses at once; at the bell, more presents wins.";
-
-/** Each team has its own path, side by side: a race. */
-export const towerRace = makeTowerProto({ id: 'tower_race', label: 'Elf Tower Wars: two paths', rules: RACE_RULES, base: RACE_PATHS });
-/** One path between the two trees: a tug of war. */
-export const towerClash = makeTowerProto({ id: 'tower_clash', label: 'Elf Tower Wars: one field', rules: CLASH_RULES, base: CLASH_PATHS });
+export const towers = define({ id: 'elf_tower_wars', label: 'Elf Tower Wars', rules: TOWER_RULES, base: CLASH_PATHS });
 
 /** What the shooter `who` is throwing at now, if anything (a screen draws the shot). */
 export const shotOf = (f: PathField, who: PlayerId, p: PathParams, now: number): PathUnit | null => {

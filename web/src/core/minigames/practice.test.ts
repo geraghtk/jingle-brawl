@@ -16,6 +16,7 @@ import { apply, NOW, table } from '../testkit';
 import { Tx } from '../tx';
 import type { Game, Settings } from '../types';
 import { DEFAULTS as CONVEYOR } from './conveyor/conveyor';
+import { CLASH_PATHS } from './engines/paths';
 import { DEFAULT_WALK } from './engines/walker';
 import { startLab } from './lab';
 import { pacedConfig, pacedMs } from './pace';
@@ -146,6 +147,21 @@ describe('a relaxed pace', () => {
     expect(walk.stride).toBe(DEFAULT_WALK.stride);                            // everything else as it was
     const n = duel('gift_conveyor', 4, { practiceRound: false });
     expect((arenaOf(apply(n, startDuelApp(n, ctx())))!.config as typeof CONVEYOR).baseSpeed).toBe(CONVEYOR.baseSpeed);
+  });
+
+  it('Elf Tower Wars at a relaxed pace: every toy walks slower and the bell is later; nothing else about the toys changes', () => {
+    type Towers = { bellMs: number; rules: typeof CLASH_PATHS };
+    const start = (settings: Settings) => { const g = duel('elf_tower_wars', 4, { practiceRound: false, ...settings }); return arenaOf(apply(g, startDuelApp(g, ctx())))!.config as Towers; };
+    const slow = start({ pace: 'relaxed' }), plain = start({});
+    expect(plain.bellMs).toBe(90_000);
+    expect(slow.bellMs).toBeGreaterThan(plain.bellMs);
+    for (const [kind, u] of Object.entries(CLASH_PATHS.units)) {
+      expect(plain.rules.units[kind], kind).toEqual(u);
+      expect(slow.rules.units[kind].speed, kind).toBeLessThan(u.speed);
+      expect({ ...slow.rules.units[kind], speed: u.speed }, kind).toEqual(u);
+    }
+    expect(slow.rules.posts).toEqual(CLASH_PATHS.posts);                     // the rest of the rules as they were
+    expect(slow.rules.weapons).toEqual(CLASH_PATHS.weapons);
   });
 
   it('Sketch-Off gives half as long again to draw and to vote; Whack-an-Elf is the same length (its elves are timed to it)', () => {

@@ -70,8 +70,8 @@ test('bots alone run the Great Gift Conveyor on the TV: the factory shows who wo
     // each line is a factory: a machine per station with its sign and its worker, toys on the belt
     await expect(tv.getByTestId('conveyor-stage')).toBeVisible();
     for (const team of ['A', 'B']) {
-      await expect(tv.getByTestId(`conveyor-zone-${team}-0`)).toContainText('Wheels');
-      await expect(tv.getByTestId(`conveyor-zone-${team}-3`)).toContainText('Bow');
+      await expect(tv.getByTestId(`conveyor-zone-${team}-0`)).toContainText('Base');
+      await expect(tv.getByTestId(`conveyor-zone-${team}-3`)).toContainText('Top');
       await expect(tv.getByTestId(`conveyor-zone-${team}-0`)).toContainText('Bot ');
       await expect(tv.getByTestId(`conveyor-toy-${team}-0`)).toBeVisible();
     }

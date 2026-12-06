@@ -100,6 +100,10 @@ export interface GameDefinition<C = unknown, S = unknown, A = unknown> {
    *  much. Only for a game whose state is settled by the clock (a belt, a punch in the air); the runtime
    *  moves the deadlines itself. Without it a paused belt would jump ahead by the length of the pause. */
   shiftTime?(state: S, ms: number): S;
+  /** Optional. May someone at the table who is not playing send `action` now (a vote by the whole room)? Without
+   *  `action`: is anything open to them now (their phone shows the game's card, the table offers what `offers` says).
+   *  Absent: never. The runtime asks it only of a player at the table, never of a stranger; `validateAction` still checks the action. */
+  openTo?(state: S, action?: unknown): boolean;
   /** Example actions `who` could take now (the simulator and the table's offers press these). */
   offers(ctx: MatchCtx, state: S, who: PlayerId): A[];
   projectForPlayer(state: S, pid: PlayerId, now: number): unknown;
