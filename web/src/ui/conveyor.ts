@@ -25,7 +25,7 @@ export const stationName = (k: number): string => STATION_NAMES[k] ?? PARTS[k] ?
 /** A piece in a word: kind `i`'s piece at station `k` ("Bear head"). */
 export const pieceName = (i: number, k: number): string => `${kindName(i)} ${PIECE_NAMES[kindAt(i)][k] ?? ''}`.trim();
 /** What a toy asks for, in a few words: its kind ("Bear"), and any station that wants another kind's piece (a mix,
- *  or a boss): "Bear, train wheels". */
+ *  or a boss): "Bear, train pistons". */
 export function orderName(kind: number, want: number[]): string {
   const odd = want.map((w, k) => (w !== kind ? pieceName(w, k).toLowerCase() : '')).filter(Boolean);
   return [kindName(kind), ...odd].join(', ');

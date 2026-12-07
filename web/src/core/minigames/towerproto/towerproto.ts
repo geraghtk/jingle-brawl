@@ -4,8 +4,9 @@
 // street, on their own team's half, throwing by themselves at toys in range. No plan phase, no rounds, no
 // turns: waves never stop and each is sturdier. A phone is a pad of seven buttons: hop back or forward,
 // switch launcher, the Big One, send a swarm or a brute, level up. Each team has ten presents; a team with
-// none left loses at once; else at the bell the team with more wins, and level at the bell is sudden death
-// (the next present taken decides). The street is one of the village maps (view.ts), picked from the seed.
+// none left loses at once, and that is how a game ends: there is no round clock. A long stop (`bellMs`, minutes)
+// ends a game nobody is winning: the team with more presents, and level there is sudden death (the next present
+// taken decides). The street is one of the village maps (view.ts), picked from the seed.
 // The rules are engines/paths.ts, a fixed-step simulation the room advances lazily. Mode `captain_teams` only.
 import type { PlayerId } from '../../types';
 import type { GameDefinition, MatchCtx, Transition } from '../contracts';
@@ -18,7 +19,7 @@ import { MAP_COUNT, mapRules, TEAM_NAMES } from './view';
 import type { ProtoView } from './view';
 
 export interface ProtoConfig {
-  /** The bell, and how long sudden death may go on before it is called off. */
+  /** The long stop (no game should reach it: waves get sturdier until a tree is empty), and how long sudden death may go on before it is called off. */
   bellMs: number; suddenMs: number;
   /** How often the room wakes while toys are on a path (the screens glide in between). */
   tickMs: number;
@@ -41,7 +42,7 @@ export interface ProtoState {
 }
 export type ProtoAction = { kind: 'hop'; dir: -1 | 1 } | { kind: 'switch' } | { kind: 'big' } | { kind: 'send'; unit: string } | { kind: 'level' };
 
-const defaults = (rules: PathParams): ProtoConfig => ({ bellMs: 90_000, suddenMs: 30_000, tickMs: 400, rewardBase: 1, rules });
+const defaults = (rules: PathParams): ProtoConfig => ({ bellMs: 300_000, suddenMs: 30_000, tickMs: 400, rewardBase: 1, rules });
 
 /** Stored state loses empty lists and maps: put them back before reading. */
 function whole(s: ProtoState): ProtoState {
@@ -79,12 +80,12 @@ function press(f: PathField, who: PlayerId, a: ProtoAction, now: number, p: Path
   }
 }
 
-export const TOWER_RULES = "The duellists captain two teams, the Red elves and the Green elves. One street runs between the two teams' Christmas trees, and on some maps it forks. Every few seconds both teams' wind-up toys set out at the other tree; where two meet they bump, then get past each other. You are an elf on a post on your team's half: you throw by yourself at their toys in range. Hop to another post, switch launcher, fire the Big One, or spend your coins to level up or to add toys to your team's next wave. A toy that reaches a tree steals a present. A team with no presents left loses at once; at the bell the team with more presents wins, and level at the bell is sudden death: the next present taken decides.";
+export const TOWER_RULES = "The duellists captain two teams, the Red elves and the Green elves. One street runs between the two teams' Christmas trees, and on some maps it forks. Every few seconds both teams' wind-up toys set out at the other tree; where two meet they bump, then get past each other. You are an elf on a post on your team's half: you throw by yourself at their toys in range. Hop to another post, switch launcher, fire the Big One, or spend your coins to level up or to add toys to your team's next wave. A toy that reaches a tree steals a present, and every wave is sturdier than the last. The game runs until one tree has no presents left: that team loses.";
 
 function define(o: { id: string; label: string; rules: string; base: PathParams }): GameDefinition<ProtoConfig, ProtoState, ProtoAction> {
   const logLabel = `🏰 ${o.label}`;
 
-  /** `why` may name the teams as `{win}` and `{lose}`: the win card then says which elves ("the Red elves have more presents at the bell"). */
+  /** `why` may name the teams as `{win}` and `{lose}`: the win card then says which elves ("the Green elves have no presents left"). */
   function finish(ctx: MatchCtx, s: ProtoState, winner: 'A' | 'B' | null, why: string): Transition<ProtoState> {
     const w = winner === 'A' ? 0 : 1;
     const reason = winner ? why.replace('{win}', TEAM_NAMES[w]).replace('{lose}', TEAM_NAMES[1 - w]) : why;
@@ -120,9 +121,9 @@ function define(o: { id: string; label: string; rules: string; base: PathParams 
         return { state: s, over: byStopped(ctx, s, 'both trees emptied in the same moment') };
       }
       if (ctx.now < s.endsAt) return { state: s };
-      if (a !== b) return { state: s, over: finish(ctx, s, a > b ? 'A' : 'B', 'the {win} have more presents at the bell') };
+      if (a !== b) return { state: s, over: finish(ctx, s, a > b ? 'A' : 'B', 'time was called: the {win} have more presents') };
       s = { ...s, stage: 'sudden', endsAt: s.endsAt + s.cfg.suddenMs };
-      said.push(`${logLabel}: level at the bell. Sudden death: the next present taken decides`);
+      said.push(`${logLabel}: time was called with the trees level. Sudden death: the next present taken decides`);
     }
     // sudden death: play on, and the next present taken decides
     s = { ...s, field: advance(s.field, Math.min(ctx.now, s.endsAt), p, { sudden: true }) };
@@ -151,7 +152,7 @@ function define(o: { id: string; label: string; rules: string; base: PathParams 
   }
 
   const def: GameDefinition<ProtoConfig, ProtoState, ProtoAction> = {
-    id: o.id, version: '3', label: o.label, emoji: '🏰', rules: o.rules,
+    id: o.id, version: '4', label: o.label, emoji: '🏰', rules: o.rules,
     categories: ['team_based', 'cross_device', 'real_time_action'],
     supportedModes: ['captain_teams'],
     maxPlayers: 8, bestOf: 3,

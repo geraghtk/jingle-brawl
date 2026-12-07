@@ -59,7 +59,7 @@ export function TowerProtoCard() {
       <div className="ap-bar">
         <span className="ap-pill" data-testid="tp-my-team">{TEAM_NAMES[ti]}</span>
         <UsThem label={`Your presents ${mine}, theirs ${theirs}`} testid="tp-score" ours={mine} theirs={theirs} oursColor={color} theirsColor={theirColor} />
-        {running && <span className="ap-clock" data-testid="tp-phone-clock">{v.stage === 'sudden' ? 'Sudden death' : `${secsLeft(v.endsAt, now)}s`}</span>}
+        {running && (v.stage === 'sudden' || secsLeft(v.endsAt, now) <= 20) && <span className="ap-clock" data-testid="tp-phone-clock">{v.stage === 'sudden' ? 'Sudden death' : `${secsLeft(v.endsAt, now)}s`}</span>}
       </div>
       <div className={`ap-word tp-word${outcome ? ` ${outcome.cls}` : ''}`} aria-live="polite" data-testid="tp-word">
         {outcome ? outcome.text : said || 'Watch the shared screen'}

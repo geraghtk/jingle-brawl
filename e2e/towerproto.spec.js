@@ -33,6 +33,8 @@ test('Elf Tower Wars: the Game Lab starts it, the pad moves the elf on the share
 
     // the stage on the shared screen: both teams' presents, every elf on a post
     await expect(tv.getByTestId('tp-stage')).toBeVisible();
+    // no round clock: the game runs until a tree is bare, and no seconds are counting down on the shared screen
+    await expect(tv.locator('[data-testid=tp-clock] .ah-secs')).toHaveCount(0);
     const s0 = (await arena(r.roomCode)).state;
     expect(s0.teams.map((t) => t.members.length)).toEqual([2, 2]);
     for (const t of ['A', 'B']) await expect(tv.getByTestId(`tp-presents-${t}`)).toContainText('10');
@@ -72,6 +74,7 @@ test('Elf Tower Wars: the Game Lab starts it, the pad moves the elf on the share
     const alice = pages.Alice, me = p.Alice.id;
     const myTeam = s0.teams.find((t) => t.members.includes(me)).teamId;
     await expect(alice.getByTestId('tp-card')).toBeVisible();
+    await expect(alice.getByTestId('tp-phone-clock')).toHaveCount(0);   // (nor on a phone)
     await expect(alice.getByTestId('tp-my-team')).toHaveText(myTeam === 'A' ? 'Red elves' : 'Green elves');
     await expect(alice.getByTestId('tp-word')).toHaveText('Watch the shared screen');
     for (const b of ['tp-hop-left', 'tp-hop-right', 'tp-switch', 'tp-big', 'tp-send-swarm', 'tp-send-brute', 'tp-level']) {

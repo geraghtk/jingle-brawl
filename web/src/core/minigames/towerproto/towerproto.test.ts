@@ -1,5 +1,5 @@
 // Elf Tower Wars on the runtime: every player an elf on a post, seven buttons, ten presents a team, no presents
-// left loses at once, more presents at the bell wins, level at the bell is sudden death; purses of one's own; a
+// left loses at once, more presents at the long stop (minutes: a game ends when a tree has no presents left) wins, level there is sudden death; purses of one's own; a
 // pause does not move the field; simulated hands play; and the village's geometry the screens draw from.
 import { describe, expect, it } from 'vitest';
 import { projectGame } from '../../projection';
@@ -73,19 +73,22 @@ describe('Elf Tower Wars: the rules', () => {
     expect(def.rules).not.toMatch(/—|\bTV\b/);
     expect(def.rules).toContain('Red elves');
     expect(def.rules).toContain('Green elves');
+    expect(def.rules).not.toMatch(/bell/i);                       // no round clock to tell players about
+    expect(def.version).toBe('4');
+    expect((def.validateConfig({}) as { bellMs: number }).bellMs).toBe(300_000);   // a long stop, minutes, not a round
   });
 
-  it('two teams under the captains: every player an elf on a post of their own, ten presents a team, the bell at 90 s; a phone gets its own team and purse', () => {
+  it('two teams under the captains: every player an elf on a post of their own, ten presents a team, the long stop at 300 s; a phone gets its own team and purse', () => {
     const g = play(4);
     const s = st(g);
-    expect(s).toMatchObject({ stage: 'running', startedAt: NOW, endsAt: NOW + 90_000 });
+    expect(s).toMatchObject({ stage: 'running', startedAt: NOW, endsAt: NOW + 300_000 });
     expect(s.teams.map((t) => t.captainId)).toEqual(['p1', 'p2']);
     expect(s.field.sides.map((x) => x.lives)).toEqual([10, 10]);
     expect(s.field.shooters.map((x) => x.id).sort()).toEqual(['p1', 'p2', 'p3', 'p4']);
     for (const side of [0, 1]) { const posts = s.field.shooters.filter((x) => x.side === side).map((x) => x.post); expect(new Set(posts).size).toBe(posts.length); }
     expect(s.cfg.rules.posts).toHaveLength(8);
     const v = tv(g, NOW);
-    expect(v).toMatchObject({ stage: 'running', endsAt: NOW + 90_000, winner: null, rules: { map: s.cfg.rules.map } });
+    expect(v).toMatchObject({ stage: 'running', endsAt: NOW + 300_000, winner: null, rules: { map: s.cfg.rules.map } });
     expect(v.myTeam).toBeUndefined();
     const mine = phone(g, 'p2', NOW);
     expect(mine).toMatchObject({ myTeam: 'B', myPurse: s.cfg.rules.purse });
@@ -152,30 +155,40 @@ describe('Elf Tower Wars: the rules', () => {
     expect(arenaOf(three)!.result).toBeUndefined();
   });
 
-  it('the bell: the team with more presents wins', () => {
-    const g = tick(lives(calm(play(4)), 6, 9), NOW + 90_000);
-    expect(arenaOf(g)!.result).toMatchObject({ status: 'resolved', reason: 'the Green elves have more presents at the bell', duel: { winningDuelistId: 'p2' } });
-    expect(arenaOf(tick(lives(calm(play(4)), 6, 9), NOW + 89_000))!.result).toBeUndefined();
+  it('the long stop: the team with more presents wins', () => {
+    const g = tick(lives(calm(play(4)), 6, 9), NOW + 300_000);
+    expect(arenaOf(g)!.result).toMatchObject({ status: 'resolved', reason: 'time was called: the Green elves have more presents', duel: { winningDuelistId: 'p2' } });
+    expect(arenaOf(tick(lives(calm(play(4)), 6, 9), NOW + 299_000))!.result).toBeUndefined();
   });
 
-  it('level at the bell is sudden death: play goes on and the next present taken decides', () => {
-    let g = tick(calm(play(4)), NOW + 90_000);
+  it('level at the long stop is sudden death: play goes on and the next present taken decides', () => {
+    let g = tick(calm(play(4)), NOW + 300_000);
     expect(arenaOf(g)!.result).toBeUndefined();
-    expect(st(g)).toMatchObject({ stage: 'sudden', endsAt: NOW + 120_000 });
-    expect(tv(g, NOW + 90_500)).toMatchObject({ stage: 'sudden', sudden: true });
-    expect(act(g, 'p1', { kind: 'switch' }, NOW + 91_000).error).toBeUndefined();    // still playing
-    g = tick(wake(toys(g, toy('x', 1, 'soldier', 0.995)), NOW + 92_000), NOW + 93_000);
+    expect(st(g)).toMatchObject({ stage: 'sudden', endsAt: NOW + 330_000 });
+    expect(tv(g, NOW + 300_500)).toMatchObject({ stage: 'sudden', sudden: true });
+    expect(act(g, 'p1', { kind: 'switch' }, NOW + 301_000).error).toBeUndefined();    // still playing
+    g = tick(wake(toys(g, toy('x', 1, 'soldier', 0.995)), NOW + 302_000), NOW + 303_000);
     expect(arenaOf(g)!.result).toMatchObject({ status: 'resolved', reason: 'sudden death: the Red elves took the next present', duel: { winningDuelistId: 'p1' } });
     expect(st(g).field.sides.map((x) => x.lives)).toEqual([10, 9]);
   });
 
+  it('the long stop says time was called, and with the trees level it says sudden death follows', () => {
+    const m = (now: number): MatchCtx => ({ ...ctx(now), instanceId: 'x', mode: 'captain_teams', participants: ['p1', 'p2', 'p3', 'p4'], duelists: ['p1', 'p2'], connected: () => true });
+    const level = def.onDeadline(m(NOW + 300_000), st(calm(play(4))), 'end');
+    expect((level.state as ProtoState).stage).toBe('sudden');
+    expect((level.events || []).join(' ')).toContain('time was called with the trees level. Sudden death: the next present taken decides');
+    const ahead = def.onDeadline(m(NOW + 300_000), st(lives(calm(play(4)), 6, 9)), 'end');
+    expect(ahead.result).toMatchObject({ reason: 'time was called: the Green elves have more presents' });
+    expect(JSON.stringify(ahead.result)).not.toMatch(/bell/i);
+  });
+
   it('sudden death is called off 30 s later: whoever stopped more toys, and dead level is the host\'s to decide', () => {
     const stopped = (g: Game, a: number, b: number) => field(g, (f) => ({ sides: [{ ...f.sides[0], stopped: a }, { ...f.sides[1], stopped: b }] }));
-    const more = tick(stopped(calm(play(4)), 5, 3), NOW + 120_000);
+    const more = tick(stopped(calm(play(4)), 5, 3), NOW + 330_000);
     expect(arenaOf(more)!.result).toMatchObject({ status: 'resolved', reason: expect.stringMatching(/^level after sudden death: the (Red|Green) elves stopped more toys$/), duel: { winningDuelistId: 'p1' } });
-    const dead = tick(calm(play(4)), NOW + 120_000);
+    const dead = tick(calm(play(4)), NOW + 330_000);
     expect(arenaOf(dead)!.result).toMatchObject({ status: 'requires_tiebreaker', reason: 'level after sudden death', winners: [] });
-    expect(arenaOf(tick(calm(play(4)), NOW + 119_000))!.result).toBeUndefined();
+    expect(arenaOf(tick(calm(play(4)), NOW + 329_000))!.result).toBeUndefined();
   });
 
   it('the same game whether the room wakes once or many times', () => {
@@ -188,7 +201,7 @@ describe('Elf Tower Wars: the rules', () => {
     expect(once.field.wave).toBeGreaterThanOrEqual(5);
   });
 
-  it('a pause does not move the field on: the toys, the bell and the next wave are where they were', () => {
+  it('a pause does not move the field on: the toys, the long stop and the next wave are where they were', () => {
     let g = tick(play(4), NOW + 5000);
     const before = tv(g, NOW + 5000);
     expect(before.field.units.length).toBeGreaterThan(0);
@@ -196,7 +209,7 @@ describe('Elf Tower Wars: the rules', () => {
     expect(act(g, 'p1', { kind: 'big' }, NOW + 20_000).error).toMatch(/paused/);
     g = apply(g, arenaResume(g, NOW + 35_000));
     const s = st(g);
-    expect(s.endsAt).toBe(NOW + 120_000);
+    expect(s.endsAt).toBe(NOW + 330_000);
     expect(s.field.nextWaveAt).toBe(before.field.nextWaveAt + 30_000);
     const after = tv(g, NOW + 35_000);
     expect(after.field.units.map((u) => [u.id, u.pos])).toEqual(before.field.units.map((u) => [u.id, u.pos]));

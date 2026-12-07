@@ -70,6 +70,20 @@ lime-green troll in a top hat and scarf): the prompt never names anyone else's. 
 recoloured brown (`brown()`: only the lime pixels move), so he is not lost among the green elves;
 `whack2d_place.py --brown` recolours the two placed pictures where they lie.
 
+## The Great Gift Conveyor's toys (Flux, 2D)
+
+`conveyor.py out --seeds 6` renders takes of the bear, the robot, the train, the car and the raccoon, each whole
+and seen from the front in a spread pose (with a labelled sheet to pick from in the output folder). `conveyor_place.py out/cut`
+cuts each chosen take (`PICK`) into its four pieces (`masks`: where each piece is in the take), drops the ground
+shadow, gives every piece a dark rim, and saves it on the whole toy skeleton (`PLACE`: neck at y 30, hip at y 62,
+a side tucked behind the body) as `web/public/art/conveyor/<kind>-<slot>.webp`. Any kind's piece then sits right
+in any slot, which is what makes a creature; `--sheet out.png` shows the four toys and four creatures. It also
+writes `web/src/ui/conveyorArt.ts` (each piece's box, for buttons and tags). A new take means new numbers in
+`masks`. The train's side piece is its own take (`SIDES_FROM`: a piston), since a train seen head-on has nothing
+at its sides. `conveyor.py out --props` renders the factory's props on pink and the wall wide; `conveyor_place.py
+out --props` keys the pink out, tints the sleigh for each team (`rehue`: only the red moves) and saves them beside
+the toys. The robot's name plate is painted plain (the model lettered it).
+
 ## Whack-an-Elf holes and mallet (Blender)
 
 `whack.py` builds the Whack-an-Elf pieces from primitives in Blender (cel shading + inverted-hull

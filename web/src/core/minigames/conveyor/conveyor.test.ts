@@ -1,8 +1,9 @@
 // The Great Gift Conveyor on the runtime: two captain-led teams, each with a belt of unfinished toys of four
 // kinds rolling past its stations; a piece can only be fitted while the toy is at your station, and only one of
 // the three on offer; a right toy reaches the sleigh, one with a wrong piece is a creature (kept, named, a reject),
-// one with a piece missing the bin; a boss is worth two; a belt speeds up with its own team's deliveries; the bell,
-// overtime, the winning captain winning the duel, a point for the winning team; the creature parade and its vote.
+// one with a piece missing the bin; a boss is worth two; a belt speeds up with its own team's deliveries and eases down with
+// the toys its team loses (the clock never speeds it up); the long stop, overtime, the winning captain winning the duel, a
+// point for the winning team; the creature parade (nothing to press, and it changes nothing).
 import { describe, expect, it } from 'vitest';
 import { startDuelApp } from '../../duelgame';
 import { dispatch } from '../../intents';
@@ -15,9 +16,10 @@ import type { Game } from '../../types';
 import { posAt, zoneOf } from '../engines/belt';
 import { assignTeams } from '../engines/teams';
 import { arenaAct, arenaDeadline, arenaOf, arenaPause, arenaResume, handoff, startArena } from '../runtime';
-import { conveyor, creatureName, crewFor, DEFAULTS, funniest, KINDS, makeOrders, mixShare, orderAt, PARTS, speedAt, TOP, VARIANTS, zones } from './conveyor';
+import { conveyor, creatureName, crewFor, DEFAULTS, KINDS, levelAt, makeOrders, mixShare, orderAt, PARTS, speedAt, TOP, VARIANTS, zones } from './conveyor';
 import type { ConveyorAction, ConveyorState } from './conveyor';
-import { conveyorView } from './view';
+import { conveyorView, paradeTurn } from './view';
+import type { ConveyorParadeView } from './view';
 import * as WORDS from './words';
 
 const st = (g: Game) => arenaOf(g)!.state as ConveyorState;
@@ -177,7 +179,6 @@ describe('The Great Gift Conveyor', () => {
     expect(act(at0, first, { kind: 'fit', toy: 'A-0', variant: 'bear' }, t0).error).toBe('Pick one of the pieces');
     expect(act(at0, first, { kind: 'shoo', toy: 'A-0' }, t0).error).toBe('Nothing to shoo');
     expect(act(at0, first, { kind: 'load', toy: 'A-0' }, t0).error).toBe('Fit a piece, or shoo');
-    expect(act(at0, first, { kind: 'vote', creature: 'A-0' }, t0).error).toBe('Nothing to vote on yet');
     const fitted = apply(at0, act(at0, first, { kind: 'fit', toy: 'A-0', variant: c0[2] }, t0));
     expect(st(fitted).teams[0].belt.items[0].data).toMatchObject({ fitted: [c0[2], -1, -1, -1], by: [first, '', '', ''] });
     expect(act(fitted, first, { kind: 'fit', toy: 'A-0', variant: c0[1] }, t0 + 50).error).toBe('That piece is already on');
@@ -219,7 +220,7 @@ describe('The Great Gift Conveyor', () => {
   });
 
   it('a team keeps only its newest few creatures, but counts them all', () => {
-    const g = work(play(6, { quota: 99, roundMs: 200_000, timeLevelMs: 10_000_000 }), [0], NOW, NOW + 60_000, true);
+    const g = work(play(6, { quota: 99, roundMs: 200_000 }), [0], NOW, NOW + 60_000, true);
     expect(st(g).teams[0].made).toBeGreaterThan(8);
     expect(st(g).teams[0].creatures).toHaveLength(8);
     expect(st(g).teams[0].creatures.at(-1)!.id).toBe(`A-${st(g).teams[0].made - 1}`);
@@ -236,7 +237,7 @@ describe('The Great Gift Conveyor', () => {
     expect(makeOrders(rng(3), 30, 0, 0).some((o) => o.boss)).toBe(false);
     expect(makeOrders(rng(3), 30, 1, 2).every((o) => !(o.boss && o.stowaway))).toBe(true);
     // every order from the fourth a boss, the belt at one speed: the first three toys are worth one, the fourth two
-    const cfg = { bossEvery: 1, quota: 99, perLevel: 99, timeLevelMs: 10_000_000 };
+    const cfg = { bossEvery: 1, quota: 99, perLevel: 99 };
     let g = work(play(6, cfg), [0], NOW, NOW + 17_500);
     expect(st(g).teams[0].delivered).toBe(3);
     const boss = st(g).teams[0].belt.items.find((it) => it.data.n === 3)!.data;
@@ -274,7 +275,7 @@ describe('The Great Gift Conveyor', () => {
 
   it('a team at the same level gets the same toy; the team in front, on the faster belt, gets the mixes', () => {
     // every order a mix from level 1; team A gets there by delivering, team B does nothing
-    const g = work(play(6, { quota: 99, mixStep: 1, mixCap: 1, timeLevelMs: 10_000_000 }), [0], NOW, NOW + 16_000);
+    const g = work(play(6, { quota: 99, mixStep: 1, mixCap: 1 }), [0], NOW, NOW + 16_000);
     expect(st(g).teams[0].delivered).toBeGreaterThanOrEqual(DEFAULTS.perLevel);
     const byN = (ti: number) => new Map(st(g).teams[ti].belt.items.map((it) => [it.data.n, it.data]));
     const [a, b] = [byN(0), byN(1)];
@@ -294,26 +295,78 @@ describe('The Great Gift Conveyor', () => {
   });
 
   it('a belt speeds up with its OWN team\'s deliveries; the other team\'s belt does not', () => {
-    const g = work(play(6, { timeLevelMs: 10_000_000 }), [0], NOW, NOW + 22_000);
+    const g = work(play(6), [0], NOW, NOW + 22_000);
     const [a, b] = tv(g, NOW + 22_000).teams;
     expect(a.delivered).toBeGreaterThanOrEqual(DEFAULTS.perLevel);
+    expect(st(g).teams[0].ease).toBe(0);                           // nothing lost, nothing to ease
     expect(a.level).toBe(Math.floor(a.delivered / DEFAULTS.perLevel));
     expect(a.speed).toBeCloseTo(speedAt(DEFAULTS, a.level));
     expect(a.speed).toBeGreaterThan(DEFAULTS.baseSpeed);
-    expect([b.level, b.speed]).toEqual([0, DEFAULTS.baseSpeed]);
+    // the idle team's deliveries are none: its belt has only eased, by what it lost, never sped up
+    expect(b.delivered).toBe(0);
+    expect(b.level).toBe(0 - Math.floor(b.rejected / DEFAULTS.easeEvery));
+    expect(b.speed).toBeCloseTo(speedAt(DEFAULTS, b.level));
+    expect(b.speed).toBeLessThanOrEqual(DEFAULTS.baseSpeed);
     // toys keep their spacing on the faster belt (they enter by distance, not by time)
     const pos = st(g).teams[0].belt.items.map((it) => it.pos).sort((x, y) => y - x);
     for (let i = 1; i < pos.length; i++) expect(pos[i - 1] - pos[i]).toBeCloseTo(DEFAULTS.gap, 5);
   });
 
-  it('both belts creep up as the round goes on, to a top speed', () => {
-    const g = work(play(6, { roundMs: 400_000 }), [], NOW, NOW + 2 * DEFAULTS.timeLevelMs + 500);
-    expect(tv(g, NOW + 2 * DEFAULTS.timeLevelMs + 500).teams.map((t) => t.level)).toEqual([2, 2]);
-    expect(st(g).teams[0].belt.speed).toBeCloseTo(speedAt(DEFAULTS, 2));
-    const late = work(g, [], NOW + 2 * DEFAULTS.timeLevelMs + 600, NOW + 300_000);
-    expect(tv(late, NOW + 300_000).teams.map((t) => t.level)).toEqual([DEFAULTS.maxLevel, DEFAULTS.maxLevel]);
-    // even at top speed a toy is at a station long enough to press a button
+  it('the level is deliveries down by what was lost, within the floor and the ceiling: two lost toys, one level down', () => {
+    const s = st(play(6));
+    const at = (delivered: number, ease: number) => levelAt(s, { delivered, ease });
+    expect([at(0, 0), at(0, 1), at(0, 2), at(0, 3), at(0, 4)]).toEqual([0, 0, -1, -1, -2]);
+    expect(at(0, 999)).toBe(DEFAULTS.minLevel);                      // no slower than the floor
+    expect(at(99, 0)).toBe(DEFAULTS.maxLevel);
+    expect([at(2, 0), at(4, 2), at(4, 4), at(6, 4)]).toEqual([1, 1, 0, 1]);
+    // the belt at the floor is slower than the opening one, and still leaves time to press a button
+    expect(speedAt(DEFAULTS, DEFAULTS.minLevel)).toBeGreaterThan(0);
+    expect(speedAt(DEFAULTS, DEFAULTS.minLevel)).toBeLessThan(DEFAULTS.baseSpeed);
     expect((DEFAULTS.zone / speedAt(DEFAULTS, DEFAULTS.maxLevel)) * 1000).toBeGreaterThan(700);
+  });
+
+  it('toys lost to the bin or made creatures ease the belt down, below the opening speed, to the floor and no further', () => {
+    let g = play(6, { quota: 99, roundMs: 900_000 });
+    // nobody touches either belt: each toy that rides to the end unfinished is lost, and every two lost take a level off
+    const levels: number[] = [];
+    for (let t = NOW + 10_000; t <= NOW + 400_000; t += 10_000) {
+      g = work(g, [], t - 9_900, t);
+      for (const team of st(g).teams) {
+        expect(team.ease).toBe(Math.min(team.rejected, (DEFAULTS.maxLevel - DEFAULTS.minLevel) * DEFAULTS.easeEvery));
+        expect(tv(g, t).teams[0].level).toBe(Math.max(DEFAULTS.minLevel, 0 - Math.floor(team.ease / DEFAULTS.easeEvery)));
+      }
+      levels.push(tv(g, t).teams[0].level);
+    }
+    expect(levels.every((l, i) => l <= 0 && (i === 0 || l <= levels[i - 1]))).toBe(true);   // the clock alone never brings a level up
+    expect(levels.at(-1)).toBe(DEFAULTS.minLevel);
+    expect(st(g).teams[0].rejected).toBeGreaterThan(8);
+    const slow = tv(g, NOW + 400_000).teams[0];
+    expect(slow.speed).toBeCloseTo(speedAt(DEFAULTS, DEFAULTS.minLevel));
+    expect(slow.speed).toBeLessThan(DEFAULTS.baseSpeed);
+    expect(st(g).teams[0].belt.speed).toBeCloseTo(slow.speed);
+    // a creature eases it too: a toy with every piece on and one wrong is a reject like any other
+    const made = work(play(6, { quota: 99 }), [0], NOW, NOW + 11_000, true);
+    expect(st(made).teams[0]).toMatchObject({ made: 1, rejected: 1, ease: 1 });
+  });
+
+  it('delivered toys work an eased belt back up, each undoing one lost; the other team\'s belt stays where it was', () => {
+    // both belts idle until team A's is at the floor; then only team A works
+    let g = work(play(6, { quota: 99, roundMs: 900_000 }), [], NOW, NOW + 300_000);
+    const floor = (DEFAULTS.maxLevel - DEFAULTS.minLevel) * DEFAULTS.easeEvery;
+    expect(st(g).teams.map((t) => t.ease)).toEqual([floor, floor]);
+    expect(tv(g, NOW + 300_000).teams.map((t) => t.level)).toEqual([DEFAULTS.minLevel, DEFAULTS.minLevel]);
+    const before = st(g).teams[0].ease, lostBefore = st(g).teams[0].rejected;
+    g = work(g, [0], NOW + 300_100, NOW + 400_000);
+    const [a, b] = st(g).teams;
+    expect(a.delivered).toBeGreaterThanOrEqual(DEFAULTS.easeEvery);
+    expect(a.ease).toBeLessThan(before);
+    // each delivered toy takes one off and each one lost puts one on (a loss at the cap adds nothing: the toys already on the belt)
+    expect(a.ease).toBeLessThanOrEqual(before - a.delivered + (a.rejected - lostBefore));
+    expect(a.ease).toBeGreaterThanOrEqual(before - a.delivered);
+    expect(tv(g, NOW + 400_000).teams[0].level).toBe(levelAt(st(g), a));
+    expect(tv(g, NOW + 400_000).teams[0].level).toBeGreaterThan(DEFAULTS.minLevel);
+    expect([b.delivered, b.ease]).toEqual([0, floor]);               // team B's belt was not touched by A's work
+    expect(tv(g, NOW + 400_000).teams[1].level).toBe(DEFAULTS.minLevel);
   });
 
   it('first to the quota wins: the winning captain wins the duel; the winning team alone gets a point each; no creatures, no parade', () => {
@@ -337,9 +390,10 @@ describe('The Great Gift Conveyor', () => {
     expect(handoff(g).error).toBeTruthy();
   });
 
-  it('the bell: more toys on the sleigh wins', () => {
-    const g = work(play(6, { quota: 99 }), [1], NOW, NOW + DEFAULTS.roundMs + 200);
-    expect(arenaOf(g)!.result).toMatchObject({ status: 'resolved', reason: 'more toys on the sleigh at the bell', duel: { winningDuelistId: 'p2' } });
+  it('the long stop: more toys on the sleigh wins', () => {
+    expect(DEFAULTS.roundMs).toBe(240_000);                              // minutes, not a round clock: games end on the quota
+    const g = work(play(6, { quota: 99, roundMs: 60_000 }), [1], NOW, NOW + 60_200);
+    expect(arenaOf(g)!.result).toMatchObject({ status: 'resolved', reason: 'more toys on the sleigh when time was called', duel: { winningDuelistId: 'p2' } });
   });
 
   it('a dead heat at the quota is not the first team’s: fewer rejects wins it, and level on those they play on in overtime', () => {
@@ -363,7 +417,7 @@ describe('The Great Gift Conveyor', () => {
     expect(arenaOf(h)!.result).toMatchObject({ status: 'resolved', reason: 'a dead heat: fewer rejects', duel: { winningDuelistId: 'p2' } });
   });
 
-  it('level at the bell: overtime, and the first team ahead wins', () => {
+  it('level at the long stop: overtime, and the first team ahead wins', () => {
     let g = work(play(6, { quota: 99 }), [], NOW, NOW + DEFAULTS.roundMs + 200);      // nobody delivers: level
     expect(st(g)).toMatchObject({ stage: 'overtime' });
     expect(st(g).endsAt).toBe(NOW + DEFAULTS.roundMs + DEFAULTS.overtimeMs);
@@ -387,7 +441,7 @@ describe('The Great Gift Conveyor', () => {
 
   it('a raccoon on the belt: shooed off at any of your stations, or it makes off with a toy', () => {
     // every order after the first two is a raccoon; team A fits pieces but lets the raccoons ride
-    const cfg = { stowawayChance: 1, quota: 99, timeLevelMs: 10_000_000 };
+    const cfg = { stowawayChance: 1, quota: 99 };
     const g = work(play(6, cfg), [0], NOW, NOW + 13_000, false, true);
     expect(st(g).teams[0].delivered).toBe(1);                       // the first toy; the second is nearly there
     const coon = st(g).teams[0].belt.items.find((it) => it.data.stowaway)!;
@@ -460,10 +514,10 @@ describe('The Great Gift Conveyor', () => {
     // and it carries on: a toy that was 3 s from the end reaches it 3 s after the resume, not at once
     const on = work(g, [0], NOW + 126_000, NOW + 126_000 + 6000);
     expect(st(on).teams[0].delivered).toBe(1);
-    expect(tv(on, NOW + 132_000).teams.map((t) => t.level)).toEqual([0, 0]);   // the round is 12 s old, not two minutes
+    expect(tv(on, NOW + 132_000).teams.map((t) => t.level)).toEqual([0, 0]);   // the pause cost the belts nothing
   });
 
-  it('the bell is its deadline coming due: the room\'s clock decides, whatever the state had noted', () => {
+  it('the long stop is its deadline coming due: the room\'s clock decides, whatever the state had noted', () => {
     let g = work(play(6, { quota: 99 }), [0], NOW, NOW + 12_000);
     expect(st(g).teams[0].delivered).toBe(1);
     const end = arenaOf(g)!.deadlines.find((d) => d.id === 'end')!;
@@ -471,7 +525,7 @@ describe('The Great Gift Conveyor', () => {
     g = { ...g, arena: { ...arenaOf(g)!, deadlines: [{ id: 'end', at: NOW + 13_000 }] } } as Game;
     expect(end.at).toBeGreaterThan(NOW + 13_000);
     g = apply(g, arenaDeadline(g, 'end', ctx(NOW + 13_000)));
-    expect(arenaOf(g)!.result).toMatchObject({ status: 'resolved', reason: 'more toys on the sleigh at the bell' });
+    expect(arenaOf(g)!.result).toMatchObject({ status: 'resolved', reason: 'more toys on the sleigh when time was called' });
   });
 
   it('settling the belts in one go or step by step gives the same game', () => {
@@ -519,12 +573,16 @@ describe('The Great Gift Conveyor', () => {
     expect(() => conveyor.validateConfig({ baseSpeed: 0 })).toThrow();
     expect(() => conveyor.validateConfig({ bossEvery: -1 })).toThrow();
     expect(() => conveyor.validateConfig({ bossEvery: 2.5 })).toThrow();
-    expect(() => conveyor.validateConfig({ voteMs: 0 })).toThrow();
+    expect(() => conveyor.validateConfig({ easeEvery: 0 })).toThrow();
+    expect(() => conveyor.validateConfig({ easeEvery: 1.5 })).toThrow();
+    expect(() => conveyor.validateConfig({ minLevel: 1 })).toThrow();      // a floor above the opening belt is no floor
+    expect(() => conveyor.validateConfig({ minLevel: -8 })).toThrow();     // a belt that would not move
+    expect(() => conveyor.validateConfig({ paradeMs: 499 })).toThrow();
     expect(() => conveyor.validateConfig({ slipChance: 2 })).toThrow();
     expect(() => conveyor.validateConfig({ mixStep: 2 })).toThrow();
     expect(() => conveyor.validateConfig({ mixCap: -0.1 })).toThrow();
     expect(conveyor.validateConfig({}).quota).toBe(DEFAULTS.quota);
-    expect(conveyor.validateConfig({})).toMatchObject({ bossEvery: 6, voteMs: 10_000, mixStep: 0.12, mixCap: 0.6 });
+    expect(conveyor.validateConfig({})).toMatchObject({ bossEvery: 6, roundMs: 240_000, easeEvery: 2, minLevel: -4, paradeMs: 3200, mixStep: 0.12, mixCap: 0.6 });
   });
 });
 
@@ -535,27 +593,28 @@ describe('the creature parade', () => {
     expect(st(g).stage).toBe('parade');
     return g;
   };
-  const decidedAt = (g: Game) => st(g).parade!.endsAt - DEFAULTS.voteMs;
+  /** When the game was decided: the parade runs from then, `paradeMs` for each creature in it. */
+  const decidedAt = (g: Game) => st(g).parade!.endsAt - DEFAULTS.paradeMs * st(g).parade!.candidates.length;
 
-  it('comes only when someone made a creature: the winner is settled and on show, the room votes, nothing has ended yet', () => {
+  it('comes only when someone made a creature: the winner is settled and on show, nothing has ended yet', () => {
     const g = paraded();
     const now = decidedAt(g);
     expect(arenaOf(g)!.result).toBeUndefined();
     expect(arenaOf(g)!.lifecycle).toBe('active');
-    expect(st(g)).toMatchObject({ winner: 'A', parade: { candidates: ['A-0'] } });
-    expect(Object.keys(st(g).parade!.votes || {})).toEqual([]);
-    expect(arenaOf(g)!.deadlines).toEqual([{ id: 'vote', at: now + DEFAULTS.voteMs }]);
+    expect(st(g)).toMatchObject({ winner: 'A', parade: { candidates: ['A-0'], stepMs: DEFAULTS.paradeMs, reason: 'first to 2 toys' } });
+    expect(arenaOf(g)!.deadlines).toEqual([{ id: 'parade', at: now + DEFAULTS.paradeMs }]);
     const v = tv(g, now);
-    expect(v).toMatchObject({ stage: 'parade', winner: 'A', parade: { endsAt: now + DEFAULTS.voteMs, voters: 0 } });
+    expect(v).toMatchObject({ stage: 'parade', winner: 'A', parade: { endsAt: now + DEFAULTS.paradeMs, stepMs: DEFAULTS.paradeMs } });
     expect(v.parade!.candidates.map((c) => c.id)).toEqual(['A-0']);
+    expect(phone(g, 'p3', now).parade).toEqual(v.parade);                // the same on a phone: nothing of its own to show
     expect(v.teams.every((t) => t.speed === 0 && t.toys.length === 0)).toBe(true);     // the belts have stopped
-    expect(projectGame(g, { kind: 'tv' }, now).arenaView!.open).toBe(true);
-    // the belts are done with: no more pieces
-    expect(act(g, 'p1', { kind: 'fit', toy: 'A-5', variant: 0 }, now + 100).error).toBe('The sleigh has left');
-    expect(act(g, 'p1', { kind: 'vote', creature: 'B-0' }, now + 100).error).toBe('Pick one of the creatures');
+    // without a creature there is no parade: the game ends at once
+    const clean = work(play(6, { quota: 2 }), [0], NOW, NOW + 40_000);
+    expect(st(clean).stage).toBe('done');
+    expect(arenaOf(clean)!.result).toBeTruthy();
   });
 
-  it('the line-up: up to four, the most wrong pieces first, then the newest, from both teams', () => {
+  it('the line-up: up to four, the most wrong pieces first, then the newest, from both teams; each has the floor for paradeMs', () => {
     const g = work(play(6, { quota: 99, roundMs: 40_000 }), [0, 1], NOW, NOW + 40_000, (o, who, h, now) => {
       if (o.kind !== 'fit') return o;
       const ti = st(h).teams.findIndex((t) => t.members.includes(who));
@@ -574,79 +633,83 @@ describe('the creature parade', () => {
     // the newest of them
     const newest = all.filter((c) => c.wrong === 4).sort((x, y) => y.at - x.at).slice(0, 4).map((c) => c.id);
     expect(s.parade!.candidates).toEqual(newest);
+    // the parade is as long as its creatures: paradeMs each, from the moment it was decided (the long stop here)
+    expect(s.parade!.endsAt).toBe(NOW + 40_000 + 4 * DEFAULTS.paradeMs);
+    expect(arenaOf(g)!.deadlines).toEqual([{ id: 'parade', at: s.parade!.endsAt }]);
+    expect(tv(g, NOW + 40_000).parade).toMatchObject({ endsAt: s.parade!.endsAt, stepMs: DEFAULTS.paradeMs });
+    expect(tv(g, NOW + 40_000).parade!.candidates.map((c) => c.id)).toEqual(newest);
   });
 
-  it('one vote each, changed until time is up; the count is on every screen and a phone sees its own', () => {
-    let g = paraded({ quota: 2 });
-    const now = decidedAt(g) + 500;
-    g = apply(g, act(g, 'p3', { kind: 'vote', creature: 'A-0' }, now));
-    g = apply(g, act(g, 'p3', { kind: 'vote', creature: 'A-0' }, now + 100));          // the same vote again: still one
-    g = apply(g, act(g, 'p2', { kind: 'vote', creature: 'A-0' }, now + 200));
-    expect(tv(g, now).parade).toMatchObject({ votes: { 'A-0': 2 }, voters: 2 });
-    expect(phone(g, 'p3', now).parade!.myVote).toBe('A-0');
-    expect(phone(g, 'p4', now).parade!.myVote).toBeUndefined();
-    // a simulated hand votes once, for one of them
-    expect(conveyor.offers(mctx(g, now), st(g), 'p4')).toEqual([{ kind: 'vote', creature: 'A-0' }]);
-    expect(conveyor.offers(mctx(g, now), st(g), 'p3')).toEqual([]);
+  it('paradeTurn: the creature with the floor follows the clock, one every step; the first before it starts and the last after it ends', () => {
+    const p: ConveyorParadeView = { endsAt: 1000 + 4 * 100, stepMs: 100, candidates: [0, 1, 2, 3].map((i) => ({ id: `A-${i}`, teamId: 'A' as const, kind: 0, boss: false, want: [], fitted: [], by: [], wrong: 1, name: `c${i}` })) };
+    expect([500, 1000, 1099].map((t) => paradeTurn(p, t))).toEqual([0, 0, 0]);
+    expect([1100, 1199, 1200, 1299, 1300, 1399].map((t) => paradeTurn(p, t))).toEqual([1, 1, 2, 2, 3, 3]);
+    expect([1400, 1401, 99_999].map((t) => paradeTurn(p, t))).toEqual([3, 3, 3]);
+    expect(paradeTurn({ ...p, candidates: p.candidates.slice(0, 1), endsAt: 1100 }, 1050)).toBe(0);
+    // on a real game's screen
+    const g = work(play(6, { quota: 99, roundMs: 40_000 }), [0], NOW, NOW + 40_000, (o, _who, h, now) => (o.kind === 'fit' && toyAt(h, 0, o.toy, now).data.n % 2 === 0 ? allWrong(o, _who, h, now) : o));   // every other toy a creature
+    const v = tv(g, NOW + 40_000).parade!;
+    expect(v.candidates).toHaveLength(4);
+    expect([NOW + 40_000, NOW + 40_000 + DEFAULTS.paradeMs, NOW + 40_000 + 2 * DEFAULTS.paradeMs + 5, v.endsAt - 1, v.endsAt + 60_000].map((t) => paradeTurn(v, t))).toEqual([0, 1, 2, 3, 3]);
   });
 
-  it('a changed vote counts once, for the new pick; level votes go to more wrong pieces, then the earlier creature', () => {
-    const g = work(play(6, { quota: 99, roundMs: 30_000 }), [0], NOW, NOW + 40_000, (o, _who, h, now) => {
-      if (o.kind !== 'fit') return o;
-      const { data, k } = toyAt(h, 0, o.toy, now);
-      // A-0: one wrong piece; A-1: two; A-2: one
-      const wrongAt: Record<number, number[]> = { 0: [TOP], 1: [0, TOP], 2: [TOP] };
-      return (wrongAt[data.n] || []).includes(k) ? { ...o, variant: wrongFor(data, k) } : o;
-    });
-    const s = st(g);
-    expect(s.stage).toBe('parade');
-    const now = s.parade!.endsAt - 1000;
-    let h = apply(g, act(g, 'p1', { kind: 'vote', creature: 'A-0' }, now));
-    h = apply(h, act(h, 'p1', { kind: 'vote', creature: 'A-2' }, now + 10));           // changed
-    expect(tv(h, now).parade!.votes).toMatchObject({ 'A-0': 0, 'A-2': 1 });
-    const withVotes = (votes: Record<string, string>): ConveyorState => ({ ...s, parade: { ...s.parade!, votes } });
-    // one each for A-0 and A-1: A-1 has more wrong pieces
-    expect(funniest(withVotes({ p1: 'A-0', p2: 'A-1' }))!.id).toBe('A-1');
-    // one each for A-0 and A-2 (one wrong each): the earlier
-    expect(funniest(withVotes({ p1: 'A-2', p2: 'A-0' }))!.id).toBe('A-0');
-    // more votes beat more wrong pieces
-    expect(funniest(withVotes({ p1: 'A-0', p2: 'A-0', p3: 'A-1' }))!.id).toBe('A-0');
-    // no votes: no funniest build
-    expect(funniest(withVotes({}))).toBeUndefined();
-  });
-
-  it('ends as soon as everyone playing has voted: the winner as it was, a point to each builder merged with the team point', () => {
-    let g = paraded();
-    const now = decidedAt(g) + 300;
-    const ids = arenaOf(g)!.participants;
-    for (const id of ids) { if (arenaOf(g)!.result) break; g = apply(g, act(g, id, { kind: 'vote', creature: 'A-0' }, now)); }
-    const r = arenaOf(g)!.result!;
-    expect(r).toMatchObject({ status: 'resolved', reason: 'first to 2 toys', duel: { winningDuelistId: 'p1' } });
-    expect(st(g)).toMatchObject({ stage: 'done', parade: { top: 'A-0' } });
-    const a = st(g).teams[0];
-    const builders = [...new Set(a.creatures[0].by)];
-    for (const p of a.members) {
-      const mine = r.rewards!.filter((x) => x.playerId === p);
-      expect(mine).toHaveLength(1);                                       // merged: one entry each
-      expect(mine[0].points).toBe(builders.includes(p) ? 2 : 1);
-      if (builders.includes(p)) expect(mine[0].reason).toMatch(/funniest build/);
+  it('nothing can be pressed in it: a player of the game, someone at the table, or a stranger; a simulated hand has nothing to press', () => {
+    const watcher = 'p7';
+    const g = paraded({}, [watcher]);
+    const now = decidedAt(g) + 400;
+    expect(arenaOf(g)!.participants).not.toContain(watcher);
+    for (const who of ['p1', 'p3', 'p4']) {
+      expect(act(g, who, { kind: 'fit', toy: 'A-5', variant: 0 }, now).error).toBe('The sleigh has left');
+      expect(act(g, who, { kind: 'shoo', toy: 'A-5' }, now).error).toBe('The sleigh has left');
+      expect(conveyor.offers(mctx(g, now), st(g), who)).toEqual([]);
+      expect(tableOffers(g, who, now)).toEqual([]);
     }
-    expect(r.metrics).toMatchObject({ line: `Funniest build: ${a.creatures[0].name}`, creatures: { A: 1, B: 0 }, parade: { votes: { 'A-0': ids.length }, winner: { id: 'A-0', name: a.creatures[0].name, teamId: 'A', builders } } });
+    // someone at the table who is not playing, and a stranger: not in this game, whatever they send
+    for (const who of [watcher, 'zz']) {
+      for (const action of [{ kind: 'fit', toy: 'A-9', variant: 0 }, { kind: 'shoo', toy: 'A-9' }, { kind: 'vote', creature: 'A-0' }]) {
+        expect(act(g, who, action, now).error).toBe("You're not in this game");
+        expect(dispatch(g, who, { type: 'arena', action }, { now, rng: rng(1) }).error).toBeTruthy();
+      }
+    }
+    expect(tableOffers(g, watcher, now)).toEqual([]);
+    expect(projectGame(g, { kind: 'phone', pid: watcher }, now).arenaView?.open).toBeUndefined();
+    expect(arenaOf(g)!.result).toBeUndefined();                           // none of it ended or changed anything
   });
 
-  it('a creature on the losing team: its builders earn a point, and the vote never changes who won the duel', () => {
+  it('ends when its time is up, not before: the winner as it was and only the flat team point, none extra to the builders', () => {
+    let g = paraded();
+    const end = st(g).parade!.endsAt;
+    expect(arenaDeadline(g, 'parade', ctx(end - 1)).error).toBeTruthy();   // not due yet
+    g = tick(g, end - 1);
+    expect(arenaOf(g)!.result).toBeUndefined();
+    g = tick(g, end);
+    const r = arenaOf(g)!.result!;
+    expect(r).toMatchObject({ status: 'resolved', reason: 'first to 2 toys', duel: { winningDuelistId: 'p1', losingDuelistId: 'p2' } });
+    expect(st(g)).toMatchObject({ stage: 'done', winner: 'A' });
+    const a = st(g).teams[0];
+    expect(a.creatures[0].by.length).toBeGreaterThan(0);                  // the creature had builders
+    expect(r.rewards!.map((x) => x.playerId).sort()).toEqual([...a.members].sort());
+    expect(r.rewards!.every((x) => x.points === 1 && !/funniest/.test(x.reason || ''))).toBe(true);   // one point each, builders no more than the rest
+    expect(r.metrics).toMatchObject({ creatures: { A: 1, B: 0 } });
+    expect(r.metrics!.line).toBeUndefined();
+    expect(r.metrics!.parade).toBeUndefined();
+    expect(arenaAct(g, 'p1', { action: { kind: 'fit', toy: 'A-9', variant: 0 } }, ctx(end + 100)).error).toBeTruthy();
+  });
+
+  it('a creature on the losing team: its builders earn nothing for it, and the winning team has the point', () => {
     // team B slips its tops and wins nothing; team A wins cleanly
     let g = work(play(6, { quota: 3 }), [0, 1], NOW, NOW + 40_000, (o, who, h, now) => (st(h).teams[1].members.includes(who) ? wrongTop(st(h).teams[1].belt.items.map((x) => x.id))(o, who, h, now) : o));
     expect(st(g).stage).toBe('parade');
-    const now = decidedAt(g) + 100;
     const [c] = st(g).parade!.candidates;
     expect(c.startsWith('B-')).toBe(true);
-    g = tick(apply(g, act(g, 'p1', { kind: 'vote', creature: c }, now)), now + DEFAULTS.voteMs);   // only one vote, then time is up
+    g = tick(g, st(g).parade!.endsAt);
     const r = arenaOf(g)!.result!;
     expect(r.duel).toMatchObject({ winningDuelistId: 'p1' });
-    const b = st(g).teams[1], builders = [...new Set(b.creatures.find((x) => x.id === c)!.by)];
-    for (const p of builders) expect(r.rewards!.find((x) => x.playerId === p)).toMatchObject({ points: 1, reason: 'the funniest build' });
+    const [a, b] = st(g).teams;
     expect(r.winners.some((p) => b.members.includes(p))).toBe(false);
+    expect(r.rewards!.map((x) => x.playerId).sort()).toEqual([...a.members].sort());
+    expect(r.rewards!.every((x) => x.points === 1)).toBe(true);
+    expect(b.creatures.find((x) => x.id === c)!.by.some((p) => r.rewards!.some((x) => x.playerId === p))).toBe(false);
   });
 
   it('a level game with creatures still has its parade, and goes to the host after it', () => {
@@ -656,57 +719,27 @@ describe('the creature parade', () => {
     expect(tv(g, NOW).winner).toBeNull();
     g = tick(g, st(g).parade!.endsAt);
     expect(arenaOf(g)!.result).toMatchObject({ status: 'requires_tiebreaker' });
-    expect(arenaOf(g)!.result!.metrics!.line).toBeUndefined();                           // nobody voted
+    expect(arenaOf(g)!.result!.metrics!.line).toBeUndefined();
   });
 
-  it('a pause in the parade stops its clock too', () => {
+  it('a pause in the parade stops its clock too: the end moves by as long as it lasted', () => {
     let g = paraded();
-    const t0 = decidedAt(g) + 2000;
+    const t0 = decidedAt(g) + 1000;
     const left = st(g).parade!.endsAt - t0;
     g = apply(g, arenaPause(g, t0));
     g = apply(g, arenaResume(g, t0 + 60_000));
     expect(st(g).parade!.endsAt).toBe(t0 + 60_000 + left);
-    expect(arenaOf(g)!.deadlines).toEqual([{ id: 'vote', at: t0 + 60_000 + left }]);
+    expect(arenaOf(g)!.deadlines).toEqual([{ id: 'parade', at: t0 + 60_000 + left }]);
+    expect(tv(g, t0 + 60_000).parade!.endsAt).toBe(t0 + 60_000 + left);
     // nothing ends while the time is not up
-    expect(arenaDeadline(g, 'vote', ctx(t0 + 60_000)).error).toBeTruthy();
+    expect(arenaDeadline(g, 'parade', ctx(t0 + 60_000)).error).toBeTruthy();
+    g = tick(g, t0 + 60_000 + left - 1);
+    expect(arenaOf(g)!.result).toBeUndefined();
     g = tick(g, t0 + 60_000 + left);
     expect(arenaOf(g)!.result).toBeTruthy();
   });
 
-  it('someone at the table who is not playing may vote, and do nothing else; a stranger may not', () => {
-    const watcher = 'p7';
-    let g = paraded({}, [watcher]);
-    const now = decidedAt(g) + 400;
-    expect(arenaOf(g)!.participants).not.toContain(watcher);
-    // the phone shows the game's card and the vote, and the table offers the vote to them
-    const pv = projectGame(g, { kind: 'phone', pid: watcher }, now).arenaView!;
-    expect(pv.open).toBe(true);
-    expect(tableOffers(g, watcher, now)).toEqual([{ type: 'arena', action: { kind: 'vote', creature: 'A-0' } }]);
-    const vote = dispatch(g, watcher, { type: 'arena', action: { kind: 'vote', creature: 'A-0' } }, { now, rng: rng(1) });
-    expect(vote.error).toBeUndefined();
-    g = apply(g, vote);
-    expect(tv(g, now).parade!.votes['A-0']).toBe(1);
-    expect(phone(g, watcher, now).parade!.myVote).toBe('A-0');
-    expect(arenaOf(g)!.pressed?.[watcher]).toBeUndefined();                // (not a press in the game: bots go by those)
-    // nothing else
-    for (const action of [{ kind: 'fit', toy: 'A-9', variant: 0 }, { kind: 'shoo', toy: 'A-9' }]) {
-      expect(dispatch(g, watcher, { type: 'arena', action }, { now, rng: rng(1) }).error).toBe("You're not in this game");
-    }
-    expect(dispatch(g, 'zz', { type: 'arena', action: { kind: 'vote', creature: 'A-0' } }, { now, rng: rng(1) }).error).toBeTruthy();
-    expect(act(g, 'zz', { kind: 'vote', creature: 'A-0' }, now).error).toBe("You're not in this game");
-    // and before the parade, not even a vote
-    const running = play(7, {}, [], [watcher]);
-    expect(projectGame(running, { kind: 'phone', pid: watcher }, NOW).arenaView!.open).toBeUndefined();
-    expect(tableOffers(running, watcher, NOW)).toEqual([]);
-    expect(act(running, watcher, { kind: 'vote', creature: 'A-0' }, NOW).error).toBe("You're not in this game");
-    expect(act(running, watcher, { kind: 'fit', toy: 'A-0', variant: 0 }, atStation(0)).error).toBe("You're not in this game");
-    // a watcher's vote does not hold the parade up, nor does waiting for one
-    let h = paraded({}, [watcher]);
-    for (const id of arenaOf(h)!.participants) h = apply(h, act(h, id, { kind: 'vote', creature: 'A-0' }, now));
-    expect(arenaOf(h)!.result).toBeTruthy();
-  });
-
-  it('a bot filling in on a short team earns nothing from the parade', () => {
+  it('a bot filling in on a short team earns nothing, in the parade or out of it', () => {
     const g0 = table(5);
     g0.currentTurn = { phase: 'duel', challengerId: 'p1', defenderId: 'p2', pot: 2 };
     const ids = Object.keys(g0.players!);
@@ -721,16 +754,12 @@ describe('the creature parade', () => {
     // the long team delivers its first toy and wins; the short team (the bot too) makes a creature of its first
     g = work(g, [si, li], NOW, NOW + 20_000, (o, who, h, now) => (st(h).teams[si].members.includes(who) ? allWrong(o, who, h, now) : o));
     expect(st(g).stage).toBe('parade');
-    const c = st(g).parade!.candidates[0];
     expect(st(g).teams[si].creatures[0].by).toContain(bot);
-    const now = st(g).parade!.endsAt - 1000;
-    for (const id of ids) g = apply(g, act(g, id, { kind: 'vote', creature: c }, now));
     g = tick(g, st(g).parade!.endsAt);
     const r = arenaOf(g)!.result!;
     expect(r.rewards!.map((x) => x.playerId)).not.toContain(bot);
-    const humans = [...new Set(st(g).teams[si].creatures[0].by)].filter((p) => p !== bot);
-    expect(humans.length).toBeGreaterThan(0);
-    for (const p of humans) expect(r.rewards!.find((x) => x.playerId === p)).toMatchObject({ points: 1 });
+    expect(r.rewards!.map((x) => x.playerId).sort()).toEqual([...st(g).teams[li].members].sort());   // the winning team's, one each, and no one else
+    expect(r.rewards!.every((x) => x.points === 1)).toBe(true);
   });
 });
 

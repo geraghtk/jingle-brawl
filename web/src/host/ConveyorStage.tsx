@@ -2,10 +2,11 @@
 // team's line (ui/conveyorFactory.tsx: the workshop, a machine per station with who works it, the toys
 // rolling along, built up piece by piece), its sleigh filling up, its creature chute and its reject bin.
 // The belt's speed is on show: it goes up as the team delivers. Once the game is decided, the creature
-// parade comes up over both lines while the room votes. Sounds on the TV only.
+// parade comes up over both lines, one creature at a time. There is no round clock: it shows only if the
+// long stop is close. Sounds on the TV only.
 import { useEffect, useRef } from 'react';
 import { nameOf } from '../core/names';
-import { conveyorView } from '../core/minigames/conveyor/view';
+import { conveyorView, paradeTurn } from '../core/minigames/conveyor/view';
 import { useFrameNow } from '../net/hooks';
 import { Avatar } from '../ui/avatar';
 import { secsLeft } from '../ui/clock';
@@ -19,6 +20,9 @@ import '../ui/conveyor.css';
 import '../ui/conveyorFactory.css';
 import '../ui/motion.css';
 import { useHost } from './HostContext';
+
+/** The long stop's seconds come up on the screens only this close to it. */
+export const LAST_SECS = 20;
 
 export function ConveyorStage() {
   const { game, tv } = useHost();
@@ -42,25 +46,27 @@ export function ConveyorStage() {
       if (t.level > w.l) play('jump');
     });
   }, [key, tv]); // eslint-disable-line react-hooks/exhaustive-deps
-  // the parade opens with a whoosh, and every vote lands with a peg
-  const parade = v.stage === 'parade', voters = v.parade?.voters ?? 0;
-  const paraded = useRef({ on: parade, voters });
+  // the parade opens with a whoosh, and each creature steps up with a peg
+  const parade = v.stage === 'parade', turn = parade && v.parade ? paradeTurn(v.parade, now) : 0;
+  const paraded = useRef({ on: parade, turn });
   useEffect(() => {
     const was = paraded.current;
-    paraded.current = { on: parade, voters };
+    paraded.current = { on: parade, turn };
     if (!tv) return;
     if (parade && !was.on) play('whoosh');
-    else if (parade && voters > was.voters) play('peg');
-  }, [parade, voters, tv]);
+    else if (parade && turn > was.turn) play('peg');
+  }, [parade, turn, tv]);
   const secs = secsLeft(v.endsAt, now);
   const decided = v.stage === 'done' || v.stage === 'parade';
+  // no round clock: the seconds show only in overtime, or when the long stop is close
+  const timed = v.stage === 'overtime' || secs <= LAST_SECS;
   return (
     <div className={`cv-stage${v.parade ? ' parading' : ''}`} data-testid="conveyor-stage">
-      <div className={`rt-banner${!decided && secs <= 10 ? ' hurry' : ''}`} data-testid="conveyor-clock">
-        {decided ? (v.winner ? `Team ${v.winner} wins!` : 'Level: the host decides') : `${v.stage === 'overtime' ? 'Overtime: first team ahead wins! ' : ''}${secs}s · first to ${v.quota} toys`}
+      <div className={`rt-banner${!decided && timed && secs <= 10 ? ' hurry' : ''}`} data-testid="conveyor-clock">
+        {decided ? (v.winner ? `Team ${v.winner} wins!` : 'Level: the host decides') : v.stage === 'overtime' ? `Overtime: first team ahead wins! ${secs}s` : timed ? `Last toys! ${secs}s · most toys wins` : `First to ${v.quota} toys wins`}
       </div>
       {v.teams.map((t) => <Lane key={t.teamId} v={v} t={t} now={now} />)}
-      {v.parade && <ParadePanel v={v} now={now} />}
+      {v.parade && <ParadePanel v={v} now={now} name={(id) => nameOf(game, id, 'Someone')} />}
     </div>
   );
 }
@@ -79,8 +85,9 @@ function Lane({ v, t, now }: { v: ConveyorView; t: ConveyorTeamView; now: number
         <span className="cv-roster">
           {t.members.map((id) => <span key={id} className={`cv-mate${id === t.captainId ? ' captain' : ''}`}><Avatar name={who(id).name} avatar={who(id).avatar} size={30} />{who(id).name}{id === t.captainId && <small>captain</small>}</span>)}
         </span>
-        <span className={`cv-speed${t.level >= 5 ? ' hot' : ''}`} aria-label={`Belt speed ${t.level + 1}`} data-testid={`conveyor-speed-${t.teamId}`}>
-          Belt speed {Array.from({ length: 8 }, (_, k) => <i key={k} className={k <= t.level ? 'on' : ''} />)}
+        {/* a belt eased below its opening speed (a team losing toys) says so, and lights no pips */}
+        <span className={`cv-speed${t.level >= 5 ? ' hot' : ''}${t.level < 0 ? ' eased' : ''}`} aria-label={t.level < 0 ? `Belt eased ${-t.level}` : `Belt speed ${t.level + 1}`} data-testid={`conveyor-speed-${t.teamId}`}>
+          {t.level < 0 ? 'Belt eased' : 'Belt speed'} {Array.from({ length: 8 }, (_, k) => <i key={k} className={k <= t.level ? 'on' : ''} />)}
         </span>
       </header>
       <div className="cv-floor">

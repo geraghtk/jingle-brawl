@@ -97,9 +97,9 @@ Every game ends on the same card on every screen: the winners and the Party poin
 - Two teams, two belts on the shared screen. Toys come in kinds: bear, robot, train and car.
 - Toys roll past your station: fit the piece each toy asks for before it has gone by. The faster your belt, the stranger the orders.
 - Finished toys land on the sleigh. A boss order counts double. The first team to fill it wins.
-- A wrong piece makes a creature. At the end the room votes for the funniest, and its builders get a Party point.
+- A wrong piece makes a creature, and every creature gets its moment in the parade at the end.
 - Shoo off the raccoon before it takes a toy!
-- The duellists captain the teams, which the app deals (splitting up past teammates). Each station offers three pieces, one from each of three kinds; a boss order (every sixth or so) asks for a mix on purpose, such as a bear with train wheels. As a team's belt speeds up, more of its ordinary orders ask for a mix too (none at first, up to six in ten), worth one as usual. A team's belt runs faster the better it does. First to eight toys, or most at the bell. A creature counts as a reject, and the vote (10 seconds, everyone at the table, playing or not) never changes who won. Everyone on the winning team earns 1 Party point.
+- The duellists captain the teams, which the app deals (splitting up past teammates). Each station offers three pieces, one from each of three kinds; a boss order (every sixth or so) asks for a mix on purpose, such as a bear with train pistons. As a team's belt speeds up, more of its ordinary orders ask for a mix too (none at first, up to six in ten), worth one as usual. A team's belt runs faster the better it does, and eases off when toys are lost to the bin or come out as creatures, so every team gets a belt it can keep up with. First to eight toys wins; there is no round clock (a game still going after four minutes is called: most toys wins). A creature counts as a lost toy. Once the game is won, up to four creatures are shown off one at a time with who built them; it changes nothing. Everyone on the winning team earns 1 Party point.
 
 ### Nutcracker Knockout (just the two; needs the shared screen)
 
@@ -122,10 +122,10 @@ Every game ends on the same card on every screen: the winners and the Party poin
 
 - One street, a tree at each end. Your toys march at their tree, theirs at yours: they bump, then get past each other.
 - You are an elf on a post on your half: hop, switch launcher, fire the Big One, level up, or pay for more toys.
-- A toy that reaches your tree steals a present. Where the street forks, see which way they went. Watch the shared screen!
+- A toy that reaches your tree steals a present: the first tree left bare loses. Where the street forks, watch which way they go!
 - The duellists captain the Red elves and the Green elves, which the app deals. Your elf throws by itself at their toys in reach. Your phone is seven buttons: hop back or forward to another post, switch launcher (a snowball for one toy, a cannon for a crowd, frost to slow them), the Big One (a charged shot, ready again after a few seconds), level up, and send a swarm of mice or a brute (a big teddy bear) with your team's next wave.
 - A new wave sets out every few seconds, each sturdier than the last. Stopping their toys earns your team coins, and everyone earns a few each wave; you spend your own.
-- Each team has ten presents (a brute steals three). A team with none left loses at once. At the bell the team with more presents wins; level at the bell is sudden death: the next present taken decides, and if nobody takes one, the team that stopped more toys. Everyone on the winning team earns 1 Party point.
+- Each team has ten presents (a brute steals three). The game runs until one tree has no presents left: that team loses. There is no round clock (a game still going after five minutes is called: more presents wins, and level is sudden death, where the next present taken decides). Everyone on the winning team earns 1 Party point.
 
 ### Sketch-Off (everyone plays; a party game)
 

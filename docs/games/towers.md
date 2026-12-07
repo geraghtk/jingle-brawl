@@ -7,7 +7,7 @@ Game id: `elf_tower_wars`. It supports `captain_teams` only: the two duelists ca
 ## How it plays
 
 - **Presents.** Each team has 10 (`lives`). A toy that reaches a tree takes one; a brute takes 3 (`leak`). A team with none left loses at once.
-- **The bell.** At 90 s (`bellMs`) the team with more presents wins. Level at the bell is sudden death (`stage` becomes `sudden`): play goes on and the next present taken decides. 30 s later (`suddenMs`) it is called off: whoever stopped more toys wins, and dead level is `requires_tiebreaker` (the host decides).
+- **The end.** A game ends when a tree has no presents left. There is no round clock: waves get sturdier until a tree is empty. A long stop (`bellMs`, 300 s) is one no game should reach: the team with more presents wins. Level then is sudden death (`stage` becomes `sudden`): play goes on and the next present taken decides. 30 s later (`suddenMs`) it is called off: whoever stopped more toys wins, and dead level is `requires_tiebreaker` (the host decides). The clock on the shared screen and the phone shows seconds only in the last 20 s before the long stop; sudden death is labelled.
 - **Waves.** One every 9 s (`waveMs`), the first 2 s in (`firstWaveMs`). Each wave both teams' toys set out from their own tree at the other. What a wave is made of follows from the game's seed (`waveOf`), the same for both teams: soldiers (two, and one more every third wave), from wave 3 sometimes four mice, every fourth wave a brute. Every wave is 25% sturdier than the first (`toughen`). A bigger table meets sturdier toys, not more of them (`crowd`: the bigger team's size over two).
 - **Elves.** Every player stands on one of their team's 8 posts (`posts`), along the team's own half of the street; the first reaches the middle, where two waves meet. Two never share one. An elf throws at the toy furthest along within its range (`range`, 0.1 of the street) without anyone pressing anything.
 - **A smaller team throws harder**: by the bigger team's size over its own (`power`, `smallPower`; `evenUp` 1 is all of that).
@@ -29,15 +29,15 @@ Two toys of opposite teams that meet bump, one against one (`pairs`): they stand
 
 The street may fork (`forks`): for a stretch in each half it runs two ways round a block. Each toy takes one branch or the other by chance (`unitLane`: from the game's seed and the toy, so every screen agrees). Toys on different branches do not meet. A post beside a branch (`postLanes`) reaches only that branch, a cannon's blast and a frost launcher's cold stay on it, and a post where the street is one reaches both branches near a fork's ends (`branchOf`, `postBranch`, `together`). So a team has to see which way the toys went and hop to the towers that matter.
 
-At a relaxed pace (`RELAXED` in `web/src/core/minigames/pace.ts`) every toy walks a fifth slower and the bell rings at 110 s.
+At a relaxed pace (`RELAXED` in `web/src/core/minigames/pace.ts`) every toy walks a fifth slower.
 
 ## Numbers
 
-`ProtoConfig` in `web/src/core/minigames/towerproto/towerproto.ts` (game version `3`); the street's numbers are `rules`, a `PathParams` (`CLASH_PATHS` in `web/src/core/minigames/engines/paths.ts`, rules version `3`).
+`ProtoConfig` in `web/src/core/minigames/towerproto/towerproto.ts` (game version `4`); the street's numbers are `rules`, a `PathParams` (`CLASH_PATHS` in `web/src/core/minigames/engines/paths.ts`, rules version `3`).
 
 | Setting | Value | |
 | --- | --- | --- |
-| `bellMs` / `suddenMs` | 90000 / 30000 | The bell, and how long sudden death may last |
+| `bellMs` / `suddenMs` | 300000 / 30000 | The long stop, and how long sudden death may last |
 | `tickMs` | 400 | How often the room wakes while toys are walking |
 | `rewardBase` | 1 | Party points for each member of the winning team |
 | `rules.lives` | 10 | Presents a team |
@@ -64,7 +64,7 @@ At a relaxed pace (`RELAXED` in `web/src/core/minigames/pace.ts`) every toy walk
 | File | What it holds |
 | --- | --- |
 | `web/src/core/minigames/engines/paths.ts` | The theme-free engine: a fixed-step simulation (`stepMs` 100) advanced lazily by `advance`, waves from a seed, bumps, forks, `hop`, `switchWeapon`, `bigShot`, `sendUnits`, `levelUp`, `unitAt`, `alongOf`, `shiftPaths` |
-| `web/src/core/minigames/towerproto/towerproto.ts` | The definition (`towers`) and its rules text (`TOWER_RULES`): the bell, sudden death, the result, simulated hands (`handOffers`) |
+| `web/src/core/minigames/towerproto/towerproto.ts` | The definition (`towers`) and its rules text (`TOWER_RULES`): the long stop, sudden death, the result, simulated hands (`handOffers`) |
 | `web/src/core/minigames/towerproto/view.ts` | `ProtoView`, `protoView()`, `TEAM_NAMES`, and the picture: the street and where posts stand (`streetLine`, `unitPoint`, `postPoint`, `postNumber`, `padDir`, `hopLabel`), and how a toy steps round another (`sidestep`, `knocked`, `unitPointBeside`, `LANE`) |
 | `web/src/core/minigames/towerproto/maps.ts` | The maps with forking streets (`VILLAGE_MAPS`): each street's line, its forks' other branches, its tower spots and which branch each post is beside. Written by `tools/art/village/streets.py --ts`, not by hand |
 | `web/src/host/TowerProtoStage.tsx` | The shared screen: the top bar (each team's presents, what waits to walk at it, every purse, the clock) over the field |
@@ -130,7 +130,7 @@ Not built: sound cues, the phone in the village's look, an end-of-game picture o
 
 ## State and view
 
-`ProtoState` (server only): `cfg`, `stage` (`running`, `sudden`, `done`), `startedAt`, `endsAt` (the bell; in sudden death, when it is called off), `field`, `teams`, `winner`. The `field` (`PathField`) has `asOf`, `seed`, `wave`, `nextWaveAt`, `units`, `shooters` (one a player: `post`, `weapon`, `level`, `idleUntil`, `bigAt`), `queue` (what was paid for and waits for the next wave), two `sides` (`lives`, `power`, `members`, `active`, `purses`, and counts) and the last 16 `events`.
+`ProtoState` (server only): `cfg`, `stage` (`running`, `sudden`, `done`), `startedAt`, `endsAt` (the long stop; in sudden death, when it is called off), `field`, `teams`, `winner`. The `field` (`PathField`) has `asOf`, `seed`, `wave`, `nextWaveAt`, `units`, `shooters` (one a player: `post`, `weapon`, `level`, `idleUntil`, `bigAt`), `queue` (what was paid for and waits for the next wave), two `sides` (`lives`, `power`, `members`, `active`, `purses`, and counts) and the last 16 `events`.
 
 `ProtoView` is the same without `cfg`: `stage`, `sudden`, `startedAt`, `endsAt`, `winner`, `rules`, `field`, `teams`. A phone also gets `myTeam` and `myPurse`. Side 0 is team A.
 
@@ -150,7 +150,7 @@ Gotchas:
 
 `npm run analyze:towers -- --games 200` plays it with hands that press what `offers()` says (2 v 2, 3 v 3, 4 v 4, 3 v 4, and a team that only buys toys against one that only levels up). It reports who wins by side, the median length, how games end, the presents left, the sends and levels bought, and which launcher did the hurting. `npm run analyze:towers -- --matchups` prints the table of what stops what (a toy past one tower; pinned in `towerproto-matchups.test.ts`).
 
-Games land on all nine maps, by seed; each game's result says which (`map`). Every game ends with a winner. About seven in ten go to the bell, one or two in ten end with a tree emptied, the rest in sudden death; a team has five or six presents left. Even teams come out level (45 to 52 in 100 over 240 games a size) and no map leans to a side. Three against four is 56 to 44 for the three; two against three 44 to 56. A team that only buys toys loses to one that only levels up three times in four. Bumps do about a tenth of the hurt, the cannon a third, the Big One nearly four tenths, the snowball a sixth. What the simulator finds wrong is a `WANTED` test in the balance files (and in `ROADMAP.md`).
+Games land on all nine maps, by seed; each game's result says which (`map`). With the long stop set far away, 3 against 3 over 80 games, every game ended with a tree emptied: the median game is 99 s (81 to 111) at a steady table and 105 s (90 to 117) at a family table, and even teams come out near level (48 to 53 in 100). The shares by map and by team size, and what hurt most (the launchers, the Big One, bumps), have not been measured again. A team that only buys toys loses to one that only levels up three times in four (not measured again). What the simulator finds wrong is a `WANTED` test in the balance files (and in `ROADMAP.md`).
 
 ## Design rules
 

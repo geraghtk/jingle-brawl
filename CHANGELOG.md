@@ -6,6 +6,14 @@ marked as such. The product was renamed YuleDuel on 2026-11-23 (the repo folder 
 
 ## 2026-12-06
 
+- Kevin, after playing the new Conveyor: no vote for the funniest toy, keep the parade; "why do we have a timer if
+  we have a first to eight?"; the same for Elf Tower Wars ("wait until all the toys from one tree are stolen"). The
+  Conveyor's vote and its Party point are gone and the parade shows the creatures one at a time with who built
+  them. Both round clocks are gone; each game keeps a long stop minutes away for a game nobody is finishing. The
+  simulator said a family table never reached eight in a third of games once the clock went, because the belts sped
+  up with time: so a belt now eases off for every toy its team loses and speeds up as it delivers (his idea, to slow
+  it back down for a team not finishing toys), and every simulated table reaches eight. Elf Tower Wars ends by
+  itself in about 100 seconds. Landing page: on a phone the tagline is in the white bar under the logo (his idea).
 - Why the simulator's first seats won: Knockout's was the simulator's own doing (seat one pressed first in every
   step, so it was always the one seen coming); which end presses first is now tossed each step and Knockout is even. The Conveyor's is the
   game's: a dead heat at the quota went to team A. Kevin's ruling: fewer rejects wins it; level on those, overtime.
@@ -29,7 +37,15 @@ marked as such. The product was renamed YuleDuel on 2026-11-23 (the repo folder 
   instead of a reject; a boss toy every sixth, worth two; the stations come in mixed order as the belt speeds up.
   After the bell every device votes on the funniest build for 10 seconds, and each player who built it gets a
   Party point (his call). The piece a toy wants shows only on the shared screen (his idea, against "too easy"):
-  the device has the pieces, not the answer. Drawn parts for now; picture art is still to come.
+  the device has the pieces, not the answer.
+- The Conveyor's toys are pictures (Kevin: the drawn ones were "pretty rudimentary"): a bear, a robot, a train and a
+  car from the local art model, each cut into its four pieces on one skeleton so creatures still line up, and a
+  raccoon. Pieces renamed to match the pictures: robot chest and arms, train plough. The train is seen head-on
+  with pistons at its sides (Kevin: side-on wheels on a train facing forward looked "weird").
+- The Conveyor's factory redrawn after looking at how other assembly-line games stage theirs (Kevin: "as if a game
+  designer created this"): toys about half as big again, slim signs on a rail, a pale workshop wall, a belt with
+  depth, picture tools, hopper, checker, sleigh and bin, the station in reach lit, tags over the machines so they
+  are never clipped, and a phone whose pieces fill the screen.
 - A short team gets its bot by default (Kevin: "short team getting a bot should be the default - they can toggle if
   wanted"): it is there from the start, with or without the instructions, and the captain can play one short
   instead, or have it back, until the count starts. Nobody is held up by the choice.

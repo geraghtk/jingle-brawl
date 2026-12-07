@@ -74,7 +74,8 @@ html {
 .hm-bar .pg-brand { font-size: 1.7rem; }
 .hm-small .hm-bar-logo { height: 46px; opacity: 0; visibility: hidden; transition: height 0.34s var(--mo-out), opacity 0.2s ease, visibility 0s linear 0.34s; }
 .hm-small .hm-bar-small { opacity: 1; visibility: visible; transform: none; transition: opacity 0.25s ease 0.08s, transform 0.34s var(--mo-out), visibility 0s; }
-/* the tagline, beside the logo while the bar is tall (on a narrower screen it sits under the headline instead) */
+/* the tagline, beside the logo while the bar is tall (a phone: on its own line under the logo, further down; in
+   between it sits under the headline instead) */
 .hm-bar-tag {
   display: none; max-width: 16.5em; font: italic 500 var(--hm-t-body)/1.3 var(--f6-body); color: var(--muted-bg);
   transition: opacity 0.2s ease, visibility 0s;
@@ -128,8 +129,6 @@ html {
 /* the bubble's tail: a curved lick from its lower left toward her grin */
 .hm-gran-say::before { content: ''; position: absolute; z-index: -1; left: -18px; bottom: 11px; width: 36px; height: 24px; background: var(--surface); clip-path: path('M36 0 C 27 4, 12 15, 0 24 C 14 23, 29 20, 36 13 Z'); }
 @media (max-width: 640px) {
-  /* on a phone the tagline is a small line under the headline, above the white elephant line */
-  .hm-tag { margin-top: 6px; font-size: 0.95rem; }
   .hm-claim { font-size: clamp(1rem, 4.6vw, 1.2rem); }
   .hm-gran { gap: 3px; }
   .hm-gran img { width: 62px; height: 62px; margin: -3px 0; }
@@ -614,7 +613,16 @@ html {
 }
 @media (max-width: 640px) {
   .hm-hero { padding-top: var(--s-5); }
-  .home { --bar-tall: 88px; --bar-h: 64px; }
+  /* a phone: the tall bar has two lines, the logo with Host a game, then the tagline under them, all on the white;
+     once the page scrolls the bar is slim and the line is gone. The headline carries no tagline here. */
+  .home { --bar-tall: 118px; --bar-h: 64px; }
+  .hm-bar .pg-bar-in { flex-wrap: wrap; align-content: center; row-gap: 0; }
+  .hm-bar .hm-bar-logo { height: 72px; }
+  .hm-bar .hm-bar-tag { display: block; order: 9; flex: 0 0 100%; max-width: none; margin: 2px 0 0; font-size: clamp(0.72rem, 3.15vw, 0.95rem); line-height: 1.25; letter-spacing: -0.01em; text-wrap: balance; }
+  .hm-bar.hm-small .hm-bar-tag { display: none; }
+  .hm-bar.hm-small .pg-bar-in { flex-wrap: nowrap; }
+  .hm-copy .hm-tag { display: none; }
+  @media (max-width: 359px) { .home { --bar-tall: 132px; } }
   .hm-bar .hm-bar-small img { width: 50px; height: 48px; }
   .hm-bar .pg-brand { font-size: 1.35rem; }
   .hm-title { font-size: clamp(1.9rem, 10.2vw, 2.7rem); }

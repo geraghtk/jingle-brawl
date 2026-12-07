@@ -57,8 +57,14 @@ describe('the landing page: one tagline place, no tags on the game tiles, playin
     expect(html).toMatch(/class="hm-tag">A game of/);
     expect(css).toMatch(/@media \(min-width: 1100px\) \{\s*\.hm-bar-tag \{ display: block; \}[^{}]*\.hm-bar \.hm-bar-tag \{ margin-left: -\d+px; \}\s*\.hm-tag \{ display: none; \}/);   // (pulled in beside the logo: the brand's box is wider than the logo)
   });
-  it('the tagline shows on a phone too: nothing hides it under 1100 px', () => {
-    expect(css.match(/\.hm-tag \{ display: none; \}/g)).toHaveLength(1);       // (only where the bar carries it)
+  it('on a phone the tagline is in the white bar, on its own line under the logo and Host a game, and not under the headline; it goes when the bar slims', () => {
+    const phone = css.slice(css.indexOf('a phone: the tall bar has two lines'));
+    expect(phone).toMatch(/\.hm-bar \.pg-bar-in \{ flex-wrap: wrap;/);
+    expect(phone).toMatch(/\.hm-bar \.hm-bar-tag \{ display: block; order: 9; flex: 0 0 100%;/);
+    expect(phone).toMatch(/\.hm-bar\.hm-small \.hm-bar-tag \{ display: none; \}/);
+    expect(phone).toMatch(/\.hm-copy \.hm-tag \{ display: none; \}/);
+    // between a phone and a wide screen nothing hides the one under the headline
+    expect(css.match(/\.hm-tag \{ display: none; \}/g)).toHaveLength(2);
   });
   it('the built-in game tiles carry no who-plays tags', () => {
     const built = html.slice(html.indexOf('hm-built'), html.indexOf('hm-way-foot', html.indexOf('hm-built')));

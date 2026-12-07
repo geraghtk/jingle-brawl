@@ -4,14 +4,19 @@
 // the TV; a phone shows its own stations close up, and a piece can only be fitted while the toy is
 // there, and only one of the three pieces on offer. One team works, the other watches: the workers' toys
 // reach the sleigh and their belt speeds up; the watchers' toys fall in the bin. A wrong piece makes a
-// creature. At the bell the team with more toys wins, the creature parade comes up, every phone votes, and the
-// ending names the funniest build.
+// creature. There is no round clock: the first sleigh filled wins. Then the creature parade comes up, one creature
+// at a time with who built it, nothing to press, and the game ends when the last has had its turn.
 const { test, expect } = require('@playwright/test');
 const H = require('./helpers');
 
 const NAMES = ['Alice', 'Bob', 'Charlie', 'Dana'];
 const shot = H.shotter('CV_SHOTS');
 const state = H.arenaState;
+/** Each belt's level as the shared screen says it ("Belt speed 3" is level 2; "Belt eased 2" is level -2). */
+const tvLevels = (tv) => Promise.all(['A', 'B'].map(async (t) => {
+  const said = await tv.getByTestId(`conveyor-speed-${t}`).getAttribute('aria-label'), n = Number(said.replace(/\D/g, ''));
+  return said.includes('eased') ? -n : n - 1;
+}));
 
 /** Do what this phone can do right now, as a player would: at each of its stations, if a piece can be
  *  fitted, tap the piece the toy wants ("Bear head"; `slip`: another); shoo a raccoon. */
@@ -66,6 +71,9 @@ test('the Gift Conveyor: toys roll past your station, fit the piece in time; the
     await expect(tv.getByTestId('conveyor-toy-B-0')).toBeVisible();
     await expect(tv.getByTestId('conveyor-zone-A-0')).toContainText('Base');
     await expect(tv.getByTestId('conveyor-zone-A-0')).toContainText(nameOf(A.crew[0][0]));
+    // no round clock anywhere: the shared screen says what wins, and a phone shows no seconds
+    await expect(tv.getByTestId('conveyor-clock')).toHaveText('First to 8 toys wins');
+    await expect(workers[0].getByTestId('conveyor-clock')).toHaveCount(0);
 
     // the phone never says which piece the toy wants (that is on the shared screen): it sends eyes up, and its three buttons are three kinds' pieces
     const first = pages[nameOf(A.crew[0][0])];
@@ -95,9 +103,10 @@ test('the Gift Conveyor: toys roll past your station, fit the piece in time; the
     expect(s1.teams[1].rejected).toBeGreaterThanOrEqual(1);             // nobody fitted a thing: into the bin
     await expect(tv.getByTestId('conveyor-sleigh-A')).toContainText(String(s1.teams[0].delivered));
     await expect(workers[0].getByTestId('conveyor-ours')).toHaveText(String(s1.teams[0].delivered));
-    // team A's belt runs faster for it; team B's is only as fast as the clock made it
-    const speed = async (team) => Number((await tv.getByTestId(`conveyor-speed-${team}`).getAttribute('aria-label')).replace(/\D/g, ''));
-    expect(await speed('A')).toBeGreaterThan(await speed('B'));
+    // team A's belt runs faster for it; team B's has not sped up at all
+    const levels = await tvLevels(tv);
+    expect(levels[0]).toBeGreaterThan(levels[1]);
+    expect(levels[1]).toBeLessThanOrEqual(0);
     await shot(tv, 'faster');
 
     // a wrong piece: the phone says so, and once the toy has every piece on it is a creature, down its own chute
@@ -116,25 +125,34 @@ test('the Gift Conveyor: toys roll past your station, fit the piece in time; the
     expect(s2.teams[0].creatures[0].name.length).toBeGreaterThan(0);
     await expect(tv.getByTestId('conveyor-chute-A')).toContainText(String(s2.teams[0].made));
 
-    // the bell: more toys on the sleigh wins, on the TV and on every phone; then the creature parade
-    await H.dbPut(r.roomCode, 'arena/state/endsAt', Date.now());
-    await H.dbPut(r.roomCode, 'arena/deadlines', [{ id: 'end', at: Date.now() }]);
-    await expect.poll(async () => (await state(r.roomCode)).stage, { timeout: 10000 }).toBe('parade');
+    // team B, losing every toy, has a belt eased off below where it started, and the shared screen says so
+    expect((await tvLevels(tv))[1]).toBeLessThan(0);
+    await expect(tv.getByTestId('conveyor-speed-B')).toContainText('Belt eased');
+    // team A fills its sleigh: that ends it, on the shared screen and on every phone; then the creature parade
+    for (let i = 0; i < 400 && (await state(r.roomCode)).stage === 'running'; i++) {
+      for (const page of workers) await work(page);
+      await tv.waitForTimeout(150);
+    }
+    const s3 = await state(r.roomCode);
+    expect(s3.stage).toBe('parade');
+    expect(s3.winner).toBe('A');
     expect((await H.dbGet(r.roomCode, 'arena')).lifecycle).toBe('active');
     await expect(tv.getByTestId('conveyor-clock')).toHaveText('Team A wins!');
     await expect(tv.getByTestId('conveyor-parade')).toBeVisible();
-    await expect(tv.getByTestId('conveyor-parade-clock')).toHaveText(/\d+s/);
+    // one creature at a time, with its name and who built it; a phone shows the one on the floor and has nothing to press
+    const first1 = s3.teams.flatMap((t) => t.creatures || []).find((c) => c.id === s3.parade.candidates[0]);
+    await expect(tv.getByTestId(`conveyor-candidate-${first1.id}`)).toContainText(first1.name);
+    await expect(tv.getByTestId(`conveyor-candidate-${first1.id}`)).toContainText('Built by');
     await shot(tv, 'parade');
-    // every phone votes, the losers too; the last vote ends it
-    const pick = (await state(r.roomCode)).parade.candidates[0];
     for (const page of [...workers, ...idle]) {
       await expect(page.getByTestId('conveyor-parade')).toBeVisible();
-      await page.getByTestId(`conveyor-vote-${pick}`).click();
+      await expect(page.getByTestId('conveyor-shown')).toBeVisible();
+      await expect(page.locator('[data-testid=conveyor-parade] button')).toHaveCount(0);
     }
     await shot(workers[0], 'parade-phone');
-    await expect.poll(async () => (await H.dbGet(r.roomCode, 'arena')).lifecycle, { timeout: 15000 }).toBe('completed');
-    const top = (await state(r.roomCode)).teams.flatMap((t) => t.creatures || []).find((c) => c.id === pick);
-    await expect(tv.getByTestId('ceremony-note')).toHaveText(`Funniest build: ${top.name}`);
+    // it ends by itself when the last has had its turn; the ending says who won and nothing about a vote
+    await expect.poll(async () => (await H.dbGet(r.roomCode, 'arena')).lifecycle, { timeout: 25000 }).toBe('completed');
+    await expect(tv.getByTestId('ceremony-note')).toHaveCount(0);
     await expect(workers[0].getByTestId('conveyor-card')).toContainText('Your team won!');
     await expect(idle[0].getByTestId('conveyor-card')).toContainText('The other team won.');
     await shot(tv, 'done');

@@ -129,8 +129,9 @@ describe('a practice round the first time a game comes up', () => {
 describe('a relaxed pace', () => {
   it('each game that has a "more time" gets it; whatever the caller chose still wins; a normal pace changes nothing', () => {
     expect(pacedConfig({}, 'gift_conveyor', { teams: 1 })).toEqual({ teams: 1 });
-    expect(pacedConfig({ pace: 'relaxed' }, 'gift_conveyor', { teams: 1 })).toMatchObject({ teams: 1, baseSpeed: 0.08, roundMs: 110_000 });
-    expect(pacedConfig({ pace: 'relaxed' }, 'gift_conveyor', { roundMs: 5 })).toMatchObject({ roundMs: 5 });
+    expect(pacedConfig({ pace: 'relaxed' }, 'gift_conveyor', { teams: 1 })).toMatchObject({ teams: 1, baseSpeed: 0.08, speedStep: 0.1 });
+    expect(pacedConfig({ pace: 'relaxed' }, 'gift_conveyor', { teams: 1 })).not.toHaveProperty('roundMs');   // no round clock to lengthen
+    expect(pacedConfig({ pace: 'relaxed' }, 'gift_conveyor', { baseSpeed: 0.05 })).toMatchObject({ baseSpeed: 0.05, speedStep: 0.1 });
     expect(pacedConfig({ pace: 'relaxed' }, 'nutcracker_knockout', undefined)).toBeUndefined();   // a boxing match is no easier slowed down
     expect(pacedMs({ pace: 'relaxed' }, 60_000)).toBe(90_000);
     expect(pacedMs({}, 60_000)).toBe(60_000);
@@ -140,7 +141,8 @@ describe('a relaxed pace', () => {
     const g = duel('gift_conveyor', 4, { pace: 'relaxed', practiceRound: false });
     const cfg = arenaOf(apply(g, startDuelApp(g, ctx())))!.config as typeof CONVEYOR;
     expect(cfg.baseSpeed).toBeLessThan(CONVEYOR.baseSpeed);
-    expect(cfg.roundMs).toBeGreaterThan(CONVEYOR.roundMs);
+    expect(cfg.speedStep).toBeLessThan(CONVEYOR.speedStep);
+    expect(cfg.roundMs).toBe(CONVEYOR.roundMs);                                // the long stop is as it was
     const m = duel('mecha_santa', 4, { pace: 'relaxed', practiceRound: false });
     const walk = (arenaOf(apply(m, startDuelApp(m, ctx())))!.config as { walk: typeof DEFAULT_WALK }).walk;
     expect(walk.leanRate).toBeLessThan(DEFAULT_WALK.leanRate);
@@ -149,12 +151,12 @@ describe('a relaxed pace', () => {
     expect((arenaOf(apply(n, startDuelApp(n, ctx())))!.config as typeof CONVEYOR).baseSpeed).toBe(CONVEYOR.baseSpeed);
   });
 
-  it('Elf Tower Wars at a relaxed pace: every toy walks slower and the bell is later; nothing else about the toys changes', () => {
+  it('Elf Tower Wars at a relaxed pace: every toy walks slower and the long stop is as it was; nothing else about the toys changes', () => {
     type Towers = { bellMs: number; rules: typeof CLASH_PATHS };
     const start = (settings: Settings) => { const g = duel('elf_tower_wars', 4, { practiceRound: false, ...settings }); return arenaOf(apply(g, startDuelApp(g, ctx())))!.config as Towers; };
     const slow = start({ pace: 'relaxed' }), plain = start({});
-    expect(plain.bellMs).toBe(90_000);
-    expect(slow.bellMs).toBeGreaterThan(plain.bellMs);
+    expect(plain.bellMs).toBe(300_000);
+    expect(slow.bellMs).toBe(plain.bellMs);
     for (const [kind, u] of Object.entries(CLASH_PATHS.units)) {
       expect(plain.rules.units[kind], kind).toEqual(u);
       expect(slow.rules.units[kind].speed, kind).toBeLessThan(u.speed);

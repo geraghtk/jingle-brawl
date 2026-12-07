@@ -30,7 +30,7 @@ export const HOW_TO: Record<string, string[]> = {
     'Two teams, two belts on the shared screen. Toys come in kinds: bear, robot, train and car.',
     'Toys roll past your station: fit the piece each toy asks for before it has gone by. The faster your belt, the stranger the orders.',
     'Finished toys land on the sleigh. A boss order counts double. The first team to fill it wins.',
-    'A wrong piece makes a creature. At the end the room votes for the funniest, and its builders get a Party point.',
+    'A wrong piece makes a creature, and every creature gets its moment in the parade at the end.',
     'Shoo off the raccoon before it takes a toy!',
   ],
   nutcracker_knockout: [
@@ -49,7 +49,7 @@ export const HOW_TO: Record<string, string[]> = {
   elf_tower_wars: [
     'One street, a tree at each end. Your toys march at their tree, theirs at yours: they bump, then get past each other.',
     'You are an elf on a post on your half: hop, switch launcher, fire the Big One, level up, or pay for more toys.',
-    'A toy that reaches your tree steals a present. Where the street forks, see which way they went. Watch the shared screen!',
+    'A toy that reaches your tree steals a present: the first tree left bare loses. Where the street forks, watch which way they go!',
   ],
 };
 

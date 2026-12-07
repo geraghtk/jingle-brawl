@@ -3,17 +3,17 @@
 // (three are on offer, each a different kind's) before the toy has gone by. A wrong one makes a creature. A raccoon instead
 // of a toy: shoo it. Small teams work two stations each (one under the other). The phone only says which
 // piece: the room decides whether the toy was still there. Once the game is decided, the creature parade:
-// everyone at the table, playing or watching, votes for the funniest build.
-import { useState } from 'react';
+// each creature in turn, as on the shared screen. No round clock (only overtime's, or the long stop's last seconds).
 import { ArenaWatch } from '../ui/ArenaWatch';
 import { nameOf } from '../core/names';
 import { posAt } from '../core/minigames/engines/belt';
-import { conveyorView } from '../core/minigames/conveyor/view';
+import { conveyorView, paradeTurn } from '../core/minigames/conveyor/view';
 import type { ConveyorTeamView, ConveyorView } from '../core/minigames/conveyor/view';
 import { useArenaNow } from '../net/hooks';
 import { secsLeft } from '../ui/clock';
 import { pieceName, stationName, TEAM_COLORS } from '../ui/conveyor';
 import { CreatureFigure, PieceIcon } from '../ui/conveyorBelt';
+import { buildersOf } from '../ui/conveyorFactory';
 import { teamOutcome, useOnChange, useSaid, UsThem } from '../ui/arenaPhone';
 import { buzz, play } from '../ui/sound';
 import { usePlayer } from './PlayerContext';
@@ -38,9 +38,9 @@ export function ConveyorCard() {
   }, [mine?.delivered, mine?.stolen]);
   const parade = v.stage === 'parade' && !!v.parade;
   if (!mine || !theirs) {
-    // watching: the parade's vote is open to everyone at the table
+    // watching: the parade is for everyone at the table
     return parade
-      ? <div className="ap cv-card" data-testid="conveyor-card"><Parade v={v} now={now} send={send} line={v.winner ? `Team ${v.winner} won the race.` : 'The race ended level.'} /></div>
+      ? <div className="ap cv-card" data-testid="conveyor-card"><Parade v={v} now={now} name={name} line={v.winner ? `Team ${v.winner} won the race.` : 'The race ended level.'} /></div>
       : <ArenaWatch testid="conveyor-card" title="The Great Gift Conveyor" line="Watch the shared screen: the teams are racing!" />;
   }
 
@@ -54,40 +54,30 @@ export function ConveyorCard() {
         <span className="ap-pill" data-testid="conveyor-my-team" title={`Captain: ${name(mine.captainId)}`}>Team {mine.teamId}</span>
         <UsThem className="cv-race" label={`Your team ${mine.delivered} of ${v.quota}, the other team ${theirs.delivered}`} oursTestId="conveyor-ours"
           ours={mine.delivered} theirs={theirs.delivered} oursColor={TEAM_COLORS[mine.teamId]} theirsColor={TEAM_COLORS[theirs.teamId]}>{' '}<small>of {v.quota}</small></UsThem>
-        {running && <span className="ap-clock" data-testid="conveyor-clock">{v.stage === 'overtime' ? 'Overtime ' : ''}{secs}s</span>}
+        {running && (v.stage === 'overtime' || secs <= 20) && <span className="ap-clock" data-testid="conveyor-clock">{v.stage === 'overtime' ? 'Overtime ' : 'Last toys '}{secs}s</span>}
       </div>
-      {parade ? <Parade v={v} now={now} send={send} line={outcome.text} />
+      {parade ? <Parade v={v} now={now} name={name} line={outcome.text} />
         : !running ? <p className={`ap-word cv-wait ${outcome.cls}`} role="status">{outcome.text}</p>
         : stations.map((k) => <Station key={k} v={v} team={mine} k={k} now={now} send={send} />)}
     </div>
   );
 }
 
-/** The creature parade: the line-up as big buttons; the one I picked is marked, and I can change my mind until time is up. */
-function Parade({ v, now, send, line }: { v: ConveyorView; now: number; send: Send; line: string }) {
+/** The creature parade: the creature that has the floor on the shared screen, its name and who built it. Nothing to press. */
+function Parade({ v, now, line, name }: { v: ConveyorView; now: number; line: string; name: (id: string) => string }) {
   const p = v.parade!;
-  const [picked, setPicked] = useState<string | null>(null);   // (shown at once; the room's view confirms it)
-  const mineVote = picked ?? p.myVote ?? null;
-  const secs = secsLeft(p.endsAt, now);
-  const vote = async (id: string) => {
-    buzz(25);
-    setPicked(id);
-    if (await send({ type: 'arena', action: { kind: 'vote', creature: id } })) play('pass');
-    else setPicked(null);
-  };
+  const c = p.candidates[paradeTurn(p, now)];
   return (
     <section className="cv-parade" data-testid="conveyor-parade">
       <h3>The creature parade!</h3>
-      <p className="cv-parade-sub" role="status">{line} Vote for the funniest build: its builders get a Party point. <b data-testid="conveyor-parade-clock">{secs}s</b></p>
-      <div className="cv-votes" role="group" aria-label="Vote for the funniest build">
-        {p.candidates.map((c) => (
-          <button key={c.id} type="button" className={`cv-vote${mineVote === c.id ? ' picked' : ''}`} style={{ ['--team' as string]: TEAM_COLORS[c.teamId] }}
-            aria-pressed={mineVote === c.id} data-testid={`conveyor-vote-${c.id}`} onClick={() => void vote(c.id)}>
-            <CreatureFigure c={c} />
-            <span>{c.name} <small>Team {c.teamId}</small></span>
-          </button>
-        ))}
-      </div>
+      <p className="cv-parade-sub" role="status">{line} Look what came off the line.</p>
+      {c && (
+        <div key={c.id} className="cv-show mo-pop" style={{ ['--team' as string]: TEAM_COLORS[c.teamId] }} data-testid="conveyor-shown">
+          <CreatureFigure c={c} />
+          <b>{c.name}</b>
+          <small>Team {c.teamId} · built by {buildersOf(c).map(name).join(', ')}</small>
+        </div>
+      )}
     </section>
   );
 }

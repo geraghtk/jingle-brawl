@@ -21,11 +21,15 @@ export interface ConveyorTeamView {
   level: number; speed: number; asOf: number;
   toys: ConveyorToyView[];
 }
-/** The creature parade: the line-up, the votes each has, how many have voted, when it closes; `top` once it is over
- *  (the room's funniest); `myVote` on a phone that has voted. */
-export interface ConveyorParadeView { endsAt: number; candidates: ConveyorCreatureView[]; votes: Record<string, number>; voters: number; top?: string; myVote?: string }
+/** The creature parade: the line-up, in the order they take the floor; each has `stepMs`, and the last one's ends at `endsAt`. */
+export interface ConveyorParadeView { endsAt: number; stepMs: number; candidates: ConveyorCreatureView[] }
+/** Which of the parade's creatures has the floor at `now` (the last one keeps it once the parade is over). */
+export function paradeTurn(p: ConveyorParadeView, now: number): number {
+  const n = p.candidates.length, step = p.stepMs || 1;
+  return Math.max(0, Math.min(n - 1, Math.floor((now - (p.endsAt - n * step)) / step)));
+}
 export interface ConveyorView {
-  /** `parade`: the winner is settled (`winner`) and the room votes for the funniest creature. */
+  /** `parade`: the winner is settled (`winner`) and the creatures are shown off one at a time. */
   stage: 'running' | 'overtime' | 'parade' | 'done'; endsAt: number; quota: number; winner: 'A' | 'B' | null;
   kinds: readonly ToyKind[]; parts: readonly PartKind[]; variants: number; zones: Zone[];
   teams: ConveyorTeamView[];
@@ -47,6 +51,6 @@ export function conveyorView(raw: unknown): ConveyorView {
       ...t, members: t.members || [], crew: parts.map((_, k) => t.crew?.[k] || []), made: t.made || 0, creatures: (t.creatures || []).map(creature),
       toys: (t.toys || []).map((y) => ({ ...y, kind: y.kind ?? 0, boss: !!y.boss, want: y.want || [], choices: parts.map((_, k) => y.choices?.[k] || []), fitted: y.fitted || [], stowaway: !!y.stowaway })),
     })),
-    ...(v.parade ? { parade: { ...v.parade, candidates: (v.parade.candidates || []).map(creature), votes: v.parade.votes || {}, voters: v.parade.voters || 0 } } : {}),
+    ...(v.parade ? { parade: { ...v.parade, candidates: (v.parade.candidates || []).map(creature), stepMs: v.parade.stepMs || 3000 } } : {}),
   };
 }

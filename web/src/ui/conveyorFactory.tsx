@@ -11,7 +11,7 @@ import type { MutableRefObject } from 'react';
 import { posAt, zoneOf } from '../core/minigames/engines/belt';
 import type { ConveyorCreatureView, ConveyorTeamView, ConveyorToyView, ConveyorView } from '../core/minigames/conveyor/view';
 import { Avatar } from './avatar';
-import { secsLeft } from './clock';
+import { paradeTurn } from '../core/minigames/conveyor/view';
 import { stationName, TEAM_COLORS } from './conveyor';
 import { CreatureFigure, Toy, ToyTag } from './conveyorBelt';
 
@@ -76,22 +76,9 @@ function useLineFx(team: ConveyorTeamView, where: MutableRefObject<Map<string, n
   return { fx, stamps };
 }
 
-/** The tool that hangs over a station (by station: base, body, sides, top). */
+/** The tool that hangs over a station (by station: a press, a riveter, a gripper, a crane hook). */
 function Tool({ k }: { k: number }) {
-  const common = { stroke: INK, strokeWidth: 3, strokeLinejoin: 'round' as const, strokeLinecap: 'round' as const };
-  return (
-    <svg viewBox="0 0 48 48" className="cvf-tool" aria-hidden>
-      <rect x="20" y="0" width="8" height="12" fill="#9aa7b8" {...common} />
-      {/* a wheel press */}
-      {k === 0 && <g><circle cx="24" cy="29" r="15" fill={INK} {...common} /><circle cx="24" cy="29" r="6.5" fill="#fff" {...common} /></g>}
-      {/* a riveter */}
-      {k === 1 && <g><path d="M12,12 L36,12 L32,28 L16,28 Z" fill="#fff" {...common} /><path d="M19,28 L29,28 L27,36 L21,36 Z" fill="#9aa7b8" {...common} /><path d="M16,42 L16,45 M24,40 L24,46 M32,42 L32,45" {...common} stroke="#f2b705" /></g>}
-      {/* a pair of grippers */}
-      {k === 2 && <g><path d="M24,12 L24,22 M10,22 L38,22" {...common} fill="none" /><path d="M10,22 L6,36 L12,40 M38,22 L42,36 L36,40" fill="none" {...common} /></g>}
-      {/* a crane hook */}
-      {k === 3 && <g><path d="M24,12 L24,26" {...common} fill="none" /><path d="M24,26 Q24,40 15,38 Q10,36 12,31" fill="none" {...common} strokeWidth={4} /></g>}
-    </svg>
-  );
+  return <img className={`cvf-tool t${k}`} src={`/art/conveyor/tool-${k % 4}.webp`} alt="" draggable={false} />;
 }
 
 /** One team's line. `who(id)`: the name and picture of a worker. */
@@ -121,6 +108,7 @@ export function FactoryLine({ v, team, now, who }: { v: ConveyorView; team: Conv
         ))}
       </div>
       <div className="cvf-floor" aria-hidden />
+      <div className="cvf-gantry" aria-hidden />
 
       {v.zones.map((z, k) => {
         const waiting = here.some(({ t, p }) => zoneOf(v.zones, p) === k && (t.stowaway || (t.fitted[k] ?? NONE) === NONE));
@@ -129,7 +117,7 @@ export function FactoryLine({ v, team, now, who }: { v: ConveyorView; team: Conv
         const burst = fx.filter((x) => x.k === k);
         return (
           <div key={k} className={`cvf-station${waiting ? ' waiting' : ''}${alarm ? ' alarm' : ''}`} style={{ left: pct(z.from), width: pct(z.to - z.from) }} data-testid={`conveyor-zone-${team.teamId}-${k}`}>
-            <span className="cvf-post l" aria-hidden /><span className="cvf-post r" aria-hidden />
+            {waiting && <i className="cvf-cone" aria-hidden />}
             <div className="cvf-head">
               <div className={`cvf-sign${burst.some((b) => b.kind === 'good') ? ' good' : ''}`}><i className="cvf-lamp" aria-hidden /><span>{stationName(k)}</span></div>
               <div className={`cvf-crew${crew.length > 2 ? ' crowd' : ''}`}>
@@ -161,7 +149,6 @@ export function FactoryLine({ v, team, now, who }: { v: ConveyorView; team: Conv
       {here.map(({ t, p }) => (p < -0.08 || p > 1.08 ? null : (
         <div key={t.id} className={`cvf-rider${t.stowaway ? ' stowaway' : ''}${t.boss ? ' boss' : ''}${done(t.id)}`} style={{ left: pct(p) }} data-testid={`conveyor-toy-${t.id}`}>
           <Toy toy={t} />
-          <ToyTag toy={t} />
           {t.stowaway && <span className="cvf-alert" aria-hidden>!</span>}
         </div>
       )))}
@@ -175,15 +162,19 @@ export function FactoryLine({ v, team, now, who }: { v: ConveyorView; team: Conv
       ) : null))}
 
       <div className={`cvf-hopper${sneaking ? ' alarm' : ''}`} aria-hidden>
+        <img className="cvf-machine" src="/art/conveyor/hopper.webp" alt="" draggable={false} />
         <span className="cvf-plate">IN</span>
-        <span className="cvf-dots"><i /><i /><i /></span>
-        <span className="cvf-mouth" />
       </div>
       <div className={`cvf-checker${fx.some((x) => x.kind === 'delivered') ? ' ok' : ''}${fx.some((x) => x.kind === 'rejected' || x.kind === 'stolen') ? ' no' : ''}`} aria-hidden>
-        <span className="cvf-plate">CHECK</span>
+        <img className="cvf-machine" src="/art/conveyor/checker.webp" alt="" draggable={false} />
         <span className="cvf-eye" />
-        <span className="cvf-mouth" />
+        <span className="cvf-plate">CHECK</span>
       </div>
+
+      {/* each toy's tag, over the machines so it is never hidden, and held inside the line at either end */}
+      {here.map(({ t, p }) => (t.stowaway || p < 0.05 || p > 0.985 ? null : (
+        <div key={t.id} className={`cvf-tagger${t.boss ? ' boss' : ''}`} style={{ left: pct(Math.min(0.88, Math.max(0.12, p))) }}><ToyTag toy={t} /></div>
+      )))}
 
       {fx.some((x) => x.kind === 'faster') && <div className="cvf-faster" role="status">Faster!</div>}
       {fx.filter((x) => x.kind === 'stolen').map((x) => <div key={x.id} className="cvf-note" role="status">The raccoon got one!</div>)}
@@ -197,7 +188,7 @@ const GIFT_COLORS = ['#e23b3b', '#1fa36b', '#2f6fde', '#f2b705', '#ff7ab6', '#8a
 const PILE: [number, number][] = [[38, 47], [62, 47], [86, 47], [106, 47], [50, 28], [74, 28], [97, 28], [62, 9], [86, 9], [74, -10]];
 
 /** The sleigh at the end of a line, with a gift on it for every toy delivered. */
-export function Sleigh({ count, quota, color, teamId, bump }: { count: number; quota: number; color: string; teamId: string; bump: boolean }) {
+export function Sleigh({ count, quota, teamId, bump }: { count: number; quota: number; color?: string; teamId: string; bump: boolean }) {
   return (
     <div className={`cvf-sleigh${bump ? ' bump' : ''}${count >= quota ? ' full' : ''}`} data-testid={`conveyor-sleigh-${teamId}`}>
       <svg viewBox="0 -38 130 130" className="cvf-sleigh-art" aria-hidden>
@@ -208,12 +199,8 @@ export function Sleigh({ count, quota, color, teamId, bump }: { count: number; q
             <path d={`M${x},${y - 19} q-6,-7 -8,-1 M${x},${y - 19} q6,-7 8,-1`} fill="none" stroke={INK} strokeWidth="2" strokeLinecap="round" />
           </g>
         ))}
-        {/* the sleigh: a curled front, the tub, the runner */}
-        <path d="M22,44 Q8,44 8,32 Q8,22 18,24" fill="none" stroke={INK} strokeWidth="5" strokeLinecap="round" />
-        <path d="M22,42 L112,42 Q120,42 118,52 L114,70 Q112,76 104,76 L40,76 Q26,76 22,60 Z" fill={color} stroke={INK} strokeWidth="3.5" strokeLinejoin="round" />
-        <path d="M30,52 L108,52" stroke="#fff" strokeWidth="4" strokeLinecap="round" opacity=".55" />
-        <path d="M44,76 L44,86 M96,76 L96,86" stroke={INK} strokeWidth="4" strokeLinecap="round" />
-        <path d="M24,88 L112,88 Q124,88 124,78" fill="none" stroke={INK} strokeWidth="5" strokeLinecap="round" />
+        {/* the sleigh, in the team's colour, in front of its pile */}
+        <image href={`/art/conveyor/sleigh-${teamId === 'B' ? 'b' : 'a'}.webp`} x="5" y="3" width="120" height="86.3" />
       </svg>
       <div className="cvf-tally"><b key={count}>{count}</b><span>of {quota}</span></div>
       {bump && <span className="cvf-plus" aria-hidden>+1</span>}
@@ -221,37 +208,37 @@ export function Sleigh({ count, quota, color, teamId, bump }: { count: number; q
   );
 }
 
-/** The creature parade, over both factories: the line-up large with their names, the room's clock, the votes as they
- *  come in; once it is over, the room's funniest build picked out. */
-export function ParadePanel({ v, now }: { v: ConveyorView; now: number }) {
+/** The creature parade, over both factories: the line-up, shown off one at a time (the room's clock says whose turn it
+ *  is), each with its name and who built it. Nothing to press. Once it is over they all stand together. */
+export function ParadePanel({ v, now, name }: { v: ConveyorView; now: number; name: (id: string) => string }) {
   const p = v.parade;
   if (!p) return null;
-  const over = v.stage === 'done';
-  const secs = secsLeft(p.endsAt, now);
-  const most = Math.max(0, ...p.candidates.map((c) => p.votes[c.id] || 0));
+  const turn = v.stage === 'done' ? p.candidates.length : paradeTurn(p, now);
   return (
-    <div className={`cvp${over ? ' over' : ''}`} data-testid="conveyor-parade">
+    <div className="cvp" data-testid="conveyor-parade">
       <div className="cvp-head mo-down">
         <h2>The creature parade!</h2>
-        <p>{over ? (p.top ? 'The room picked the funniest build' : 'Nobody voted') : 'Vote on your device for the funniest build'}</p>
-        {!over && <span className={`cvp-clock${secs <= 3 ? ' mo-hurry' : ''}`} data-testid="conveyor-parade-clock">{secs}s</span>}
+        <p>{v.winner ? `Team ${v.winner} wins. Now, what else came off the line` : 'What came off the line'}</p>
       </div>
       <ol className="cvp-line" style={{ ['--n' as string]: p.candidates.length }}>
-        {p.candidates.map((c, i) => {
-          const n = p.votes[c.id] || 0;
-          return (
-            <li key={c.id} className={`cvp-card mo-pop${p.top === c.id ? ' top' : ''}${!over && n > 0 && n === most ? ' lead' : ''}`} style={{ ['--i' as string]: i, ['--team' as string]: TEAM_COLORS[c.teamId] }} data-testid={`conveyor-candidate-${c.id}`}>
-              <span className="cvp-toy"><CreatureFigure c={c} /></span>
-              <b className="cvp-name">{c.name}</b>
-              <span className="cvp-team">Team {c.teamId}</span>
-              <span className="cvp-votes" data-testid={`conveyor-votes-${c.id}`}><b key={n} className="mo-bump">{n}</b> {n === 1 ? 'vote' : 'votes'}</span>
-            </li>
-          );
-        })}
+        {p.candidates.map((c, i) => (
+          <li key={c.id} className={`cvp-card${i === turn ? ' on mo-pop' : i < turn ? ' seen' : ' wait'}`} style={{ ['--team' as string]: TEAM_COLORS[c.teamId] }} data-testid={`conveyor-candidate-${c.id}`}>
+            {i > turn ? <span className="cvp-q" aria-hidden>?</span> : (
+              <>
+                <span className="cvp-toy"><CreatureFigure c={c} /></span>
+                <b className="cvp-name">{c.name}</b>
+                <span className="cvp-team">Team {c.teamId}</span>
+                <span className="cvp-by">Built by {buildersOf(c).map(name).join(', ')}</span>
+              </>
+            )}
+          </li>
+        ))}
       </ol>
     </div>
   );
 }
+/** Who fitted a creature's pieces, each once, in station order. */
+export const buildersOf = (c: { by: string[] }): string[] => [...new Set(c.by.filter(Boolean))];
 
 /** The creature chute beside the bin: how many creatures this team has made. */
 export function Chute({ count, teamId, bump }: { count: number; teamId: string; bump: boolean }) {
@@ -281,10 +268,7 @@ export function Bin({ count, teamId, bump, lost }: { count: number; teamId: stri
   return (
     <div className={`cvf-bin${bump ? ' bump' : ''}`} aria-label={`${count} lost`} data-testid={`conveyor-bin-${teamId}`}>
       {bump && lost && <span key={lost.id} className="cvf-tumble" aria-hidden><Toy toy={lost} /></span>}
-      <svg viewBox="0 0 40 40" aria-hidden>
-        <path d="M6,12 L34,12 L31,36 Q30.5,38 28,38 L12,38 Q9.5,38 9,36 Z" fill="#c9d2df" stroke={INK} strokeWidth="3" strokeLinejoin="round" />
-        <path d="M3,12 L37,12 M15,6 L25,6 M14,19 L15,32 M20,19 L20,32 M26,19 L25,32" stroke={INK} strokeWidth="3" strokeLinecap="round" />
-      </svg>
+      <img src="/art/conveyor/bin.webp" alt="" draggable={false} />
       <span>lost <b key={count}>{count}</b></span>
     </div>
   );

@@ -15,8 +15,8 @@ export const KIND_NAMES: Record<ToyKind, string> = { bear: 'Bear', robot: 'Robot
 /** The piece each kind has at each station, in belt order (base, body, sides, top). */
 export const PIECE_NAMES: Record<ToyKind, readonly [string, string, string, string]> = {
   bear: ['legs', 'tummy', 'arms', 'head'],
-  robot: ['tracks', 'chassis', 'claws', 'head'],
-  train: ['wheels', 'boiler', 'pistons', 'funnel'],
+  robot: ['tracks', 'chest', 'arms', 'head'],
+  train: ['plough', 'boiler', 'pistons', 'funnel'],
   car: ['wheels', 'body', 'doors', 'roof'],
 };
 

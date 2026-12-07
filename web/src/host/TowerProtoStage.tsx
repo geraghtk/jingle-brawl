@@ -81,7 +81,7 @@ export function TowerProtoStage() {
     <div className={`tp-stage village${over ? ' over' : ''}`} data-testid="tp-stage">
       <ArenaHud className="tp-hud">
         {v.teams[0] && panel(v.teams[0], 0)}
-        <ArenaClock className="tp-clock" testId="tp-clock" labelTestId="tp-wave" hurryAt={10} secs={v.stage === 'running' ? secsLeft(v.endsAt, now) : null}
+        <ArenaClock className="tp-clock" testId="tp-clock" labelTestId="tp-wave" hurryAt={10} secs={v.stage === 'running' && secsLeft(v.endsAt, now) <= 20 ? secsLeft(v.endsAt, now) : null}
           label={over ? 'Game over' : v.stage === 'sudden' ? 'Sudden death' : f.wave ? `Wave ${f.wave}` : 'Here they come'}
           after={v.stage === 'sudden' ? <span className="tp-sudden" data-testid="tp-sudden">The next present taken decides</span> : null} />
         {v.teams[1] && panel(v.teams[1], 1)}

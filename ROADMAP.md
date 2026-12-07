@@ -23,7 +23,7 @@ when it is done; what was done is in `CHANGELOG.md`. How the system works is in 
 - Elf Tower Wars in Santa's village (`docs/games/towers.md`): see it move and play it. Not built: sound cues, the
   phone in the village's look, the win card naming the elves' colour, a setting for how many play at once. Its
   rule page picture and wheel slice are the village's snowball tower, to look at. Its relaxed pace (toys a fifth
-  slower, the bell at 110 s) has not been balanced. For the owner to say: whether a bump should cost a toy anything
+  slower) has not been balanced. For the owner to say: whether a bump should cost a toy anything
   (it knocks a little health off both: a tenth of all the hurt), whether a Big One with nothing in reach should be
   thrown away or refused, and whether a toy a player paid for should pay a bounty (today it pays none).
 - Elf Tower Wars maps (`docs/games/towers.md`, "The maps"): nine are baked, eight with forks, and a game
@@ -41,7 +41,7 @@ when it is done; what was done is in `CHANGELOG.md`. How the system works is in 
 - The redrawn Reprisal reindeer and gingerbread avatar; whether other avatars should be redrawn (three are small
   full figures beside the face avatars: the nutcracker, the gnome and the llama).
 - The practice round, relaxed pace, the shared briefing and ceremony in a real night.
-- Numbers the owner has not confirmed: Ring Toss bystander rewards (3, 2, 1), the Conveyor's speed-up over time,
+- Numbers the owner has not confirmed: Ring Toss bystander rewards (3, 2, 1), the Conveyor's easing of a belt for the toys a team loses,
   a small team striding further in Mecha Santa.
 
 **Decisions:**
@@ -100,7 +100,7 @@ Together AI and Mistral AI, and the operator's own endpoint with Ollama (`AI_ART
    - Elf Tower Wars: the quicker team loses, about two games in three; a team that only levels up beats one that
      also buys toys (70 to 30), and one that only buys toys (80 to 20); two against three, the two win one game in
      three, and three against four, the three win two in three; a table of beginners leaves 4 games in 100 to the
-     host; a table of beginners goes to sudden death nearly nine games in ten; the snowball does under a fifth of
+     host; the length of a beginners' game has not been measured again; the snowball does under a fifth of
      the hurt.
    - Only Ring Toss, Elf Tower Wars and the Conveyor listen to the skill a simulated hand is given; the other games'
      `offers()` ignore it, so "an expert against a beginner" cannot be asked of them yet.
