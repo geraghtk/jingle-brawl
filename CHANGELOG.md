@@ -6,6 +6,7 @@ marked as such. The product was renamed YuleDuel on 2026-11-23 (the repo folder 
 
 ## 2026-12-06
 
+- Landing page: Kevin dropped "Game on, no gifts needed" from the facts strip for now; three facts again.
 - Kevin, after playing the new Conveyor: no vote for the funniest toy, keep the parade; "why do we have a timer if
   we have a first to eight?"; the same for Elf Tower Wars ("wait until all the toys from one tree are stolen"). The
   Conveyor's vote and its Party point are gone and the parade shows the creatures one at a time with who built
