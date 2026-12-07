@@ -55,21 +55,14 @@ describe('how well they play', () => {
     for (const r of [dull(), sharp()]) { expect(r.a).toBeGreaterThanOrEqual(0.35); expect(r.a).toBeLessThanOrEqual(0.65); }
     expect(sharp().none).toBeLessThanOrEqual(0.03);
   });
-  // Wanted, not so yet: a table of beginners leaves 4 games in 100 to the host (nearly nine in ten go to sudden death).
-  it.fails('WANTED: beginners get a game with a winner too: the host decides at most 3 in 100', () => {
+  it('beginners get a game with a winner too: the host decides at most 3 in 100', () => {
     expect(dull().none).toBeLessThanOrEqual(0.03);
   });
-  it('a sharper table has a livelier game: more trees are emptied, and fewer presents are left, than at a table of beginners', () => {
-    expect(sharp().emptied).toBeGreaterThan(dull().emptied);
-    expect(sharp().presents[0] + sharp().presents[1]).toBeLessThan(dull().presents[0] + dull().presents[1]);
+  it('beginners and experts alike play until a tree is emptied: 95 games in 100 or more, never the long stop', () => {
+    for (const r of [dull(), sharp()]) { expect(r.emptied).toBeGreaterThanOrEqual(0.95); expect(r.bell + r.sudden + r.calledOff).toBeLessThanOrEqual(0.02); }
   });
   it('a family table (children, a grandparent, someone not looking) gets a game with a winner, level between the ends (35 to 65)', () => {
     const r = family();
     expect(r.none).toBeLessThanOrEqual(0.03); expect(r.a).toBeGreaterThanOrEqual(0.35); expect(r.a).toBeLessThanOrEqual(0.65);
-  });
-  // Wanted, not so yet: at a table of beginners nearly nine games in ten are level at the bell and go to sudden
-  // death: nobody gets a toy through. A first game should be settled by play more often than by the next present.
-  it.fails('WANTED: beginners settle it before sudden death in half their games or more', () => {
-    expect(dull().sudden + dull().calledOff).toBeLessThanOrEqual(0.5);
   });
 });

@@ -135,10 +135,14 @@ function define(o: { id: string; label: string; rules: string; base: PathParams 
     if (ctx.now >= s.endsAt) return { state: s, over: byStopped(ctx, s, 'level after sudden death') };
     return { state: s, said };
   }
-  /** Dead level: whoever stopped more toys; still level, the host decides. */
+  /** Dead level: whoever stopped more toys; still level, whoever's elves hurt the toys more (their throws, not the
+   *  toys' own bumps); still level, the host decides. */
   function byStopped(ctx: MatchCtx, s: ProtoState, why: string): Transition<ProtoState> {
     const [a, b] = s.field.sides;
-    return a.stopped !== b.stopped ? finish(ctx, s, a.stopped > b.stopped ? 'A' : 'B', `${why}: the {win} stopped more toys`) : finish(ctx, s, null, why);
+    if (a.stopped !== b.stopped) return finish(ctx, s, a.stopped > b.stopped ? 'A' : 'B', `${why}: the {win} stopped more toys`);
+    const thrown = (x: PathSide) => Object.entries(x.dealt || {}).reduce((n, [what, hurt]) => n + (what === 'melee' ? 0 : hurt), 0);
+    const [ha, hb] = [thrown(a), thrown(b)];
+    return Math.abs(ha - hb) > 1e-6 ? finish(ctx, s, ha > hb ? 'A' : 'B', `${why}: the {win} hit the toys harder`) : finish(ctx, s, null, why);
   }
 
   /** The game as every screen draws it: the field as of its last step (a screen glides each toy on from there). */
@@ -174,7 +178,7 @@ function define(o: { id: string; label: string; rules: string; base: PathParams 
       return c;
     },
 
-    // sudden death, then toys stopped, settle nearly every tie; a dead level goes to the host
+    // sudden death, then toys stopped, then the harm the elves did, settle nearly every tie; a dead level goes to the host
     canAlwaysResolve: (mode) => (mode === 'captain_teams' ? { ok: true } : { ok: false, reason: 'captains and teams only' }),
 
     createInitialState(ctx, c) {

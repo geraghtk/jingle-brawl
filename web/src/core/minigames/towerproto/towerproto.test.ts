@@ -188,6 +188,12 @@ describe('Elf Tower Wars: the rules', () => {
     expect(arenaOf(more)!.result).toMatchObject({ status: 'resolved', reason: expect.stringMatching(/^level after sudden death: the (Red|Green) elves stopped more toys$/), duel: { winningDuelistId: 'p1' } });
     const dead = tick(calm(play(4)), NOW + 330_000);
     expect(arenaOf(dead)!.result).toMatchObject({ status: 'requires_tiebreaker', reason: 'level after sudden death', winners: [] });
+    // as many stopped: the team whose elves hit the toys harder (what the toys did to each other by bumping does not count)
+    const dealt = (g: Game, a: Record<string, number>, b: Record<string, number>) => field(g, (f) => ({ sides: [{ ...f.sides[0], dealt: a }, { ...f.sides[1], dealt: b }] }));
+    const harder = tick(dealt(stopped(calm(play(4)), 3, 3), { snowball: 40, melee: 5 }, { snowball: 30, big: 15, melee: 90 }), NOW + 330_000);
+    expect(arenaOf(harder)!.result).toMatchObject({ status: 'resolved', reason: 'level after sudden death: the Green elves hit the toys harder', duel: { winningDuelistId: 'p2' } });
+    const bumps = tick(dealt(calm(play(4)), { melee: 5 }, { melee: 90 }), NOW + 330_000);
+    expect(arenaOf(bumps)!.result).toMatchObject({ status: 'requires_tiebreaker' });
     expect(arenaOf(tick(calm(play(4)), NOW + 329_000))!.result).toBeUndefined();
   });
 

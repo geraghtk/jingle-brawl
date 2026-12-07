@@ -13,7 +13,9 @@ marked as such. The product was renamed YuleDuel on 2026-11-23 (the repo folder 
   simulator said a family table never reached eight in a third of games once the clock went, because the belts sped
   up with time: so a belt now eases off for every toy its team loses and speeds up as it delivers (his idea, to slow
   it back down for a team not finishing toys), and every simulated table reaches eight. Elf Tower Wars ends by
-  itself in about 100 seconds. Landing page: on a phone the tagline is in the white bar under the logo (his idea).
+  itself in about 100 seconds, and without the bell uneven teams (2 v 3, 3 v 4) come out fair; two trees emptied in
+  the same moment left 12 beginner games in 100 to the host, so a last tie-break (whose elves hit the toys harder)
+  was added. Landing page: on a phone the tagline is in the white bar under the logo (his idea).
 - Why the simulator's first seats won: Knockout's was the simulator's own doing (seat one pressed first in every
   step, so it was always the one seen coming); which end presses first is now tossed each step and Knockout is even. The Conveyor's is the
   game's: a dead heat at the quota went to team A. Kevin's ruling: fewer rejects wins it; level on those, overtime.

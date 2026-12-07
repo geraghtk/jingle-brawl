@@ -22,18 +22,8 @@ describe('even teams', () => {
 });
 
 describe('uneven teams', () => {
-  it.each(UNEVEN.filter(([a, b]) => !['2v3', '3v4'].includes(`${a}v${b}`)))('%i v %i: the smaller team wins between 35 and 65 games in 100', (a, b) => {
+  it.each(UNEVEN)('%i v %i: the smaller team wins between 35 and 65 games in 100', (a, b) => {
     const r = of([a, b]);
-    expect(r.a).toBeGreaterThanOrEqual(0.35); expect(r.a).toBeLessThanOrEqual(0.65);
-  });
-  // Wanted, not so yet: two against three, the two win one game in three; three against four, the three win two in
-  // three (the boost is too little at one size and too much at the next). When one starts to pass, make it a plain test.
-  it.fails('WANTED: 3 v 4: the smaller team wins between 35 and 65 games in 100', () => {
-    const r = of([3, 4]);
-    expect(r.a).toBeGreaterThanOrEqual(0.35); expect(r.a).toBeLessThanOrEqual(0.65);
-  });
-  it.fails('WANTED: 2 v 3: the smaller team wins between 35 and 65 games in 100', () => {
-    const r = of([2, 3]);
     expect(r.a).toBeGreaterThanOrEqual(0.35); expect(r.a).toBeLessThanOrEqual(0.65);
   });
 });
@@ -43,14 +33,16 @@ describe('the shape of a game', () => {
   it.each(sizes)('%i v %i: every game has a winner (the host is left to decide at most 1 game in 100)', (a, b) => {
     expect(of([a, b]).none).toBeLessThanOrEqual(0.01);
   });
-  it.each(sizes)('%i v %i: most games go to the bell, but a tree is emptied before it in some: 5 to 45 in 100', (a, b) => {
+  it.each(sizes)('%i v %i: a game ends with a tree emptied, not at the long stop: 95 in 100 or more, and at most 2 in 100 are called', (a, b) => {
     const r = of([a, b]);
-    expect(r.emptied).toBeGreaterThanOrEqual(0.05); expect(r.emptied).toBeLessThanOrEqual(0.45);
-    expect(r.bell).toBeGreaterThanOrEqual(0.4);
-    expect(r.sudden + r.calledOff).toBeLessThanOrEqual(0.2);
+    expect(r.emptied).toBeGreaterThanOrEqual(0.95);
+    expect(r.bell + r.sudden + r.calledOff).toBeLessThanOrEqual(0.02);
   });
-  it.each(sizes)('%i v %i: presents are really taken, and not all of them: a team ends with 3 to 8 of its 10 on average', (a, b) => {
-    for (const left of of([a, b]).presents) { expect(left).toBeGreaterThanOrEqual(3); expect(left).toBeLessThanOrEqual(8); }
+  it.each(sizes)('%i v %i: a game does not drag: the median is 150 seconds or less', (a, b) => {
+    expect(of([a, b]).secs).toBeLessThanOrEqual(150);
+  });
+  it.each(sizes)('%i v %i: the winners keep some of their presents: a team ends with 1 to 5 of its 10 on average (the losers have none)', (a, b) => {
+    for (const left of of([a, b]).presents) { expect(left).toBeGreaterThanOrEqual(1); expect(left).toBeLessThanOrEqual(5); }
   });
   it.each(sizes)('%i v %i: a game is not over in a flash: the median is 70 seconds or more', (a, b) => {
     expect(of([a, b]).secs).toBeGreaterThanOrEqual(70);

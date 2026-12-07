@@ -98,10 +98,8 @@ Together AI and Mistral AI, and the operator's own endpoint with Ollama (`AI_ART
 7. **Balance the simulator has found** (`npm run test:balance`; each is a `WANTED` test that flips when it is fixed).
    These are simulated hands, so each wants a look first: is the game unfair, or is the game's `offers()` foolish?
    - Elf Tower Wars: the quicker team loses, about two games in three; a team that only levels up beats one that
-     also buys toys (70 to 30), and one that only buys toys (80 to 20); two against three, the two win one game in
-     three, and three against four, the three win two in three; a table of beginners leaves 4 games in 100 to the
-     host; the length of a beginners' game has not been measured again; the snowball does under a fifth of
-     the hurt.
+     also buys toys (70 to 30), and one that only buys toys (80 to 20); the snowball does under a fifth of the hurt. (The shares
+     in this item are from games with a round clock and have not been measured again without one.)
    - Only Ring Toss, Elf Tower Wars and the Conveyor listen to the skill a simulated hand is given; the other games'
      `offers()` ignore it, so "an expert against a beginner" cannot be asked of them yet.
 8. **The simulator, further.** A ledger of where coins and chips come from and go to; ways of playing by name for

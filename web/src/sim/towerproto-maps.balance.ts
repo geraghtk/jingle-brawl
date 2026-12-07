@@ -19,10 +19,10 @@ describe('every map', () => {
     const r = on(m);
     expect(r.a).toBeGreaterThanOrEqual(0.3); expect(r.a).toBeLessThanOrEqual(0.7);
   });
-  it.each(MAPS)('map %i: every game has a winner, and presents are taken (3 to 8 left a team)', (m) => {
+  it.each(MAPS)('map %i: every game has a winner, and the winners keep some presents (1 to 5 left a team on average, the losers having none)', (m) => {
     const r = on(m);
     expect(r.none).toBeLessThanOrEqual(0.02);
-    for (const left of r.presents) { expect(left).toBeGreaterThanOrEqual(3); expect(left).toBeLessThanOrEqual(8); }
+    for (const left of r.presents) { expect(left).toBeGreaterThanOrEqual(1); expect(left).toBeLessThanOrEqual(5); }
   });
   it('over all nine together the two ends are level: 45 to 55', () => {
     const all = MAPS.flatMap((m) => on(m).all), a = all.filter((g) => g.winner === 'A').length / all.length;
