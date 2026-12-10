@@ -212,6 +212,31 @@ html {
 .hm-facts b { display: block; font-family: var(--f6-disp); font-weight: 700; color: var(--ink); font-size: var(--hm-t-read); line-height: 1.2; letter-spacing: -0.01em; }
 .hm-facts span { display: block; margin-top: 2px; font-size: var(--hm-t-small); line-height: 1.45; color: var(--muted-bg); }
 
+/* ---------- the score: the other race, under the steps of the night ---------- */
+.hm-score {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); align-items: center; gap: var(--hm-gap);
+  margin-top: var(--hm-step); padding: var(--s-6) var(--s-6);
+  background: var(--surface); border: 3px solid var(--ink); border-radius: var(--hm-r-l); box-shadow: 8px 8px 0 var(--ink);
+}
+.hm-score h3 { font: 700 var(--hm-h3)/1.1 var(--f6-disp); letter-spacing: -0.02em; color: var(--ink); text-wrap: balance; }
+.hm-score p { margin-top: var(--s-3); max-width: 30em; font-size: var(--hm-t-lead); line-height: 1.45; color: var(--ink2); text-wrap: pretty; }
+.hm-score-go { margin-top: var(--s-4); min-height: 48px; padding: 10px 22px; background: var(--ink); color: #fff; text-decoration: none; }
+.hm-score-go:hover { color: #fff; background: #222838; }
+.hm-score-ways { list-style: none; display: grid; gap: var(--s-3); min-width: 0; }
+.hm-score-ways li {
+  display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; align-items: center; column-gap: var(--s-4);
+  padding: var(--s-2) var(--s-4) var(--s-2) var(--s-3); border-radius: var(--hm-r-s); background: var(--bg, #eceef2);
+}
+.hm-score-ways img { width: 56px; height: 56px; transform: rotate(-5deg); }
+.hm-score-ways li:nth-child(2) img { transform: rotate(4deg); }
+.hm-score-ways b { font: 700 var(--hm-t-read)/1.2 var(--f6-disp); letter-spacing: -0.01em; color: var(--ink); }
+.hm-score-ways span {
+  padding: 6px 12px; border-radius: 999px; background: var(--accent-gold); color: var(--ink); white-space: nowrap;
+  font: 700 var(--hm-t-small)/1 var(--f6-disp); border: 2px solid var(--ink); box-shadow: 3px 3px 0 var(--ink); transform: rotate(-2deg);
+}
+@media (max-width: 860px) { .hm-score { grid-template-columns: minmax(0, 1fr); padding: var(--s-5) var(--s-4); box-shadow: 5px 5px 0 var(--ink); } }
+@media (max-width: 420px) { .hm-score-ways li { grid-template-columns: 44px minmax(0, 1fr) auto; column-gap: var(--s-3); padding-right: var(--s-3); } .hm-score-ways img { width: 44px; height: 44px; } }
+
 /* ---------- section heads ---------- */
 .hm-sec { padding: var(--hm-sec) 0; }
 .hm-need { padding-bottom: 0; }   /* the closing card follows on the same ground, one section gap below */

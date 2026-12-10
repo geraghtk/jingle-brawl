@@ -107,3 +107,25 @@ describe("the steps' pictures", () => {
     expect(unobserved).toEqual([art]);
   });
 });
+
+// The landing page says outright that there is a second race: Party points, whatever anyone unwraps.
+describe('the score band under the four steps', () => {
+  const html = readFileSync('web/index.html', 'utf8'), rules = readFileSync('web/public/rules.html', 'utf8');
+  const band = html.slice(html.indexOf('class="hm-score"'), html.indexOf('<!-- the games:'));
+  it('sits inside "How a YuleDuel plays", after the four steps, and links to the rule page\'s score section (which exists)', () => {
+    expect(html.indexOf('class="hm-score"')).toBeGreaterThan(html.indexOf('</ol>'));
+    expect(html.indexOf('class="hm-score"')).toBeLessThan(html.indexOf('id="games"'));
+    expect(band).toContain('<h3>Lose the gift, win the party.</h3>');
+    expect(band).toMatch(/href="\/rules\.html#score"/);
+    expect(rules).toMatch(/<section class="sec" id="score"/);
+  });
+  it('names the three ways to score with what the rules pay for them, and says a call plainly', () => {
+    expect(band).toMatch(/Play a game<\/b><span>Up to 3 points/);
+    expect(band).toMatch(/Fight a duel<\/b><span>1 point</);
+    expect(band).toMatch(/Pick a duel's winner<\/b><span>1 point</);
+    expect(rules).toMatch(/1 per duel fought/);
+    expect(rules).toMatch(/1 per right call/);
+    expect(rules).toMatch(/3, 2 and 1 Party points/);
+    expect(band).not.toMatch(/calling it right|—|\bTV\b/);
+  });
+});
