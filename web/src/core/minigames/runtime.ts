@@ -269,8 +269,10 @@ export function arenaAct(game: Game, who: PlayerId, msg: { action: unknown; aid?
   const a = arenaOf(game);
   const def = getDef(a?.gameId);
   if (!a || !def) return refuse('No game running');
-  if (a.lifecycle !== 'active') return refuse(a.lifecycle === 'paused' ? 'The game is paused' : 'The game is over');
   const playing = a.participants.includes(who);
+  // while the instructions are up: only what the game takes before its start (`beforeStart`, e.g. a rider's look)
+  const early = a.lifecycle === 'briefing' && playing && !!def.beforeStart?.(msg.action);
+  if (a.lifecycle !== 'active' && !early) return refuse(a.lifecycle === 'paused' ? 'The game is paused' : a.lifecycle === 'briefing' ? 'The game has not started' : 'The game is over');
   // someone at the table who is not playing: only what the game opens to them (`openTo`, e.g. a vote)
   if (!playing && !(game.players?.[who] && def.openTo?.(a.state, msg.action))) return refuse("You're not in this game");
   if (msg.aid && a.recent.includes(msg.aid)) return refuse('Already done');
@@ -279,7 +281,7 @@ export function arenaAct(game: Game, who: PlayerId, msg: { action: unknown; aid?
   const check = def.validateAction(mctx, a.state, who, msg.action);
   if (!check.ok) return refuse(check.error);
   const tx = new Tx(game);
-  commit(tx, a, def.reduce(mctx, a.state, who, check.action), ctx.now, { ...(playing ? { pressed: { ...a.pressed, [who]: (a.pressed?.[who] || 0) + 1 } } : {}), ...(msg.aid ? { recent: [...a.recent, msg.aid].slice(-RECENT) } : {}) });
+  commit(tx, a, def.reduce(mctx, a.state, who, check.action), ctx.now, { ...(playing && !early ? { pressed: { ...a.pressed, [who]: (a.pressed?.[who] || 0) + 1 } } : {}), ...(msg.aid ? { recent: [...a.recent, msg.aid].slice(-RECENT) } : {}) });
   return tx.plan();
 }
 
@@ -293,6 +295,7 @@ export function openToWatcher(game: Game, who: PlayerId): boolean {
 /** Can `who` act at all right now (the table offers it)? The game's own checks come with the action. */
 export function canAct(game: Game, who: PlayerId): boolean {
   const a = arenaOf(game);
+  if (a?.lifecycle === 'briefing') return a.participants.includes(who) && !!getDef(a.gameId)?.beforeStart;
   return !!a && a.lifecycle === 'active' && (a.participants.includes(who) || openToWatcher(game, who));
 }
 
@@ -353,14 +356,18 @@ export function arenaStop(game: Game, status: 'cancelled' | 'no_contest', now: n
     overrides: [...a.overrides, { at: now, what: status }] }).event(`⏹️ ${reason[0].toUpperCase()}${reason.slice(1)}`, 'duel').plan();
 }
 
-/** The game's reward recommendation, as Party points (the caller's claim guards a second payment). */
+/** The game's reward recommendation, as Party points (the caller's claim guards a second payment). A player named
+ *  more than once (a team's point and a medal) is paid the sum. */
 export function payRewards(tx: Tx, a: ArenaInstance): void {
-  const paid: string[] = [];
+  const paid: string[] = [], due = new Map<PlayerId, number>();
   for (const r of a.result?.rewards || []) {
-    const p = tx.game.players?.[r.playerId];
-    if (p && Number.isFinite(r.points) && r.points > 0) {
-      tx.set(`players/${r.playerId}/partyPoints`, (p.partyPoints || 0) + Math.round(r.points));
-      paid.push(`${p.name || 'Someone'} +${Math.round(r.points)}`);
+    if (Number.isFinite(r.points) && r.points > 0) due.set(r.playerId, (due.get(r.playerId) || 0) + Math.round(r.points));
+  }
+  for (const [id, points] of due) {
+    const p = tx.game.players?.[id];
+    if (p) {
+      tx.set(`players/${id}/partyPoints`, (p.partyPoints || 0) + points);
+      paid.push(`${p.name || 'Someone'} +${points}`);
     }
   }
   if (paid.length) tx.event(`⭐ Party points: ${paid.join(', ')}`, 'duel');

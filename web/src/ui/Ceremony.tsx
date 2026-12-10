@@ -2,7 +2,7 @@
 // earned count up. It comes up a moment after the game's own ending (which stays behind it) and stays
 // until the room moves on. What it says is core/minigames/ceremony.ts; this only draws it.
 import { useEffect, useRef } from 'react';
-import { CEREMONY_DELAY_MS, ceremonyFor, myEnding, myPartyEnding, partyCeremony, withSeries, withTie } from '../core/minigames/ceremony';
+import { CEREMONY_DELAY_MS, ceremonyFor, cheers, pointsLand, myEnding, myPartyEnding, partyCeremony, withSeries, withTie } from '../core/minigames/ceremony';
 import type { ArenaView } from '../core/minigames/runtime';
 import type { PartyGame } from '../core/party';
 import { nameOf } from '../core/names';
@@ -37,9 +37,9 @@ export function Ceremony({ game, av, now, where, me }: { game: Game; av: ArenaVi
   useEffect(() => {
     if (!up || rung.current) return;
     rung.current = true;
-    if (where === 'tv' && c && [...c.stars, ...c.also].some((r) => r.points > 0)) play('ding');
-    if (where === 'phone' && mine === 'won') buzz([40, 60, 120]);
-  }, [up, where, c, mine]);
+    if (where === 'tv' && pointsLand(c)) play('ding');
+    if (where === 'phone' && cheers(c, mine, me)) buzz([40, 60, 120]);
+  }, [up, where, c, mine, me]);
 
   if (!c || !up) return null;
   // (the stakes only when the room sent them: a practice round or the Game Lab promises nothing)

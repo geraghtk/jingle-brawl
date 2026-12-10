@@ -201,7 +201,8 @@ A checklist before calling a screen done:
 - The house rules are four groups, closed until opened, each with a one-line summary: Games, Duels, Chips and bids, Winnings.
 - Games is organised by when a game is played, because a first-time host cannot tell a "mini-game" from a "tie" setting: what a duel can be (in the room, on your phones), then one note on what settles a tied bid.
 - Games are ticked, never typed. A host's own room duel is added through a card (name, how it is won, works on a video call), not a text box.
-- The games on phones are grouped by who plays (the whole table, two teams, just the two), in plain words.
+- The games on phones are grouped by who plays (the whole table, two teams, just the two), in plain words. Each is a card: its sticker (the one the wheel shows), its name, one line, how long a go takes, "Shared screen" where it is watched there, and a switch. A card that is off is grey. "Rules" on a card opens the game's briefing lines with who plays, how long, and how it does on a video call. The duels in the room stay a tick list: there are too many for cards.
+- The games on phones are grouped by who plays (the whole table, two teams, the two duellists). Each group's heading says how many of its games are in and has All and None, so a whole kind goes in or out in one press; "All" never ticks AI Art Critic (it needs a judge).
 - The video-call switch asks one more thing, how everyone sees the shared screen (one person shares it through the call, or every home opens its own), and ticks the phone games to match. Changing the answer starts again from the host's own ticks, and the summary says what it took out or kept.
 
 ## The unwrap

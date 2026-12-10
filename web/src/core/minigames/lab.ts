@@ -31,9 +31,11 @@ export function labModes(def: GameDefinition, n: number): MatchMode[] {
   });
 }
 
-/** The mode a game is played in for real with `n` players (the lab's default). */
+/** The mode a game is played in for real with `n` players (the lab's default). Two players at a game that is both
+ *  a duel and a team game (North Pole Snowboard Cross) get the duel: teams of one are the duel with more waiting. */
 export function defaultLabMode(def: GameDefinition, n: number): MatchMode | undefined {
   const modes = labModes(def, n);
+  if (n === 2 && modes.includes('direct_duel')) return 'direct_duel';
   for (const m of ['captain_teams', 'direct_duel', 'party_with_duelists', 'free_for_all', 'cooperative'] as MatchMode[]) if (modes.includes(m)) return m;
   return undefined;
 }

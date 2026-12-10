@@ -28,6 +28,18 @@ export interface Ceremony {
   unit?: [string, string];
   /** One line of the game's own, from its result (`metrics.line`: "Funniest build: Sir Beep the Bear"). */
   note?: string;
+  /** The medallists, gold first, when the game names them (`result.podium`). They are not listed in `also` or `scores` again. */
+  podium?: PodiumRow[];
+}
+
+export type Medal = 'gold' | 'silver' | 'bronze';
+export const MEDALS: readonly Medal[] = ['gold', 'silver', 'bronze'];
+export interface PodiumRow {
+  id: PlayerId; medal: Medal;
+  /** The Party points they earned (none in practice). */
+  points?: number;
+  /** The game's note for them (`metrics.podiumTags`: a race time). */
+  tag?: string;
 }
 
 /** The game's own line for its ending: a short string in the result's `metrics.line`, if it has one. */
@@ -47,6 +59,15 @@ export function ceremonyFor(r: GameResult | null | undefined, name: (id: PlayerI
   return c && note ? { ...c, note } : c;
 }
 
+/** The game's note for each medallist (`metrics.podiumTags`), short strings only. */
+const podiumTagsOf = (r: GameResult): Record<PlayerId, string> => {
+  const t = r.metrics?.podiumTags;
+  if (!t || typeof t !== 'object' || Array.isArray(t)) return {};
+  const out: Record<PlayerId, string> = {};
+  for (const [id, v] of Object.entries(t as Record<string, unknown>)) if (typeof v === 'string' && v.trim()) out[id] = v.trim().slice(0, 24);
+  return out;
+};
+
 function ceremonyOf(r: GameResult | null | undefined, name: (id: PlayerId) => string, practice: boolean): Ceremony | null {
   if (!r || r.status === 'cancelled') return null;
   const pts: Record<PlayerId, number> = {};
@@ -56,8 +77,21 @@ function ceremonyOf(r: GameResult | null | undefined, name: (id: PlayerId) => st
   for (const p of r.placements || []) rank[p.playerId] = p.rank;
   const row = (id: PlayerId): CeremonyRow => ({ id, points: pts[id] || 0, ...(score[id] != null ? { score: score[id] } : {}), ...(rank[id] != null ? { rank: rank[id] } : {}) });
   const scored = Object.keys(score).sort((a, b) => (rank[a] ?? 99) - (rank[b] ?? 99) || score[b] - score[a]);
+  // the medallists, when the game names them: the rest of the card leaves them out (they are on the podium)
+  const tags = podiumTagsOf(r);
+  const podiumIds = [...new Set((Array.isArray(r.podium) ? r.podium : []).filter((id) => typeof id === 'string' && id))].slice(0, MEDALS.length);
+  const podium: PodiumRow[] = podiumIds.map((id, i) => ({ id, medal: MEDALS[i], ...(pts[id] ? { points: pts[id] } : {}), ...(tags[id] ? { tag: tags[id] } : {}) }));
+  const onPodium = (id: PlayerId) => podiumIds.includes(id);
   // (two scores are the duel itself, said already in the headline; a board of noughts says nothing)
-  const scores = scored.length > 2 && scored.some((id) => score[id] > 0) ? scored.slice(0, SCORES).map(row) : [];
+  const scores = !(scored.length > 2 && scored.some((id) => score[id] > 0)) ? []
+    : !podium.length ? scored.slice(0, SCORES).map(row)
+    // the rest of the table under the podium, keeping their places (4th, 5th ...)
+    : scored.map((id, i) => ({ ...row(id), rank: rank[id] ?? i + 1 })).filter((x) => !onPodium(x.id)).slice(0, SCORES);
+  const c = ceremonyIn(r, name, pts, row, scores);
+  return c && podium.length ? { ...c, also: c.also.filter((x) => !onPodium(x.id)), podium } : c;
+}
+
+function ceremonyIn(r: GameResult, name: (id: PlayerId) => string, pts: Record<PlayerId, number>, row: (id: PlayerId) => CeremonyRow, scores: CeremonyRow[]): Ceremony {
   // a reason that tells what the loser did ("holding the Gremlin when it went berserk") is said of the loser, by name
   const about = r.duel?.losingDuelistId ?? (r.losers.length === 1 ? r.losers[0] : undefined);
   const why = r.duel?.resolutionReason || r.reason || '';
@@ -109,6 +143,24 @@ export function myEnding(r: GameResult | null | undefined, me: PlayerId, partici
   if (r.losers.includes(me)) return 'lost';
   return r.winners.length ? 'lost' : 'safe';       // nobody won and it was not me who lost
 }
+
+/** The medal this phone's player took, if the game named one for them. */
+export const myMedal = (c: Ceremony | null | undefined, me: PlayerId | undefined): Medal | undefined =>
+  me ? c?.podium?.find((p) => p.id === me)?.medal : undefined;
+
+/** A medallist's phone says the medal instead of its usual line (undefined: the usual line). */
+export function medalLine(c: Ceremony | null | undefined, me: PlayerId | undefined): string | undefined {
+  const m = myMedal(c, me);
+  return m ? `You took ${m}!` : undefined;
+}
+
+/** Whether Party points land on this card (the shared screen chimes for them), a medallist's included. */
+export const pointsLand = (c: Ceremony | null | undefined): boolean =>
+  !!c && [...c.stars, ...c.also, ...(c.podium || [])].some((r) => (r.points || 0) > 0);
+
+/** Whether this phone has something to cheer (it buzzes): its player won, or took a medal. */
+export const cheers = (c: Ceremony | null | undefined, mine: string, me: PlayerId | undefined): boolean =>
+  mine === 'won' || !!myMedal(c, me);
 
 /** A party game's results (Sketch-Off, Whack-an-Elf) as the same ceremony: who won the tie (or the duel) and
  *  goes on to duel, the Party points, everyone's score. `next`: who the tie's winner now duels and for what,

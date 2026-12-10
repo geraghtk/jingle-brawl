@@ -1,0 +1,96 @@
+/* North Pole Snowboard Cross, the knockout's bracket board (ui/snowcross/Bracket.tsx). One set of rules in one
+   unit, --u: on the shared screen a hundredth of the stage's 16:9 picture (the board sits inside .sx-stage, a size
+   container), on a phone 7 px. The shared screen lays the rounds out as columns; a phone stacks them. */
+.sxb { --row: calc(var(--u) * 5.8); display: grid; grid-template-rows: auto minmax(0, 1fr); gap: calc(var(--u) * 1.4); min-width: 0; min-height: 0; box-sizing: border-box; color: #0d1018; font-family: var(--f6-body, system-ui); text-align: left; }
+.sxb-tv { --u: min(1cqh, .5625cqw); width: 100%; height: 100%; }
+.sxb-tv.dense { --row: calc(var(--u) * 5); }
+.sxb-phone { --u: 7px; width: 100%; }
+
+/* the two teams, by their captains: what the bar on every row means */
+.sxb-teams { display: flex; justify-content: center; align-items: center; gap: calc(var(--u) * 2.4); min-width: 0; }
+.sxb-team { display: inline-flex; align-items: center; gap: calc(var(--u) * .9); min-width: 0; padding: calc(var(--u) * .5) calc(var(--u) * 1.6) calc(var(--u) * .5) calc(var(--u) * .8); border-radius: 999px; background: #fff; box-shadow: inset 0 0 0 calc(var(--u) * .3) var(--team); font: 900 calc(var(--u) * 2.2)/1.15 var(--f6-disp, system-ui); white-space: nowrap; }
+.sxb-team i { flex: none; width: calc(var(--u) * 2.2); height: calc(var(--u) * 2.2); border-radius: 50%; background: var(--team); }
+.sxb-team small { flex: none; font: 700 calc(var(--u) * 1.7)/1 var(--f6-body, system-ui); color: #6a7180; }
+
+.sxb-cols { display: grid; gap: calc(var(--u) * 2); min-width: 0; min-height: 0; }
+/* (the headings sit on the boxes: the whole bracket is centred in the room it has, not each column under a far heading) */
+.sxb-tv .sxb-cols { align-content: center; }
+.sxb-tv .sxb-cols { width: 100%; margin: 0 auto; overflow: hidden; padding: calc(var(--u) * .6); box-sizing: border-box; }
+.sxb-tv[data-shape="three"] .sxb-cols { grid-template-columns: minmax(0, 2.3fr) minmax(0, 1.15fr) minmax(0, 1.15fr) minmax(0, .8fr); }
+.sxb-tv[data-shape="two"] .sxb-cols { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1.15fr) minmax(0, .8fr); max-width: calc(var(--u) * 124); }
+.sxb-tv[data-shape="one"] .sxb-cols { grid-template-columns: minmax(0, 1.3fr) minmax(0, .8fr); max-width: calc(var(--u) * 88); }
+.sxb-phone .sxb-cols { grid-template-columns: minmax(0, 1fr); }
+
+.sxb-round { display: grid; grid-template-rows: auto minmax(0, 1fr); gap: calc(var(--u) * 1); min-width: 0; min-height: 0; }
+.sxb-round-head { display: grid; gap: calc(var(--u) * .2); min-width: 0; padding: 0 calc(var(--u) * .6); }
+.sxb-round-head b { font: 900 calc(var(--u) * 2.7)/1.1 var(--f6-disp, system-ui); white-space: nowrap; }
+.sxb-round-head span { font: 700 calc(var(--u) * 1.75)/1.2 var(--f6-body, system-ui); color: #4a5568; white-space: nowrap; overflow: hidden; }
+.sxb-round.now .sxb-round-head b { box-shadow: inset 0 calc(var(--u) * -.9) 0 #ffe08a; justify-self: start; }
+.sxb-heats { display: grid; grid-template-columns: minmax(0, 1fr); gap: calc(var(--u) * 1.4); align-content: center; min-width: 0; min-height: 0; }
+.sxb-tv .sxb-round.across .sxb-heats { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.sxb-phone .sxb-heats { align-content: start; gap: calc(var(--u) * 1.2); }
+.sxb-phone .sxb-round-head span { white-space: normal; }
+
+/* a heat: a box of its riders */
+.sxb-heat, .sxb-rest { display: grid; gap: calc(var(--u) * .5); min-width: 0; padding: calc(var(--u) * .8); border-radius: calc(var(--u) * 1.7); background: #fff; box-shadow: 0 0 0 calc(var(--u) * .2) #d5dbe6, 0 calc(var(--u) * .5) calc(var(--u) * 1.4) rgba(13, 16, 24, .1); }
+.sxb-heat-head { display: flex; align-items: center; justify-content: space-between; gap: calc(var(--u) * 1); min-width: 0; min-height: calc(var(--u) * 2.4); padding: 0 calc(var(--u) * .5); }
+.sxb-heat-head b { min-width: 0; overflow: hidden; white-space: nowrap; font: 900 calc(var(--u) * 1.7)/1.2 var(--f6-disp, system-ui); letter-spacing: .05em; text-transform: uppercase; color: #4a5568; }
+.sxb-chip { flex: none; padding: calc(var(--u) * .3) calc(var(--u) * 1.1); border-radius: 999px; background: #0d1018; color: #fff; font: 900 calc(var(--u) * 1.5)/1.2 var(--f6-disp, system-ui); white-space: nowrap; }
+/* the heat on deck, and the one on the hill */
+.sxb-heat.is-on_deck { box-shadow: 0 0 0 calc(var(--u) * .55) #ffc53d, 0 calc(var(--u) * .8) calc(var(--u) * 2.2) rgba(13, 16, 24, .22); position: relative; z-index: 1; }
+.sxb-heat.is-on_deck .sxb-heat-head b { color: #0d1018; }
+.sxb-heat.is-on_deck .sxb-chip { background: #ffc53d; color: #0d1018; }
+.sxb-heat.is-riding { box-shadow: 0 0 0 calc(var(--u) * .55) #38b6e6, 0 calc(var(--u) * .8) calc(var(--u) * 2.2) rgba(13, 16, 24, .22); }
+.sxb-heat.is-riding .sxb-chip { background: #38b6e6; color: #0d1018; }
+.sxb-heat.is-waiting { background: #f8f9fc; }
+.sxb-phone .sxb-heat.mine { box-shadow: 0 0 0 2px #0d1018, 0 4px 10px rgba(13, 16, 24, .12); }
+.sxb-phone .sxb-heat.mine.is-on_deck { box-shadow: 0 0 0 4px #ffc53d, 0 4px 10px rgba(13, 16, 24, .2); }
+
+/* a rider's row: the team's bar, the face, the name, and how they stand */
+.sxb-row { display: grid; grid-template-columns: calc(var(--u) * .9) calc(var(--u) * 3.8) minmax(0, 1fr) auto; align-items: center; column-gap: calc(var(--u) * .9); height: var(--row); min-width: 0; padding-right: calc(var(--u) * 1.1); box-sizing: border-box; border-radius: calc(var(--u) * 1.1); background: #eef1f6; overflow: hidden; font: 800 calc(var(--u) * 2.4)/1.08 var(--f6-disp, system-ui); }
+.sxb-bar { align-self: stretch; background: var(--team, #c9d2de); }
+.sxb-row .f6-avatar { width: calc(var(--u) * 3.8) !important; height: calc(var(--u) * 3.8) !important; flex: none; }
+.sxb-name { min-width: 0; max-height: 100%; overflow: hidden; }
+.sxb-two { display: block; line-height: 1.05; }
+.sxb-res { display: grid; justify-items: end; gap: calc(var(--u) * .2); white-space: nowrap; }
+.sxb-time { font: 900 calc(var(--u) * 2.1)/1 var(--f6-disp, system-ui); font-variant-numeric: tabular-nums; }
+.sxb-tag { font: 800 calc(var(--u) * 1.5)/1 var(--f6-body, system-ui); font-style: normal; color: #4a5568; }
+.sxb-phone .sxb-tag { font-size: 11.5px; }
+.sxb-row.is-through { background: #fff; box-shadow: inset 0 0 0 calc(var(--u) * .28) #0d1018; }
+.sxb-row.is-through .sxb-tag { color: #0d1018; }
+.sxb-row.is-lucky, .sxb-row.is-holding { background: #fff3cf; }
+.sxb-row.is-lucky { box-shadow: inset 0 0 0 calc(var(--u) * .28) #e0a400; }
+.sxb-row.is-lucky .sxb-tag, .sxb-row.is-holding .sxb-tag { color: #7a5600; }
+.sxb-row.is-holding { outline: calc(var(--u) * .28) dashed #e0a400; outline-offset: calc(var(--u) * -.28); }
+/* knocked out, or never started: still on the board, dimmed */
+.sxb-row.is-out, .sxb-row.is-dns { opacity: .46; }
+.sxb-row.is-gold { background: #ffe9a8; box-shadow: inset 0 0 0 calc(var(--u) * .28) #e0a400; }
+.sxb-row.is-silver { background: #e6ebf2; box-shadow: inset 0 0 0 calc(var(--u) * .28) #9aa6b8; }
+.sxb-row.is-bronze { background: #f6dcc4; box-shadow: inset 0 0 0 calc(var(--u) * .28) #b9722f; }
+.sxb-row.is-gold .sxb-tag, .sxb-row.is-silver .sxb-tag, .sxb-row.is-bronze .sxb-tag { color: #0d1018; text-transform: capitalize; }
+.sxb-row.me { box-shadow: inset 0 0 0 2.5px #0d1018; font-weight: 900; }
+/* a place nobody has yet: quiet */
+.sxb-row.ghost { background: none; box-shadow: inset 0 0 0 calc(var(--u) * .18) #dfe4ec; }
+.sxb-row.ghost .sxb-bar { background: #dfe4ec; }
+.sxb-blank { width: calc(var(--u) * 3.4); height: calc(var(--u) * 3.4); border-radius: 50%; background: #e7ebf2; justify-self: center; }
+.sxb-blank.long { width: 58%; height: calc(var(--u) * 1.3); border-radius: 999px; justify-self: start; }
+
+/* who holds the fastest-loser places while the round is being ridden */
+.sxb-rest { background: #fffaf0; box-shadow: 0 0 0 calc(var(--u) * .2) #f0d48a; align-content: start; }
+.sxb-rest .sxb-heat-head b { color: #7a5600; letter-spacing: .02em; text-transform: none; white-space: normal; }
+.sxb-rest-none { grid-column: 2 / -1; font: 700 calc(var(--u) * 1.8)/1.15 var(--f6-body, system-ui); color: #8a93a3; }
+
+/* the three medals */
+.sxb-podium { gap: calc(var(--u) * .8); }
+.sxb-medal { grid-template-columns: calc(var(--u) * 3.8) calc(var(--u) * 3.8) minmax(0, 1fr); padding-left: calc(var(--u) * .8); }
+.sxb-medal.ghost { grid-template-columns: calc(var(--u) * 3.8) minmax(0, 1fr); }
+.sxb-disc { display: grid; place-items: center; width: calc(var(--u) * 3.6); height: calc(var(--u) * 3.6); border-radius: 50%; background: #c9d2de; color: #0d1018; font: 900 calc(var(--u) * 2)/1 var(--f6-disp, system-ui); box-shadow: inset 0 0 0 calc(var(--u) * .3) rgba(13, 16, 24, .25); }
+.sxb-medal.m-gold .sxb-disc { background: #ffc53d; }
+.sxb-medal.m-bronze .sxb-disc { background: #d99a5e; }
+.sxb-medal.ghost .sxb-disc { opacity: .7; }
+.sxb-medal-word { font: 800 calc(var(--u) * 1.9)/1 var(--f6-body, system-ui); color: #8a93a3; text-transform: capitalize; }
+.sxb-medal.m-gold:not(.ghost) { background: #ffe9a8; }
+.sxb-medal.m-silver:not(.ghost) { background: #e6ebf2; }
+.sxb-medal.m-bronze:not(.ghost) { background: #f6dcc4; }
+/* (a narrow phone: the two teams go one under the other rather than off the edge) */
+.sxb-phone .sxb-teams { flex-wrap: wrap; gap: 6px 10px; }

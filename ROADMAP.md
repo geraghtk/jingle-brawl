@@ -12,6 +12,42 @@ when it is done; what was done is in `CHANGELOG.md`. How the system works is in 
   live page has been fetched, so which shops allow it is unknown.
 - The Setup screen's one Games group (room duels ticked, your own through a card, phone games by who plays), and a
   tied bid settled by one of the ticked phone games instead of a setting of its own.
+- North Pole Snowboard Cross (`docs/games/snowcross.md`), a prototype in the Game Lab, as a duel race and as a
+  team knockout: play both, on real phones for the tilt. For the owner to say about the knockout:
+  - its length: about 6.5 minutes for six to eight riders (five races), 8 for nine to twelve (six) and 9.25 for
+    13 to 16 (seven), where the slowest tenth of events reaches ten minutes. A shorter course for round one would
+    cut it;
+  - 13 to 16 with winners only into pair semi-finals, or the top two into a final of four;
+  - whether a medal the fill-in bot wins should pass to the next rider (today the bot keeps the place and is paid
+    nothing), and whether a rider not home 8 s after the first finisher should have longer;
+  - the final is between team-mates in about half of events, so the duel is settled before it;
+  - the briefing lines and the words on the board, the cards and the result (`eventwords.ts`, `phonewords.ts`).
+  Not built: its rule-page text and Setup card (it is not a
+  registered game yet), its own sound cues, sticker art, a relaxed pace, the video-call rating, a practice of its
+  own, the allowance for its length in the shared balance bands. Not tried: tilt on any real phone, frame rate
+  on a TV browser with the picture split in four, a table above 16. The other three winter-games events are not
+  planned yet.
+- Party points (`ECONOMICS.md`, "Party points" and "Rebalancing"; `npm run analyze:points`). Calls and team-game
+  points both grow with the table, so playing is 71% of points at 6 players and 52% at 15. For the owner to rule
+  on, against a target that is itself a proposal (playing at least 65% of points at every size, the best caller the
+  MVP over the best player in at most one night in ten, and the same mix of points at 6, 10 and 15):
+  - the recommended package: a player is paid for at most 3 correct calls in a night, and a best-of-three team game
+    pays only the round that decides it. It meets the target whatever the callers do, and makes calls a flat bonus
+    at a big table (seven correct calls in ten pay nothing at 15 players);
+  - or the runner-up: a correct call is worth half a point, a quarter at a table of 9 or more, with the same change
+    to the series. Every call still counts, and scores carry halves and quarters;
+  - or another target.
+  No single change meets the target, and neither package is built. Still to say, none of them needed for the
+  target: whether Ring Toss should pay 3, 2, 1 when it settles a tie of three or more, as Whack-an-Elf does;
+  whether duelists take place points (Whack-an-Elf and Sketch-Off pay them, Ring Toss does not); whether level
+  places each take the full place points; whether the player who starts a Reprisal has the point for fighting it,
+  and whether a duel's winner should have more than its loser; whether `partyPrize: none` should also stop the
+  other games' points; whether a room duel or Nutcracker Knockout should pay bystanders anything beyond calls.
+  The model assumes the wheel picks every game evenly, calls made 85% of the time and right 60%, nobody better
+  than anybody else, and players who go on calling when a call pays nothing: real figures for these would sharpen
+  it.
+- Setup's game cards (`web/src/host/Setup.tsx`): the one line on each, the wording on a card's rules sheet, and
+  whether "who plays" is the right way to group them.
 - How many each game holds at a big table (`maxPlayers`: 8 for Mecha Santa, the Conveyor and Elf Tower Wars, 8 for
   Pass the Gremlin, 15 for Sketch-Off; Whack-an-Elf and Ring Toss take everyone), best of three with new crews for
   Mecha Santa, the Conveyor and Elf Tower Wars, and how sitting a game out feels with a real crowd. Not yet tried with people: any
@@ -92,8 +128,7 @@ Together AI and Mistral AI, and the operator's own endpoint with Ollama (`AI_ART
 4. **Change the duel games mid-night.** A host intent (`admin_set_duel_games`) and a small editor in the sidebar;
    today the list is fixed at Setup.
 5. **A line of advice near the end**: chips are worth nothing after the last gift.
-6. **Onboarding.** Setup presets ("Quick party", "Family", "Chaos") over the full form; a 60-second "How to play"
-   on the phone generated from the settings; a demo room against bots.
+6. **Onboarding.** A 60-second "How to play" on the phone generated from the settings; a demo room against bots.
 
 7. **Balance the simulator has found** (`npm run test:balance`; each is a `WANTED` test that flips when it is fixed).
    These are simulated hands, so each wants a look first: is the game unfair, or is the game's `offers()` foolish?
@@ -132,6 +167,12 @@ Together AI and Mistral AI, and the operator's own endpoint with Ollama (`AI_ART
   each game at a big table (the roster in `web/src/core/roster.ts` already takes turns), what scores (the games'
   places, as Party points do now), and whether chips exist at all. The Game Lab already starts any game with no
   duel behind it; this mode is that, with a score kept across games and an ending.
+- Points-only games when a night is running fast (the owner's idea): when there have been few duels for prizes,
+  the room brings in a mini-game played for Party points alone, with no gift or chips behind it. To decide first:
+  what "running fast" is measured by (duels so far against turns played, or the clock), who is asked (the room
+  does it itself, or offers it to the host), how often, which games, and who plays at a big table. A tied bid
+  already starts a game with no duel behind it (`web/src/core/tiegame.ts`), and the points model
+  (`npm run analyze:points`) can say what such games would do to the standings before any is built.
 - Hard-coded colours and inline styles onto the tokens, worst files first; contrast fixes.
 - Allow pinch-zoom on the phone page.
 - Dark mode; a translation layer.

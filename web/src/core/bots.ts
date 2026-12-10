@@ -20,7 +20,7 @@ export const BOT_TICK_MS = 150;
 export const MAX_BOTS = 8;
 
 /** The chance a bot acts on a tick when it has something to press (its reaction time), per game. */
-const PACE: Record<string, number> = { nutcracker_knockout: 0.5, gift_conveyor: 0.3, mecha_santa: 0.4, elf_tower_wars: 0.3, reindeer_ring_toss: 0.12, pass_the_gremlin: 0.12 };
+const PACE: Record<string, number> = { nutcracker_knockout: 0.5, gift_conveyor: 0.3, mecha_santa: 0.4, elf_tower_wars: 0.3, reindeer_ring_toss: 0.12, pass_the_gremlin: 0.12, north_pole_snowboard_cross: 0.6 };
 /** Whack-an-Elf: how long the bots wait for a person to score before they play their own game. */
 export const WHACK_WAIT_MS = 6000;
 

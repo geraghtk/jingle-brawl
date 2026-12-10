@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ceremonyFor, myEnding, myPartyEnding, partyCeremony } from './ceremony';
+import { ceremonyFor, cheers, medalLine, myEnding, myMedal, myPartyEnding, partyCeremony, pointsLand } from './ceremony';
 import type { PartyGame } from '../party';
 import type { GameResult } from './contracts';
 
@@ -71,6 +71,87 @@ describe('the results ceremony: one announcement for every game', () => {
     const r: GameResult = { ...base, status: 'resolved', mode: 'free_for_all', winners: ['a', 'b'], losers: [] };
     expect(ceremonyFor(r, name)!.headline).toBe('Ann and Bob win!');
     expect(ceremonyFor({ ...r, winners: ['a', 'b', 'c', 'd'] }, name)!.headline).toBe('A tie at the top!');
+  });
+});
+
+// A game that names medallists (a knockout race): gold, silver, bronze on a podium, each with their Party
+// points and the game's note for them; the rest of the card does not list them again.
+describe('a podium: the medallists a game names', () => {
+  const race: GameResult = { ...base, status: 'resolved', mode: 'free_for_all', winners: ['c'], losers: ['e'], reason: 'fastest down the hill',
+    podium: ['c', 'a', 'd'],
+    rewards: [{ playerId: 'c', points: 2 }, { playerId: 'c', points: 1 }, { playerId: 'a', points: 2 }, { playerId: 'b', points: 1 }],
+    performance: ['c', 'a', 'd', 'b', 'e'].map((playerId, i) => ({ playerId, score: 50 - i * 10 })),
+    metrics: { podiumTags: { c: '41.2s', a: ' 43.0s ', d: 7, b: '44.9s' } } };
+
+  it('builds the steps from result.podium, gold first, with points summed from the rewards and the tags it can read', () => {
+    const c = ceremonyFor(race, name)!;
+    expect(c.podium).toEqual([
+      { id: 'c', medal: 'gold', points: 3, tag: '41.2s' },
+      { id: 'a', medal: 'silver', points: 2, tag: '43.0s' },
+      { id: 'd', medal: 'bronze' }]);                            // no points earned, a tag that is not text
+    // the headline and the stars are as they were
+    expect(c).toMatchObject({ tone: 'win', headline: 'Cy wins!', sub: 'Fastest down the hill' });
+    expect(c.stars.map((s) => s.id)).toEqual(['c']);
+  });
+
+  it('the medallists are not listed again: not among the others with Party points, not in the scores (which keep their places)', () => {
+    const c = ceremonyFor(race, name)!;
+    expect(c.also.map((x) => x.id)).toEqual(['b']);
+    expect(c.scores.map((x) => [x.id, x.rank])).toEqual([['b', 4], ['e', 5]]);
+  });
+
+  it('a practice round pays nothing: no points on the steps; the tags stay', () => {
+    const c = ceremonyFor(race, name, true)!;
+    expect(c.podium!.map((p) => p.points)).toEqual([undefined, undefined, undefined]);
+    expect(c.podium!.map((p) => p.tag)).toEqual(['41.2s', '43.0s', undefined]);
+  });
+
+  it('a malformed podium or podiumTags is read safely: duplicates, non-ids, a list or a string for tags, more than three', () => {
+    for (const podiumTags of [['41.2s'], '41.2s', null, 5]) expect(ceremonyFor({ ...race, metrics: { podiumTags } }, name)!.podium!.every((p) => p.tag === undefined)).toBe(true);
+    const odd = { ...race, podium: ['a', 'a', 7, '', 'b', 'c', 'd'] as unknown as string[] };
+    expect(ceremonyFor(odd, name)!.podium!.map((p) => [p.id, p.medal])).toEqual([['a', 'gold'], ['b', 'silver'], ['c', 'bronze']]);
+    // two medallists: gold and silver
+    expect(ceremonyFor({ ...race, podium: ['c', 'a'] }, name)!.podium!.map((p) => p.medal)).toEqual(['gold', 'silver']);
+  });
+
+  it("a medallist's phone says the medal; anyone else's line is as it was", () => {
+    const c = ceremonyFor(race, name)!;
+    expect(medalLine(c, 'c')).toBe('You took gold!');
+    expect(medalLine(c, 'a')).toBe('You took silver!');
+    expect(medalLine(c, 'd')).toBe('You took bronze!');
+    expect(myMedal(c, 'd')).toBe('bronze');
+    expect(medalLine(c, 'b')).toBeUndefined();
+    expect(medalLine(c, undefined)).toBeUndefined();
+    expect(myEnding(race, 'b', ['a', 'b', 'c', 'd', 'e'])).toBe('lost');
+    expect(medalLine(ceremonyFor({ ...race, podium: undefined }, name), 'c')).toBeUndefined();
+    expect(JSON.stringify(c)).not.toMatch(/—|—/);
+  });
+
+  it('the shared screen chimes for a medallist\'s points, and a medallist\'s phone cheers though the win was someone else\'s', () => {
+    const medalsOnly = ceremonyFor({ ...race, rewards: [{ playerId: 'a', points: 2 }] }, name)!;
+    expect([...medalsOnly.stars, ...medalsOnly.also].some((r) => r.points > 0)).toBe(false);
+    expect(pointsLand(medalsOnly)).toBe(true);
+    expect(pointsLand(ceremonyFor({ ...race, rewards: [] }, name))).toBe(false);
+    expect(pointsLand(null)).toBe(false);
+    expect(cheers(medalsOnly, 'lost', 'a')).toBe(true);
+    expect(cheers(medalsOnly, 'lost', 'b')).toBe(false);
+    expect(cheers(medalsOnly, 'won', 'b')).toBe(true);
+    expect(cheers(null, 'watched', undefined)).toBe(false);
+  });
+
+  it('a result without a podium gives exactly the ceremony it always did', () => {
+    const r: GameResult = { ...base, status: 'resolved', mode: 'party_with_duelists', winners: ['b'], losers: ['a'],
+      duel: { duelists: ['a', 'b'], winningDuelistId: 'b', losingDuelistId: 'a', resolutionReason: 'more points' },
+      rewards: [{ playerId: 'd', points: 2 }, { playerId: 'c', points: 3 }],
+      performance: [{ playerId: 'a', score: 4 }, { playerId: 'b', score: 9 }, { playerId: 'c', score: 12 }, { playerId: 'd', score: 7 }],
+      placements: [{ playerId: 'c', rank: 1 }, { playerId: 'b', rank: 2 }, { playerId: 'd', rank: 3 }, { playerId: 'a', rank: 4 }] };
+    expect(ceremonyFor(r, name)).toEqual({ tone: 'win', headline: 'Bob wins the duel!', sub: 'More points',
+      stars: [{ id: 'b', points: 0, score: 9, rank: 2 }],
+      also: [{ id: 'c', points: 3, score: 12, rank: 1 }, { id: 'd', points: 2, score: 7, rank: 3 }],
+      scores: [{ id: 'c', points: 3, score: 12, rank: 1 }, { id: 'b', points: 0, score: 9, rank: 2 }, { id: 'd', points: 2, score: 7, rank: 3 }, { id: 'a', points: 0, score: 4, rank: 4 }] });
+    expect(ceremonyFor({ ...r, podium: [] }, name)).toEqual(ceremonyFor(r, name));
+    expect(ceremonyFor({ ...race, podium: undefined }, name)!.podium).toBeUndefined();
+    expect(ceremonyFor({ ...race, podium: undefined }, name)!.scores.map((x) => x.id)).toEqual(['c', 'a', 'd', 'b', 'e']);
   });
 });
 

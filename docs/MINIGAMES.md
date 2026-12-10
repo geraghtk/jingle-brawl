@@ -22,7 +22,7 @@ There are three kinds of game, built differently:
 
 ### Prototypes: the switch
 
-A game can be tried before players get it. No game is a prototype today; the switch is there for the next one.
+A game can be tried before players get it. North Pole Snowboard Cross is the one prototype today (`docs/games/snowcross.md`).
 
 - `preview: true` on a `GameDefinition` keeps it out of `registered()` (`web/src/core/minigames/registry.ts`), which every list of games is made from: Setup, the wheel, the default duel games, the rule pages, the remote-play ratings. `getDef(id)` still finds it, so the runtime and the screens draw one that is running. `previewGames()` lists them, `isPreview(id)` asks.
 - A room's setting `previewGames` (read through `config()`) is the server's own: `sanitizeSettings` drops it from a request, and `Rooms.create` adds it when the server was started with `JB_PREVIEW_GAMES=1` or with the debug API (dev and tests), as it does `fullBots`.
@@ -104,7 +104,7 @@ A result also has `winners`, `losers`, optional `placements`, `performance` (sco
 `handoff()` is the only way a game affects the duel:
 
 1. It claims `currentTurn/arenaHandedOff`, so a second call does nothing.
-2. It pays each reward as Party points (and logs who got what).
+2. It pays each reward as Party points (and logs who got what). A player named more than once (a team's point and a medal) is paid the sum.
 3. If the turn is in `minigame_arena`, it returns to `duel`. Only a `resolved` result with a nominated winner who is one of the duelists sets `duelGameWinner`. Anything else sets `duelGameOutcome` to `no_contest`, and the host picks.
 4. If the ceremony has had its moment, it marks `duelAnnounced`, so the duel is not announced a second time.
 5. A game never moves chips or gifts. The normal duel resolution does, after the hand-off.
@@ -183,7 +183,7 @@ A party game settles a tie (the best-placed tied bidder wins) or a duel (the bet
 
 - Practice only: no hand-off, no rewards, no `teamPairs`, no practice round.
 - The result stays on every screen until the host plays again or goes back to the lobby (`hostAuto` skips the hand-off for a lab game).
-- `labModes(def, n)` says which modes a game can be tried in with `n` players (a duel needs exactly 2, `party_with_duelists` needs 3 or more, teams need 2 or more).
+- `labModes(def, n)` says which modes a game can be tried in with `n` players (a duel needs exactly 2, `party_with_duelists` needs 3 or more, teams need 2 or more). `defaultLabMode` picks teams first, except that two players at a game that is both a duel and a team game get the duel.
 - The real game cannot start while a lab game is on, and a lab game cannot start while something else is going on.
 - `lab_*` are not in `offers()`, so the simulated host never wanders in.
 
@@ -227,7 +227,7 @@ The engines' own tests are `engines.test.ts` (throw engines), `belt.test.ts`, `f
 5. **Phone card.** The card in `web/src/player/<Game>Card.tsx`, added to `ARENA_CARDS` in `web/src/player/GameScreen.tsx`. Use the `.ap` frame (`web/src/ui/arenaPhone.css`, `web/src/ui/arenaPhone.tsx`). A phone not in the game gets `ArenaWatch`.
 6. **TV stage.** `web/src/host/<Game>Stage.tsx`, added to `STAGES` in `web/src/host/ArenaStage.tsx`. Add it to `OWN_START` if it has its own start sound.
 7. **Briefing text.** An entry in `HOW_TO` in `web/src/ui/Briefing.tsx` (a few short lines). Add it to `OWN_OPENING` if it has its own opening.
-8. **Setup line.** Optional: an entry in `GAME_LINE` in `web/src/host/Setup.tsx` gives the picker its own one-line description; without one it shows the first sentence of the game's `rules`.
+8. **Setup card.** An entry in `ABOUT_SECS` in `web/src/core/lengths.ts` (the middle game of `npm run analyze:game -- <id> --table family`) gives its card a length. Optional: an entry in `GAME_LINE` in `web/src/host/Setup.tsx` gives the card its own one-line description; without one it shows the first sentence of the game's `rules`.
 9. **Music.** Check `trackFor` in `web/src/ui/music.ts` picks a fitting track from your view's `stage`, `round`, `sudden` and `endsAt` fields (the fields games share). Add a sound cue in `web/src/ui/sound.ts` if the game needs one.
 10. **Bots and pace.** Add a bot reaction rate to `PACE` in `web/src/core/bots.ts`. Add what "more time" means to `RELAXED` in `web/src/core/minigames/pace.ts` if it helps.
 11. **Tests.** A definition test next to the game (rules, each result status, deadlines, `shiftTime`, hidden information in the projections). Run it through the runtime like `web/src/core/minigames/runtime.test.ts` does. A room test in `server/src/room/` if the server does anything special. An e2e spec in `e2e/` that starts the game as a duel on real pages. A registered game joins the default duel list for the table sizes its modes allow, so these lists of game ids need the new one: `web/src/core/duelgame.test.ts`, `e2e/console-dialogs.spec.js` (the `duel-app-<id>` boxes), `e2e/duel-game.spec.js` and `e2e/lab.spec.js`.

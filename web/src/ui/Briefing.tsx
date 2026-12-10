@@ -2,7 +2,7 @@
 // panel on the TV and every phone; a phone in the game also has the Ready button.
 // The room decides when the game starts (core/minigames/runtime.ts: briefing); this only shows it.
 import { useEffect, useRef, useState } from 'react';
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import type { ArenaView } from '../core/minigames/runtime';
 import type { Game } from '../core/types';
 import { Avatar } from './avatar';
@@ -11,6 +11,8 @@ import { Glyphs } from './icons';
 import { play } from './sound';
 import { startsNow } from './startSound';
 import { screenLine } from './quips/pick';
+import { knockoutHowTo } from './snowcross/phonewords';
+import { SNOWCROSS_ID, snowcrossView } from '../core/minigames/snowcross/view';
 import './motion.css';
 import './arena.css';
 
@@ -53,9 +55,16 @@ export const HOW_TO: Record<string, string[]> = {
   ],
 };
 
-/** The same for the prototype games (the Game Lab only: core/minigames/registry.ts `previewGames`; none today). Kept
- *  apart from `HOW_TO`, whose every line is on the rules page (rulesPages.test.ts); a prototype is not in the rules. */
-export const PREVIEW_HOW_TO: Record<string, string[]> = {};
+/** The same for the prototype games (the Game Lab only: core/minigames/registry.ts `previewGames`). Kept apart from
+ *  `HOW_TO`, whose every line is on the rules page (rulesPages.test.ts); a prototype is not in the rules. North Pole
+ *  Snowboard Cross's lines here are its duel's; its team knockout's come from its plan (ui/snowcross/phonewords.ts `knockoutHowTo`). */
+export const PREVIEW_HOW_TO: Record<string, string[]> = {
+  north_pole_snowboard_cross: [
+    'Race down the hill on the shared screen: tilt your phone to steer, or slide your thumb.',
+    'Lean into the turns. Lean too far and the board skids and slows.',
+    'Press Jump right at the lip of a jump to fly higher and further.',
+  ],
+};
 
 /** True for a moment after the instructions give way to the game: "GO!". */
 export function useGo(lifecycle: string | undefined, instanceId: string | undefined): boolean {
@@ -73,7 +82,7 @@ export function useGo(lifecycle: string | undefined, instanceId: string | undefi
 }
 
 /** Games that open with a word of their own ("Round 1", practice throws): no "GO!" laid over it. */
-export const OWN_OPENING = new Set(['nutcracker_knockout', 'reindeer_ring_toss']);
+export const OWN_OPENING = new Set(['nutcracker_knockout', 'reindeer_ring_toss', 'north_pole_snowboard_cross']);
 
 /** "GO!" across the screen for a moment (it takes no taps: the game under it is already on). */
 export function GoFlash() {
@@ -105,11 +114,16 @@ export interface BriefingProps {
   onFill?: (bot: boolean) => void;
   /** `tv`: over the whole screen; `phone`: the phone's whole screen. */
   where: 'tv' | 'phone';
+  /** Something of the game's own before the start: on a phone that is playing, a choice to make (a rider's look), above
+   *  Ready; on the shared screen, what is being chosen, for the room to watch. */
+  extra?: ReactNode;
 }
 
-export function Briefing({ game, av, label, emoji, rules, now, me, onReady, onFill, where }: BriefingProps) {
+export function Briefing({ game, av, label, emoji, rules, now, me, onReady, onFill, where, extra }: BriefingProps) {
   const b = av.briefing || { ready: [] };
-  const lines = HOW_TO[av.gameId] || PREVIEW_HOW_TO[av.gameId] || rules.split(/(?<=[.!?])\s+/).filter(Boolean);
+  // (North Pole Snowboard Cross's team knockout: how the event works for this field, then how to ride)
+  const knockout = av.gameId === SNOWCROSS_ID && av.mode === 'captain_teams' ? snowcrossView(av.view).event?.plan : undefined;
+  const lines = (knockout && knockoutHowTo(knockout)) || HOW_TO[av.gameId] || PREVIEW_HOW_TO[av.gameId] || rules.split(/(?<=[.!?])\s+/).filter(Boolean);
   const people = av.participants.map((id) => ({ id, p: game.players?.[id] })).filter((x) => !!x.p);
   const isReady = (id: string) => b.ready.includes(id) || !!game.players?.[id]?.isBot;
   const waiting = people.filter((x) => !isReady(x.id) && x.p!.connected !== false);
@@ -162,13 +176,17 @@ export function Briefing({ game, av, label, emoji, rules, now, me, onReady, onFi
   }
 
   return (
-    <div className={`brief brief-${where}${lines.length >= 5 ? " brief-long" : ""}${people.length > 24 ? " brief-crowd brief-mob" : people.length > 12 ? " brief-crowd" : ""}`} role="dialog" aria-label={`How to play ${label}`} data-testid="arena-briefing">
+    <div className={`brief brief-${where}${extra && (where === 'tv' || mine) ? ' brief-with-extra' : ''}${lines.length >= 5 ? " brief-long" : ""}${people.length > 24 ? " brief-crowd brief-mob" : people.length > 12 ? " brief-crowd" : ""}`} role="dialog" aria-label={`How to play ${label}`} data-testid="arena-briefing">
       <div className="brief-card">
         {series && <p className="brief-kicker mo-down" data-testid="briefing-series">{series}</p>}
         <h2 className="brief-title"><Glyphs>{emoji}</Glyphs> {label}</h2>
-        <ol className="brief-how" data-testid="briefing-how">
-          {lines.map((line, i) => <li key={i} style={{ ['--i']: i } as CSSProperties}><span className="brief-n">{i + 1}</span><span>{line}</span></li>)}
-        </ol>
+        {/* the rules: one raised panel with a tab on its top edge, a numbered sticker for each */}
+        <div className="brief-rules">
+          <span className="brief-rules-tag" aria-hidden>How to play</span>
+          <ol className="brief-how" data-testid="briefing-how">
+            {lines.map((line, i) => <li key={i} style={{ ['--i']: i } as CSSProperties}><span className="brief-n">{i + 1}</span><span>{line}</span></li>)}
+          </ol>
+        </div>
         {av.practice && <p className="brief-practice" data-testid="briefing-practice">First a short practice round: it does not count.</p>}
         {fill && !iChoose && <p className="brief-fill-note" data-testid="briefing-fill-note">{helper ? `${nm(fill.captainId)}'s team is one short, so ${helper} is helping.` : `${nm(fill.captainId)}'s team is playing one short.`}</p>}
         {fill && iChoose && (
@@ -179,6 +197,7 @@ export function Briefing({ game, av, label, emoji, rules, now, me, onReady, onFi
               : <button type="button" className="brief-fill-btn brief-fill-bot" data-testid="briefing-fill-bot" onClick={() => onFill?.(true)}>Bring the bot helper back</button>}
           </div>
         )}
+        {(where === 'tv' || mine) && extra && <div className="brief-extra">{extra}</div>}
         <ul className="brief-roster" aria-label="Who is ready">
           {people.map(({ id, p }, i) => (
             <li key={id} style={{ ['--i']: i } as CSSProperties} className={`${isReady(id) ? 'ready' : p!.connected === false ? 'away' : ''}`} data-testid={`briefing-player-${id}`}>

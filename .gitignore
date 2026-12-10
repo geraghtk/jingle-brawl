@@ -25,6 +25,7 @@ env/
 !tools/art/village/*.json
 !tools/art/village/streets/*.json
 !web/public/art/wheel/rim.json
+!web/public/art/snowcross/*.json
 !tsconfig.json
 !server/tsconfig.json
 

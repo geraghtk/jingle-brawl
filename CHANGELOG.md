@@ -4,6 +4,42 @@ What was built and decided, newest first. This is the only place the project's h
 docs describe the code as it is. Dates are when the work was done; "Kevin" is the owner and his calls are
 marked as such. The product was renamed YuleDuel on 2026-11-23 (the repo folder is still `jingle-brawl`).
 
+## 2026-12-10
+
+- North Pole Snowboard Cross as a team knockout (Kevin: "like an olympic event"; the fastest loser takes a spare
+  place, not a bot; teams only for now). The slope engine carries two to four riders with the two-rider race pinned
+  by golden tests; bracket rules; the event inside one game; the bracket board and the call on the shared screen; a
+  card for every place a rider can be on the phone; a podium on the shared ending. A game's reward lines for one
+  player are now added up (a second line used to replace the first).
+- Kevin's calls on it the same day: medals pay 3, 2, 1; with four on the hill a four-way split should be rare, so
+  the picture splits by pack and riders near each other share a panel; six to eight riders ride two heats of three
+  or four with the top two through to pair semi-finals (five races, about six and a half minutes, where pairs took
+  eight to nine and a half).
+- A points model (`npm run analyze:points`), asked for by Kevin, who wanted it to say whether the ways of scoring
+  need rebalancing: whole games at 6, 10 and 15 players with calls and phone games on, the real knockout in it, and
+  the same games re-priced under other rules. Calls are the biggest source of Party points and grow with the table;
+  it recommends two rule changes, in `ECONOMICS.md` and `ROADMAP.md`. No rule was changed.
+- Landing page: a band under the four steps that says the score is its own race (Kevin picked "Lose the gift, win
+  the..." and the line; "party", not "night", for the copy guard), with a link to the rule page's score section.
+- The shared screen's instructions card ran off the bottom at 1920x1080 (Elf Tower Wars): its width was capped in
+  pixels. Found by the audit.
+- Kevin wants the room to bring in points-only games when a game is running fast: in `ROADMAP.md`, not built.
+
+## 2026-12-08
+
+- North Pole Snowboard Cross, a prototype in the Game Lab (Kevin's idea: the first event of a four-event winter
+  games for two teams): a slope engine, courses generated from a seed, a three.js stage with a split picture, tilt
+  steering with a slider fallback, a Jump graded by timing, riders chosen on the phone.
+
+- Setup: the four presets are gone. Each kind of game on phones (the whole table, two teams, the two duellists)
+  has its own count and All / None instead.
+
+## 2026-12-07
+
+- Setup: the games on phones are picture cards (sticker, one line, how long, a switch, a rules sheet), and four
+  presets sit above the groups. Kevin picked the names (House special, Kids and grandparents, In a hurry, Anything
+  goes), a tick list for the room duels, and presets that reach games, pace and practice.
+
 ## 2026-12-06
 
 - Landing page: Kevin dropped "Game on, no gifts needed" from the facts strip for now; three facts again.

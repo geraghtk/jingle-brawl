@@ -1179,3 +1179,28 @@ test('a defender who keeps the gift: nothing changes hands, so nothing says to h
     await cleanup();
   }
 });
+
+// The shared screen's instructions card was capped in pixels, so on a 1920x1080 screen the rules wrapped into more
+// rows than on a small one and the card ran off the bottom of the picture (Elf Tower Wars: three long rules).
+test('the instructions card stays inside the shared screen at 1920x1080 and in a short wide window', async ({ browser }) => {
+  test.setTimeout(120000);
+  const r = await H.createGame(browser, { 'ready-check': 'on' });
+  const { contexts } = await H.joinPlayers(browser, r.roomCode, ['Alice', 'Bob']);
+  const tvs = [];
+  try {
+    for (const viewport of [{ width: 1920, height: 1080 }, { width: 1366, height: 650 }]) tvs.push({ viewport, ...(await H.openTv(browser, r.roomCode, { viewport })) });
+    await H.labStart(r.host, 'elf_tower_wars', { bots: 2 });
+    for (const { tv, viewport } of tvs) {
+      const card = tv.getByTestId('arena-briefing').locator('.brief-card');
+      await expect(card).toBeVisible();
+      await expect(tv.getByTestId('briefing-how').locator('li')).toHaveCount(3);
+      await tv.waitForTimeout(600);                                   // (the card's arrival has settled)
+      const box = await card.boundingBox();
+      expect(box.y, `${viewport.width}x${viewport.height}: top`).toBeGreaterThanOrEqual(0);
+      expect(box.y + box.height, `${viewport.width}x${viewport.height}: bottom`).toBeLessThanOrEqual(viewport.height);
+      expect(box.x + box.width, `${viewport.width}x${viewport.height}: right`).toBeLessThanOrEqual(viewport.width);
+    }
+  } finally {
+    await Promise.all([r.hostCtx, ...tvs.map((t) => t.ctx), ...contexts].map((c) => c.close().catch(() => {})));
+  }
+});

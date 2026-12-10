@@ -1,0 +1,63 @@
+/* North Pole Snowboard Cross's knockout on a phone (player/SnowcrossEventCard.tsx): the .ap frame on the game's
+   snow, one status card in the rider's team colour, then the compact bracket under it (the body scrolls when the
+   bracket is long; the bar stays). On deck the card is the team colour itself, with the count to the gate and the
+   live lean gauge. The controller's own line about what a ride is for is `.sx-stake`. */
+.sx-ev { background: linear-gradient(#eef3fb, #dbe5f4); color: #1d2a3a; }
+.sx-ev.watching { --team: #1d2a3a; }
+.sx-ev-body { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 12px; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding-bottom: 4px; }
+
+.sx-ev-hero { flex: none; display: grid; justify-items: center; gap: 10px; padding: 18px 16px 16px; border-radius: 24px; border-top: 6px solid var(--team); background: #fff; box-shadow: 0 8px 24px rgba(29, 42, 58, .12); text-align: center; }
+.sx-ev-icon { display: grid; place-items: center; width: 64px; height: 64px; border-radius: 20px; background: color-mix(in srgb, var(--team) 14%, #fff); }
+.sx-ev-icon img { width: 46px; height: 46px; }
+.sx-ev-head { margin: 0; font: 900 clamp(26px, 8.4vw, 34px)/1.1 var(--f6-disp, system-ui); text-wrap: balance; }
+.sx-ev-sub { margin: 0; max-width: 24em; font: 700 clamp(15px, 4.4vw, 17px)/1.35 var(--f6-body, system-ui); color: #33415a; text-wrap: balance; }
+.sx-ev-stake { margin: 0; max-width: 26em; padding: 8px 12px; border-radius: 14px; background: #1d2a3a; color: #fff; font: 800 14px/1.35 var(--f6-body, system-ui); text-wrap: balance; }
+.sx-ev-next { margin: 0; max-width: 26em; font: 600 14px/1.4 var(--f6-body, system-ui); color: #4a5568; text-wrap: balance; }
+
+/* the riders of a heat, in lane order */
+.sx-ev-riders { display: flex; justify-content: center; gap: 8px; width: 100%; margin: 0; padding: 0; list-style: none; }
+.sx-ev-riders li { flex: 1 1 0; min-width: 0; max-width: 132px; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 6px 6px; border-radius: 16px; border-bottom: 4px solid var(--rider); background: #f2f6fc; }
+.sx-ev-riders li.me { background: color-mix(in srgb, var(--rider) 16%, #fff); box-shadow: inset 0 0 0 2px var(--rider); }
+.sx-ev-rider-name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 800 13px/1.2 var(--f6-disp, system-ui); }
+.sx-ev-lane { font: 800 11px/1.2 var(--f6-disp, system-ui); text-transform: uppercase; letter-spacing: .05em; opacity: .7; }
+
+/* on deck: the whole card is the team's colour, the count is big, the gauge is live */
+.sx-ev-hero.is-on_deck { border-top: 0; background: var(--team); color: #fff; box-shadow: 0 10px 28px color-mix(in srgb, var(--team) 40%, transparent); }
+.is-on_deck .sx-ev-icon { display: none; }   /* (the count is the picture here, and the gauge needs the room) */
+.is-on_deck .sx-ev-sub { color: rgba(255, 255, 255, .92); }
+.is-on_deck .sx-ev-stake { background: rgba(13, 16, 24, .28); }
+.is-on_deck .sx-ev-next { color: rgba(255, 255, 255, .88); }
+.is-on_deck .sx-ev-riders li { background: rgba(255, 255, 255, .94); color: #1d2a3a; }
+.is-on_deck .sx-ev-riders li.me { background: #fff; box-shadow: 0 0 0 3px #fff, inset 0 0 0 2px var(--rider); }
+.sx-ev-count { display: flex; align-items: baseline; justify-content: center; gap: 10px; }
+.sx-ev-count b { font: 900 clamp(56px, 20vw, 84px)/1 var(--f6-disp, system-ui); font-variant-numeric: tabular-nums; }
+.sx-ev-count span { font: 800 15px/1.2 var(--f6-disp, system-ui); text-transform: uppercase; letter-spacing: .06em; opacity: .9; }
+.sx-ev-count.soon b { color: #ffc21a; }
+.sx-ev-lean { display: grid; gap: 6px; justify-items: stretch; width: 100%; padding: 8px; box-sizing: border-box; border-radius: 22px; background: rgba(13, 16, 24, .18); }
+.sx-ev-lean .sx-gauge { height: 72px; }
+.sx-ev-lean .sx-gauge.slide { height: 88px; }
+.sx-ev-lean .sx-cell.on { background: #fff; color: var(--team); }
+.sx-ev-lean .sx-cell.over.on { background: #ff3b5c; color: #fff; }
+.sx-ev-lean .sx-how { color: rgba(255, 255, 255, .92); }
+.sx-ev-lean .sx-link { color: #fff; }
+.sx-ev-lean .sx-ev-tilt { justify-self: center; }
+
+/* an iPhone that needs a tap before tilt can be read */
+.sx-ev-tilt { min-height: 44px; padding: 10px 18px; border: 0; border-radius: 999px; background: #ffc21a; color: #1d2a3a; font: 900 15px/1.2 var(--f6-disp, system-ui); box-shadow: 0 4px 0 rgba(13, 16, 24, .22); cursor: pointer; }
+
+/* the other states: a quiet word of colour on the icon only */
+.is-through .sx-ev-icon, .is-lucky .sx-ev-icon { background: #dff5ec; }
+.is-missed .sx-ev-icon, .is-out .sx-ev-icon { background: #eef1f6; }
+
+.sx-ev-bracket { flex: none; }
+
+/* the controller's line about what this ride is for (player/SnowcrossCard.tsx) */
+.sx-stake { flex: none; margin: 0; padding: 6px 10px; border-radius: 12px; background: rgba(29, 42, 58, .08); text-align: center; font: 800 13px/1.3 var(--f6-body, system-ui); color: #1d2a3a; }
+
+@media (max-height: 640px) {
+  .sx-ev-hero { gap: 7px; padding: 12px 12px 12px; }
+  .sx-ev-icon { width: 48px; height: 48px; border-radius: 16px; }
+  .sx-ev-icon img { width: 34px; height: 34px; }
+  .sx-ev-count b { font-size: clamp(44px, 15vw, 64px); }
+  .sx-ev-lean .sx-gauge { height: 60px; }
+}

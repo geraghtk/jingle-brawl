@@ -14,7 +14,7 @@ import type { Rng } from '../core/rng';
 import { apply, NOW, table } from '../core/testkit';
 import { Tx } from '../core/tx';
 import { assignTeams } from '../core/minigames/engines/teams';
-import type { MatchMode } from '../core/minigames/contracts';
+import type { GameResult, MatchMode } from '../core/minigames/contracts';
 import { getDef } from '../core/minigames/registry';
 import { arenaAct, arenaDeadline, arenaOf, arenaOffers, startArena } from '../core/minigames/runtime';
 import type { Game, PlayerId } from '../core/types';
@@ -87,6 +87,8 @@ export interface SimGame {
   winners: PlayerId[]; losers: PlayerId[];
   /** The points the result gave each player (its rewards). */
   rewards: Record<PlayerId, number>;
+  /** The game's own result, whole (absent: it never ended). The points model deals these out again (`points-pool.ts`). */
+  result?: GameResult;
   /** The game's clock from start to end, ms. */
   ms: number;
   /** What the game itself reported about the match (its result's metrics). */
@@ -108,6 +110,62 @@ const personOf = (o: SimOptions, seat: number, id: PlayerId, team: 0 | 1 | null,
   const list = typeof p === 'string' ? TABLES[p].map((n): Person => PEOPLE[n]) : p;
   return list[(team != null ? place : seat < 2 ? 0 : seat - 1) % list.length];
 };
+
+/** The game in `game`'s arena, played to its end by simulated people (`simGame` starts one and plays it here; a whole
+ *  night plays the one the room started: sim/points.ts). `ids`: who presses, in seat order (a bot filling in on a short
+ *  team is one of them, though it is not at the table); `rng` is the game's dice, `who` the people's. */
+export function playArena(game: Game, o: {
+  ids: PlayerId[]; people: Record<PlayerId, Person>; teamOf: (id: PlayerId) => 0 | 1 | null; rng: Rng; who: Rng;
+  choose?: SimOptions['choose']; watch?: SimOptions['watch']; note?: (now: number, plan: { events?: { text: string }[] }) => void; maxMs?: number;
+}): { game: Game; now: number; presses: Record<PlayerId, number>; refused: number; fumbles: number } {
+  let g = game;
+  const r = o.rng, who = o.who, { ids, people, teamOf } = o, note = o.note ?? (() => {});
+  const ctx = (now: number) => ({ now, rng: r });
+  const pressAt: Record<PlayerId, number> = {}, awayUntil: Record<PlayerId, number> = {}, presses: Record<PlayerId, number> = Object.fromEntries(ids.map((id) => [id, 0]));
+  let refused = 0, fumbles = 0, now = NOW;
+  const STEP = 100, maxMs = o.maxMs ?? 600_000;
+  for (; now < NOW + maxMs && !arenaOf(g)!.result; now += STEP) {
+    // phones that drop out and come back
+    for (const id of ids) {
+      const d = people[id].drop;
+      if (!d) continue;
+      const out = now - NOW >= d.at && now - NOW < d.at + d.for;
+      if (g.players?.[id] && (g.players[id].connected === false) !== out) g = { ...g, players: { ...g.players, [id]: { ...g.players![id], connected: !out } } };
+    }
+    for (let i = 0; i < 50 && !arenaOf(g)!.result; i++) {
+      const d = [...arenaOf(g)!.deadlines].sort((x, y) => x.at - y.at)[0];
+      if (!d || d.at > now) break;
+      const plan = arenaDeadline(g, d.id, ctx(d.at)); note(d.at, plan);
+      const was = g;
+      g = apply(g, plan);
+      o.watch?.({ at: d.at, before: arenaOf(was)!.state, after: arenaOf(g)!.state });
+    }
+    if (arenaOf(g)!.result) break;
+    // (which end of the table presses first is tossed for each step: a seat that always pressed first would always be
+    // the one seen coming, and taking turns by the clock would hand every whole second to the same seat)
+    for (const id of who() < 0.5 ? ids : [...ids].reverse()) {
+      const me = people[id];
+      if (g.players?.[id]?.connected === false) { delete pressAt[id]; continue; }
+      if (me.lapse && now >= (awayUntil[id] || 0) && who() < (me.lapse * STEP) / 1000) { awayUntil[id] = now + (me.lapseMs ?? 2000); delete pressAt[id]; }
+      if (now < (awayUntil[id] || 0)) continue;
+      if (pressAt[id] != null && now < pressAt[id]) continue;        // (still reacting: they look again when their hand lands)
+      const all = arenaOffers(g, id, now, r, me.skill != null ? (Math.min(5, Math.max(1, Math.round(me.skill))) - 1) / 4 : undefined);
+      const os = o.choose ? o.choose(all, id, teamOf(id), { game: g, state: arenaOf(g)!.state, now, rng: who }) : all;
+      if (!os.length) { delete pressAt[id]; continue; }
+      if (pressAt[id] == null) { pressAt[id] = now + me.react * (1 - (me.spread ?? 1) / 2 + (me.spread ?? 1) * who()); continue; }
+      delete pressAt[id];
+      if (me.slip && who() < me.slip) { fumbles += 1; continue; }
+      const action = os[Math.floor(who() * os.length)];
+      const plan = arenaAct(g, id, { action }, ctx(now));
+      if (plan.error) { refused += 1; continue; }
+      note(now, plan); presses[id] += 1;
+      const was = g;
+      g = apply(g, plan);
+      o.watch?.({ at: now, who: id, action, before: arenaOf(was)!.state, after: arenaOf(g)!.state });
+    }
+  }
+  return { game: g, now, presses, refused, fumbles };
+}
 
 /** One game. */
 export function simGame(o: SimOptions): SimGame {
@@ -133,56 +191,15 @@ export function simGame(o: SimOptions): SimGame {
   if (started.error) throw new Error(started.error);
   const first = tx.plan(); note(NOW, first);
   g = apply(g, first);
-  const ctx = (now: number) => ({ now, rng: r });
-  const pressAt: Record<PlayerId, number> = {}, awayUntil: Record<PlayerId, number> = {}, presses: Record<PlayerId, number> = Object.fromEntries(ids.map((id) => [id, 0]));
-  let refused = 0, fumbles = 0, now = NOW;
-  const STEP = 100, maxMs = o.maxMs ?? 600_000;
-  for (; now < NOW + maxMs && !arenaOf(g)!.result; now += STEP) {
-    // phones that drop out and come back
-    for (const id of ids) {
-      const d = people[id].drop;
-      if (!d) continue;
-      const out = now - NOW >= d.at && now - NOW < d.at + d.for;
-      if ((g.players![id].connected === false) !== out) g = { ...g, players: { ...g.players, [id]: { ...g.players![id], connected: !out } } };
-    }
-    for (let i = 0; i < 50 && !arenaOf(g)!.result; i++) {
-      const d = [...arenaOf(g)!.deadlines].sort((x, y) => x.at - y.at)[0];
-      if (!d || d.at > now) break;
-      const plan = arenaDeadline(g, d.id, ctx(d.at)); note(d.at, plan);
-      const was = g;
-      g = apply(g, plan);
-      o.watch?.({ at: d.at, before: arenaOf(was)!.state, after: arenaOf(g)!.state });
-    }
-    if (arenaOf(g)!.result) break;
-    // (which end of the table presses first is tossed for each step: a seat that always pressed first would always be
-    // the one seen coming, and taking turns by the clock would hand every whole second to the same seat)
-    for (const id of who() < 0.5 ? ids : [...ids].reverse()) {
-      const me = people[id];
-      if (g.players![id].connected === false) { delete pressAt[id]; continue; }
-      if (me.lapse && now >= (awayUntil[id] || 0) && who() < (me.lapse * STEP) / 1000) { awayUntil[id] = now + (me.lapseMs ?? 2000); delete pressAt[id]; }
-      if (now < (awayUntil[id] || 0)) continue;
-      if (pressAt[id] != null && now < pressAt[id]) continue;        // (still reacting: they look again when their hand lands)
-      const all = arenaOffers(g, id, now, r, me.skill != null ? (Math.min(5, Math.max(1, Math.round(me.skill))) - 1) / 4 : undefined);
-      const os = o.choose ? o.choose(all, id, teamOf(id), { game: g, state: arenaOf(g)!.state, now, rng: who }) : all;
-      if (!os.length) { delete pressAt[id]; continue; }
-      if (pressAt[id] == null) { pressAt[id] = now + me.react * (1 - (me.spread ?? 1) / 2 + (me.spread ?? 1) * who()); continue; }
-      delete pressAt[id];
-      if (me.slip && who() < me.slip) { fumbles += 1; continue; }
-      const action = os[Math.floor(who() * os.length)];
-      const plan = arenaAct(g, id, { action }, ctx(now));
-      if (plan.error) { refused += 1; continue; }
-      note(now, plan); presses[id] += 1;
-      const was = g;
-      g = apply(g, plan);
-      o.watch?.({ at: now, who: id, action, before: arenaOf(was)!.state, after: arenaOf(g)!.state });
-    }
-  }
+  const played = playArena(g, { ids, people, teamOf, rng: r, who, choose: o.choose, watch: o.watch, note, maxMs: o.maxMs });
+  g = played.game;
+  const { now, presses, refused, fumbles } = played;
   const a = arenaOf(g)!, res = a.result;
   const w = res?.status === 'resolved' ? res.duel?.winningDuelistId : undefined;
   return {
     gameId: o.gameId, mode, seed: o.seed, ended: !!res, status: res?.status || 'never ended', reason: res?.reason || 'never ended',
     winner: w === 'p1' ? 'A' : w === 'p2' ? 'B' : null, winners: res?.winners || [], losers: res?.losers || [],
-    rewards: Object.fromEntries((res?.rewards || []).map((x) => [x.playerId, x.points])), ms: now - NOW, metrics: (res?.metrics as Record<string, unknown>) || {}, state: a.state,
+    rewards: Object.fromEntries((res?.rewards || []).map((x) => [x.playerId, x.points])), ms: now - NOW, metrics: (res?.metrics as Record<string, unknown>) || {}, state: a.state, ...(res ? { result: res } : {}),
     teams, presses, refused, fumbles, ...(o.trace ? { trace } : {}),
   };
 }

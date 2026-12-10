@@ -68,3 +68,45 @@
 .cer-tv .cer-card:has(.cer-stakes) { gap: 1.6vh; padding-top: 3.4vh; padding-bottom: 3vh; }
 .cer-tv .cer-card:has(.cer-stakes) .cer-person .f6-avatar { width: 10vh !important; height: 10vh !important; }
 .cer-tv .cer-card:has(.cer-stakes) .cer-headline { font-size: clamp(34px, 7.4vh, 92px); }
+
+/* the podium: a game that names medallists (core/minigames/ceremony.ts `podium`). Silver left, gold in the
+   middle and tallest, bronze right (the DOM is gold first: `order` places them); the recap's podium colours */
+.cer { --cer-gold: #ffc53d; --cer-silver: #dfe6ee; --cer-bronze: #f0a26b; }
+.cer-podium { list-style: none; margin: 0; padding: 0; display: flex; align-items: flex-end; justify-content: center; gap: 8px; width: 100%; max-width: 420px; border-bottom: 3px solid #1d2a3a; }
+.cer-step { order: 2; flex: 0 1 33%; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 3px; }
+.cer-step.silver { order: 1; }
+.cer-step.bronze { order: 3; }
+.cer-podium.n1 .cer-step { flex-basis: 45%; }
+.cer-step .f6-avatar { width: 44px !important; height: 44px !important; box-shadow: 0 0 0 3px #fff, 0 3px 0 rgba(29, 42, 58, .18); }
+.cer-step.gold .f6-avatar { width: 58px !important; height: 58px !important; box-shadow: 0 0 0 3px var(--cer-gold), 0 3px 0 rgba(29, 42, 58, .18); }
+.cer-step .cer-name { max-width: 100%; font-size: 13px; }
+.cer-step-tag { max-width: 100%; box-sizing: border-box; padding: 1px 8px; border-radius: 999px; background: #eef4fb; font: 800 11px/1.3 var(--f6-disp, system-ui); color: #4a5568; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cer-step-block { width: 100%; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 6px 4px; margin-top: 2px; border-radius: 12px 12px 0 0; color: #1d2a3a; box-shadow: inset 0 -5px 0 rgba(13, 16, 24, .12), inset 0 2px 0 rgba(255, 255, 255, .55); }
+.cer-step.gold .cer-step-block { height: 76px; background: linear-gradient(#ffd56b, var(--cer-gold)); }
+.cer-step.silver .cer-step-block { height: 60px; background: linear-gradient(#f2f6fa, var(--cer-silver)); }
+.cer-step.bronze .cer-step-block { height: 50px; background: linear-gradient(#f7b98c, var(--cer-bronze)); }
+.cer-medal { font: 900 13px/1 var(--f6-disp, system-ui); letter-spacing: .08em; text-transform: uppercase; }
+.cer-step .cer-points { font-size: 12px; padding: 1px 7px; }
+/* a medallist's phone: the pill in their medal's colour */
+.cer-mine-gold { background: var(--cer-gold); }
+.cer-mine-silver { background: var(--cer-silver); }
+.cer-mine-bronze { background: var(--cer-bronze); }
+/* the big screen, in the picture's units */
+.cer-tv .cer-podium { max-width: calc(var(--tvu, 1vh) * 100); gap: calc(var(--tvu, 1vh) * 1.6); border-bottom-width: calc(var(--tvu, 1vh) * .5); }
+.cer-tv .cer-step { gap: calc(var(--tvu, 1vh) * .6); }
+.cer-tv .cer-step .f6-avatar { width: calc(var(--tvu, 1vh) * 9) !important; height: calc(var(--tvu, 1vh) * 9) !important; box-shadow: 0 0 0 calc(var(--tvu, 1vh) * .5) #fff, 0 calc(var(--tvu, 1vh) * .6) 0 rgba(29, 42, 58, .18); }
+.cer-tv .cer-step.gold .f6-avatar { width: calc(var(--tvu, 1vh) * 12) !important; height: calc(var(--tvu, 1vh) * 12) !important; box-shadow: 0 0 0 calc(var(--tvu, 1vh) * .5) var(--cer-gold), 0 calc(var(--tvu, 1vh) * .6) 0 rgba(29, 42, 58, .18); }
+.cer-tv .cer-step .cer-name { font-size: clamp(14px, calc(var(--tvu, 1vh) * 2.6), 30px); max-width: 100%; }
+.cer-tv .cer-step-tag { font-size: clamp(11px, calc(var(--tvu, 1vh) * 1.8), 20px); padding: calc(var(--tvu, 1vh) * .2) calc(var(--tvu, 1vh) * 1); }
+.cer-tv .cer-step-block { gap: calc(var(--tvu, 1vh) * .6); padding: calc(var(--tvu, 1vh) * .8) calc(var(--tvu, 1vh) * .6); border-radius: calc(var(--tvu, 1vh) * 1.8) calc(var(--tvu, 1vh) * 1.8) 0 0; box-shadow: inset 0 calc(var(--tvu, 1vh) * -1) 0 rgba(13, 16, 24, .12), inset 0 calc(var(--tvu, 1vh) * .4) 0 rgba(255, 255, 255, .55); }
+.cer-tv .cer-step.gold .cer-step-block { height: calc(var(--tvu, 1vh) * 13); }
+.cer-tv .cer-step.silver .cer-step-block { height: calc(var(--tvu, 1vh) * 10.5); }
+.cer-tv .cer-step.bronze .cer-step-block { height: calc(var(--tvu, 1vh) * 8); }
+.cer-tv .cer-medal { font-size: clamp(12px, calc(var(--tvu, 1vh) * 2.2), 26px); }
+.cer-tv .cer-step .cer-points { font-size: clamp(12px, calc(var(--tvu, 1vh) * 2.2), 26px); padding: calc(var(--tvu, 1vh) * .2) calc(var(--tvu, 1vh) * 1.1); }
+/* with the stakes on the big screen: a lower podium, so the card stays on the screen */
+.cer-tv .cer-card:has(.cer-stakes) .cer-step .f6-avatar { width: calc(var(--tvu, 1vh) * 7.5) !important; height: calc(var(--tvu, 1vh) * 7.5) !important; }
+.cer-tv .cer-card:has(.cer-stakes) .cer-step.gold .f6-avatar { width: calc(var(--tvu, 1vh) * 10) !important; height: calc(var(--tvu, 1vh) * 10) !important; }
+.cer-tv .cer-card:has(.cer-stakes) .cer-step.gold .cer-step-block { height: calc(var(--tvu, 1vh) * 10.5); }
+.cer-tv .cer-card:has(.cer-stakes) .cer-step.silver .cer-step-block { height: calc(var(--tvu, 1vh) * 8.5); }
+.cer-tv .cer-card:has(.cer-stakes) .cer-step.bronze .cer-step-block { height: calc(var(--tvu, 1vh) * 7); }

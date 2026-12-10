@@ -423,3 +423,67 @@ test('the wheel is the moment: it takes most of the shared screen while it spins
     for (const c of contexts) await c.close();
   }
 });
+
+test('Setup, the game cards: a whole kind of game goes in or out in one press, a card opens the rules, and the room gets what was ticked', async ({ browser }) => {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });   // a phone: the cards are one column and nothing runs off the side
+  const host = await ctx.newPage();
+  const errors = [];
+  host.on('pageerror', (e) => errors.push(String(e)));
+  try {
+    await host.goto(`${H.BASE}/host.html`);
+    const box = (id) => host.locator(`#setting-duel-app-${id}`);
+    await expect(host.locator('[data-testid^=preset-]')).toHaveCount(0);
+    await host.getByTestId('setup-open-all').click();
+    await expect(host.locator('[data-game-card]')).toHaveCount(9);
+    for (const card of await host.locator('[data-game-card]').all()) {
+      await expect(card.locator('.gc-pic')).toHaveJSProperty('complete', true);
+      expect(await card.locator('.gc-pic').evaluate((i) => i.naturalWidth), await card.getAttribute('data-game-card')).toBeGreaterThan(0);
+      await expect(card.locator('.sg-tag').first()).toHaveText(/^(Under a minute|About \d minutes?)$/);
+    }
+    await expect(host.getByTestId('duel-app-needs-mecha_santa')).toHaveText('Shared screen');
+    expect(await host.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+
+    // each kind says how many of its games are in, and goes out or in whole
+    await expect(host.getByTestId('kind-count-everyone')).toHaveText('4 of 4 in');
+    await expect(host.getByTestId('kind-count-two')).toHaveText('1 of 2 in');                // (AI Art Critic starts out)
+    await host.getByTestId('kind-none-teams').click();
+    for (const id of ['gift_conveyor', 'mecha_santa', 'elf_tower_wars']) await expect(box(id), id).not.toBeChecked();
+    for (const id of ['whack_elf', 'sketch_off', 'pass_the_gremlin', 'reindeer_ring_toss', 'nutcracker_knockout']) await expect(box(id), id).toBeChecked();
+    await expect(host.getByTestId('kind-count-teams')).toHaveText('0 of 3 in');
+    await expect(host.getByTestId('setup-summary-games')).toContainText('5 on your phones');
+    await box('gift_conveyor').check();
+    await expect(host.getByTestId('kind-count-teams')).toHaveText('1 of 3 in');
+    await host.getByTestId('kind-none-two').click();
+    await host.getByTestId('kind-all-two').click();                                          // ("All" leaves AI Art Critic as the host set it)
+    await expect(box('nutcracker_knockout')).toBeChecked();
+    await expect(box('draw_off')).not.toBeChecked();
+    await box('draw_off').check();
+    await host.getByTestId('kind-none-two').click();                                         // ("None" takes it out with the rest)
+    await expect(box('draw_off')).not.toBeChecked();
+    await expect(host.getByTestId('kind-count-two')).toHaveText('0 of 2 in');
+    await host.getByTestId('kind-all-teams').click();
+    await expect(host.getByTestId('kind-count-teams')).toHaveText('3 of 3 in');
+    await host.getByTestId('kind-none-teams').click();
+    await box('gift_conveyor').check();
+
+    // a card opens the game's rules and the facts a host chooses by
+    await host.getByTestId('game-rules-gift_conveyor').click();
+    const sheet = host.getByTestId('game-sheet');
+    await expect(sheet).toContainText('The Great Gift Conveyor');
+    await expect(sheet).toContainText('Two teams');
+    await expect(sheet).toContainText('About 2 minutes');
+    await expect(sheet).toContainText('Fine on a call');
+    await host.keyboard.press('Escape');
+    await expect(sheet).toHaveCount(0);
+    await expect(box('gift_conveyor')).toBeChecked();                       // (opening the rules did not flip the switch)
+
+    await host.getByRole('button', { name: /Create New Game/i }).click();
+    await host.waitForSelector('#game-screen', { state: 'visible' });
+    const room = (await host.locator('#room-code-display').textContent()).trim();
+    const settings = await H.dbGet(room, 'settings');
+    expect([...settings.duelAppGames].sort()).toEqual(['gift_conveyor', 'pass_the_gremlin', 'reindeer_ring_toss', 'sketch_off', 'whack_elf']);
+    expect(errors).toEqual([]);
+  } finally {
+    await ctx.close();
+  }
+});

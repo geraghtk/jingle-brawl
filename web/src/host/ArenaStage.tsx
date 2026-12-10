@@ -16,6 +16,10 @@ import { ConveyorStage } from './ConveyorStage';
 import { RobotStage } from './RobotStage';
 import { MechaStage } from './MechaStage';
 import { TowerProtoStage } from './TowerProtoStage';
+import { SnowcrossStage } from './SnowcrossStage';
+import { snowcrossView } from '../core/minigames/snowcross/view';
+import { RiderShowcase, TeamShowcase } from '../ui/snowcross/Showcase';
+import { SIDE_COLORS } from '../ui/teamColors';
 
 const STAGES: Record<string, ComponentType> = {
   pass_the_gremlin: GremlinStage,
@@ -24,6 +28,7 @@ const STAGES: Record<string, ComponentType> = {
   nutcracker_knockout: RobotStage,
   mecha_santa: MechaStage,
   elf_tower_wars: TowerProtoStage,
+  north_pole_snowboard_cross: SnowcrossStage,
 };
 
 export function ArenaStage() {
@@ -43,7 +48,13 @@ export function ArenaStage() {
   return (
     <>
       {av.lifecycle === 'briefing' && def && (
-        <Briefing game={game} av={av} label={def.label} emoji={def.emoji} rules={def.rules} now={now} where="tv" />
+        <Briefing game={game} av={av} label={def.label} emoji={def.emoji} rules={def.rules} now={now} where="tv"
+          extra={id === 'north_pole_snowboard_cross' ? (() => {
+            const sv = snowcrossView(av.view);
+            // the knockout shows its two teams, the duel its two riders
+            if (sv.event) return <TeamShowcase event={sv.event} game={game} />;
+            return <RiderShowcase looks={[sv.looks[0], sv.looks[1]]} colors={SIDE_COLORS} names={[game.players?.[sv.order[0]]?.name || 'Rider', game.players?.[sv.order[1]]?.name || 'Rider']} />;
+          })() : undefined} />
       )}
       {go && !OWN_OPENING.has(id) && <GoFlash />}
       {av.practice && av.lifecycle !== 'briefing' && <PracticeRibbon endsAt={av.lifecycle === 'active' ? av.practice.endsAt : undefined} now={now} />}

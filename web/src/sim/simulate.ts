@@ -2,6 +2,8 @@
 // pluggable strategies, so economic claims can be measured instead of argued: chip flows, who
 // ends up with what, whether a strategy is a best response. Duels are fair coin flips (real duels
 // are rock-paper-scissors, thumb wars…). Thousands of games run in seconds.
+// With `night` hooks (sim/points.ts) the same driver plays the whole night: the wheel picks each duel's game, the
+// table calls it, phone games are played. The hooks have their own dice, so without them every draw is as it was.
 import { hostAuto } from '../core/hostauto';
 import * as A from '../core/actions';
 import * as D from '../core/duel';
@@ -43,6 +45,9 @@ export interface GameResult {
 }
 
 const NOW = 1_700_000_000_000;
+/** What a duel is, for the tallies. */
+const duelKind = (t: NonNullable<Game['currentTurn']>): string => (t.isGambit ? 'gambit' : t.isReprisal ? 'reprisal' : t.isYieldDuel ? 'yield' : t.isEndgameSteal ? 'steal'
+  : t.isEndgameAuction ? 'auction' : t.isNoBidsDuel ? 'nobids' : 'sealed');
 const sum = (g: Game) => Object.values(g.players || {}).reduce((n, p) => n + (p.chips || 0), 0);
 
 /** Apply a plan like the room server: refused → throw; a lost claim → no change. */
@@ -74,6 +79,38 @@ export interface StepOptions {
   names: string[];          // one per seat (seat i is player "p<i>")
   seed: number;
   maxSteps?: number;
+  /** Play the whole night, not only its chips (sim/points.ts). Absent: duels are coin flips, nobody calls one, and
+   *  only Whack-an-Elf and Sketch-Off are ever played. */
+  night?: NightHooks;
+}
+
+/** What the night's hooks are handed: the game as it stands, and the driver's own way of changing it. */
+export interface NightTable {
+  game(): Game;
+  /** Apply a plan as the room would (a refused plan throws). */
+  run(plan: Plan): void;
+  /** Put a state in place of the game's (a mini-game's result drawn from a pool: sim/points-pool.ts). */
+  put(game: Game): void;
+  /** Play the party game that is up (Whack-an-Elf, Sketch-Off) until the turn has left it, as this simulator plays one. */
+  party(): void;
+  now: number;
+  ids: PlayerId[];
+}
+/** The parts of a night the chip model leaves out. All optional to the driver: with no hooks nothing here runs. */
+export interface NightHooks {
+  /** The hooks' own dice (also a party game's, when the night is on): the driver's stream is never drawn for them. */
+  rng: Rng;
+  /** The room's settings for a whole night, under the caller's own (the chip model switches the wheel and the calls off). */
+  settings: Settings;
+  /** A duel is on: pick its game, take the table's calls, play a phone game. Returns who won; the driver resolves the
+   *  duel with them (the turn must be back in `duel`, and nothing may be waiting for a call). */
+  duel(table: NightTable, kind: string): PlayerId;
+  /** A tied bid's game is in the arena: play it until the turn has left the arena. */
+  arena(table: NightTable): void;
+  /** Told of every change to the game, with the state before and after it. */
+  applied?(before: Game, after: Game): void;
+  /** The night is over: the game as it ended. */
+  done?(game: Game): void;
 }
 
 /** What a strategy decides at a decision. */
@@ -100,6 +137,7 @@ export function playGame(o: SimOptions): GameResult {
  *  code and the same random draws either way. */
 export function* steps(o: StepOptions): Generator<Decision, GameResult, unknown> {
   const r: Rng = makeRng(o.seed);
+  const night = o.night;
   const n = o.names.length;
   const ctx = () => ({ now: NOW, rng: r });
   // valuations: a shared quality per gift + each player's own taste (as in the agent harness)
@@ -107,7 +145,7 @@ export function* steps(o: StepOptions): Generator<Decision, GameResult, unknown>
   const taste: number[][] = Array.from({ length: n }, () => Array.from({ length: n }, () => (r() + r() + r() - 1.5) * 2));
   const valueOf = (seat: number, giftIdx: number) => Math.max(0, Math.min(12, quality[giftIdx] + taste[seat][giftIdx]));
 
-  let g: Game = A.newGame({ hostId: 'h', hostUid: null, settings: { duelPick: 'off', voteWindow: 0, duelAppGames: ['whack_elf', 'sketch_off'], ...o.settings }, now: NOW });
+  let g: Game = A.newGame({ hostId: 'h', hostUid: null, settings: { ...(night ? night.settings : { duelPick: 'off' as const, voteWindow: 0, duelAppGames: ['whack_elf', 'sketch_off'] }), ...o.settings }, now: NOW });
   const ids = Array.from({ length: n }, (_, i) => `p${i}`);
   for (const id of ids) g = apply(g, A.joinPlayer(g, { playerId: id, name: id.toUpperCase(), uid: null, now: NOW }));
   g = apply(g, A.startGame(g));
@@ -134,7 +172,46 @@ export function* steps(o: StepOptions): Generator<Decision, GameResult, unknown>
     };
   };
   const run = (plan: Plan) => {
+    const before = g;
     g = apply(g, plan);
+    night?.applied?.(before, g);
+  };
+  // one step of a party game (every tie is one without the night's hooks). Skill isn't modelled: scores / votes are random.
+  const partyStep = (pr: Rng) => {
+    const t = g.currentTurn!;
+    const mg = g.minigame as PartyGame;
+    if (mg.phase === 'intro') { res.partyGames[mg.type] = (res.partyGames[mg.type] || 0) + 1; run(advanceParty(g, 'intro', NOW)); return; }
+    if (mg.phase === 'playing') {
+      if (mg.type === 'whack_elf') for (const id of mg.participants) run(reportWhack(g, id, Math.floor(pr() * 20), true));
+      else for (const id of mg.participants) run(submitSketch(g, id, 'data:sketch'));
+    }
+    if (mg.phase === 'voting') {
+      for (const id of mg.participants) {
+        const others = mg.participants.filter((x) => x !== id);
+        run(voteSketch(g, id, others[Math.floor(pr() * others.length)]));
+      }
+    }
+    if (mg.phase === 'playing' || mg.phase === 'voting') {
+      const from = (g.minigame as PartyGame).phase;
+      run(advanceParty(g, from, NOW));
+      const after = g.minigame as PartyGame;
+      if (after.phase === 'results' && after.results?.bonus && after.prize === 'points_chips') res.ledger.elfBonusMinted += 1;
+      return;
+    }
+    if (mg.phase === 'results') {
+      // the tie winner(s) now pay their bids and duel (pick_one) / duel each other (pick_two)
+      // (a party game that is the duel itself, on a whole night, settles no bid: its winner wins the duel)
+      const goal = mg.minigameGoal;
+      const winners = mg.results?.winners || [];
+      if (goal === 'pick_two') for (const c of winners) pay(c, Math.floor((t.bids?.[c]?.amount || 0) / 2));
+      else if (goal !== 'duel' && winners[0]) pay(winners[0], t.bids?.[winners[0]]?.amount || 0);
+      run(advanceParty(g, 'results', NOW));
+    }
+  };
+  const nightTable: NightTable = {
+    game: () => g, run, now: NOW, ids,
+    put: (next) => { const before = g; g = next; night?.applied?.(before, g); },
+    party: () => { for (let i = 0; i < 12 && g.currentTurn?.phase === 'minigame_party'; i++) partyStep(night!.rng); },
   };
   const coin = (a: PlayerId, b: PlayerId) => (r() < 0.5 ? a : b);
   const resolve = (winner: PlayerId, kind: string, bid: number) => {
@@ -215,15 +292,24 @@ export function* steps(o: StepOptions): Generator<Decision, GameResult, unknown>
         break;
       }
       case 'duel': {
-        const w = coin(t.challengerId!, t.defenderId!);
+        const w = night && !t.isTiebreak ? night.duel(nightTable, duelKind(t)) : coin(t.challengerId!, t.defenderId!);
         if (t.isTiebreak) {
           pay(w, t.bids?.[w]?.amount || 0);
           run(A.recordTiebreakWinner(g, w));
           break;
         }
-        const kind = t.isGambit ? 'gambit' : t.isReprisal ? 'reprisal' : t.isYieldDuel ? 'yield' : t.isEndgameSteal ? 'steal'
-          : t.isEndgameAuction ? 'auction' : t.isNoBidsDuel ? 'nobids' : 'sealed';
-        resolve(w, kind, t.bids?.[t.challengerId!]?.amount || 0);
+        // (the night's hooks may have changed the turn: a tied bid's game sets the challenger, the wheel its game)
+        const now = g.currentTurn!;
+        resolve(w, duelKind(now), now.bids?.[now.challengerId!]?.amount || 0);
+        break;
+      }
+      case 'minigame_arena': {
+        // a tied bid settled by one of the night's phone games (only a whole night has them on its list)
+        if (!night) throw new Error(`sim: unhandled turn phase ${t.phase}`);
+        const chips = Object.fromEntries(ids.map((id) => [id, g.players![id].chips]));
+        night.arena(nightTable);
+        if (g.currentTurn?.phase === 'minigame_arena') throw new Error('sim: the arena did not end');
+        for (const id of ids) if (g.players![id].chips < chips[id]) pay(id, chips[id] - g.players![id].chips);   // the tie's winner paid their bid
         break;
       }
       case 'reprisal': {
@@ -271,42 +357,16 @@ export function* steps(o: StepOptions): Generator<Decision, GameResult, unknown>
         run(D.noBidsDuel(g, others[Math.floor(r() * others.length)]));
         break;
       }
-      case 'minigame_party': {
-        // Every tie is a whole-table party game. Skill isn't modelled: scores / votes are random.
-        const mg = g.minigame as PartyGame;
-        if (mg.phase === 'intro') { res.partyGames[mg.type] = (res.partyGames[mg.type] || 0) + 1; run(advanceParty(g, 'intro', NOW)); break; }
-        if (mg.phase === 'playing') {
-          if (mg.type === 'whack_elf') for (const id of mg.participants) run(reportWhack(g, id, Math.floor(r() * 20), true));
-          else for (const id of mg.participants) run(submitSketch(g, id, 'data:sketch'));
-        }
-        if (mg.phase === 'voting') {
-          for (const id of mg.participants) {
-            const others = mg.participants.filter((x) => x !== id);
-            run(voteSketch(g, id, others[Math.floor(r() * others.length)]));
-          }
-        }
-        if (mg.phase === 'playing' || mg.phase === 'voting') {
-          const from = (g.minigame as PartyGame).phase;
-          run(advanceParty(g, from, NOW));
-          const after = g.minigame as PartyGame;
-          if (after.phase === 'results' && after.results?.bonus && after.prize === 'points_chips') res.ledger.elfBonusMinted += 1;
-          break;
-        }
-        if (mg.phase === 'results') {
-          // the tie winner(s) now pay their bids and duel (pick_one) / duel each other (pick_two)
-          const goal = mg.minigameGoal;
-          const winners = mg.results?.winners || [];
-          if (goal === 'pick_two') for (const c of winners) pay(c, Math.floor((t.bids?.[c]?.amount || 0) / 2));
-          else if (winners[0]) pay(winners[0], t.bids?.[winners[0]]?.amount || 0);
-          run(advanceParty(g, 'results', NOW));
-        }
+      case 'minigame_party':
+        // Every tie is a whole-table party game (on a whole night: any of its games; this is the ones the table plays).
+        partyStep(night ? night.rng : r);
         break;
-      }
       default:
         throw new Error(`sim: unhandled turn phase ${t.phase}`);
     }
   }
   void wrappedGifts;
+  night?.done?.(g);
   res.ledger.end = sum(g);
   res.seats = ids.map((id, i) => {
     const p = g.players![id];

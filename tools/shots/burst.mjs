@@ -49,7 +49,7 @@ const watch = setInterval(async () => {
   try {
     const a = await (await fetch(`${debug}/debug/rooms/${room}/arena`)).json();
     const at = Date.now() - t0;
-    const lists = [...(a?.state?.teams || []).map((t, i) => [`team${i}`, t.walker?.events || []]), ['field', a?.state?.field?.events || []]];
+    const lists = [...(a?.state?.teams || []).map((t, i) => [`team${i}`, t.walker?.events || []]), ['field', a?.state?.field?.events || []], ['race', a?.state?.race?.events || []]];
     for (const [who, list] of lists) for (const e of list) {
       const key = `${who}|${e.n}`;
       if (seen.has(key)) continue;

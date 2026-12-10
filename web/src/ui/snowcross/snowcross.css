@@ -1,0 +1,86 @@
+/* North Pole Snowboard Cross: the hill on the shared screen (host/SnowcrossStage.tsx), the phone's controller
+   (player/SnowcrossCard.tsx) and the wardrobe before the start (ui/snowcross/Wardrobe.tsx). */
+.sx-stage { position: relative; container-type: size; width: 100%; aspect-ratio: 16 / 9; max-height: 78vh; border-radius: 18px; overflow: hidden; color: #1d2a3a;
+  /* a quiet dusk: the far hill fades into the bottom colour (HAZE in ui/snowcross/scene3d.ts) */
+  background: radial-gradient(circle at 22% 20%, #fff4d2 0 2.6%, rgba(255, 244, 210, .45) 3% 7%, transparent 13%), linear-gradient(#5b6fae 0%, #8fa0d2 38%, #b9c6e6 62%, #b9c6e6 100%); }
+.arena-full .sx-stage { height: 100%; max-height: none; aspect-ratio: auto; border-radius: 14px; }
+.sx-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+/* a soft darkening at the corners, as a lens gives: it holds the eye on the riders */
+.sx-stage::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 58%, transparent 55%, rgba(20, 28, 60, .28) 100%); }
+.sx-nogl { position: absolute; left: 0; right: 0; bottom: 30%; text-align: center; font-weight: 800; color: #fff; }
+/* too far apart for one picture: left and right halves (the scene draws them), and the bar between */
+.sx-divide { position: absolute; top: 0; bottom: 0; left: 50%; width: .8cqh; margin-left: -.4cqh; background: #1d2a3a; opacity: 0; transition: opacity .2s; pointer-events: none; }
+.sx-stage.split .sx-divide { opacity: 1; }
+
+.sx-hud { position: absolute; top: 1.8cqh; left: 1.6cqw; right: 1.6cqw; display: grid; grid-template-columns: 1fr auto 1fr; align-items: start; gap: 1.2cqw; pointer-events: none; }
+.sx-plate { position: relative; display: flex; align-items: center; gap: 1.2cqh; max-width: 36cqw; padding: .8cqh 1.6cqh .8cqh .8cqh; border-radius: 999px; background: rgba(255, 255, 255, .92); box-shadow: 0 0 0 .5cqh var(--team), 0 .6cqh 1.6cqh rgba(13, 16, 24, .2); }
+.sx-plate.s0 { justify-self: start; } .sx-plate.s1 { justify-self: end; flex-direction: row-reverse; padding: .8cqh .8cqh .8cqh 1.6cqh; }
+.sx-plate .f6-avatar, .sx-plate img { width: 5.4cqh !important; height: 5.4cqh !important; flex: none; }
+.sx-plate-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 900 3cqh/1.1 var(--f6-disp, system-ui); }
+.sx-plate-speed { flex: none; font: 900 3.2cqh/1 var(--f6-disp, system-ui); font-variant-numeric: tabular-nums; color: var(--team); }
+.sx-plate-speed small { font-size: 1.7cqh; font-weight: 800; color: #4a5568; }
+.sx-plate.lead::after { content: '1st'; position: absolute; top: -1.2cqh; padding: .2cqh 1cqh; border-radius: 999px; background: var(--team); color: #fff; font: 900 1.9cqh/1.3 var(--f6-disp, system-ui); }
+.sx-plate.s0.lead::after { left: 5cqh; } .sx-plate.s1.lead::after { right: 5cqh; }
+.sx-pop { position: absolute; top: 100%; left: 50%; transform: translate(-50%, .8cqh); white-space: nowrap; font: 900 5.6cqh/1 var(--f6-disp, system-ui); color: var(--team); -webkit-text-stroke: .8cqh #fff; paint-order: stroke fill; animation: sxPop 1.2s cubic-bezier(.2, 1.4, .4, 1) both; }
+.sx-pop.miss, .sx-pop.early, .sx-pop.late { font-size: 3.6cqh; color: #4a5568; }
+@keyframes sxPop { 0% { opacity: 0; transform: translate(-50%, .8cqh) scale(.3); } 18% { opacity: 1; transform: translate(-50%, .8cqh) scale(1.12); } 80% { opacity: 1; transform: translate(-50%, .8cqh) scale(1); } 100% { opacity: 0; transform: translate(-50%, -.6cqh) scale(1); } }
+.sx-gap { display: flex; flex-direction: column; align-items: center; padding: .7cqh 2cqh; border-radius: 1.8cqh; background: rgba(13, 16, 24, .78); color: #fff; }
+.sx-gap b { font: 900 3.2cqh/1.1 var(--f6-disp, system-ui); font-variant-numeric: tabular-nums; }
+.sx-gap small { font: 700 1.6cqh/1.2 var(--f6-body, system-ui); opacity: .8; }
+.sx-count { position: absolute; left: 50%; top: 42%; transform: translate(-50%, -50%); font: 900 26cqh/1 var(--f6-disp, system-ui); color: #fff; -webkit-text-stroke: 1.6cqh #1d2a3a; paint-order: stroke fill; animation: sxCount .9s ease-out both; pointer-events: none; }
+.sx-count.go { color: #18b88a; font-size: 22cqh; }
+@keyframes sxCount { 0% { opacity: 0; transform: translate(-50%, -50%) scale(1.6); } 20% { opacity: 1; transform: translate(-50%, -50%) scale(1); } 100% { opacity: 0; transform: translate(-50%, -50%) scale(.85); } }
+
+.sx-course { position: absolute; left: 6cqw; right: 6cqw; bottom: 2.6cqh; padding: 1.4cqh 2.4cqw; border-radius: 999px; background: rgba(13, 16, 24, .72); pointer-events: none; }
+.sx-course-line { position: relative; height: 1.2cqh; border-radius: 999px; background: #f4f8fc; }
+.sx-mark { position: absolute; top: 50%; width: .7cqh; height: 2cqh; margin: -1cqh 0 0 -.35cqh; border-radius: .3cqh; background: #3a7bd5; }
+.sx-mark.k3 { height: 3cqh; margin-top: -1.5cqh; }
+.sx-flag { position: absolute; right: -.4cqh; top: 50%; width: 1cqh; height: 3.4cqh; margin-top: -1.7cqh; background: repeating-linear-gradient(#1d2a3a 0 .85cqh, #fff .85cqh 1.7cqh); border-radius: .2cqh; }
+.sx-runner { position: absolute; top: 50%; width: 3cqh; height: 3cqh; margin: -1.5cqh 0 0 -1.5cqh; border-radius: 50%; background: var(--team); box-shadow: 0 0 0 .4cqh #fff; }
+
+/* --- the phone --- */
+.sx-card { background: linear-gradient(#eef3fb, #dbe5f4); color: #1d2a3a; }
+.sx-word { color: #1d2a3a; }
+.sx-card.skid .sx-word { color: #c8102e; }
+.sx-gauge { flex: none; display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; height: 86px; padding: 6px; border-radius: 20px; background: #1d2a3a; touch-action: none; }
+.sx-gauge.slide { height: 112px; cursor: ew-resize; }
+.sx-cell { display: grid; place-items: center; border-radius: 12px; background: #3b4a63; color: rgba(255, 255, 255, .55); font: 800 11px/1 var(--f6-disp, system-ui); text-transform: uppercase; letter-spacing: .04em; transition: background .08s, transform .08s; }
+.sx-cell.mid { background: #50607c; font-size: 16px; }
+.sx-cell.over { background: #6b2a36; }
+.sx-cell.on { background: var(--team); color: #fff; transform: scaleY(1.08); box-shadow: 0 0 0 3px #fff; }
+.sx-cell.over.on { background: #ff3b5c; }
+.sx-how { flex: none; margin: 0; min-height: 20px; text-align: center; font-size: 13px; line-height: 1.4; color: #4a5568; }
+.sx-link { border: 0; background: none; padding: 2px 4px; font: 800 13px var(--f6-body, system-ui); color: #1d2a3a; text-decoration: underline; cursor: pointer; }
+.sx-jump { flex: 1 1 0; min-height: 120px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; border: 0; border-radius: 28px; background: var(--team); color: #fff; box-shadow: 0 10px 0 rgba(13, 16, 24, .28); cursor: pointer; touch-action: manipulation; }
+.sx-jump:active:not(:disabled) { transform: translateY(6px); box-shadow: 0 4px 0 rgba(13, 16, 24, .28); }
+.sx-jump:disabled { opacity: .5; }
+.sx-jump-big { font: 900 clamp(34px, 12vw, 56px)/1 var(--f6-disp, system-ui); }
+.sx-jump-small { font: 800 14px/1.2 var(--f6-body, system-ui); opacity: .9; }
+.sx-jump.perfect { box-shadow: 0 10px 0 rgba(13, 16, 24, .28), 0 0 0 6px #ffc21a; }
+
+/* --- the wardrobe, in the briefing on the rider's phone --- */
+.sx-wardrobe { display: grid; gap: 8px; width: 100%; margin: 6px 0 10px; text-align: left; }
+.sx-w-preview { display: block; width: 100%; height: 158px; border-radius: 16px; background: linear-gradient(#8fa0d2, #dbe5f4 70%); }
+.sx-w-tabs { display: flex; gap: 4px; overflow-x: auto; padding: 2px; border-radius: 999px; background: #e3ebf7; scrollbar-width: none; }
+.sx-w-tabs::-webkit-scrollbar { display: none; }
+.sx-w-tab { flex: 1 0 auto; min-height: 34px; padding: 6px 10px; border: 0; border-radius: 999px; background: none; color: #4a5568; font: 800 12.5px/1 var(--f6-disp, system-ui); cursor: pointer; }
+.sx-w-tab.on { background: #1d2a3a; color: #fff; }
+.sx-w-panel { min-height: 84px; }
+.sx-w-row { display: grid; gap: 4px; }
+.sx-w-label { font: 800 12px/1.2 var(--f6-disp, system-ui); text-transform: uppercase; letter-spacing: .05em; opacity: .75; }
+.sx-w-opts { display: flex; flex-wrap: wrap; gap: 6px; }
+.sx-w-opt { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 6px 10px; border: 2px solid rgba(29, 42, 58, .18); border-radius: 999px; background: #fff; color: #1d2a3a; font: 800 13px/1.1 var(--f6-body, system-ui); cursor: pointer; }
+.sx-w-opt i { width: 14px; height: 14px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px rgba(29, 42, 58, .35); }
+.sx-w-opt.on { border-color: var(--team); background: color-mix(in srgb, var(--team) 14%, #fff); }
+.sx-w-opt:disabled { opacity: .45; }
+.sx-w-why { margin: 0; font-size: 12.5px; line-height: 1.35; color: #4a5568; }
+
+/* --- the riders being dressed, in the briefing on the shared screen (sized in the briefing's own unit, --bu) --- */
+.sx-show { display: flex; align-items: flex-start; justify-content: center; gap: calc(var(--bu, 1vh) * 2); width: 100%; }
+/* (each rider's window takes what the column gives it, up to its full size, and stays round) */
+.sx-show-one { margin: 0; display: grid; justify-items: center; gap: calc(var(--bu, 1vh) * .6); min-width: 0; flex: 0 1 calc(var(--bu, 1vh) * 24); }
+.sx-show-canvas { display: block; width: 100%; height: auto; aspect-ratio: 1; border-radius: 50%; background: linear-gradient(#8fa0d2, #eef3fb 72%); box-shadow: 0 0 0 calc(var(--bu, 1vh) * .5) var(--team); }
+.sx-show-one figcaption { display: grid; justify-items: center; line-height: 1.15; width: 100%; min-width: 0; }
+.sx-show-one b { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 900 calc(var(--bu, 1vh) * 2.6)/1.15 var(--f6-disp, system-ui); color: var(--team); }
+.sx-show-one span { font: 600 calc(var(--bu, 1vh) * 1.8)/1.2 var(--f6-body, system-ui); opacity: .75; }
+.sx-show-vs { align-self: center; font: 900 calc(var(--bu, 1vh) * 3)/1 var(--f6-disp, system-ui); opacity: .5; }

@@ -142,6 +142,8 @@ npm run analyze:game -- elf_tower_wars --sweep rules.units.brute.hp=30,40,50    
 npm run analyze:game -- nutcracker_knockout --seed 3 --trace     # one game, with the game's own log
 npm run analyze:towers -- --matchups                             # Elf Tower Wars: what stops what, a toy past one tower
 npm run analyze:gremlin -- --rounds 3000                         # a game's own measures (also :mecha, :towers)
+npm run analyze:points                                           # Party points over whole nights (GAMES=300 nights a table size; `-- --real 10`: phone games played out)
+npm run analyze:snowcross                                        # the snowboard knockout by field size: length, team balance, fastest losers (GAMES=40 a field)
 ```
 
 | File | What it holds |
@@ -152,6 +154,10 @@ npm run analyze:gremlin -- --rounds 3000                         # a game's own 
 | `web/src/sim/towerproto-sizes.balance.ts`, `towerproto-maps.balance.ts`, `towerproto-choices.balance.ts` | Elf Tower Wars: by table size, by map, by how coins are spent and how well people play |
 | `web/src/sim/towerproto-matchups.test.ts` | In the unit suite (it is quick): the table of what stops what, pinned, and what it is meant to say |
 | `web/src/sim/gremlin-sim.ts`, `mecha-sim.ts`, `towerproto-sim.ts` | A game's own measures and report, each played by the shared simulator (`npm run analyze:gremlin`, `:mecha`, `:towers`) |
+| `web/src/sim/points.ts`, `points-pool.ts`, `points-report.ts` | The points model (`npm run analyze:points`, `ECONOMICS.md`): whole nights on the real engine with the wheel, the calls and the phone games on, each phone game ended from a pool of simulated ones, and the snowboard knockout as a what-if from a pool of whole simulated events (`EVENTS=200` a field). Its quick checks are `web/src/sim/points.test.ts` in the unit suite |
+| `web/src/sim/points-rules.ts`, `points-rebalance.ts` | The same nights priced again under other reward rules (what a call is worth, a cap on calls, a team series paying once, Ring Toss paying a big tie, duelists and place points, the point for fighting), a target to judge them by, and the fewest changes that meet it (section 9 of the report; `ECONOMICS.md`, "Rebalancing"). `web/src/sim/points-rules.test.ts` holds each rule to the engine's own points or to a night written out by hand |
+| `web/src/sim/points.balance.ts` | Nights with pooled endings against nights with every phone game played out: the same duels, scores and game points, within a stated tolerance |
+| `web/src/sim/snowcross-sim.ts`, `snowcross-report.ts`, `snowcross.balance.ts` | North Pole Snowboard Cross, a prototype and so not in `arena.balance.ts`: the duel race inside 90 s, the knockout's length by field (4 to 16 riders), even teams at 40 to 60. `npm run analyze:snowcross` prints the tables |
 
 How to read it:
 

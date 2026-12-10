@@ -38,7 +38,8 @@ npm run test:flows               # game-flow permutations only
 python -m unittest discover -s tests   # the local critic's unit tests
 
 npm run analyze:economics        # chip flows and incentives (ECONOMICS.md)
-npm run analyze:gremlin | :mecha | :towers   # one mini-game's own measures, on the shared simulator
+npm run analyze:points           # Party points: whole nights, where every point comes from (minutes; ECONOMICS.md)
+npm run analyze:gremlin | :mecha | :towers | :snowcross   # one mini-game's own measures, on the shared simulator
 npm run test:balance             # every mini-game's balance, thousands of simulated games (minutes; TESTING.md)
 npm run analyze:game -- <gameId> # any mini-game simulated: who wins, how long (--list, --table family, --sweep, --trace)
 npm run agents:watch | agents:sweep          # persona agents play the real app
@@ -110,7 +111,8 @@ starts any mini-game directly, with bots anywhere.
   `readyCheck` and `practiceRound`; a test that needs them switches them on.
 - Guard tests: `web/src/core/boundary.test.ts`, and in `web/src/ui/`: `hookOrder.test.ts`, `serverClock.test.ts`,
   `cssBraces.test.ts`, `copy.test.ts`, `docs.test.ts`.
-- A rule change that moves chips or bids re-runs `npm run analyze:economics`. A change to a mini-game's numbers,
+- A rule change that moves chips or bids re-runs `npm run analyze:economics`. A change to what pays a Party point
+  (a game's rewards, the calls, what is on the wheel) re-runs `npm run analyze:points`. A change to a mini-game's numbers,
   or to what its simulated hand presses, re-runs `npm run test:balance` (and its `analyze:` script if it has one).
 
 **When behaviour changes**, update in the same change: `docs/RULES.md`, `web/public/rules.html`,

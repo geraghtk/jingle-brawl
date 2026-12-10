@@ -30,6 +30,10 @@ import { Ceremony } from '../ui/Ceremony';
 import { useWakeLock } from '../ui/wakeLock';
 import { buzz } from '../ui/sound';
 import { VerdictModal } from './VerdictModal';
+import { SnowcrossPhoneCard } from './SnowcrossEventCard';
+import { Wardrobe } from '../ui/snowcross/Wardrobe';
+import { snowcrossView } from '../core/minigames/snowcross/view';
+import { SIDE_COLORS } from '../ui/teamColors';
 
 /** The phone's card for each runtime mini-game (its stage on the TV: host/ArenaStage.tsx STAGES). */
 const ARENA_CARDS: Record<string, ComponentType> = {
@@ -39,6 +43,7 @@ const ARENA_CARDS: Record<string, ComponentType> = {
   nutcracker_knockout: RobotCard,
   mecha_santa: MechaCard,
   elf_tower_wars: TowerProtoCard,
+  north_pole_snowboard_cross: SnowcrossPhoneCard,
 };
 
 /** How the mini-game ended, over the game's own card (it comes up a moment after the ending). */
@@ -70,7 +75,13 @@ function ArenaBriefing() {
   const av = game.arenaView!;
   const def = getDef(av.gameId);
   if (!def) return null;
-  return <Briefing game={game} av={av} label={def.label} emoji={def.emoji} rules={def.rules} now={now} me={me} where="phone" onReady={() => { buzz(20); void send({ type: 'arena_ready' }, { quiet: true }); }} onFill={(bot) => { buzz(20); void send({ type: 'arena_fill', bot }); }} />;
+  // (a game's own choice before the start: the rider's look in North Pole Snowboard Cross)
+  // (in the knockout every entrant rides, in their team's colour; in the duel the two duelists)
+  const riding = av.gameId === 'north_pole_snowboard_cross';
+  const myTeam = riding && av.mode === 'captain_teams' ? snowcrossView(av.view).event?.teamOf[me] : undefined;
+  const seatAt = !riding ? -1 : av.mode === 'captain_teams' ? (myTeam === 'A' ? 0 : myTeam === 'B' ? 1 : -1) : (av.duelists || av.participants).indexOf(me);
+  const extra = seatAt >= 0 ? <Wardrobe team={SIDE_COLORS[seatAt === 1 ? 1 : 0]} onLook={(look) => { void send({ type: 'arena', action: { kind: 'look', look } }, { quiet: true }); }} /> : undefined;
+  return <Briefing game={game} av={av} label={def.label} emoji={def.emoji} rules={def.rules} now={now} me={me} where="phone" extra={extra} onReady={() => { buzz(20); void send({ type: 'arena_ready' }, { quiet: true }); }} onFill={(bot) => { buzz(20); void send({ type: 'arena_fill', bot }); }} />;
 }
 
 export function GameScreen({ onLeave }: { onLeave: () => void }) {
@@ -93,7 +104,9 @@ export function GameScreen({ onLeave }: { onLeave: () => void }) {
   // the table is bigger than this game holds and I am not one of its players this time (core/roster.ts)
   const partyGame = party ? game.minigame as PartyGame | undefined : undefined;
   // (unless the game has opened something to the watchers, such as the Conveyor's vote: then its own card)
-  const sitting = arena ? game.arenaView!.mode !== 'direct_duel' && !game.arenaView!.participants.includes(me) && !game.arenaView!.open
+  // (the snowboard knockout has its own card for a phone not in it: the event, the heat on the hill and the bracket)
+  const ownWatch = arenaGame === 'north_pole_snowboard_cross';
+  const sitting = arena ? game.arenaView!.mode !== 'direct_duel' && !game.arenaView!.participants.includes(me) && !game.arenaView!.open && !ownWatch
     : !!partyGame && !!GAMES[partyGame.type] && !(partyGame.participants || []).includes(me);
   const sittingTitle = arena ? getDef(arenaGame!)?.label : partyGame && GAMES[partyGame.type]?.label;
   const go = useGo(game.arenaView?.lifecycle, game.arenaView?.instanceId);

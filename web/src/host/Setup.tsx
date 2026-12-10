@@ -5,11 +5,16 @@ import type { CriticId, CustomCritic } from '../core/critics';
 import { checkCriticKey, serverInfo } from '../net/api';
 import type { ReactNode } from 'react';
 import { DEFAULT_DUEL_GAMES, remotePreset, ROOM_GAME_HOW, ROOM_GAME_NAME, MAX_ROOM_NOTES } from '../core/settings';
-import { MORE_ROOM_GAMES, remoteFitness, ROOM_GAMES, ROOM_IDEA_KINDS, ROOM_IDEAS, roomGameFitness } from '../core/minigames/remote';
+import { MORE_ROOM_GAMES, REMOTE_GAMES, remoteFitness, ROOM_GAMES, ROOM_IDEA_KINDS, ROOM_IDEAS, roomGameFitness } from '../core/minigames/remote';
+import { GAMES } from '../core/party';
+import type { PartyType } from '../core/party';
 import type { RemoteFitness } from '../core/minigames/remote';
 import { tableGames, TEAM_TABLE } from '../core/duelgame';
 import type { DuelApp } from '../core/duelgame';
 import { registered } from '../core/minigames/registry';
+import { aboutLength } from '../core/lengths';
+import { HOW_TO } from '../ui/Briefing';
+import { wheelIcon } from '../ui/wheelLayout';
 import type { RoomGameNote, Settings } from '../core/types';
 
 /** At setup nobody has joined yet: tick the games for a table of any size (a team game still waits for four). */
@@ -94,18 +99,48 @@ function Group({ id, title, summary, open, onToggle, children }: {
 /** While the host says they are on a call: how each game plays apart (core/minigames/remote.ts). */
 const REMOTE_TAG: Record<RemoteFitness, string> = { fine: 'Fine on a call', 'own-screen': 'Needs a shared screen in each home', room: 'Same room only' };
 
-function GameRow({ id, name, line, rules, tags, remote, checked, onChange }: {
-  id: string; name: string; line: string; rules?: string; tags?: string[]; remote?: RemoteFitness; checked: boolean; onChange: () => void;
+function GameCard({ id, name, line, tags, remote, checked, onChange, onRules }: {
+  id: string; name: string; line: string; tags: { text: string; need?: boolean }[]; remote?: RemoteFitness; checked: boolean; onChange: () => void; onRules: () => void;
 }) {
+  const needs = tags.filter((t) => t.need).map((t) => t.text);
   return (
-    <label className={`sg-game${remote ? ' has-remote' : ''}`} title={rules}>
-      <input type="checkbox" id={`setting-duel-app-${id}`} checked={checked} onChange={onChange} />
-      <span className="sg-game-name"><Glyphs>{name}</Glyphs></span>
-      <span className="sg-game-line">{line}</span>
-      {!!tags?.length && <span className="sg-game-tags" data-testid={`duel-app-needs-${id}`} aria-label={`Needs ${tags.join(' and ')}`}>{tags.map((t) => <span key={t} className="sg-tag">{t}</span>)}</span>}
-      {remote && <span className="sg-break" aria-hidden="true" />}
-      {remote && <span className={`sg-tag sg-remote ${remote}`} data-testid={`duel-app-remote-${id}`} data-remote={remote}>{REMOTE_TAG[remote]}</span>}
-    </label>
+    <div className={`gc${checked ? ' on' : ''}`} data-game-card={id}>
+      <label className="gc-main">
+        <img className="gc-pic" src={wheelIcon({ kind: 'app', app: id, name })} alt="" width="160" height="160" />
+        <span className="gc-text">
+          <span className="gc-name">{name}</span>
+          <span className="gc-line">{line}</span>
+        </span>
+        <input type="checkbox" role="switch" className="setup-switch gc-switch" id={`setting-duel-app-${id}`} aria-label={name} checked={checked} onChange={onChange} />
+      </label>
+      <div className="gc-foot">
+        <span className="gc-tags">
+          {tags.filter((t) => !t.need).map((t) => <span key={t.text} className="sg-tag">{t.text}</span>)}
+          {!!needs.length && <span className="gc-needs" data-testid={`duel-app-needs-${id}`} aria-label={`Needs ${needs.join(' and ')}`}>{needs.map((t) => <span key={t} className="sg-tag">{t}</span>)}</span>}
+          {remote && <span className={`sg-tag sg-remote ${remote}`} data-testid={`duel-app-remote-${id}`} data-remote={remote}>{REMOTE_TAG[remote]}</span>}
+        </span>
+        <button type="button" className="sg-link gc-rules" data-testid={`game-rules-${id}`} aria-label={`Rules of ${name}`} onClick={onRules}>Rules</button>
+      </div>
+    </div>
+  );
+}
+
+/** A game's card, opened: how it is played, who plays, how long it takes and how it does on a video call. */
+function GameSheet({ id, name, how, facts, onClose }: { id: string; name: string; how: string[]; facts: [string, string][]; onClose: () => void }) {
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.preventDefault(); onClose(); } };
+    document.addEventListener('keydown', key);
+    return () => document.removeEventListener('keydown', key);
+  }, [onClose]);
+  return (
+    <div className="dlg dlg-game" role="dialog" aria-modal="true" aria-label={name} data-testid="game-sheet">
+      <img className="dlg-game-pic" src={wheelIcon({ kind: 'app', app: id, name })} alt="" width="160" height="160" />
+      <h2 className="dlg-title">{name}</h2>
+      <ul className="dlg-game-how">{how.map((h) => <li key={h}>{h}</li>)}</ul>
+      <dl className="dlg-game-facts">{facts.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
+      <p className="dlg-hint">Want a go first? Once the room is open, the Game Lab (in the lobby, under Controls) starts any game against bots.</p>
+      <div className="dlg-actions"><button type="button" className="btn btn-primary" data-testid="game-sheet-close" onClick={onClose}>Got it</button></div>
+    </div>
   );
 }
 
@@ -158,6 +193,7 @@ export function Setup({ onCreate, error }: { onCreate: (settings: Settings, crit
   const [roomOn, setRoomOn] = useState<string[]>(DEFAULT_DUEL_GAMES);
   const [own, setOwn] = useState<RoomGameNote[]>([]);
   const [card, setCard] = useState<null | { index: number | null }>(null);
+  const [sheet, setSheet] = useState<DuelApp | null>(null);
   const isOn = (name: string) => roomOn.some((x) => same(x, name));
   const toggleRoom = (name: string) => setRoomOn((x) => (x.some((y) => same(y, name)) ? x.filter((y) => !same(y, name)) : [...x, name]));
   /** Tonight's room duels, in the order the screen lists them. */
@@ -173,6 +209,8 @@ export function Setup({ onCreate, error }: { onCreate: (settings: Settings, crit
   // the games on phones: every one but AI Art Critic unless the host says otherwise
   const [duelApps, setDuelApps] = useState<DuelApp[]>(ALL_PHONE_GAMES);
   const toggleApp = (a: DuelApp) => setDuelApps((x) => (x.includes(a) ? x.filter((y) => y !== a) : [...x, a]));
+  /** A whole kind of game in or out in one press. "All" leaves AI Art Critic as the host set it (it needs a judge). */
+  const setKind = (games: DuelApp[], on: boolean) => setDuelApps((x) => (on ? [...x, ...games.filter((a) => a !== 'draw_off' && !x.includes(a))] : x.filter((a) => !games.includes(a))));
   // "We're playing on a video call": the preset is laid on the form, and what the host had is kept so that
   // switching it off gives it back (nothing is stored in the room: the other screens need not know)
   const [remote, setRemote] = useState<null | { before: { roomOn: string[]; duelApps: DuelApp[]; pace: string }; changes: string[]; ownScreens: boolean }>(null);
@@ -297,12 +335,30 @@ export function Setup({ onCreate, error }: { onCreate: (settings: Settings, crit
       s['party-prize'] === 'points_chips' ? 'party points + Elf Bonus' : s['party-prize'] === 'points' ? 'party points' : 'no party prizes',
     ].join(' · '),
   };
-  const phoneRow = (a: DuelApp) => {
+  const appName = (a: DuelApp) => { const d = registered().find((x) => x.id === a); return d ? d.label : PHONE_NAME[a].replace(/^\S+\s/, ''); };   // (the card has the game's picture: no emoji beside it)
+  const appLine = (a: DuelApp) => { const d = registered().find((x) => x.id === a); return GAME_LINE[a] || (d ? firstSentence(d.rules) : ''); };
+  const phoneCard = (a: DuelApp) => {
     const d = registered().find((x) => x.id === a);
+    const length = aboutLength(a);
     return (
-      <GameRow key={a} id={a} name={d ? `${d.emoji} ${d.label}` : PHONE_NAME[a]} line={GAME_LINE[a] || (d ? firstSentence(d.rules) : '')} rules={d?.rules} tags={d ? needs(d).filter((t) => t === 'Shared screen') : undefined}
-        remote={remote ? fitTonight(remoteFitness(a)) : undefined} checked={duelApps.includes(a)} onChange={() => toggleApp(a)} />
+      <GameCard key={a} id={a} name={appName(a)} line={appLine(a)}
+        tags={[...(length ? [{ text: length }] : []), ...(d ? needs(d).filter((t) => t === 'Shared screen').map((t) => ({ text: t, need: true })) : [])]}
+        remote={remote ? fitTonight(remoteFitness(a)) : undefined} checked={duelApps.includes(a)} onChange={() => toggleApp(a)} onRules={() => setSheet(a)} />
     );
+  };
+  /** The opened card of a game: its briefing lines (or its rules), and the facts a host chooses by. */
+  const sheetOf = (a: DuelApp) => {
+    const d = registered().find((x) => x.id === a);
+    const rules = d?.rules ?? (a === 'draw_off' ? 'The two duellists draw the same prompt on their phones. An AI critic picks the winner, or you do.' : GAMES[a as PartyType]?.rules ?? '');
+    const group = PHONE_GROUPS.find((g) => g.games().includes(a));
+    const fit = remoteFitness(a);
+    const facts: [string, string][] = [
+      ...(group ? [['Who plays', group.title] as [string, string]] : []),
+      ...(aboutLength(a) ? [['How long', aboutLength(a)] as [string, string]] : []),
+      ...(d && needs(d).includes('Shared screen') ? [['You need', 'The shared screen: the game is watched there'] as [string, string]] : []),
+      ...(fit ? [['On a video call', `${REMOTE_TAG[fit]}. ${REMOTE_GAMES.find((g) => g.id === a)?.why ?? ''}`.trim()] as [string, string]] : []),
+    ];
+    return <GameSheet key={a} id={a} name={appName(a)} how={HOW_TO[a] ?? [rules]} facts={facts} onClose={() => setSheet(null)} />;
   };
   const roomRow = (name: string, how: string | undefined, fit: ReturnType<typeof roomGameFitness>, mine: number | null, need?: string) => (
     <div key={name} className={`sg-game sg-room${mine != null ? ' mine' : ''}${need ? ' sg-idea' : ''}`}>
@@ -420,9 +476,16 @@ export function Setup({ onCreate, error }: { onCreate: (settings: Settings, crit
               </span>
             </div>
             {PHONE_GROUPS.map((grp) => (
-              <div key={grp.id} className="sg-kind" data-kind={grp.id}>
-                <div className="sg-kind-title">{grp.title}</div>
-                <div className="sg-games">{grp.games().map(phoneRow)}</div>
+              <div key={grp.id} className="sg-kind" data-kind={grp.id} role="group" aria-label={grp.title}>
+                <div className="sg-kind-head">
+                  <span className="sg-kind-title">{grp.title}</span>
+                  <span className="sg-kind-n" data-testid={`kind-count-${grp.id}`}>{grp.games().filter((a) => duelApps.includes(a)).length} of {grp.games().length} in</span>
+                  <span className="sg-kind-acts">
+                    <button type="button" className="sg-link" data-testid={`kind-all-${grp.id}`} aria-label={`All of: ${grp.title}`} onClick={() => setKind(grp.games(), true)}>All</button>
+                    <button type="button" className="sg-link" data-testid={`kind-none-${grp.id}`} aria-label={`None of: ${grp.title}`} onClick={() => setKind(grp.games(), false)}>None</button>
+                  </span>
+                </div>
+                <div className="gc-grid">{grp.games().map(phoneCard)}</div>
               </div>
             ))}
             {(duelApps.includes('pass_the_gremlin') || duelApps.includes('draw_off')) && (
@@ -537,7 +600,7 @@ export function Setup({ onCreate, error }: { onCreate: (settings: Settings, crit
         </Group>
       </div>
       <Notice side="left" />
-      <Modal content={card ? <RoomGameCard key={card.index ?? 'new'} game={card.index == null ? null : own[card.index]} taken={[...SAMPLES.map((g) => g.name), ...own.filter((_g, i) => i !== card.index).map((g) => g.name)]} onSave={saveOwn} onClose={() => setCard(null)} /> : null} onClose={() => setCard(null)} />
+      <Modal content={card ? <RoomGameCard key={card.index ?? 'new'} game={card.index == null ? null : own[card.index]} taken={[...SAMPLES.map((g) => g.name), ...own.filter((_g, i) => i !== card.index).map((g) => g.name)]} onSave={saveOwn} onClose={() => setCard(null)} /> : sheet ? sheetOf(sheet) : null} onClose={() => { setCard(null); setSheet(null); }} />
     </div>
   );
 }

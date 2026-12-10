@@ -37,6 +37,8 @@ export interface GameResult {
    *  them: the experience does (here: Party points, in handoff), separately from chips and gifts. */
   rewards?: { playerId: PlayerId; points: number; reason?: string }[];
   metrics?: Record<string, unknown>;
+  /** The medallists, gold first (up to three), for a game that names them; `metrics.podiumTags` may add a note per player (a time). */
+  podium?: PlayerId[];
   scoringPolicyVersion?: string;
   reason: string;
 }
@@ -104,6 +106,10 @@ export interface GameDefinition<C = unknown, S = unknown, A = unknown> {
    *  `action`: is anything open to them now (their phone shows the game's card, the table offers what `offers` says).
    *  Absent: never. The runtime asks it only of a player at the table, never of a stranger; `validateAction` still checks the action. */
   openTo?(state: S, action?: unknown): boolean;
+  /** Optional. May a player in the game send `action` while the instructions are still up (something chosen before the
+   *  start: a rider's look)? Absent: nothing is taken until the game starts. `validateAction` still checks the action,
+   *  and it must not start clocks: the game is standing still. */
+  beforeStart?(action: unknown): boolean;
   /** Example actions `who` could take now (the simulator and the table's offers press these). */
   offers(ctx: MatchCtx, state: S, who: PlayerId): A[];
   projectForPlayer(state: S, pid: PlayerId, now: number): unknown;

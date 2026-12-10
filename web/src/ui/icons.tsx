@@ -10,7 +10,7 @@ export const ICONS = {
   '🎡': 'wheel', '🗳️': 'vote', '🎄': 'tree', '🎨': 'palette', '🎲': 'dice', '⚖️': 'scales', '🔨': 'mallet',
   '👁️': 'eye', '🎉': 'party', '🎭': 'masks', '👑': 'crown', '🪙': 'chip', '💰': 'moneybag', '💡': 'idea',
   '🧸': 'teddy', '🔒': 'lock', '✉️': 'envelope', '✉': 'envelope', '🛡️': 'shield', '⚡': 'zap', '😢': 'sad',
-  '🔥': 'fire', '🎪': 'tent', '🔄': 'swap', '🔮': 'crystal',
+  '🔥': 'fire', '🎪': 'tent', '🔄': 'swap', '🔮': 'crystal', '🏂': 'snowboard',
 } as const;
 
 // Grump's Gambit has its own picture (the Grump making off with a gift); 😈 in text is the naughty imp.

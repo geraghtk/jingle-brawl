@@ -1,0 +1,120 @@
+/* North Pole Snowboard Cross, the team knockout on the shared screen (host/SnowcrossStage.tsx): the plates, bibs,
+   name tags and panels of a heat of two to four, the call for the heat on deck over the bracket board
+   (ui/snowcross/Bracket.tsx, bracket.css), a heat's result, and the two teams before the start
+   (ui/snowcross/Showcase.tsx). The duel's own rules are in snowcross.css and are not changed here.
+   --su: a hundredth of the height of the biggest 16:9 picture the stage holds (the stage is a size container;
+   the value is worked out where it is used, inside the stage). */
+.sx-stage { --su: min(1cqh, .5625cqw); }
+
+/* a bib's number: on a plate, on a face, on a tag */
+.sxe-bibno { display: grid; place-items: center; background: var(--bib); color: var(--bib-ink); font: 900 calc(var(--su) * 2.1)/1 var(--f6-disp, system-ui); font-style: normal; font-variant-numeric: tabular-nums; }
+/* a rider's team, by its captain */
+.sxe-team { display: block; justify-self: start; max-width: 100%; min-width: 0; box-sizing: border-box; padding: calc(var(--su) * .2) calc(var(--su) * 1); border-radius: 999px; background: var(--team); color: #0d1018; font: 800 calc(var(--su) * 1.55)/1.25 var(--f6-disp, system-ui); white-space: nowrap; overflow: hidden; }
+.sxe-team .fit-name { white-space: nowrap; }
+
+/* --- on the hill: the heat's heading and a plate a lane --- */
+.sxe-hud { position: absolute; top: calc(var(--su) * 1.4); left: 1.6cqw; right: 1.6cqw; display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: calc(var(--su) * 1); pointer-events: none; }
+.sxe-title { display: flex; align-items: baseline; gap: calc(var(--su) * 1.6); max-width: 100%; box-sizing: border-box; padding: calc(var(--su) * .6) calc(var(--su) * 2.2); border-radius: 999px; background: rgba(13, 16, 24, .8); color: #fff; white-space: nowrap; overflow: hidden; }
+.sxe-title b { font: 900 calc(var(--su) * 2.4)/1.2 var(--f6-disp, system-ui); }
+.sxe-title span { font: 700 calc(var(--su) * 1.9)/1.2 var(--f6-body, system-ui); opacity: .85; }
+.sxe-plates { grid-row: 2; grid-column: 1; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: calc(var(--su) * 1.4); width: 100%; }
+.sxe-hud[data-n="2"] .sxe-plates { grid-auto-columns: minmax(0, calc(var(--su) * 52)); justify-content: space-between; }
+.sxe-plate { position: relative; display: grid; grid-template-columns: calc(var(--su) * 3.8) calc(var(--su) * 5.2) minmax(0, 1fr) auto auto; align-items: center; column-gap: calc(var(--su) * 1); height: calc(var(--su) * 7.6); min-width: 0; box-sizing: border-box; padding-right: calc(var(--su) * 1.6); border-radius: calc(var(--su) * 1.9); background: rgba(255, 255, 255, .94); color: #0d1018; box-shadow: 0 0 0 calc(var(--su) * .45) var(--bib), 0 calc(var(--su) * .6) calc(var(--su) * 1.6) rgba(13, 16, 24, .22); }
+.sxe-plate > .sxe-bibno { align-self: stretch; border-radius: calc(var(--su) * 1.7) 0 0 calc(var(--su) * 1.7); font-size: calc(var(--su) * 2.8); }
+.sxe-plate .f6-avatar { width: calc(var(--su) * 5.2) !important; height: calc(var(--su) * 5.2) !important; flex: none; }
+.sxe-plate-who { display: grid; gap: calc(var(--su) * .35); min-width: 0; overflow: hidden; }
+.sxe-plate-name { min-width: 0; font: 900 calc(var(--su) * 2.6)/1.1 var(--f6-disp, system-ui); white-space: nowrap; overflow: hidden; }
+.sxe-hud[data-n="4"] .sxe-plate-name { font-size: calc(var(--su) * 2.2); }
+.sxe-plate-place { min-width: calc(var(--su) * 5.4); box-sizing: border-box; padding: calc(var(--su) * .4) calc(var(--su) * .8); border-radius: 999px; text-align: center; font: 900 calc(var(--su) * 2.6)/1.1 var(--f6-disp, system-ui); font-variant-numeric: tabular-nums; color: #4a5568; }
+.sxe-plate.lead .sxe-plate-place { background: #0d1018; color: #fff; }
+.sxe-plate-speed { min-width: calc(var(--su) * 9.4); text-align: right; font: 900 calc(var(--su) * 2.8)/1 var(--f6-disp, system-ui); font-variant-numeric: tabular-nums; }
+.sxe-plate-speed small { font-size: calc(var(--su) * 1.5); font-weight: 800; color: #4a5568; }
+.sxe-hud[data-n="4"] .sxe-plate-speed { min-width: calc(var(--su) * 8.2); font-size: calc(var(--su) * 2.4); }
+/* called, and not there at the gate */
+.sxe-plate.dns { background: rgba(255, 255, 255, .7); box-shadow: 0 0 0 calc(var(--su) * .3) #c9d2de; }
+.sxe-plate.dns .f6-avatar, .sxe-plate.dns .sxe-plate-who, .sxe-plate.dns > .sxe-bibno { opacity: .5; }
+.sxe-plate-dns { grid-column: 4 / -1; font: 800 calc(var(--su) * 1.9)/1.1 var(--f6-body, system-ui); color: #4a5568; white-space: nowrap; }
+/* how a press of Jump went: over the rider's name tag, in their bib */
+.sxe-tag .sx-pop { top: auto; bottom: calc(100% + 1.4cqh); font-size: calc(var(--su) * 4.2); color: var(--bib); -webkit-text-stroke: calc(var(--su) * .7) var(--bib-ink); }
+.sxe-tag .sx-pop.miss, .sxe-tag .sx-pop.early, .sxe-tag .sx-pop.late { font-size: calc(var(--su) * 2.8); color: #fff; -webkit-text-stroke-color: #4a5568; }
+.sxe-gap { grid-row: 2; grid-column: 1; align-self: center; justify-self: center; }
+
+/* over each rider: their bib and name (moved every frame by the stage) */
+.sxe-tag { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -100%); display: inline-flex; align-items: center; gap: calc(var(--su) * .6); max-width: calc(var(--su) * 24); box-sizing: border-box; padding: calc(var(--su) * .3) calc(var(--su) * 1.2) calc(var(--su) * .3) calc(var(--su) * .35); border-radius: 999px; background: var(--bib); color: var(--bib-ink); box-shadow: 0 0 0 calc(var(--su) * .3) #fff, 0 calc(var(--su) * .4) calc(var(--su) * 1) rgba(13, 16, 24, .3); font: 900 calc(var(--su) * 1.9)/1.2 var(--f6-disp, system-ui); white-space: nowrap; pointer-events: none; transition: opacity .2s; }
+.sxe-tag i { flex: none; display: grid; place-items: center; width: calc(var(--su) * 2.3); height: calc(var(--su) * 2.3); border-radius: 50%; background: var(--bib-ink); color: var(--bib); font: 900 calc(var(--su) * 1.5)/1 var(--f6-disp, system-ui); font-style: normal; }
+.sx-stage[data-stage="result"] .sxe-tag { visibility: hidden; }
+
+/* too far apart for one picture: a panel a pack of riders, edged in the bib of a rider alone, in white when shared */
+.sxe-panes { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .2s; }
+.sx-stage.split .sxe-panes { opacity: 1; }
+.sxe-pane { position: absolute; box-sizing: border-box; box-shadow: inset 0 0 0 calc(var(--su) * .3) #0d1018, inset 0 0 0 calc(var(--su) * .9) var(--bib); }
+
+/* the course bar: a runner a lane, in its bib */
+.sx-runner.sxe-runner { display: grid; place-items: center; color: var(--bib-ink); font: 900 1.9cqh/1 var(--f6-disp, system-ui); }
+
+/* --- between heats: the call over the bracket board (the hill is not drawn under it) --- */
+.sxe-board { position: absolute; inset: 0; z-index: 2; display: grid; grid-template-rows: auto minmax(0, 1fr); grid-template-columns: minmax(0, 1fr); justify-items: center; gap: calc(var(--su) * 1.6); box-sizing: border-box; padding: calc(var(--su) * 2) calc(var(--su) * 2.4) calc(var(--su) * 2.2); background: linear-gradient(#eaf0fa, #dde6f4); color: #0d1018; overflow: hidden; }
+.sxe-next, .sxe-board-body { width: 100%; max-width: calc(var(--su) * 173); min-width: 0; box-sizing: border-box; }
+.sxe-board-body { min-height: 0; }
+.sxe-next { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: calc(var(--su) * 2.4); min-height: calc(var(--su) * 22); padding: calc(var(--su) * 1.2) calc(var(--su) * 2.6); border-radius: calc(var(--su) * 2.8); background: #0d1018; color: #fff; }
+.sxe-next-what { display: grid; justify-items: start; gap: calc(var(--su) * .7); min-width: 0; }
+.sxe-kicker { padding: calc(var(--su) * .3) calc(var(--su) * 1.4); border-radius: 999px; background: #ffc53d; color: #0d1018; font: 900 calc(var(--su) * 1.9)/1.25 var(--f6-disp, system-ui); letter-spacing: .08em; text-transform: uppercase; white-space: nowrap; }
+.sxe-next-title { font: 900 calc(var(--su) * 3.3)/1.1 var(--f6-disp, system-ui); text-wrap: balance; }
+.sxe-next-stake { font: 700 calc(var(--su) * 2.1)/1.25 var(--f6-body, system-ui); opacity: .85; text-wrap: balance; }
+.sxe-next-riders { display: flex; align-items: stretch; gap: calc(var(--su) * 1.6); }
+.sxe-caller { display: grid; justify-items: center; align-content: center; gap: calc(var(--su) * .6); width: calc(var(--su) * 20); box-sizing: border-box; padding: calc(var(--su) * 1.1) calc(var(--su) * .9) calc(var(--su) * 1); border-radius: calc(var(--su) * 2.1); background: #fff; color: #0d1018; box-shadow: inset 0 calc(var(--su) * -.9) 0 var(--bib); }
+.sxe-next[data-riders="2"] .sxe-caller, .sxe-next[data-riders="1"] .sxe-caller { width: calc(var(--su) * 24); }
+.sxe-caller-face { position: relative; display: block; line-height: 0; }
+.sxe-caller-face .f6-avatar { width: calc(var(--su) * 8.6) !important; height: calc(var(--su) * 8.6) !important; box-shadow: 0 0 0 calc(var(--su) * .6) var(--bib); }
+.sxe-caller-face .sxe-bibno, .sxe-line-face .sxe-bibno { position: absolute; right: calc(var(--su) * -1.2); bottom: calc(var(--su) * -.7); width: calc(var(--su) * 3.4); height: calc(var(--su) * 3.4); border-radius: 50%; box-shadow: 0 0 0 calc(var(--su) * .3) #fff; }
+.sxe-caller-name { display: grid; align-content: center; justify-items: center; width: 100%; min-height: calc(var(--su) * 5.9); text-align: center; font: 900 calc(var(--su) * 2.7)/1.08 var(--f6-disp, system-ui); }
+.sxe-caller .sxe-team { justify-self: center; }
+.sxe-next-when { display: grid; justify-items: end; gap: calc(var(--su) * 1.1); min-width: 0; text-align: right; }
+.sxe-clock { display: inline-flex; align-items: center; gap: calc(var(--su) * 1.3); padding: calc(var(--su) * .6) calc(var(--su) * 2) calc(var(--su) * .6) calc(var(--su) * 2.2); border-radius: 999px; background: #fff; color: #0d1018; white-space: nowrap; }
+.sxe-clock small { font: 900 calc(var(--su) * 1.8)/1.2 var(--f6-disp, system-ui); letter-spacing: .07em; text-transform: uppercase; color: #4a5568; }
+.sxe-clock b { min-width: 1.2ch; text-align: center; font: 900 calc(var(--su) * 4.8)/1 var(--f6-disp, system-ui); font-variant-numeric: tabular-nums; }
+.sxe-clock.mo-hurry, .sxe-clock.mo-hurry small { color: #fff; }
+.sxe-then { max-width: 100%; font: 700 calc(var(--su) * 2.1)/1.25 var(--f6-body, system-ui); opacity: .9; text-wrap: balance; }
+
+/* --- a heat's result, over the hill as the race left it --- */
+.sxe-over { position: absolute; inset: 0; z-index: 2; display: grid; place-items: center; box-sizing: border-box; padding: calc(var(--su) * 15) calc(var(--su) * 3) calc(var(--su) * 8); background: rgba(13, 16, 24, .28); pointer-events: none; }
+.sxe-result { display: grid; gap: calc(var(--su) * 1.2); width: 100%; max-width: calc(var(--su) * 98); box-sizing: border-box; padding: calc(var(--su) * 1.8) calc(var(--su) * 2.4) calc(var(--su) * 2.2); border-radius: calc(var(--su) * 3); background: rgba(255, 255, 255, .97); color: #0d1018; box-shadow: 0 0 0 calc(var(--su) * .5) #0d1018, 0 calc(var(--su) * 2) calc(var(--su) * 5) rgba(13, 16, 24, .4); }
+.sxe-result-head { display: flex; align-items: baseline; justify-content: space-between; gap: calc(var(--su) * 2); min-width: 0; }
+.sxe-result-head b { font: 900 calc(var(--su) * 3)/1.1 var(--f6-disp, system-ui); white-space: nowrap; }
+.sxe-result-head span { font: 900 calc(var(--su) * 1.9)/1.2 var(--f6-disp, system-ui); letter-spacing: .08em; text-transform: uppercase; color: #4a5568; }
+.sxe-result-rows { display: grid; gap: calc(var(--su) * .8); }
+.sxe-line { display: grid; grid-template-columns: calc(var(--su) * 6) calc(var(--su) * 5.4) minmax(0, 1fr) auto minmax(calc(var(--su) * 15), auto); align-items: center; column-gap: calc(var(--su) * 1.6); height: calc(var(--su) * 7.2); min-width: 0; box-sizing: border-box; padding: 0 calc(var(--su) * 1.6); border-radius: calc(var(--su) * 1.7); background: #eef1f6; }
+.sxe-line-place { font: 900 calc(var(--su) * 3)/1 var(--f6-disp, system-ui); }
+.sxe-line-face { position: relative; display: block; line-height: 0; }
+.sxe-line-face .f6-avatar { width: calc(var(--su) * 5.2) !important; height: calc(var(--su) * 5.2) !important; box-shadow: 0 0 0 calc(var(--su) * .4) var(--bib); }
+.sxe-line-face .sxe-bibno { width: calc(var(--su) * 2.6); height: calc(var(--su) * 2.6); right: calc(var(--su) * -1); bottom: calc(var(--su) * -.6); font-size: calc(var(--su) * 1.6); }
+.sxe-line-who { display: grid; gap: calc(var(--su) * .3); min-width: 0; overflow: hidden; }
+.sxe-line-name { min-width: 0; font: 900 calc(var(--su) * 2.8)/1.1 var(--f6-disp, system-ui); white-space: nowrap; overflow: hidden; }
+.sxe-line-ride { font: 900 calc(var(--su) * 3)/1 var(--f6-disp, system-ui); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.sxe-line-tag { justify-self: end; padding: calc(var(--su) * .4) calc(var(--su) * 1.3); border-radius: 999px; font: 900 calc(var(--su) * 1.9)/1.2 var(--f6-disp, system-ui); white-space: nowrap; color: #4a5568; }
+.sxe-line-tag:empty { visibility: hidden; }
+.sxe-line.is-through { background: #fff; box-shadow: inset 0 0 0 calc(var(--su) * .35) #0d1018; }
+.sxe-line.is-through .sxe-line-tag { background: #0d1018; color: #fff; }
+.sxe-line.is-lucky .sxe-line-tag, .sxe-line.is-holding .sxe-line-tag { background: #ffc53d; color: #0d1018; }
+.sxe-line.is-holding { background: #fff3cf; }
+.sxe-line.is-out > *, .sxe-line.is-dns > * { opacity: .55; }
+.sxe-notes { display: grid; gap: calc(var(--su) * .4); }
+.sxe-notes p { margin: 0; text-align: center; font: 800 calc(var(--su) * 2.4)/1.25 var(--f6-disp, system-ui); text-wrap: balance; }
+
+/* --- before the start, in the briefing on the shared screen: the two teams, every rider in their look
+       (sized in the briefing's own unit, --bu; one canvas lies over the whole block and draws each rider in
+       their window) --- */
+.sxl { position: relative; display: grid; gap: calc(var(--bu, 1vh) * 1.4); width: 100%; min-width: 0; text-align: left; }
+.sxl-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; z-index: 1; }
+.sxl-team { display: grid; gap: calc(var(--bu, 1vh) * .8); min-width: 0; box-sizing: border-box; padding: calc(var(--bu, 1vh) * 1) calc(var(--bu, 1vh) * 1.2) calc(var(--bu, 1vh) * 1.1); border-radius: calc(var(--bu, 1vh) * 2.2); background: color-mix(in srgb, var(--team) 9%, #fff); box-shadow: inset 0 0 0 calc(var(--bu, 1vh) * .4) var(--team); }
+.sxl-head { display: flex; align-items: center; gap: calc(var(--bu, 1vh) * .9); min-width: 0; font: 900 calc(var(--bu, 1vh) * 2.4)/1.15 var(--f6-disp, system-ui); color: #0d1018; white-space: nowrap; overflow: hidden; }
+.sxl-head i { flex: none; width: calc(var(--bu, 1vh) * 2.2); height: calc(var(--bu, 1vh) * 2.2); border-radius: 50%; background: var(--team); }
+.sxl-head small { flex: none; margin-left: auto; font: 700 calc(var(--bu, 1vh) * 1.7)/1 var(--f6-body, system-ui); color: #4a5568; }
+.sxl-grid { display: grid; gap: calc(var(--bu, 1vh) * .8); min-width: 0; }
+.sxl-one { display: grid; justify-items: center; gap: calc(var(--bu, 1vh) * .3); margin: 0; min-width: 0; }
+.sxl-slot { display: block; width: 100%; height: calc(var(--bu, 1vh) * 13); border-radius: calc(var(--bu, 1vh) * 1.5); background: linear-gradient(#aab8dd, #eef3fb 78%); }
+.sxl-grid[data-rows="2"] .sxl-slot { height: calc(var(--bu, 1vh) * 8.2); }
+.sxl-one figcaption { width: 100%; min-width: 0; min-height: calc(var(--bu, 1vh) * 2.2); text-align: center; font: 900 calc(var(--bu, 1vh) * 1.9)/1.15 var(--f6-disp, system-ui); color: #0d1018; white-space: nowrap; overflow: hidden; }
+.sxl-one.captain figcaption { color: color-mix(in srgb, var(--team) 70%, #0d1018); }
+/* (one-line places: a fitted name stays on its line) */
+.sxe-plate-name .fit-name, .sxe-line-name .fit-name, .sxe-tag .fit-name, .sxl-one figcaption .fit-name, .sxl-head .fit-name { white-space: nowrap; }
