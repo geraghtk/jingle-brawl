@@ -243,7 +243,7 @@ test.describe('Setup: the settings in groups', () => {
         partyPrize: 'points_chips',
       });
       // every game on phones but AI Art Critic, the six room duels, and no setting of its own for a tie
-      expect([...s.duelAppGames].sort()).toEqual(['elf_tower_wars', 'gift_conveyor', 'mecha_santa', 'nutcracker_knockout', 'pass_the_gremlin', 'reindeer_ring_toss', 'sketch_off', 'whack_elf']);
+      expect([...s.duelAppGames].sort()).toEqual(['elf_tower_wars', 'gift_conveyor', 'mecha_santa', 'north_pole_snowboard_cross', 'nutcracker_knockout', 'pass_the_gremlin', 'reindeer_ring_toss', 'sketch_off', 'whack_elf']);
       expect(s.duelGames.split('\n')).toHaveLength(6);
       expect(s.tiebreakerMethod).toBeUndefined();
       expect(s.startingChips ?? null).toBeNull();
@@ -263,7 +263,7 @@ test('"We\'re playing on a video call" asks how everyone sees the shared screen,
     await host.goto(`${H.BASE}/host.html`);
     await host.getByTestId('setup-group-games').click();
     const box = (id) => host.locator(`#setting-duel-app-${id}`);
-    const LIVE = ['reindeer_ring_toss', 'mecha_santa', 'elf_tower_wars', 'nutcracker_knockout'];   // played by watching the shared screen
+    const LIVE = ['reindeer_ring_toss', 'mecha_santa', 'elf_tower_wars', 'north_pole_snowboard_cross', 'nutcracker_knockout'];   // played by watching the shared screen
     const PHONE = ['whack_elf', 'sketch_off', 'pass_the_gremlin', 'gift_conveyor'];
     await expect(host.getByTestId('remote-screens')).toHaveCount(0);                      // the question only comes with the switch
     await host.getByTestId('remote-switch').check();

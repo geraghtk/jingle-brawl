@@ -128,8 +128,6 @@ export const snowcross: GameDefinition<SnowcrossConfig, SnowcrossState, Snowcros
   categories: ['real_time_action', 'physical_coordination', 'cross_device', 'team_based'],
   supportedModes: ['captain_teams', 'direct_duel'],
   maxPlayers: MAX_ENTRANTS,
-  // a prototype until the owner has played it: only the Game Lab of a server with the preview switch starts it
-  preview: true,
   compatibility: {
     version: 1, environments: ['in_person', 'remote', 'hybrid'], displayRole: 'required_shared_world', topology: ['phone_to_shared_display'],
     devices: [{ feature: 'motion', required: false, fallback: 'a slider under the thumb, or the arrow keys' }, { feature: 'touch', required: false, fallback: 'the arrow keys and the space bar' }, { feature: 'haptics', required: false }],

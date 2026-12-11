@@ -1004,7 +1004,7 @@ test.describe('Regressions (2026-10 review)', () => {
       await H.revealBids(host);
       await H.clickStartDuel(host);
       await H.waitForTurnPhase(roomCode, 'duel');
-      await expect(pages[right].locator('#status-card')).toContainText('A correct call adds 1 to your Party Score');
+      await expect(pages[right].locator('#status-card')).toContainText('A correct call adds half a point to your Party Score');
       await expect(pages[right].locator('#status-card')).not.toContainText(/stakes 1 chip/i);
       await pages[right].getByRole('button', { name: new RegExp(`🏆 ${bidder}`) }).click();
       await pages[wrong].getByRole('button', { name: new RegExp(`🏆 ${opener}`) }).click();
@@ -1014,6 +1014,8 @@ test.describe('Regressions (2026-10 review)', () => {
       const p = await H.playersByName(roomCode);
       expect([p[right].chips, p[wrong].chips]).toEqual([10, 10]);
       expect(p[right].votingWins).toBe(1);
+      expect(p[right].callPoints, 'a right call is worth half a point at a small table').toBe(0.5);
+      expect(p[wrong].callPoints).toBeUndefined();
       assertNoPageErrors();
     } finally {
       await cleanup();

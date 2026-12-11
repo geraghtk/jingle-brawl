@@ -19,6 +19,8 @@ const six = nightsOf(6, SEEDS), five = nightsOf(5, SEEDS.slice(0, 4)), ten = nig
 const every = [...six, ...five, ...ten];
 const total = (o: Record<string, number | undefined>) => Object.values(o).reduce((a: number, b) => a + (b || 0), 0);
 const rules = (change: Partial<Rules>): Rules => ({ ...TODAY, ...change });
+/** A whole point a call, at every table size (the rule the engine paid before calls were worth less). */
+const WHOLE = rules({ call: () => 1 });
 const gamePoints = (night: Night, r: Rules) => gameLines(night, r).reduce((s, l) => s + l.points, 0);
 const callTotal = (night: Night, r: Rules) => total(Object.fromEntries(night.ids.map((id) => [id, sourcesOf(night, { rules: r })[id].call])));
 const duelPoints = (night: Night, r: Rules) => total(Object.fromEntries(night.ids.map((id) => [id, sourcesOf(night, { rules: r })[id].duel])));
@@ -108,7 +110,7 @@ describe('calls', () => {
   it('half a point: a call is worth half, nothing is rounded, and a half ranks between the whole numbers', () => {
     const half = rules({ call: () => 0.5 });
     for (const night of every) for (const id of night.ids) {
-      const now = scores(night)[id], then = scores(night, { rules: half })[id];
+      const now = scores(night, { rules: WHOLE })[id], then = scores(night, { rules: half })[id];
       expect(then.calls).toBe(now.calls / 2);
       expect(then.score).toBe(now.score - now.calls / 2);
       expect([then.game, then.duels]).toEqual([now.game, now.duels]);
@@ -123,7 +125,8 @@ describe('calls', () => {
     const l = scores(night, { rules: half });
     expect(night.ids.map((id) => l[id].score)).toEqual([2, 2, 2.5, 2]);
     expect(mvps(l)).toEqual(['p2']);                                                                      // 2.5 beats 2
-    expect(night.ids.map((id) => scores(night, { rules: TODAY })[id].score)).toEqual([2, 2, 4, 2]);         // a whole point each
+    expect(night.ids.map((id) => scores(night, { rules: WHOLE })[id].score)).toEqual([2, 2, 4, 2]);         // a whole point each
+    expect(night.ids.map((id) => scores(night, { rules: TODAY })[id].score)).toEqual([2, 2, 2.5, 2]);       // the engine's rule at four: half
     const noGames = scores(night, { rules: half, without: (x) => x.startsWith('game:') });
     expect(noGames.p2.score).toBe(1.5);                                                                    // and 1.5 loses to 2
     expect(mvps(noGames)).toEqual(['p0', 'p1', 'p3']);
@@ -134,15 +137,18 @@ describe('calls', () => {
     const stepped = rulesWith([option('half9')]), two = rulesWith([option('half9quarter13')]);
     expect([6, 8, 9, 12, 13, 15].map(stepped.call)).toEqual([1, 1, 0.5, 0.5, 0.5, 0.5]);
     expect([6, 8, 9, 12, 13, 15].map(two.call)).toEqual([1, 1, 0.5, 0.5, 0.25, 0.25]);
-    for (const night of six) expect(sourcesOf(night, { rules: stepped })).toEqual(night.by);
-    for (const night of ten) expect(callTotal(night, stepped)).toBe(callTotal(night, TODAY) / 2);
+    for (const night of six) expect(sourcesOf(night, { rules: stepped })).toEqual(sourcesOf(night, { rules: WHOLE }));
+    for (const night of ten) expect(callTotal(night, stepped)).toBe(callTotal(night, WHOLE) / 2);
+    // the engine's own rule: half a point, a quarter at 13 or more, and priced that way it is the engine's points
+    expect([6, 12, 13, 15].map(TODAY.call)).toEqual([0.5, 0.5, 0.25, 0.25]);
+    for (const night of [...six, ...ten]) expect(sourcesOf(night, { rules: TODAY })).toEqual(night.by);
   });
 
   it('a cap pays a player at most that many correct calls a night, and no other point moves', () => {
     for (const cap of [0, 2, 3, 99]) for (const night of every) {
       const capped = scores(night, { rules: rules({ callCap: cap }) });
       for (const id of night.ids) {
-        expect(capped[id].calls).toBe(Math.min(night.final[id].votingWins, cap));
+        expect(capped[id].calls).toBe(Math.min(night.final[id].votingWins, cap) * TODAY.call(night.ids.length));
         expect([capped[id].game, capped[id].duels]).toEqual([scores(night)[id].game, scores(night)[id].duels]);
       }
     }
@@ -208,7 +214,7 @@ describe('the calls table: a place in it pays, not each call', () => {
     }
     // the score: no point for a call itself, the place's points, and nothing else moves
     expect(level.ids.map((id) => scores(level, { rules: r })[id].score)).toEqual([3, 3, 1, 0, 0, 0, 3, 3]);
-    expect(level.ids.map((id) => scores(level, { rules: TODAY })[id].score)).toEqual([3, 3, 2, 1, 1, 0, 3, 3]);
+    expect(level.ids.map((id) => scores(level, { rules: WHOLE })[id].score)).toEqual([3, 3, 2, 1, 1, 0, 3, 3]);
     for (const night of every) for (const id of night.ids) {
       const now = scores(night)[id], then = scores(night, { rules: r })[id];
       expect([then.game, then.duels]).toEqual([now.game, now.duels]);
@@ -354,7 +360,8 @@ describe('the calls table: a place in it pays, not each call', () => {
   });
 
   it('the measures: what a call is worth, callers whose place pays nothing, and an MVP from outside the best three players', () => {
-    expect(measure(ten).callWorth).toBe(1);
+    expect(measure(ten).callWorth).toBe(0.5);                                       // the engine's own: half a point at ten
+    expect(measure(ten, { rules: WHOLE }).callWorth).toBe(1);
     expect(measure(ten, { rules: rules({ call: () => 0.5 }) }).callWorth).toBe(0.5);
     const m = measure([level], { rules: table([3, 2, 1]) });
     expect(m.callWorth).toBe(7 / 10);                                               // 3 + 3 + 1 over ten correct calls
@@ -530,7 +537,7 @@ describe('judging rules', () => {
     // p2 only calls (4 right); p0 fights four times and wins nothing else: 4 points from playing, level on score
     const callers = [right('p2'), wrong('p3')];
     const night = byHand({ players: 4, duels: [{ callers }, { callers }, { callers }, { callers }, { duelists: ['p0', 'p3'], callers: [right('p2')] }] });
-    const now = { rules: TODAY };
+    const now = { rules: WHOLE };
     expect(scores(night, now).p2).toEqual({ game: 0, calls: 5, duels: 0, score: 5 });
     expect(scores(night, now).p0.score).toBe(5);
     expect(mvpByCalls(night, now)).toBe(false);                                      // the MVP is shared with the best player
@@ -540,7 +547,7 @@ describe('judging rules', () => {
     expect(mvps(scores(more, now))).toEqual(['p2']);
     expect(mvpByCalls(more, now)).toBe(true);
     expect(mvpByCalls(more, { rules: rules({ call: () => 0.5 }) })).toBe(false);
-    expect(mvpByCalls(more, { rules: rules({ callCap: 3 }) })).toBe(false);
+    expect(mvpByCalls(more, { rules: rules({ callCap: 3, call: () => 1 }) })).toBe(false);
   });
 
   it('drift, the verdict and the call factor: by hand', () => {

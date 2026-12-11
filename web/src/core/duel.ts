@@ -3,7 +3,7 @@ import { config, minCost } from './settings';
 import type { Rng } from './rng';
 import { pick } from './rng';
 import { dividendFor, giftless, misfitPile, naughtyAfterDuel, potAndTax, reprisalAllowed, reprisalTargets, stealTargets } from './rules';
-import { betLine, settleBets } from './scoring';
+import { betLine, callPoints, callWorth, settleBets } from './scoring';
 import { giftMoves } from './handover';
 import { nameOf } from './names';
 import { refuse, SERVER_TIME, Tx } from './tx';
@@ -165,9 +165,12 @@ export function resolveDuel(game: Game, winnerId: PlayerId, now: number): Plan {
 /** Voting record for Party Score + (optionally) spectator bets. */
 function settleVotes(tx: Tx, t: Turn, winnerId: PlayerId, bets: boolean) {
   const votes = t.duelVotes || {};
+  const worth = callWorth(Object.keys(tx.game.players || {}).length);
   for (const [voterId, vote] of Object.entries(votes)) {
-    if (!tx.get(`players/${voterId}`)) continue;
+    const p = tx.get<Player | undefined>(`players/${voterId}`);
+    if (!p) continue;
     const right = vote.votedFor === winnerId;
+    if (right) tx.set(`players/${voterId}/callPoints`, callPoints(p) + worth);   // (before the count moves: an old room's calls are worth one each)
     tx.add(`players/${voterId}/${right ? 'votingWins' : 'votingLosses'}`, 1);
     if (right) tx.event(`✅ ${name(tx.game, voterId)} correctly predicted the winner!`, 'bid');
   }

@@ -23,6 +23,7 @@ export const REMOTE_GAMES: RemoteGame[] = [
   { id: 'nutcracker_knockout', label: 'Nutcracker Knockout', remote: 'own-screen', why: 'You block and dodge what you see coming on the shared screen.' },
   { id: 'mecha_santa', label: 'Mecha Santa Mayhem', remote: 'own-screen', why: 'Each press is timed to the robot on the shared screen.' },
   { id: 'elf_tower_wars', label: 'Elf Tower Wars', remote: 'own-screen', why: 'You hop to meet the toys you see coming down the street on the shared screen.' },
+  { id: 'north_pole_snowboard_cross', label: 'North Pole Snowboard Cross', remote: 'own-screen', why: 'You steer by watching your rider on the shared screen.' },
   { id: 'sketch_off', label: 'Sketch-Off', remote: 'fine', why: 'You draw and vote on your phone.' },
   { id: 'whack_elf', label: 'Whack-an-Elf', remote: 'fine', why: 'The elves pop up on your own phone.' },
   { id: 'draw_off', label: 'AI Art Critic', remote: 'fine', why: 'The two duellists draw on their phones.' },

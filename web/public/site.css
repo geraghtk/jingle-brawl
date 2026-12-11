@@ -477,8 +477,10 @@ html {
 .hm-own img { width: 72px; height: 72px; object-fit: contain; }
 .hm-own li.hm-own-yours { grid-column: span 2; flex-direction: row; gap: var(--s-3); background: transparent; border: 2.5px dashed var(--accent-gold); color: var(--accent-gold); font-size: var(--hm-t-read); }
 .hm-own-slot { display: grid; place-items: center; width: 72px; height: 72px; }
-/* the built-in nine: the same tiles, each a link to its rules, with who plays */
+/* the built-in ten: the same tiles, each a link to its rules; three across, the tenth takes the last row */
 .hm-built li { display: flex; align-items: stretch; padding: 0; background: none; }
+.hm-built li:last-child { grid-column: 1 / -1; }
+.hm-built li:last-child a { flex-direction: row; gap: var(--s-3); }
 .hm-games-sec .hm-built a { flex: 1; color: var(--ink); text-decoration: none; transition: transform 0.25s var(--mo-spring), box-shadow 0.25s ease; }
 .hm-games-sec .hm-built a:hover, .hm-games-sec .hm-built a:focus-visible { color: var(--ink); transform: translateY(-4px) scale(1.03); box-shadow: 0 14px 28px rgba(0, 0, 0, 0.4); }
 .hm-built a:focus-visible { outline: 3px solid var(--accent-gold); outline-offset: 3px; }
@@ -674,7 +676,8 @@ html {
   /* eight tiles, two across: the dashed one is a tile like the rest, so no row is left half empty */
   .hm-own li.hm-own-yours { grid-column: auto; flex-direction: column; gap: 6px; font-size: var(--hm-t-label); }
   .hm-own img, .hm-own-slot { width: 52px; height: 52px; }
-  .hm-built li:last-child { grid-column: span 2; }   /* nine tiles, two across: the last takes the row */
+  .hm-built li:last-child { grid-column: auto; }   /* ten tiles, two across: no row is left half empty */
+  .hm-built li:last-child a { flex-direction: column; gap: 6px; }
   .hm-quotes li { padding-left: 84px; min-height: 0; margin-right: 6px; box-shadow: 4px 4px 0 var(--ink); transform: rotate(-0.6deg); }
   .hm-quotes li:nth-child(even) { transform: rotate(0.6deg); }
   .hm-quotes img { width: 64px; height: 64px; left: 10px; margin-top: -36px; }

@@ -82,7 +82,8 @@ describe('a whole night', () => {
       expect(f.score).toBe(partyScore(f));
       expect(total(night.by[id]), `seed ${night.seed} ${id}`).toBe(f.score);
       expect(night.by[id].duel || 0).toBe(f.duelsFought);
-      expect(night.by[id].call || 0).toBe(f.votingWins);
+      expect(night.by[id].call || 0).toBe(f.callPoints);
+      expect(f.callPoints).toBe(f.votingWins * 0.5);   // (a table of six: half a point a call)
       expect(scores(night)[id].score).toBe(f.score);
     }
     // (and the nights are whole ones: phone games, calls and ties all came up)

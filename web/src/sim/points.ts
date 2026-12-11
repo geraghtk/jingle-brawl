@@ -8,7 +8,7 @@
 //     then the room's own `arenaOver` runs the series, the rewards and the hand-off,
 //   - a tied bid goes through the real `tieGames`.
 // No reward rule is written here: every point is one the engine paid, read back by comparing each player's
-// `partyPoints`, `votingWins` and `duelsFought` before and after every change and noting what was on at the time.
+// `partyPoints`, `callPoints` and `duelsFought` before and after every change and noting what was on at the time.
 // Points never change what anyone does in this model (strategies read chips and gifts), so a what-if on the points
 // (other call rates, a source taken away, a medal table for a game that is not on the wheel) is worked out on the same
 // nights, not on new ones: the comparison is exactly paired. So is a what-if on the reward rules themselves
@@ -26,7 +26,7 @@ import type { PartyGame } from '../core/party';
 import { rng as makeRng, shuffle } from '../core/rng';
 import type { Rng } from '../core/rng';
 import { atTable, fairRoster } from '../core/roster';
-import { partyMvps, partyScore, partyStandings } from '../core/scoring';
+import { callPoints, callWorth, partyMvps, partyScore, partyStandings } from '../core/scoring';
 import { config } from '../core/settings';
 import { Tx } from '../core/tx';
 import type { Game, Plan, PlayerId, Settings } from '../core/types';
@@ -207,7 +207,7 @@ export interface Night {
   seed: number;
   ids: PlayerId[];
   /** Each player's Party Score as the engine left it. */
-  final: Record<PlayerId, { partyPoints: number; votingWins: number; duelsFought: number; score: number }>;
+  final: Record<PlayerId, { partyPoints: number; votingWins: number; callPoints: number; duelsFought: number; score: number }>;
   /** Each player's points by where they came from, read off the engine step by step. */
   by: Record<PlayerId, Partial<Record<Source, number>>>;
   /** How each game's points are earned. */
@@ -433,7 +433,7 @@ export function playNight(o: NightOptions): Night {
       const fought = ids.some((id) => num(after, id, 'duelsFought') !== num(before, id, 'duelsFought'));
       for (const id of ids) {
         const duel = num(after, id, 'duelsFought') - num(before, id, 'duelsFought');
-        const call = num(after, id, 'votingWins') - num(before, id, 'votingWins');
+        const call = callPoints(after.players?.[id]) - callPoints(before.players?.[id]);   // (what the calls were worth, not how many)
         const pts = num(after, id, 'partyPoints') - num(before, id, 'partyPoints');
         if (duel) credit(id, 'duel', duel);
         if (call) credit(id, 'call', call);
@@ -453,7 +453,7 @@ export function playNight(o: NightOptions): Night {
     done(game) {
       for (const id of ids) {
         const p = game.players![id];
-        night.final[id] = { partyPoints: p.partyPoints || 0, votingWins: p.votingWins || 0, duelsFought: p.duelsFought || 0, score: partyScore(p) };
+        night.final[id] = { partyPoints: p.partyPoints || 0, votingWins: p.votingWins || 0, callPoints: callPoints(p), duelsFought: p.duelsFought || 0, score: partyScore(p) };
       }
     },
   };
@@ -502,7 +502,7 @@ export function callsAt(night: Night, rate: number, accuracy: number): Record<Pl
 export function sourcesOf(night: Night, lens: Lens = {}): Record<PlayerId, Partial<Record<Source, number>>> {
   const rate = lens.calls?.rate ?? night.callRate, accuracy = lens.calls?.accuracy ?? night.accuracy;
   const out: Record<PlayerId, Partial<Record<Source, number>>> = lens.rules ? priced(night, lens.rules, rate, accuracy) : Object.fromEntries(night.ids.map((id) => [id, { ...night.by[id] }]));
-  if (lens.calls && !lens.rules) { const calls = callsAt(night, rate, accuracy); for (const id of night.ids) { if (calls[id]) out[id].call = calls[id]; else delete out[id].call; } }
+  if (lens.calls && !lens.rules) { const calls = callsAt(night, rate, accuracy), worth = callWorth(night.ids.length); for (const id of night.ids) { if (calls[id]) out[id].call = calls[id] * worth; else delete out[id].call; } }
   if (lens.medals) for (const e of night.whatIfs) for (const [id, pts] of Object.entries(medalPoints(e, lens.medals))) out[id]['game:whatif'] = (out[id]['game:whatif'] || 0) + pts;
   return out;
 }

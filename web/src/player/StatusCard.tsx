@@ -570,7 +570,7 @@ function Duel({ t }: { t: Turn }) {
         <div className="callit-foot">
           {myVote ? <><Icon name="check" /> You voted for <strong>{nm(game, myVote)}</strong></>
             : picking ? <>Voting opens once the duel is picked.</>
-            : canVote ? <>{voteStakeNote(cfg, player.chips, betsOpen(game, me))}</>
+            : canVote ? <>{voteStakeNote(cfg, player.chips, betsOpen(game, me), Object.keys(game.players || {}).length)}</>
             : <>Voting closed. Watch the shared screen.</>}
         </div>
       )}

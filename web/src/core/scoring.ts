@@ -1,11 +1,19 @@
 // Party Score + spectator bets.
-//   Party Score = party points + 1 per correct duel call + 1 per duel you fought; the top score is the
+//   Party Score = party points + what your right duel calls are worth (`callWorth`) + 1 per duel you fought; the top score is the
 //   Party MVP, and the final standings are in this order (leftover chips are worth nothing: a player who
 //   never spent one used to top the table).
 //   Spectator bets (an optional setting): see "the pool" below.
 import type { DuelVote, Player, PlayerId } from './types';
 
-export const partyScore = (p: Partial<Player> | undefined) => (p?.partyPoints || 0) + (p?.votingWins || 0) + (p?.duelsFought || 0);
+/** What one right call adds to a Party Score, by how many are at the table: half a point, a quarter at 13 or more.
+ *  Calls grow with the table (every duel has everyone else calling it) and would outweigh playing at a big one
+ *  (ECONOMICS.md "Rebalancing"). */
+export const CALL_WORTH = { points: 0.5, bigTable: 13, bigPoints: 0.25 } as const;
+export const callWorth = (players: number): number => (players >= CALL_WORTH.bigTable ? CALL_WORTH.bigPoints : CALL_WORTH.points);
+/** A player's points from right calls (a room from before calls had a worth counts each as one). */
+export const callPoints = (p: Partial<Player> | undefined): number => p?.callPoints ?? (p?.votingWins || 0);
+
+export const partyScore = (p: Partial<Player> | undefined) => (p?.partyPoints || 0) + callPoints(p) + (p?.duelsFought || 0);
 
 export function partyMvps(players: Record<PlayerId, Partial<Player>> | undefined): PlayerId[] {
   const scores = Object.entries(players || {}).map(([id, p]) => [id, partyScore(p)] as const);

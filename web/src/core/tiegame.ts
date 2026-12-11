@@ -28,7 +28,7 @@ export function settlesTie(app: DuelApp, tied: number, goal: TieGoal, players: n
   if (!def) return false;
   if (def.ranksAll && def.supportedModes.includes('free_for_all')) return true;
   if (tied !== 2 || goal !== 'pick_one') return false;             // from here on: two sides, one winner
-  if (def.supportedModes.includes('captain_teams')) return players >= TEAM_TABLE;
+  if (def.supportedModes.includes('captain_teams') && (players >= TEAM_TABLE || !def.supportedModes.includes('direct_duel'))) return players >= TEAM_TABLE;
   return def.supportedModes.includes('direct_duel') || def.supportedModes.includes('party_with_duelists');
 }
 

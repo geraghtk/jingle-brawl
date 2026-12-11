@@ -59,7 +59,7 @@ test('every page runs under the CSP without a violation', async ({ browser }) =>
     expect((await guide.goto(`${H.BASE}/play-anywhere.html`)).status()).toBe(200);
     await expect(guide).toHaveTitle(/^YuleDuel/);
     await expect(guide.locator('.pg-brand')).toHaveText('YuleDuel');
-    await expect(guide.locator('tr[data-game]')).toHaveCount(9);
+    await expect(guide.locator('tr[data-game]')).toHaveCount(10);
     expect(await guide.evaluate(() => [...document.images].every((i) => i.complete && i.naturalWidth > 0))).toBe(true);
     await guide.locator('.toc a[href="#games"]').click();
     await expect(guide.locator('#games')).toBeInViewport();
@@ -119,9 +119,9 @@ test('the front door, the terms and the 404 page: clean under the CSP, and the w
     expect(await violations(home)).toEqual([]);
 
     await home.goto(`${H.BASE}/`);
-    // the games: two matching cards of tiles, the nine built-in ones each a link to its rules; no sideways rail
+    // the games: two matching cards of tiles, the ten built-in ones each a link to its rules; no sideways rail
     await expect(home.locator('.way-app')).toContainText('On your devices');
-    await expect(home.locator('.hm-built a')).toHaveCount(9);
+    await expect(home.locator('.hm-built a')).toHaveCount(10);
     for (const href of await home.locator('.hm-built a').evaluateAll((as) => as.map((a) => a.getAttribute('href')))) expect(href).toMatch(/^\/rules\.html#game-\w+$/);
     await expect(home.locator('.way-room .hm-own li')).toHaveCount(8);
     await expect(home.locator('.hm-rail')).toHaveCount(0);

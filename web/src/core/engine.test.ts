@@ -6,7 +6,8 @@ import * as Admin from './admin';
 import * as D from './duel';
 import * as P from './partyflow';
 import { apply, chipsOf, ctx, NOW, table } from './testkit';
-import type { Game } from './types';
+import { callPoints, callWorth, partyScore } from './scoring';
+import type { Game, Player } from './types';
 
 /** p1 opens "Gift A" (seed chosen so the draw lands on p1). */
 function opened(g: Game, giftId = 'gA', giftName = 'Gift A'): Game {
@@ -180,6 +181,30 @@ describe('sealed-bid duels', () => {
     expect(chipsOf(g)).toMatchObject({ p3: 10, p4: 10 });
     expect(g.players!.p3.votingWins).toBe(1);
     expect(g.players!.p4.votingLosses).toBe(1);
+  });
+
+  it('a right call is worth half a point of Party Score, a quarter at a table of 13 or more, and is still counted as one call', () => {
+    const called = (n: number, before: Partial<Player> = {}) => {
+      let g = opened(table(n));
+      Object.assign(g.players!.p3, before);
+      g = bid(g, { p2: 1 });
+      g = apply(g, A.startDuel(g, 'p2', 'p1'));
+      g = apply(g, A.voteOnDuel(g, 'p3', 'p2', NOW));
+      g = apply(g, A.voteOnDuel(g, 'p4', 'p1', NOW));
+      return apply(g, D.resolveDuel(g, 'p2', NOW));
+    };
+    const four = called(4);
+    expect(four.players!.p3).toMatchObject({ votingWins: 1, callPoints: 0.5 });
+    expect(four.players!.p4.callPoints).toBeUndefined();               // a wrong call is worth nothing
+    expect(partyScore(four.players!.p3)).toBe(0.5);
+    expect(called(12).players!.p3.callPoints).toBe(0.5);
+    expect(called(13).players!.p3.callPoints).toBe(0.25);
+    // a room with calls from before they had a worth: those stay a point each
+    const old = called(4, { votingWins: 2 });
+    expect(old.players!.p3).toMatchObject({ votingWins: 3, callPoints: 2.5 });
+    expect(callPoints({ votingWins: 2 })).toBe(2);
+    expect(callWorth(12)).toBe(0.5);
+    expect(callWorth(13)).toBe(0.25);
   });
 
   it('spectator bets at a table of six: a pool with the Fund\'s chip and the duel\'s tax, capped, the rest waiting', () => {

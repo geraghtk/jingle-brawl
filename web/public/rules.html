@@ -203,7 +203,7 @@
                         <ul class="ticks">
                             <li>Once the game is known, everyone else calls the winner on their phone.</li>
                             <li>The duel waits for every connected caller, or 30 seconds. The host can close the calls early.</li>
-                            <li>A right call is worth <b>1 Party point</b>.</li>
+                            <li>A right call is worth <b>half a Party point</b>, or a quarter of a point at a table of 13 or more.</li>
                         </ul>
                     </div>
                 </div>
@@ -212,7 +212,7 @@
             <!-- The games -->
             <section class="sec" id="games" aria-labelledby="games-h">
                 <div class="sec-head"><img src="art/icons/party.webp" alt=""><h2 id="games-h">The games</h2></div>
-                <p class="sec-lede">Nine games on the phones. Each one ends on the same card on every screen: who won, and the Party points they earned.</p>
+                <p class="sec-lede">Ten games on the phones. Each one ends on the same card on every screen: who won, and the Party points they earned.</p>
                 <p class="legend"><span><span class="tag two">Just the two</span> the duellists play</span><span><span class="tag all">Everyone plays</span> each for themselves</span><span><span class="tag team">Teams</span> the duellists captain</span></p>
                 <div class="games">
                     <article class="game all" id="game-gremlin">
@@ -298,6 +298,22 @@
                             <p class="more">The Red elves against the Green elves. Your elf throws by itself at their toys in reach: a snowball for one toy, a cannon for a crowd, frost to slow them. A new wave sets out every few seconds, each sturdier than the last; stopping their toys earns your team coins. Each team has ten presents, and the game runs until one tree has none left: that team loses. There is no round clock. Everyone on the winning team earns 1 Party point.</p>
                         </div>
                     </article>
+                    <article class="game team" id="game-snowcross">
+                        <div class="game-art"><img src="art/icons/snowboard.webp" alt="An elf in goggles on a snowboard"></div>
+                        <div class="game-body">
+                            <h3>North Pole Snowboard Cross</h3>
+                            <div class="tags"><span class="tag two">Just the two</span><span class="tag team">Teams, 4 or more</span><span class="tag tv">Shared screen</span></div>
+                            <ul>
+                                <li>Race down the hill on the shared screen: tilt your phone to steer, or slide your thumb.</li>
+                                <li>Lean into the turns. Lean too far and the board skids and slows.</li>
+                                <li>Press Jump right at the lip of a jump to fly higher and further.</li>
+                                <li>Just the two: one race, first over the line wins.</li>
+                                <li>Teams: everyone rides, heat by heat, two to four on the hill at a time. The best go through, round by round, to a final of two.</li>
+                                <li>The team of the rider who wins the final wins the duel. Team-mates can meet in the final!</li>
+                            </ul>
+                            <p class="more">Up to 16 ride, and every first-round heat holds both teams. A place left over in a round goes to the fastest rider who lost. Where two heats send their top two on, each heat's winner meets the other heat's runner-up, so the two winners can meet only in the final. Everyone on the winning team earns 1 Party point; gold, silver and bronze earn 3, 2 and 1 more.</p>
+                        </div>
+                    </article>
                     <article class="game all" id="game-sketch">
                         <div class="game-art"><img src="art/icons/pencil.webp" alt="A pencil"></div>
                         <div class="game-body">
@@ -369,11 +385,11 @@
                 <div class="sec-head"><img src="art/icons/goat.webp" alt=""><h2 id="score-h">Party Score and the standings</h2></div>
                 <p class="sec-lede">The game is won on Party Score, not on chips.</p>
                 <div class="card">
-                    <p class="formula">Party Score = <span>game points</span> + <span>1 per duel fought</span> + <span>1 per right call</span></p>
+                    <p class="formula">Party Score = <span>game points</span> + <span>1 per duel fought</span> + <span>half a point per right call</span></p>
                     <ul class="ticks">
                         <li><b>Game points</b>: the Party points the games pay (above).</li>
                         <li><b>Duels fought</b>: 1 for every duel you are in, win or lose.</li>
-                        <li><b>Right calls</b>: 1 for every duel you called right as a spectator.</li>
+                        <li><b>Right calls</b>: half a point (a quarter of a point at a table of 13 or more) for every duel you called right as a spectator. Calls add up fast at a big table, so they are worth less than playing.</li>
                         <li>The standings go in Party Score order. Players on the same score share a place (1, 2, 2, 4). The top score is the <b>Party MVP</b>.</li>
                         <li>Chips left at the end are worth nothing. Spend them.</li>
                     </ul>
@@ -474,7 +490,7 @@
                         <li>The winner's backers share the pool, at most <b>3 chips back</b> for each chip staked. Whatever is left waits for the next duel's pool.</li>
                         <li>If nobody backed the winner, every stake goes back.</li>
                         <li>With fewer than 4 spectators, or in a game the spectators play themselves (a team game, or one everyone plays), calls are free. At a table bigger than the game holds, the people sitting it out stake a chip once there are 4 or more of them.</li>
-                        <li>A right call earns its Party point either way.</li>
+                        <li>A right call earns its Party points either way.</li>
                     </ul>
                 </div>
             </section>
@@ -505,7 +521,7 @@
                             <tr data-setting="loserDividendRule"><td><span class="lbl">Loser Dividend</span><span class="key">loserDividendRule</span></td><td data-label="Default" class="def">Defenders only</td><td data-label="Options">Everyone who loses, defenders only, nobody</td><td>Who gets the chip for losing.</td></tr>
                             <tr data-setting="loserDividend"><td><span class="lbl">(fixed)</span><span class="key">loserDividend</span></td><td data-label="Default" class="def">1 chip</td><td data-label="Options">Not a choice</td><td>The size of the Loser's Dividend.</td></tr>
                             <tr data-setting="duelTableGames"><td><span class="lbl">(not on the Setup screen)</span><span class="key">duelTableGames</span></td><td data-label="Default" class="def">Every game but AI Art Critic</td><td data-label="Options">Team games, every game, none</td><td>The phone games of a room made without a ticked list. Setup always sends the ticks.</td></tr>
-                            <tr data-setting="duelAppGames"><td><span class="lbl">The tick beside each game</span><span class="key">duelAppGames</span></td><td data-label="Default" class="def">The team games</td><td data-label="Options">Any of the nine games</td><td>The exact list of phone games for duels. Nutcracker Knockout and AI Art Critic come up only when ticked.</td></tr>
+                            <tr data-setting="duelAppGames"><td><span class="lbl">The tick beside each game</span><span class="key">duelAppGames</span></td><td data-label="Default" class="def">The team games</td><td data-label="Options">Any of the ten games</td><td>The exact list of phone games for duels. Nutcracker Knockout and AI Art Critic come up only when ticked.</td></tr>
                             <tr data-setting="duelAppsGiven"><td><span class="lbl">(set by the ticks)</span><span class="key">duelAppsGiven</span></td><td data-label="Default" class="def">Off</td><td data-label="Options">Not a choice</td><td>Says the ticks are the list. Setup always sends them.</td></tr>
                             <tr data-setting="gremlinChallenges"><td><span class="lbl">The Gremlin's challenges</span><span class="key">gremlinChallenges</span></td><td data-label="Default" class="def">A mix</td><td data-label="Options">Math, memory, timing, or the mix</td><td>What the Gremlin's holder must do.</td></tr>
                             <tr data-setting="readyCheck"><td><span class="lbl">Before a mini-game</span><span class="key">readyCheck</span></td><td data-label="Default" class="def">Everyone ready</td><td data-label="Options">Instructions then Ready, or start straight away</td><td>The how-to-play screen with Ready.</td></tr>

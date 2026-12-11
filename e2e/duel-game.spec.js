@@ -274,13 +274,13 @@ test('Setup, the games on phones: every one but AI Art Critic is ticked to begin
     await host.goto(`${H.BASE}/host.html`);
     await host.getByTestId('setup-group-games').click();                  // the settings are in groups: this one holds the games
     const box = (id) => host.locator(`#setting-duel-app-${id}`);
-    const ALL = ['whack_elf', 'sketch_off', 'pass_the_gremlin', 'reindeer_ring_toss', 'gift_conveyor', 'mecha_santa', 'elf_tower_wars', 'nutcracker_knockout'];
+    const ALL = ['whack_elf', 'sketch_off', 'pass_the_gremlin', 'reindeer_ring_toss', 'gift_conveyor', 'mecha_santa', 'elf_tower_wars', 'north_pole_snowboard_cross', 'nutcracker_knockout'];
     for (const id of ALL) await expect(box(id), id).toBeChecked();
     await expect(box('draw_off')).not.toBeChecked();                          // needs a judge set up: never automatic
-    await expect(host.getByTestId('setup-summary-games')).toContainText('6 in the room · 8 on your phones');
+    await expect(host.getByTestId('setup-summary-games')).toContainText('6 in the room · 9 on your phones');
     // grouped by who plays, so a first-time host can tell them apart
     await expect(host.locator('[data-kind="everyone"] input[type=checkbox]')).toHaveCount(4);
-    await expect(host.locator('[data-kind="teams"] input[type=checkbox]')).toHaveCount(3);
+    await expect(host.locator('[data-kind="teams"] input[type=checkbox]')).toHaveCount(4);
     await expect(host.locator('[data-kind="two"] input[type=checkbox]')).toHaveCount(2);
     await expect(host.getByTestId('setup-tie-note')).toContainText('one of the phone games you ticked');
     await host.getByTestId('phone-games-none').click();
@@ -434,7 +434,7 @@ test('Setup, the game cards: a whole kind of game goes in or out in one press, a
     const box = (id) => host.locator(`#setting-duel-app-${id}`);
     await expect(host.locator('[data-testid^=preset-]')).toHaveCount(0);
     await host.getByTestId('setup-open-all').click();
-    await expect(host.locator('[data-game-card]')).toHaveCount(9);
+    await expect(host.locator('[data-game-card]')).toHaveCount(10);
     for (const card of await host.locator('[data-game-card]').all()) {
       await expect(card.locator('.gc-pic')).toHaveJSProperty('complete', true);
       expect(await card.locator('.gc-pic').evaluate((i) => i.naturalWidth), await card.getAttribute('data-game-card')).toBeGreaterThan(0);
@@ -447,12 +447,12 @@ test('Setup, the game cards: a whole kind of game goes in or out in one press, a
     await expect(host.getByTestId('kind-count-everyone')).toHaveText('4 of 4 in');
     await expect(host.getByTestId('kind-count-two')).toHaveText('1 of 2 in');                // (AI Art Critic starts out)
     await host.getByTestId('kind-none-teams').click();
-    for (const id of ['gift_conveyor', 'mecha_santa', 'elf_tower_wars']) await expect(box(id), id).not.toBeChecked();
+    for (const id of ['gift_conveyor', 'mecha_santa', 'elf_tower_wars', 'north_pole_snowboard_cross']) await expect(box(id), id).not.toBeChecked();
     for (const id of ['whack_elf', 'sketch_off', 'pass_the_gremlin', 'reindeer_ring_toss', 'nutcracker_knockout']) await expect(box(id), id).toBeChecked();
-    await expect(host.getByTestId('kind-count-teams')).toHaveText('0 of 3 in');
+    await expect(host.getByTestId('kind-count-teams')).toHaveText('0 of 4 in');
     await expect(host.getByTestId('setup-summary-games')).toContainText('5 on your phones');
     await box('gift_conveyor').check();
-    await expect(host.getByTestId('kind-count-teams')).toHaveText('1 of 3 in');
+    await expect(host.getByTestId('kind-count-teams')).toHaveText('1 of 4 in');
     await host.getByTestId('kind-none-two').click();
     await host.getByTestId('kind-all-two').click();                                          // ("All" leaves AI Art Critic as the host set it)
     await expect(box('nutcracker_knockout')).toBeChecked();
@@ -462,7 +462,7 @@ test('Setup, the game cards: a whole kind of game goes in or out in one press, a
     await expect(box('draw_off')).not.toBeChecked();
     await expect(host.getByTestId('kind-count-two')).toHaveText('0 of 2 in');
     await host.getByTestId('kind-all-teams').click();
-    await expect(host.getByTestId('kind-count-teams')).toHaveText('3 of 3 in');
+    await expect(host.getByTestId('kind-count-teams')).toHaveText('4 of 4 in');
     await host.getByTestId('kind-none-teams').click();
     await box('gift_conveyor').check();
 

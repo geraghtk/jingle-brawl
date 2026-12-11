@@ -12,7 +12,7 @@ when it is done; what was done is in `CHANGELOG.md`. How the system works is in 
   live page has been fetched, so which shops allow it is unknown.
 - The Setup screen's one Games group (room duels ticked, your own through a card, phone games by who plays), and a
   tied bid settled by one of the ticked phone games instead of a setting of its own.
-- North Pole Snowboard Cross (`docs/games/snowcross.md`), a prototype in the Game Lab, as a duel race and as a
+- North Pole Snowboard Cross (`docs/games/snowcross.md`), a registered game, as a duel race and as a
   team knockout: play both, on real phones for the tilt. For the owner to say about the knockout:
   - its length: about 6.5 minutes for six to eight riders (five races), 8 for nine to twelve (six) and 9.25 for
     13 to 16 (seven), where the slowest tenth of events reaches ten minutes. A shorter course for round one would
@@ -27,23 +27,9 @@ when it is done; what was done is in `CHANGELOG.md`. How the system works is in 
   own, the allowance for its length in the shared balance bands. Not tried: tilt on any real phone, frame rate
   on a TV browser with the picture split in four, a table above 16. The other three winter-games events are not
   planned yet.
-- Party points (`ECONOMICS.md`, "Party points" and "Rebalancing"; `npm run analyze:points`). Calls and team-game
-  points both grow with the table, so playing is 71% of points at 6 players and 52% at 15. For the owner to rule
-  on, against a target that is itself a proposal (playing at least 65% of points at every size, the best caller the
-  MVP over the best player in at most one night in ten, and the same mix of points at 6, 10 and 15):
-  - the recommended package: a player is paid for at most 3 correct calls in a night, and a best-of-three team game
-    pays only the round that decides it. It meets the target whatever the callers do, and makes calls a flat bonus
-    at a big table (seven correct calls in ten pay nothing at 15 players);
-  - or the runner-up: a correct call is worth half a point, a quarter at a table of 9 or more, with the same change
-    to the series. Every call still counts, and scores carry halves and quarters;
-  - or the owner's own idea, a calls table: at the end the players are ranked by correct calls and the top third
-    of the table is paid (1 point for the last paid place, 1 more for each above), with the same change to the
-    series. It meets the target under 5 of the 9 call assumptions, pays a correct call 0.1 to 0.2 of a point on
-    average, and is a reveal at the end; a ladder of fixed size (3, 2, 1) pays calls too little at a big table.
-    In a third of games two or more callers are level at the top, and busy duelists rarely top it;
-  - or another target.
-  No single change meets the target, and neither package is built. Still to say, none of them needed for the
-  target: whether Ring Toss should pay 3, 2, 1 when it settles a tie of three or more, as Whack-an-Elf does;
+- Party points (`ECONOMICS.md`, "Party points" and "Rebalancing"; `npm run analyze:points`). A right call is worth
+  half a point, a quarter at a table of 13 or more, and the points meet the proposed target. Still to say, none of
+  them needed for the target: whether Ring Toss should pay 3, 2, 1 when it settles a tie of three or more, as Whack-an-Elf does;
   whether duelists take place points (Whack-an-Elf and Sketch-Off pay them, Ring Toss does not); whether level
   places each take the full place points; whether the player who starts a Reprisal has the point for fighting it,
   and whether a duel's winner should have more than its loser; whether `partyPrize: none` should also stop the

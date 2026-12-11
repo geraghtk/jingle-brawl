@@ -64,7 +64,7 @@ This is the source text of the rules. The player pages say the same thing: `web/
 - **Best of three, with a new crew each round.** At a table bigger than 8, Mecha Santa Mayhem, The Great Gift Conveyor and Elf Tower Wars are played best of three. The duellists captain every round; the rest of each crew changes, so up to 18 guests get a round. The first captain to win two rounds wins the duel; a round on its own wins nothing but its Party points. Calls on a series are free.
 - **A team one short.** When a team game's teams come out uneven, a bot helper joins the smaller team. Its captain can choose on their phone, while the instructions are up, to play one short instead (the team shares the jobs between them), and can have the bot back until the game starts. A bot helper plays about as well as the people in that game do, on average (it watches how they are getting on and keeps pace), and is only in that game: it holds no chips or gift, never bids or calls a winner, and earns no Party points.
 - **Ready.** A duel starts when both duellists press Ready on their phones. A phone that has dropped out is not waited for. The host can start it at once.
-- **The table's call.** Once everyone knows which game it is, everyone else calls the winner on their phone. The duel waits until every connected spectator has called, or 30 seconds (the host can set 60, or not wait, and can close the calls early). A right call is worth 1 Party point.
+- **The table's call.** Once everyone knows which game it is, everyone else calls the winner on their phone. The duel waits until every connected spectator has called, or 30 seconds (the host can set 60, or not wait, and can close the calls early). A right call is worth half a point (a quarter of a point at a table of 13 or more).
 
 ## 5. The games
 
@@ -127,6 +127,16 @@ Every game ends on the same card on every screen: the winners and the Party poin
 - A new wave sets out every few seconds, each sturdier than the last. Stopping their toys earns your team coins, and everyone earns a few each wave; you spend your own.
 - Each team has ten presents (a brute steals three). The game runs until one tree has no presents left: that team loses. There is no round clock (a game still going after five minutes is called: more presents wins, and level is sudden death, where the next present taken decides). Everyone on the winning team earns 1 Party point.
 
+### North Pole Snowboard Cross (just the two, or teams with 4 or more; needs the shared screen)
+
+- Race down the hill on the shared screen: tilt your phone to steer, or slide your thumb.
+- Lean into the turns. Lean too far and the board skids and slows.
+- Press Jump right at the lip of a jump to fly higher and further.
+- Just the two: one race, first over the line wins.
+- Teams: everyone rides, heat by heat, two to four riders on the hill at a time. The best riders go through, round by round, to a final of two.
+- The team of the rider who wins the final wins the duel. Team-mates can meet in the final!
+- The duellists captain the teams, which the app deals; every first-round heat holds both teams. Up to 16 ride. A team one short gets a bot rider. Where a round has a place left over, the fastest rider who lost goes through. Where two heats send their top two on, each heat's winner meets the other heat's runner-up, so the two winners can meet only in the final. Each round rides a new course. Everyone on the winning team earns 1 Party point; gold, silver and bronze earn 3, 2 and 1 more (bronze is the faster losing semi-finalist).
+
 ### Sketch-Off (everyone plays; a party game)
 
 - Everyone draws the same prompt on their phone (60 seconds), watched live on the shared screen with no names.
@@ -152,7 +162,7 @@ Every game ends on the same card on every screen: the winners and the Party poin
 
 ## 6. Party Score and the standings
 
-- **Party Score** = Party points from the games + 1 for every duel you fight (win or lose) + 1 for every duel you call right.
+- **Party Score** = Party points from the games + 1 for every duel you fight (win or lose) + half a point (a quarter of a point at a table of 13 or more) for every duel you call right. Calls add up fast at a big table (everyone but the two duellists calls every duel), so they are worth less than playing.
 - The standings are in Party Score order. Players on the same score share a place (1, 2, 2, 4). The top score is the Party MVP.
 - Chips left at the end are worth nothing. Spend them.
 
@@ -214,7 +224,7 @@ An experiment the host can switch on (`core/scoring.ts`, the pool).
 - The winner's backers share the pool, at most 3 chips back for each chip staked. What is left waits for the next duel's pool.
 - If nobody backed the winner, every stake goes back.
 - With fewer than 4 spectators, or in a game the spectators play themselves (a team game, or one everyone plays), calls are free. At a table bigger than the game holds, the people sitting it out stake a chip as usual once there are 4 or more of them; the people playing in it call for free.
-- A right call still earns 1 Party point either way.
+- A right call still earns its Party points either way.
 
 ## 11. Host settings
 
@@ -240,7 +250,7 @@ Set in Setup before the room is made. The defaults are the rules above (`core/se
 | `loserDividendRule` | Loser Dividend | Defenders only | Everyone who loses, defenders only, nobody | Who gets the +1 chip for losing. |
 | `loserDividend` | (fixed) | 1 chip | none | The size of the Loser's Dividend. |
 | `duelTableGames` | (not on the Setup screen) | Every game but AI Art Critic | Team games, every game, none | The phone games of a room made without a ticked list. Setup always sends the ticks. |
-| `duelAppGames` | On your phones (the ticks) | Every game but AI Art Critic | Any of the nine games | The phone games for duels, and for settling tied bids. |
+| `duelAppGames` | On your phones (the ticks) | Every game but AI Art Critic | Any of the ten games | The phone games for duels, and for settling tied bids. |
 | `duelAppsGiven` | (set by the ticks) | Off | none | Whether the ticks above are the list (Setup always sends them). |
 | `gremlinChallenges` | The Gremlin's challenges | A mix | Math, memory, timing, or the mix | What the Gremlin's holder must do. |
 | `readyCheck` | Before a mini-game | Instructions, then everyone is ready | Or start straight away | The how-to-play screen with Ready. |

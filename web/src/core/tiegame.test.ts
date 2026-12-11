@@ -49,6 +49,10 @@ describe('which games can settle a tie', () => {
     // a team game needs a table big enough for teams
     expect(settlesTie('mecha_santa', 2, 'pick_one', 3)).toBe(false);
     expect(settlesTie('nutcracker_knockout', 2, 'pick_one', 3)).toBe(true);
+    // Snowboard Cross: the team knockout from four, the race of the two below that; never a tie of three
+    expect(settlesTie('north_pole_snowboard_cross', 2, 'pick_one', 8)).toBe(true);
+    expect(settlesTie('north_pole_snowboard_cross', 2, 'pick_one', 3)).toBe(true);
+    expect(settlesTie('north_pole_snowboard_cross', 3, 'pick_one', 8)).toBe(false);
   });
   it('AI Art Critic never settles a tie, ticked or not', () => {
     expect(settlesTie('draw_off', 2, 'pick_one', 8)).toBe(false);

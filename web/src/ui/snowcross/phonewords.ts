@@ -293,7 +293,7 @@ export function phoneWords(v: SnowcrossView, me: PlayerId, name: Namer): PhoneWo
   return out;
 }
 
-/** The briefing's lines for the team knockout, for this field's plan (the duel keeps Briefing.tsx's PREVIEW_HOW_TO):
+/** The briefing's lines for the team knockout, for this field's plan (the duel keeps Briefing.tsx's HOW_TO):
  *  the event, who goes through from a heat of round one (its winner or its top two, and fastest losers only where
  *  the plan has places for them), what the final is worth, then how to ride. */
 export function knockoutHowTo(plan: BracketPlan): string[] {

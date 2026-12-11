@@ -2,6 +2,7 @@
 // because the printed rules differ from many house settings.
 import type { ReactNode } from 'react';
 import { reprisalAllowed } from '../core/rules';
+import { callWorth } from '../core/scoring';
 import type { Config } from '../core/settings';
 import type { Turn } from '../core/types';
 
@@ -29,10 +30,13 @@ export function spectatorLoserNote(cfg: Config, turn: Turn): ReactNode {
   return <>Loser gets {dividend}{reprisalAllowed(cfg, turn) ? <> and a <strong>Reprisal</strong> chance</> : null}.</>;
 }
 
+/** What a right call adds, in words: "half a point", or "a quarter of a point" at a big table (core/scoring.ts `callWorth`). */
+export const callWorthWords = (players: number): string => (callWorth(players) === 0.5 ? 'half a point' : 'a quarter of a point');
+
 /** What a vote on someone else's duel is worth. */
-export function voteStakeNote(cfg: Config, chips: number, betsOpen = true): string {
+export function voteStakeNote(cfg: Config, chips: number, betsOpen = true, players = 0): string {
   // bets are a house setting, and even then only open on some duels (enough spectators, none of them playing)
-  if (!cfg.spectatorBets || !betsOpen) return 'A correct call adds 1 to your Party Score 🏅';
+  if (!cfg.spectatorBets || !betsOpen) return `A correct call adds ${callWorthWords(players)} to your Party Score 🏅`;
   if (chips < 1) return 'No chips to bet, but your vote still counts for your Party Score 🏅';
   return 'With bets open, your call stakes 1 chip into the pool: the winner\'s backers share it, up to 3 back for 1. Correct calls also add to your Party Score 🏅';
 }

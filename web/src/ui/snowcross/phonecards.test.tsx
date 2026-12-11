@@ -10,7 +10,7 @@ import type { Game } from '../../core/types';
 import type { RoomClient } from '../../net/client';
 import { PlayerProvider } from '../../player/PlayerContext';
 import { SnowcrossPhoneCard } from '../../player/SnowcrossEventCard';
-import { Briefing, PREVIEW_HOW_TO } from '../Briefing';
+import { Briefing, HOW_TO } from '../Briefing';
 import { knockoutHowTo } from './phonewords';
 
 const IDS = ['a1', 'a2', 'a3', 'a4', 'a5', 'a6', 'b1', 'b2', 'b3', 'b4', 'b5', 'b6'];
@@ -132,7 +132,7 @@ describe('the briefing says which form is played', () => {
   it('the knockout: its own lines, for its plan', () => {
     const html = brief('captain_teams', raw('board', [], knockout({})));
     for (const l of knockoutHowTo(planFor(12))) expect(html).toContain(l.replace(/'/g, '&#x27;'));
-    expect(html).not.toContain(PREVIEW_HOW_TO.north_pole_snowboard_cross[0]);
+    expect(html).not.toContain(HOW_TO.north_pole_snowboard_cross[0]);
   });
   it('the knockout of six: the top two of each heat', () => {
     const html = brief('captain_teams', raw('board', [], knockout({}, { heatsInRound: 2 }, planFor(6))));
@@ -141,6 +141,6 @@ describe('the briefing says which form is played', () => {
   });
   it('the duel: the duel\'s lines', () => {
     const html = brief('direct_duel', raw('gate', ['a1', 'b1'], undefined));
-    expect(html).toContain(PREVIEW_HOW_TO.north_pole_snowboard_cross[0]);
+    expect(html).toContain(HOW_TO.north_pole_snowboard_cross[0]);
   });
 });

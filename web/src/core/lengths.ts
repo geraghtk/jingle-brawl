@@ -6,6 +6,7 @@ import type { DuelApp } from './duelgame';
 export const ABOUT_SECS: Record<string, number> = {
   whack_elf: 27, sketch_off: 97, draw_off: 110,
   pass_the_gremlin: 82, reindeer_ring_toss: 45, gift_conveyor: 99, nutcracker_knockout: 97, mecha_santa: 90, elf_tower_wars: 105,
+  north_pole_snowboard_cross: 390,   // the knockout for six riders (two at the table: one race, about a minute)
 };
 /** The length a game's card says ('' for a game with no measure). */
 export function aboutLength(app: DuelApp): string {

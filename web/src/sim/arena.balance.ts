@@ -10,7 +10,7 @@ import { PEOPLE, playMany, say, simGame } from './arena-sim';
 import type { Person, Played } from './arena-sim';
 
 /** How many games of each kind (a slow game gets fewer; `said` in the log shows how sure each share then is). */
-const GAMES: Record<string, number> = { elf_tower_wars: 80, mecha_santa: 120 };
+const GAMES: Record<string, number> = { elf_tower_wars: 80, mecha_santa: 120, north_pole_snowboard_cross: 60 };
 const games = (id: string) => GAMES[id] ?? 200;
 /** What is known to be off, by game and mode, and what the numbers were when it was written down. */
 const KNOWN: Record<string, { sides?: string; quick?: string }> = {
@@ -18,6 +18,9 @@ const KNOWN: Record<string, { sides?: string; quick?: string }> = {
   'elf_tower_wars captain_teams': { quick: 'the quicker team loses about 2 games in 3' },
 };
 
+/** Four minutes, but for the Snowboard Cross knockout: everyone rides, race by race, and six riders take five races
+ *  (its band by table size is in snowcross.balance.ts). */
+const LONGEST = (k: { key: string }) => (k.key === 'north_pole_snowboard_cross captain_teams' ? 480 : 240);
 const KINDS = registered().flatMap((d) => d.supportedModes.map((mode) => ({ id: d.id, mode, key: `${d.id} ${mode}`, players: (mode === 'captain_teams' ? [3, 3] : mode === 'direct_duel' ? 2 : 5) as number | [number, number] })));
 const DUELS = KINDS.filter((k) => k.mode !== 'free_for_all');
 const cache = new Map<string, Played>();
@@ -44,8 +47,8 @@ describe.each(KINDS)('$id, $mode', (k) => {
     const one = () => { const g = simGame({ gameId: k.id, mode: k.mode as MatchMode, players: k.players, seed: 11 }); return [g.winner, g.reason, g.ms, g.presses]; };
     expect(one()).toEqual(one());
   });
-  it('nobody waits long: nine games in ten are over inside four minutes', () => {
-    expect(steady(k).secsHi).toBeLessThanOrEqual(240);
+  it(`nobody waits long: nine games in ten are over inside ${LONGEST(k) / 60} minutes`, () => {
+    expect(steady(k).secsHi).toBeLessThanOrEqual(LONGEST(k));
   });
   it('a family table (children, a grandparent, someone not looking) gets through it too', () => {
     const r = family(k);

@@ -141,7 +141,7 @@ export function measure(nights: Night[], lens: Lens = {}): Measures {
   for (const night of nights) {
     const rate = lens.calls?.rate ?? night.callRate, accuracy = lens.calls?.accuracy ?? night.accuracy;
     const all = callsAt(night, rate, accuracy), kept = lens.rules ? paidCalls(night, lens.rules, rate, accuracy) : all;
-    const worth = lens.rules ? callPoints(night, lens.rules, rate, accuracy) : all;
+    const worth = callPoints(night, lens.rules ?? TODAY, rate, accuracy);   // (no rules: the engine's own, `TODAY`)
     for (const id of night.ids) { right += all[id]; paid += lens.rules?.callLadder ? (worth[id] > 0 ? all[id] : 0) : kept[id]; points += worth[id]; }
   }
   return {

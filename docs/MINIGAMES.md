@@ -22,7 +22,7 @@ There are three kinds of game, built differently:
 
 ### Prototypes: the switch
 
-A game can be tried before players get it. North Pole Snowboard Cross is the one prototype today (`docs/games/snowcross.md`).
+A game can be tried before players get it. No game is a prototype today; the switch is held by a test-only one (`web/src/core/minigames/testgames/previewGame.ts`).
 
 - `preview: true` on a `GameDefinition` keeps it out of `registered()` (`web/src/core/minigames/registry.ts`), which every list of games is made from: Setup, the wheel, the default duel games, the rule pages, the remote-play ratings. `getDef(id)` still finds it, so the runtime and the screens draw one that is running. `previewGames()` lists them, `isPreview(id)` asks.
 - A room's setting `previewGames` (read through `config()`) is the server's own: `sanitizeSettings` drops it from a request, and `Rooms.create` adds it when the server was started with `JB_PREVIEW_GAMES=1` or with the debug API (dev and tests), as it does `fullBots`.
@@ -128,7 +128,7 @@ A mode says who plays and who the duel is between:
 
 **A tied bid.** A tie's game comes from the same ticked list as a duel's (`web/src/core/tiegame.ts`). `settlesTie` says which fit: a party game or a runtime game with `ranksAll` (its free-for-all scores everyone) for any number tied; a team game, a two-player game or Pass the Gremlin for a tie of two, started with the tied pair as its `duelists`; never AI Art Critic. `startTieGame` starts it (`currentTurn.tieGame`, and `tieArena` for a runtime game). When its ending has been on the screens, `arenaOver` pays its Party points and takes the same step a party game's tie takes (`tieSettled` in `web/src/core/partyflow.ts`); a game that could not decide starts Whack-an-Elf. Screens read `arenaView.tie` and say "wins the tie" (`withTie`). `duelOptions` leaves the tie's game out of the duel that follows.
 
-`startArena` refuses a mode the game does not support. When there are duelists, it also asks `canAlwaysResolve`. A mode that can tie (two duelists can tie on taps) is refused at start with the game's reason, rather than ending with no winner. The duel picker (`web/src/core/duelgame.ts`, `whoPlays`) chooses the mode: `captain_teams` if the game supports it, `party_with_duelists` with three or more at the table if supported, else `direct_duel`.
+`startArena` refuses a mode the game does not support. When there are duelists, it also asks `canAlwaysResolve`. A mode that can tie (two duelists can tie on taps) is refused at start with the game's reason, rather than ending with no winner. The duel picker (`web/src/core/duelgame.ts`, `whoPlays`) chooses the mode: `captain_teams` if the game supports it (a game that also supports `direct_duel` only from four at the table), `party_with_duelists` with three or more at the table if supported, else `direct_duel`.
 
 ## Views
 

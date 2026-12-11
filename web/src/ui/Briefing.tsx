@@ -53,18 +53,17 @@ export const HOW_TO: Record<string, string[]> = {
     'You are an elf on a post on your half: hop, switch launcher, fire the Big One, level up, or pay for more toys.',
     'A toy that reaches your tree steals a present: the first tree left bare loses. Where the street forks, watch which way they go!',
   ],
-};
-
-/** The same for the prototype games (the Game Lab only: core/minigames/registry.ts `previewGames`). Kept apart from
- *  `HOW_TO`, whose every line is on the rules page (rulesPages.test.ts); a prototype is not in the rules. North Pole
- *  Snowboard Cross's lines here are its duel's; its team knockout's come from its plan (ui/snowcross/phonewords.ts `knockoutHowTo`). */
-export const PREVIEW_HOW_TO: Record<string, string[]> = {
+  // the race of two; the team knockout's lines come from its plan (ui/snowcross/phonewords.ts `knockoutHowTo`)
   north_pole_snowboard_cross: [
     'Race down the hill on the shared screen: tilt your phone to steer, or slide your thumb.',
     'Lean into the turns. Lean too far and the board skids and slows.',
     'Press Jump right at the lip of a jump to fly higher and further.',
   ],
 };
+
+/** The same for the prototype games (the Game Lab only: core/minigames/registry.ts `previewGames`). Kept apart from
+ *  `HOW_TO`, whose every line is on the rules page (rulesPages.test.ts); a prototype is not in the rules. */
+export const PREVIEW_HOW_TO: Record<string, string[]> = {};
 
 /** True for a moment after the instructions give way to the game: "GO!". */
 export function useGo(lifecycle: string | undefined, instanceId: string | undefined): boolean {

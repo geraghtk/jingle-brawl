@@ -51,7 +51,8 @@ export function whoPlays(app: DuelApp | undefined, players: number): WhoPlays | 
   if (app in GAMES) return 'everyone';
   const def = getDef(app);
   if (!def) return null;
-  if (def.supportedModes.includes('captain_teams')) return 'teams';
+  // a team game that is also a race of two (Snowboard Cross) is that race at a table too small for teams
+  if (def.supportedModes.includes('captain_teams') && (players >= TEAM_TABLE || !def.supportedModes.includes('direct_duel'))) return 'teams';
   return players >= 3 && def.supportedModes.includes('party_with_duelists') ? 'everyone' : 'duelists';
 }
 /** In words, for a picker's small print. */
@@ -99,7 +100,7 @@ export function tableGames(mode: DuelTableGames, players: number): DuelApp[] {
   const defs = registered();
   const teams = players >= TEAM_TABLE ? defs.filter((d) => d.supportedModes.includes('captain_teams')).map((d) => d.id) : [];
   if (mode === 'teams') return teams;
-  const rest = defs.filter((d) => !d.supportedModes.includes('captain_teams')).map((d) => d.id);
+  const rest = defs.filter((d) => !d.supportedModes.includes('captain_teams') || (players < TEAM_TABLE && d.supportedModes.includes('direct_duel'))).map((d) => d.id);
   return [...teams, ...rest, ...(Object.keys(GAMES) as PartyType[])];
 }
 
@@ -206,8 +207,9 @@ export function spinDuelGame(game: Game, ctx: { now: number; rng: Rng }, by?: Pl
 }
 
 /** An in-app duel game: the host starts it once the table has voted. */
-/** Games that open with a practice of their own (Ring Toss: a few throws that do not count). */
-const OWN_PRACTICE = new Set(['reindeer_ring_toss']);
+/** Games with no practice round: Ring Toss opens with a few throws of its own that do not count; Snowboard Cross
+ *  is a knockout of several races, where a practice would be one more race that counts for nothing. */
+const OWN_PRACTICE = new Set(['reindeer_ring_toss', 'north_pole_snowboard_cross']);
 
 export function startDuelApp(game: Game, ctx: { now: number; rng: Rng }): Plan {
   const t = game.currentTurn;
@@ -242,7 +244,7 @@ export function startRuntimeGame(tx: Tx, game: Game, def: GameDefinition, pair: 
   const paced = pacedConfig(game.settings, def.id, arenaConfig);
   if (!pair) return startArena(tx, def.id, { mode: 'free_for_all', participants: players, config: paced, briefing, practice }, ctx);
   const everyone = [...new Set([...pair, ...players])];
-  if (def.supportedModes.includes('captain_teams')) return startTeams(tx, game, def, pair, everyone, ctx, { briefing, practice });
+  if (whoPlays(def.id, everyone.length) === 'teams') return startTeams(tx, game, def, pair, everyone, ctx, { briefing, practice });
   // everyone plays if it can resolve the two that way (3+ at the table), else just the two
   const party = everyone.length >= 3 && def.supportedModes.includes('party_with_duelists');
   return startArena(tx, def.id, { mode: party ? 'party_with_duelists' : 'direct_duel', participants: party ? everyone : pair, duelists: pair, config: paced, briefing, practice }, ctx);

@@ -1,4 +1,4 @@
-# The landing page uses tv-reveal, phone-bid, wheel-rim, game-ringtoss and game-towers. It no longer shows
+# The landing page uses tv-reveal, phone-bid, wheel-rim and game-ringtoss. It no longer shows
 # tv-wheel, tv-ringtoss, tv-knockout or tv-mecha (its game cards are sticker tiles): do not add those to web/public/site.
 """The landing page's pictures: crops and shrinks the PNGs tools/shots/site-shots.mjs made into
 web/public/site/*.webp.
@@ -63,11 +63,10 @@ def mecha_bands():
 
 def art():
     """The landing page's small copies of big pictures it shows small: the logo (ydlogo3.png, 540 KB) and the mark
-    (ydmark.png), and two game pictures the line-up shows at 144 px.  python tools/shots/site-webp.py --art"""
+    (ydmark.png), and a game picture the line-up shows at 144 px.  python tools/shots/site-webp.py --art"""
     pub = os.path.join(os.path.dirname(__file__), '..', '..', 'web', 'public')
     for src, dst, width in [('ydlogo3.png', 'logo.webp', 420), ('ydmark.png', 'mark.webp', 240),
                             ('art/ringtoss/reindeer.webp', 'game-ringtoss.webp', 400),
-                            ('art/village/tower-snowball.webp', 'game-towers.webp', 320),
                             ('art/wheel/rim.webp', 'wheel-rim.webp', 480)]:
         im = Image.open(os.path.join(pub, src)).convert('RGBA')
         im = im.resize((width, round(im.height * width / im.width)), Image.LANCZOS)

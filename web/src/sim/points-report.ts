@@ -7,6 +7,7 @@
 import { writeFileSync } from 'node:fs';
 import { duelAppInfo } from '../core/duelgame';
 import { getDef } from '../core/minigames/registry';
+import { callWorth } from '../core/scoring';
 import type { Settings } from '../core/types';
 import { ACCURACY, CALL_RATE, MEDAL_OPTIONS, decides, mean, medalPoints, mvps, playNights, scores, sumOf, summarize } from './points';
 import type { Night, Source, WhatIfEvent } from './points';
@@ -52,7 +53,7 @@ const cols = SIZES.map((n) => `${n} players`);
 
 say(`# YuleDuel: the points economy (${GAMES} nights per table size; ${POOL} pooled endings per phone game)`);
 say();
-say('Party Score = party points + 1 per correct call + 1 per duel fought. Every number below is read off the real engine:');
+say('Party Score = party points + half a point per correct call (a quarter at 13 or more) + 1 per duel fought. Every number below is read off the real engine:');
 say('each night is played whole (draws, bids, the wheel, calls, phone games, ties, Reprisals, the Misfit Lottery) and each');
 say('player\'s three counters are compared before and after every step.');
 say();
@@ -108,7 +109,7 @@ say();
 head(['source', ...cols.flatMap((c) => [c, 'share'])]);
 const srcRow = (name: string, get: (n: number) => number) => row([name, ...SIZES.flatMap((n) => [f2(get(n)), pc(share(get(n), sums[n].total))])]);
 srcRow('fighting a duel (1 each)', (n) => sums[n].bySource.duel || 0);
-srcRow('a correct call (1 each)', (n) => sums[n].bySource.call || 0);
+srcRow('a correct call (half, a quarter at 13+)', (n) => sums[n].bySource.call || 0);
 for (const s of sourcesSeen) srcRow(`${sourceLabel(s)} (${kindOf(s)})`, (n) => sums[n].bySource[s] || 0);
 srcRow('all phone games', (n) => sourcesSeen.reduce((a, s) => a + (sums[n].bySource[s] || 0), 0));
 srcRow('**Party Score**', (n) => sums[n].total);
@@ -162,7 +163,7 @@ const perDuel = (n: number, pick: (g: string) => boolean) => {
     const right = d.callers.filter((c) => c.u1 < night.callRate && c.u2 < night.accuracy).length;
     const toDuelists = d.duelists.reduce((s, id) => s + (d.paid[id] || 0), 0);
     duelist += (2 + toDuelists) / 2;
-    other += (right + sumOf(d.paid) - toDuelists) / (n - 2);
+    other += (right * callWorth(n) + sumOf(d.paid) - toDuelists) / (n - 2);   // (a right call pays what it is worth at this table)
   }
   return k ? `${f2(duelist / k)} / ${f2(other / k)}` : 'n/a';
 };
@@ -348,7 +349,7 @@ quickRow(today);
 for (const o of OPTIONS) quickRow(judged([o]));
 say();
 const factor = (j: Judged) => SIZES.slice(1).map((n) => `${f2(callFactor(today.m[SIZES[0]], j.m[n]))} at ${n}`).join(', ');
-say(`What a call would have to be worth for calls to stay the share of points they are at ${SIZES[0]} players (${pc(today.m[SIZES[0]].shares.calls)}): ${factor(today)};`);
+say(`What a call would have to be worth, as a multiple of what it is worth today, for calls to stay the share of points they are at ${SIZES[0]} players (${pc(today.m[SIZES[0]].shares.calls)}): ${factor(today)};`);
 say(`with a team series paying only its deciding round: ${factor(judged([option('once')]))}.`);
 say();
 say('What each change does to the result (full measures):');

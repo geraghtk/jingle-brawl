@@ -7,6 +7,7 @@
 // This is the one place in the model where a reward rule is written down, so each rule here is checked against the
 // engine: today's rules priced here give the engine's own points to the point (points.test.ts).
 import { placeRewards } from '../core/minigames/scoring';
+import { callWorth } from '../core/scoring';
 import { rng as makeRng, shuffle } from '../core/rng';
 import type { PlayerId } from '../core/types';
 import type { Night, PayLine, Source } from './points';
@@ -49,7 +50,7 @@ export interface CallLadder {
   min: number;
 }
 /** The rules the engine pays by. */
-export const TODAY: Rules = { call: () => 1, callCap: null, callWatchingOnly: false, series: 'every', ringTie: false, duelistPlaces: 'asNow', reprisalStarter: true, winBonus: 0, callLadder: null };
+export const TODAY: Rules = { call: callWorth, callCap: null, callWatchingOnly: false, series: 'every', ringTie: false, duelistPlaces: 'asNow', reprisalStarter: true, winBonus: 0, callLadder: null };
 
 /** Every score in the model is a whole number of these parts of a point: the halves and quarters of a repriced call,
  *  and the equal shares of a calls-table place split between up to sixteen level callers (720720 is the least number

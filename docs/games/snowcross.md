@@ -1,7 +1,9 @@
 # North Pole Snowboard Cross
 
-A prototype (`preview: true`): only the Game Lab of a server with the preview switch starts it. It is meant to be
-the first of four events in a winter-games competition for two teams; the other three events are not built.
+A registered game: Setup ticks it by default, and it comes up on the wheel and in the duel picker. A table of four
+or more plays the team knockout; a table of two or three, and a tied bid of two there, plays the race of the two
+(`whoPlays` in `web/src/core/duelgame.ts`). It has no practice round (`OWN_PRACTICE`). It is meant to be the first of
+four events in a winter-games competition for two teams; the other three events are not built.
 
 ## What it is
 
@@ -156,8 +158,9 @@ podium, and one with a rider gone at the call.
 
 Simulated: `npm run analyze:game -- north_pole_snowboard_cross --mode direct_duel` for the duel;
 `web/src/sim/snowcross-sim.ts` plays whole knockouts (`simulateEvent`, `measure`) and
-`npm run analyze:snowcross` (`web/src/sim/snowcross-report.ts`) prints its tables for fields of 4 to 16. A prototype is not in
-`arena.balance.ts`: both forms are held to their numbers in `web/src/sim/snowcross.balance.ts`.
+`npm run analyze:snowcross` (`web/src/sim/snowcross-report.ts`) prints its tables for fields of 4 to 16. `arena.balance.ts` holds both forms to every game's checks, the
+knockout with eight minutes for six riders where the others have four; `web/src/sim/snowcross.balance.ts` holds them
+to their own numbers by field.
 
 ## Numbers (a family table, simulated)
 

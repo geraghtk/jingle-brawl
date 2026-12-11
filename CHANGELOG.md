@@ -27,6 +27,15 @@ marked as such. The product was renamed YuleDuel on 2026-11-23 (the repo folder 
 - Snowboard semi-finals after two heats: each heat's winner always meets the other heat's runner-up (Kevin's pick),
   where the draw used to put the two winners together when both those pairs were team-mates. The calls table (his
   idea: a place among the best callers pays, not each call) is in the points model beside the other two options.
+- Landing page and rule pages: North Pole Snowboard Cross as the tenth built-in game (Kevin's ask), and Elf Tower
+  Wars' tile shows the game's snowball tower, where it showed a cottage from an earlier version.
+- North Pole Snowboard Cross leaves the Game Lab (Kevin's word): a registered game Setup ticks by default, the team
+  knockout from four at the table and the race of two below that, with no practice round; on the rule pages, the
+  quick reference and the Play anywhere guide.
+- The points model re-run with Snowboard Cross on the wheel: the recommendation became half a point a call (a
+  quarter at 13 or more), one change. Kevin took it: a right call now pays half a Party point, a quarter at a table
+  of 13 or more (`callWorth`, a player's `callPoints`; a room's calls from before stay a point each). Calls fall to
+  16, 22 and 18% of points at 6, 10 and 15 players, and the points meet the target.
 
 ## 2026-12-08
 

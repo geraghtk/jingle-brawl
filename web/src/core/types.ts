@@ -84,7 +84,9 @@ export interface Player {
   fillIn?: boolean;
   duelWins?: number;
   duelLosses?: number;
-  votingWins?: number;
+  votingWins?: number;            // right calls, counted
+  /** What the right calls are worth in Party Score (core/scoring.ts `callWorth`); absent: one point each. */
+  callPoints?: number;
   duelsFought?: number;           // duels this player was in (each is +1 Party Score: playing counts)
   votingLosses?: number;
   partyPoints?: number;

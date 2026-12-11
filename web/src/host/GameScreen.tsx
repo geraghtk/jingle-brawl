@@ -25,6 +25,7 @@ import { TvStage } from './TvStage';
 import { useHostAutomation } from './useHostAutomation';
 import { Icon } from '../ui/icons';
 import { GiftBox, NaughtyDots, naughtyOf } from '../ui/GiftBox';
+import { callWorthWords } from '../ui/notes';
 import { MusicToggle } from './Music';
 
 /** The night's finale, once the last duel's verdict has had its moment: the show on the shared screen; on the console
@@ -221,7 +222,7 @@ function Records() {
           <div className="card-title">Betting leaderboard</div>
           <div id="voting-leaderboard-container">
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, marginBottom: 10 }}>
-              <span className="f6-chip tint"><Icon name="medal" /> Each correct call = 1 Party Score point</span>
+              <span className="f6-chip tint"><Icon name="medal" /> Each correct call = {callWorthWords(Object.keys(game.players || {}).length)} of Party Score</span>
               <span className="f6-cap" style={{ fontSize: 9 }}>win % × participation</span>
             </div>
             {list(votes, (r) => `${r.w}–${r.l} record · ${r.total} vote${r.total > 1 ? 's' : ''}`, 'correct', true)}
