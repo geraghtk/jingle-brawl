@@ -34,7 +34,7 @@ import { closeVoting, voteStatus } from '../core/voting';
 import { PEOPLE, playArena, TABLES } from './arena-sim';
 import type { Person } from './arena-sim';
 import { Pool, teamsOf } from './points-pool';
-import { priced } from './points-rules';
+import { exact, priced } from './points-rules';
 import type { Rules } from './points-rules';
 import { answer, steps } from './simulate';
 import type { GameResult, NightHooks, NightTable } from './simulate';
@@ -517,7 +517,7 @@ export function scores(night: Night, lens: Lens = {}): Record<PlayerId, Line> {
       if (lens.without?.(source)) continue;
       if (source === 'duel') line.duels += pts; else if (source === 'call') line.calls += pts; else line.game += pts;
     }
-    line.score = line.game + line.calls + line.duels;
+    line.score = exact(line.game + line.calls + line.duels);
     out[id] = line;
   }
   return out;
@@ -525,7 +525,9 @@ export function scores(night: Night, lens: Lens = {}): Record<PlayerId, Line> {
 /** A night with a medal table laid over it: every player's Party Score had the what-if game paid that way. */
 export const withMedals = (night: Night, option: MedalOption): Record<PlayerId, Line> => scores(night, { medals: option });
 
-const asPlayers = (lines: Record<PlayerId, Line>) => Object.fromEntries(Object.entries(lines).map(([id, l]) => [id, { name: id, partyPoints: l.game, votingWins: l.calls, duelsFought: l.duels }]));
+// (the whole score goes in as one number: it is exact (`exact`), where the three parts added up again in another order
+// might not be when a calls-table place is split in thirds)
+const asPlayers = (lines: Record<PlayerId, Line>) => Object.fromEntries(Object.entries(lines).map(([id, l]) => [id, { name: id, partyPoints: l.score }]));
 /** The night's MVPs through a lens (the real `partyMvps`), and everyone at a place of three or better (`partyStandings`). */
 export const mvps = (lines: Record<PlayerId, Line>): PlayerId[] => partyMvps(asPlayers(lines)).sort();
 export const topThree = (lines: Record<PlayerId, Line>): PlayerId[] => partyStandings(asPlayers(lines)).filter((r) => r.place <= 3 && r.score > 0).map((r) => r.id).sort();

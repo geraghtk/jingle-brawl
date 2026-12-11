@@ -17,7 +17,7 @@ import type { Race } from '../engines/slope';
 import { dealTeams } from '../engines/teams';
 import type { Team } from '../engines/teams';
 import { captainTeams } from '../scoring';
-import { advancers, drawLots, placings, planFor, podium, rankHeat, seedPairs, seedRoundOne, wholeRound } from './bracket';
+import { advancers, drawLots, nextPairs, placings, planFor, podium, rankHeat, seedRoundOne, wholeRound } from './bracket';
 import type { BracketEvent, BracketPlan, HeatLine, Lots, PlanRound, Ride, RoundName } from './bracket';
 import { courseOf } from './course';
 import type { SnowcrossConfig, SnowcrossState } from './snowcross';
@@ -128,13 +128,12 @@ function margin(lines: HeatLine[], length: number): string {
   return Math.abs(a.m - b.m) < 1e-6 ? (a.m < 1e-6 ? 'nobody got down the hill' : 'dead level when time was called') : `time was called: ${metres(a.m - b.m)} ahead`;
 }
 
-/** The next round's heats, from who went through this one: pairs, across the teams where it can be, rematches last. */
+/** The next round's heats, from who went through this one (`nextPairs`). */
 function seedNext(e: EventState, round: number): EventState {
   const lines = e.heats.filter((h) => h.round === round).map((h) => h.lines!);
   const adv = advancers(e.plan.rounds[round], lines, e.lots);
-  const ride = (id: PlayerId) => { const l = lines.flat().find((x) => x.id === id)!; return { id, m: l.m, ...(l.ms != null ? { ms: l.ms } : {}) }; };
   const met = (a: PlayerId, b: PlayerId) => e.heats.some((h) => h.riders.includes(a) && h.riders.includes(b));
-  const pairs = seedPairs(adv.ids.map(ride), teamOfIn(e), met, e.lots);
+  const pairs = nextPairs(e.plan.rounds[round], lines, adv.ids, teamOfIn(e), met, e.lots);
   return { ...e, heats: [...e.heats, ...pairs.map((riders, heat): EventHeat => ({ round: round + 1, heat, riders }))], lucky: [...(e.lucky || []), ...adv.lucky] };
 }
 

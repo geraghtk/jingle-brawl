@@ -24,6 +24,9 @@ marked as such. The product was renamed YuleDuel on 2026-11-23 (the repo folder 
 - The shared screen's instructions card ran off the bottom at 1920x1080 (Elf Tower Wars): its width was capped in
   pixels. Found by the audit.
 - Kevin wants the room to bring in points-only games when a game is running fast: in `ROADMAP.md`, not built.
+- Snowboard semi-finals after two heats: each heat's winner always meets the other heat's runner-up (Kevin's pick),
+  where the draw used to put the two winners together when both those pairs were team-mates. The calls table (his
+  idea: a place among the best callers pays, not each call) is in the points model beside the other two options.
 
 ## 2026-12-08
 

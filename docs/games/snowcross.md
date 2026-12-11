@@ -30,9 +30,10 @@ a thumb where tilt cannot be had, and presses Jump at the lip of a jump. It has 
   | 13 to 16 | four heats of 3 or 4 | the four winners | two semi-finals, the final | 7 |
 
   The semi-finals and the final are pairs. Every heat of round one holds both teams and the captains ride apart
-  (`seedRoundOne`). The semi-finals are drawn for the most pairs across the teams, then the fewest rematches, then
-  by qualifying order (`seedPairs`): where the top two go on, a heat's winner meets the other heat's runner-up,
-  unless both those pairs would be team-mates, and then the two winners meet. A rider in a place that goes on is
+  (`seedRoundOne`). Where the top two of two heats go on, each heat's winner meets the other heat's runner-up
+  whatever the teams, so the two winners can meet only in the final (`crossHeatPairs`); when both those pairs are
+  team-mates, the final is one team against the other. Other semi-finals are drawn for the most pairs across the
+  teams, then the fewest rematches, then by qualifying order (`seedPairs`). A rider in a place that goes on is
   through as soon as the heat is in, and one below it is out at once unless the round has a fastest-loser place
   they hold.
 - **A round rides one course** (`event.seeds`), so times within a round compare; each round has a new one.
@@ -176,7 +177,5 @@ Simulated: `npm run analyze:game -- north_pole_snowboard_cross --mode direct_due
   event in 100.
 - Riders not home within the 8 s after the first finisher are ranked on metres ridden: about 3% of starters with
   four riders, a quarter to a third with six to eight, and over a third above that.
-- Where the top two of a heat go on, the two heat winners meet in a semi-final in about 1 event in 7 with six or
-  seven riders and 2 in 5 with eight; no semi-final is a rematch of round one.
 - The final is between two team-mates in about half of events: the duel is then already settled and the final
   decides the medals.

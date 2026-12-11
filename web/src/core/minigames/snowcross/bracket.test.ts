@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { rng } from '../../rng';
 import type { Team } from '../engines/teams';
 import {
-  advancers, drawLots, fastestLosers, placed, placings, planFor, podium, rankHeat, seedPairs, seedRoundOne, wholeRound,
+  advancers, crossHeatPairs, drawLots, fastestLosers, nextPairs, placed, placings, planFor, podium, rankHeat, seedPairs, seedRoundOne, wholeRound,
 } from './bracket';
 import type { BracketEvent, HeatLine, Lots, Ride } from './bracket';
 
@@ -264,19 +264,37 @@ describe('seedPairs', () => {
     // their four times can come in.
     const FOUR = ['x1', 'x2', 'y1', 'y2'];
     const ORDERS = [['x1', 'x2', 'y1', 'y2'], ['x1', 'y1', 'x2', 'y2'], ['x1', 'y1', 'y2', 'x2'], ['y1', 'x1', 'y2', 'x2'], ['y1', 'y2', 'x1', 'x2'], ['y1', 'x1', 'x2', 'y2']];
-    const draw = (order: string[], teamA: string[]) => seedPairs(order.map((id, i) => ({ id, ms: 40000 + i * 1000, m: 500 })),
-      (id) => (teamA.includes(id) ? 'A' : 'B'), (a, b) => a[0] === b[0]).map((p) => [...p].sort().join('-')).sort();
-    const NATURAL = ['x1-y2', 'x2-y1'], WINNERS_MEET = ['x1-y1', 'x2-y2'];
-    it('a winner meets the runner-up of the other heat; only when both those pairs would be team-mates do the two winners meet', () => {
+    const round1 = planFor(8).rounds[0];
+    /** The two heats' lines, with each rider's time from where they come in `order`. */
+    const heatsOf = (order: string[]): HeatLine[][] => [['x1', 'x2'], ['y1', 'y2']].map((h) => h.map((id, k) => ({ id, place: k + 1, ms: 40000 + order.indexOf(id) * 1000, m: 900 })));
+    const sorted = (ps: [string, string][]) => ps.map((p) => [...p].sort().join('-')).sort();
+    const NATURAL = ['x1-y2', 'x2-y1'];
+    it("each winner meets the other heat's runner-up, whatever the teams and the times: the two winners meet only in the final", () => {
       for (let bits = 0; bits < 16; bits++) {
-        const teamA = FOUR.filter((_, i) => bits & (1 << i)), a = (id: string) => teamA.includes(id);
-        // (a winner and the other heat's runner-up are team-mates, both ways round, and the winners are not)
-        const mates = a('x1') === a('y2') && a('x2') === a('y1') && a('x1') !== a('y1');
-        for (const o of ORDERS) expect(draw(o, teamA), `A=${teamA.join()} order=${o.join()}`).toEqual(mates ? WINNERS_MEET : NATURAL);
+        const teamA = FOUR.filter((_, i) => bits & (1 << i)), team = (id: string) => (teamA.includes(id) ? 'A' : 'B');
+        for (const o of ORDERS) {
+          const lines = heatsOf(o), through = advancers(round1, lines, {}).ids;
+          expect(sorted(nextPairs(round1, lines, through, team, (p, q) => p[0] === q[0])), `A=${teamA.join()} order=${o.join()}`).toEqual(NATURAL);
+        }
       }
     });
-    it('the faster of each pair is named first', () => {
-      expect(seedPairs(ORDERS[2].map((id, i) => ({ id, ms: 40000 + i * 1000, m: 500 })), () => 'A', (a, b) => a[0] === b[0])).toEqual([['x1', 'y2'], ['y1', 'x2']]);
+    it('when both those pairs are team-mates the draw stands, and the final is one team against the other', () => {
+      // x1 and y2 are A, y1 and x2 are B: drawn by teams alone, the two winners would have met
+      const team = (id: string) => (['x1', 'y2'].includes(id) ? 'A' : 'B'), lines = heatsOf(ORDERS[0]);
+      expect(sorted(seedPairs(advancers(round1, lines, {}).ids.map((id) => lines.flat().find((l) => l.id === id)!), team, (p, q) => p[0] === q[0]))).toEqual(['x1-y1', 'x2-y2']);
+      const semis = nextPairs(round1, lines, advancers(round1, lines, {}).ids, team, (p, q) => p[0] === q[0]);
+      expect(sorted(semis)).toEqual(NATURAL);
+      for (const [p, q] of semis) expect(team(p)).toBe(team(q));
+    });
+    it("the faster of each pair is named first, the first heat's winner's pair first", () => {
+      expect(crossHeatPairs(round1, heatsOf(ORDERS[2]))).toEqual([['x1', 'y2'], ['y1', 'x2']]);
+      expect(crossHeatPairs(round1, heatsOf(['y2', 'y1', 'x2', 'x1']))).toEqual([['y2', 'x1'], ['y1', 'x2']]);
+    });
+    it('not that shape: a heat whose runner-up did not start, one heat each way, or a round that sends one a heat', () => {
+      const lines = heatsOf(ORDERS[0]);
+      expect(crossHeatPairs(round1, [lines[0], [lines[1][0], { ...lines[1][1], dns: true as const }]])).toBeNull();
+      expect(crossHeatPairs(round1, [lines[0]])).toBeNull();
+      expect(crossHeatPairs(planFor(12).rounds[0], [...lines, lines[0]])).toBeNull();
     });
   });
 });

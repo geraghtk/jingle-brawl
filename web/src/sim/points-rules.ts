@@ -7,6 +7,7 @@
 // This is the one place in the model where a reward rule is written down, so each rule here is checked against the
 // engine: today's rules priced here give the engine's own points to the point (points.test.ts).
 import { placeRewards } from '../core/minigames/scoring';
+import { rng as makeRng, shuffle } from '../core/rng';
 import type { PlayerId } from '../core/types';
 import type { Night, PayLine, Source } from './points';
 
@@ -31,9 +32,33 @@ export interface Rules {
   reprisalStarter: boolean;
   /** Points to a duel's winner on top of the point for fighting. */
   winBonus: number;
+  /** Calls pay by place, not each: at the end the players are ranked by correct calls (the calls table) and a place
+   *  in it pays points down a ladder. `call` and `callCap` then pay nothing of their own (a cap still limits the
+   *  calls that count towards a place). Null: a call pays as `call` says. */
+  callLadder: CallLadder | null;
+}
+/** A calls table's pay. */
+export interface CallLadder {
+  /** The points for first place, second place and so on, at a table of this many. */
+  places: (players: number) => number[];
+  /** Callers level on correct calls. `share`: they share the better place and each takes its full points (as
+   *  `placeRewards` does in the games); `split`: they share the points of the places they span, equally; `lots`: a
+   *  draw puts them in order, one to a place. */
+  ties: 'share' | 'split' | 'lots';
+  /** The fewest correct calls that are paid a place (never fewer than 1: nobody is paid for none). */
+  min: number;
 }
 /** The rules the engine pays by. */
-export const TODAY: Rules = { call: () => 1, callCap: null, callWatchingOnly: false, series: 'every', ringTie: false, duelistPlaces: 'asNow', reprisalStarter: true, winBonus: 0 };
+export const TODAY: Rules = { call: () => 1, callCap: null, callWatchingOnly: false, series: 'every', ringTie: false, duelistPlaces: 'asNow', reprisalStarter: true, winBonus: 0, callLadder: null };
+
+/** Every score in the model is a whole number of these parts of a point: the halves and quarters of a repriced call,
+ *  and the equal shares of a calls-table place split between up to sixteen level callers (720720 is the least number
+ *  that 1 to 16 all divide). */
+export const PARTS = 720720;
+/** A number of points as the nearest whole number of parts. Two sums that are equal as fractions (2 + 1/3 and
+ *  1 + 4/3) come out as the very same number, so a level score is level whatever order it was added up in. Whole
+ *  numbers, halves and quarters are untouched. */
+export const exact = (points: number): number => Math.round(points * PARTS) / PARTS;
 
 /** The place points every placing game pays (party.ts `PLACE_POINTS`, Ring Toss's `spectatorRewards`). */
 export const LADDER = [3, 2, 1];
@@ -80,6 +105,38 @@ export function paidCalls(night: Night, rules: Rules, rate: number, accuracy: nu
   return out;
 }
 
+/** One line of the calls table. */
+export interface CallRow { id: PlayerId; right: number; place: number; points: number }
+/** The calls table under a ladder, best first: each player's correct calls, their place (level callers share the
+ *  better one, except under `lots`, where the draw has parted them) and what the place pays. Everyone at the table is
+ *  in it; a player under the minimum has a place and no points, and takes no points from anyone above them. */
+export function callTable(night: Night, rules: Rules, rate: number, accuracy: number): CallRow[] {
+  const ladder = rules.callLadder;
+  if (!ladder) throw new Error('points: these rules have no calls table');
+  const right = paidCalls(night, rules, rate, accuracy), pays = ladder.places(night.ids.length), min = Math.max(1, ladder.min);
+  // the draw that parts level callers: the night's own, the same whatever the calls are worked out as
+  const drawn = shuffle(night.ids, makeRng(((Math.imul(night.seed ^ 0x6c6f7473, 2654435761) >>> 0) || 1)));
+  const order = [...night.ids].sort((a, b) => right[b] - right[a] || (ladder.ties === 'lots' ? drawn.indexOf(a) - drawn.indexOf(b) : 0));
+  return order.map((id, i) => {
+    const above = order.filter((x) => right[x] > right[id]).length, level = order.filter((x) => right[x] === right[id]).length;
+    const place = ladder.ties === 'lots' ? i + 1 : above + 1;
+    let points = 0;
+    if (right[id] >= min) {
+      if (ladder.ties === 'share') points = pays[above] || 0;
+      else if (ladder.ties === 'lots') points = pays[i] || 0;
+      else points = exact(pays.slice(above, above + level).reduce((s, x) => s + x, 0) / level);
+    }
+    return { id, right: right[id], place, points };
+  });
+}
+
+/** Every player's points from calls under the rules: so much a paid call, or their place in the calls table. */
+export function callPoints(night: Night, rules: Rules, rate: number, accuracy: number): Record<PlayerId, number> {
+  if (rules.callLadder) return Object.fromEntries(callTable(night, rules, rate, accuracy).map((r) => [r.id, r.points]));
+  const value = rules.call(night.ids.length);
+  return Object.fromEntries(Object.entries(paidCalls(night, rules, rate, accuracy)).map(([id, n]) => [id, n * value]));
+}
+
 /** Every player's points by source under the rules, for a call rate and accuracy (the night's own draws). */
 export function priced(night: Night, rules: Rules, rate: number, accuracy: number): Record<PlayerId, Partial<Record<Source, number>>> {
   const out: Record<PlayerId, Partial<Record<Source, number>>> = Object.fromEntries(night.ids.map((id) => [id, {}]));
@@ -88,8 +145,7 @@ export function priced(night: Night, rules: Rules, rate: number, accuracy: numbe
     for (const id of d.duelists) add(id, 'duel', !rules.reprisalStarter && d.kind === 'reprisal' && id === d.duelists[0] ? 0 : 1);
     add(d.winner, 'duel', rules.winBonus);
   }
-  const value = rules.call(night.ids.length);
-  for (const [id, n] of Object.entries(paidCalls(night, rules, rate, accuracy))) add(id, 'call', n * value);
+  for (const [id, points] of Object.entries(callPoints(night, rules, rate, accuracy))) add(id, 'call', points);
   for (const l of gameLines(night, rules)) add(l.id, `game:${l.game}`, l.points);
   return out;
 }

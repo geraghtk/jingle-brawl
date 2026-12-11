@@ -127,9 +127,8 @@ export function advancers(round: PlanRound, lines: HeatLine[][], lots: Lots): { 
 /** Pairs for the next round. Two qualifiers: the one pair. Four: of the three pairings, the most cross-team
  *  pairs, then the fewest rematches, then 1v4 2v3, 1v3 2v4, 1v2 3v4, by qualifying order (time, a rider
  *  without a time after every timed one, then metres, then lots, then the order given). Each pair is in
- *  qualifying order. The top two of two heats so meet across the heats, a winner against the other heat's
- *  runner-up, unless that leaves fewer pairs across the teams (then the two winners meet). Throws for any
- *  other count. */
+ *  qualifying order. Throws for any other count. (After two heats that send their top two, `crossHeatPairs`
+ *  draws the semi-finals instead.) */
 export function seedPairs(qualifiers: { id: PlayerId; ms?: number; m: number }[], teamOf: (id: PlayerId) => 'A' | 'B',
   met: (a: PlayerId, b: PlayerId) => boolean, lots: Lots = {}): [PlayerId, PlayerId][] {
   const cmp = byRide(lots);
@@ -147,6 +146,29 @@ export function seedPairs(qualifiers: { id: PlayerId; ms?: number; m: number }[]
     if (t[0] < s[0] || (t[0] === s[0] && t[1] < s[1])) { pick = o; s = t; }
   }
   return pick;
+}
+
+/** The semi-finals after two heats that each send their top two: each heat's winner against the other heat's
+ *  runner-up, whatever the teams, so the two winners can meet only in the final (when those pairs are both
+ *  team-mates, the final is then one team against the other). Null when the round is not that shape, or a place
+ *  went to a fastest loser. Each pair in qualifying order, the first heat's winner's pair first. */
+export function crossHeatPairs(round: PlanRound, lines: HeatLine[][], lots: Lots = {}): [PlayerId, PlayerId][] | null {
+  if ((round.through || 1) !== 2 || lines.length !== 2) return null;
+  const [x, y] = lines.map((h) => h.slice(0, 2));
+  if (x.length < 2 || y.length < 2 || [...x, ...y].some((l) => !placed(round, l))) return null;
+  const cmp = byRide(lots);
+  const pair = (p: HeatLine, q: HeatLine): [PlayerId, PlayerId] => (cmp(p, q) <= 0 ? [p.id, q.id] : [q.id, p.id]);
+  return [pair(x[0], y[1]), pair(y[0], x[1])];
+}
+
+/** The next round's pairs from a round's results: the draw across two heats (`crossHeatPairs`) where the round has
+ *  that shape, else `seedPairs` over those who went through. */
+export function nextPairs(round: PlanRound, lines: HeatLine[][], through: PlayerId[], teamOf: (id: PlayerId) => 'A' | 'B',
+  met: (a: PlayerId, b: PlayerId) => boolean, lots: Lots = {}): [PlayerId, PlayerId][] {
+  const cross = crossHeatPairs(round, lines, lots);
+  if (cross) return cross;
+  const ride = (id: PlayerId) => { const l = lines.flat().find((x) => x.id === id)!; return { id, m: l.m, ...(l.ms != null ? { ms: l.ms } : {}) }; };
+  return seedPairs(through.map(ride), teamOf, met, lots);
 }
 
 /** Gold and silver from the final. Bronze: the faster losing semi-finalist; with no semis (4 or 5 entrants) the

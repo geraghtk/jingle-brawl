@@ -1,7 +1,9 @@
 // npm run analyze:points: whole nights on the real engine, and where every Party point came from
 // (GAMES=n nights per table size, POOL=n endings kept per phone game, EVENTS=n snowboard events kept per field,
 // REPORT_OUT=path to also save it,
-// `-- --real N`: N nights more per size with every phone game played press by press, beside the same nights pooled).
+// `-- --real N`: N nights more per size with every phone game played press by press, beside the same nights pooled;
+// `-- --table KEY`: the calls table to set beside the packages in section 10, in place of the one the report picks:
+// a key of LADDER_OPTIONS, with `+once` for a series that pays its deciding round, e.g. `table:321:split:1+once`).
 import { writeFileSync } from 'node:fs';
 import { duelAppInfo } from '../core/duelgame';
 import { getDef } from '../core/minigames/registry';
@@ -9,7 +11,7 @@ import type { Settings } from '../core/types';
 import { ACCURACY, CALL_RATE, MEDAL_OPTIONS, decides, mean, medalPoints, mvps, playNights, scores, sumOf, summarize } from './points';
 import type { Night, Source, WhatIfEvent } from './points';
 import { EventPool, Pool, snowboardEvent } from './points-pool';
-import { CALL_SWEEP, OPTIONS, TARGET, callFactor, callsKind, judge, measure, mvpByCalls, option, packages, quick, rulesWith, sweep } from './points-rebalance';
+import { CALL_SWEEP, LADDERS, LADDER_OPTIONS, OPTIONS, TARGET, callFactor, callsKind, duelistHandicap, judge, measure, mvpByCalls, option, packages, quick, rulesWith, sweep, topOfCalls } from './points-rebalance';
 import type { Measures, Option, Verdict } from './points-rebalance';
 import { aggressive, passive, valueScaled } from './strategies';
 
@@ -18,6 +20,8 @@ const POOL = Number(process.env.POOL || 40);
 const EVENTS = Number(process.env.EVENTS || 200);
 const realAt = process.argv.indexOf('--real');
 const REAL = realAt >= 0 ? Number(process.argv[realAt + 1]) || 20 : 0;
+const tableAt = process.argv.indexOf('--table');
+const TABLE_KEY = tableAt >= 0 ? process.argv[tableAt + 1] : '';
 const SIZES = [6, 10, 15];
 const out: string[] = [];
 const say = (s = '') => { out.push(s); console.log(s); };
@@ -406,6 +410,106 @@ if (pick) {
   CALL_SWEEP.forEach((c, i) => row([`${pc(c.rate)} / ${pc(c.accuracy)}`, ...swept.flatMap((sw) => { const x = sw[i]; return [pcs((n) => x.bySize[n].shares.calls), pcs((n) => x.bySize[n].byCalls), x.verdict.meets ? 'yes' : `no: ${x.verdict.fails.join(', ')}`]; })]));
   say();
 } else say('No package of these changes meets the target.');
+
+// ---- 10 ----
+say('## 10. The calls table: a place in it pays, not each call');
+say('A correct call pays no point of its own. At the end the players are ranked by how many duels they called right, and a');
+say('place in that table pays Party points down a ladder, as a placing game does. Everyone at the table is ranked. The same');
+say('nights again, as in section 9.');
+say();
+say('### How often the top of the calls table is level');
+say('Correct calls are small whole numbers, so callers are level often.');
+say();
+const tops = Object.fromEntries(SIZES.map((n) => [n, topOfCalls(base[n])]));
+head(['callers level at the top', ...cols]);
+for (const k of [1, 2, 3]) row([k === 1 ? 'one, alone' : String(k), ...SIZES.map((n) => pc(tops[n].levelAt[k] || 0))]);
+row(['4 or more', ...SIZES.map((n) => pc(Object.entries(tops[n].levelAt).filter(([k]) => Number(k) >= 4).reduce((a, [, v]) => a + v, 0)))]);
+row(['nobody called a duel right', ...SIZES.map((n) => pc(tops[n].levelAt[0] || 0))]);
+row(['**two or more level at the top**', ...SIZES.map((n) => pc(tops[n].shared))]);
+row(['callers at the top, on average', ...SIZES.map((n) => f2(tops[n].level))]);
+row(['the top caller\'s correct calls', ...SIZES.map((n) => f1(tops[n].best))]);
+row(['two level somewhere in the first three places', ...SIZES.map((n) => pc(tops[n].topThree))]);
+say();
+head(['calls / right', ...cols.flatMap((c) => [`${c}: level at the top`, 'level in the first three places', 'the top caller\'s calls'])]);
+for (const c of CALL_SWEEP) row([`${pc(c.rate)} / ${pc(c.accuracy)}`, ...SIZES.flatMap((n) => { const t = topOfCalls(base[n], c); return [pc(t.shared), pc(t.topThree), f1(t.best)]; })]);
+say();
+
+say('### What fighting costs a caller');
+say('A duelist cannot call their own duel. The busiest duelist of each night against the least busy (several level: their average).');
+say('"Place": in the calls table, level callers sharing the better place.');
+say();
+const handicap = Object.fromEntries(SIZES.map((n) => [n, duelistHandicap(base[n])]));
+head(['', ...cols.flatMap((c) => [`${c}: busiest duelist`, 'least busy', 'everyone'])]);
+const hrow = (name: string, get: (l: ReturnType<typeof duelistHandicap>['busiest']) => string) => row([name, ...SIZES.flatMap((n) => [get(handicap[n].busiest), get(handicap[n].quietest), get(handicap[n].everyone)])]);
+hrow('duels fought', (l) => f1(l.duels));
+hrow('duels they could call', (l) => f1(l.chances));
+hrow('correct calls', (l) => f2(l.right));
+hrow('place in the calls table', (l) => f1(l.place));
+hrow('at the top of it', (l) => pc(l.top));
+hrow('in its first three places', (l) => pc(l.paid));
+say();
+
+say('### The ladders');
+say();
+head(['ladder', ...SIZES.map((n) => `${n} players`), 'as a person says it']);
+for (const l of LADDERS) row([l.label, ...SIZES.map((n) => `${l.places(n).join(' / ')} (${l.places(n).reduce((a, b) => a + b, 0)} in all)`), l.says]);
+say();
+
+say('### Every calls table, with a team series paying as today and paying only its deciding round');
+say('"Calls change the MVP": the MVP is somebody else with the calls table\'s points taken away. "MVP outside the top three by');
+say('playing": three or more players have more points from games and fighting than an MVP. "A call is worth": the table\'s');
+say('points over the correct calls made. "Callers unpaid": correct calls made by a player whose place pays nothing.');
+say('"Calls points a night": what the table pays the whole table (level callers who each take a place pay more than the ladder).');
+say();
+type Tabled = Judged & { full: Record<number, Measures>; holds: number };
+const tabled = (p: Option[]): Tabled => ({ ...judged(p), full: fullOf(p), holds: sweep(base, rulesWith(p)).filter((x) => x.verdict.meets).length });
+const TABLE_HEAD = ['rules', 'Party Score', 'calls points a night', 'calls %', 'playing %', 'calls change the MVP %', 'MVP outside the top three by playing %', 'best caller is MVP over the best player %', 'MVP shared %', 'a call is worth', 'callers unpaid %', 'drift at 10 / 15', 'meets the target', `holds in (of ${CALL_SWEEP.length})`];
+const tableRow = (t: Tabled) => row([nameOf(t.p), tri((n) => f1(t.m[n].score)), tri((n) => f1(t.full[n].points.calls * n)), pcs((n) => t.m[n].shares.calls), pcs((n) => t.m[n].playing), pcs((n) => t.full[n].mvpWithout.calls), pcs((n) => t.full[n].mvpOutsidePlaying), pcs((n) => t.m[n].byCalls), pcs((n) => t.full[n].sharedMvp), tri((n) => f2(t.full[n].callWorth)), pcs((n) => t.full[n].unpaidCalls), driftCell(t.v), t.v.meets ? 'yes' : `no: ${t.v.fails.join(', ')}`, t.holds]);
+const once = option('once');
+const tables: Tabled[] = LADDER_OPTIONS.flatMap((o) => [tabled([o]), tabled([o, once])]);
+head(TABLE_HEAD);
+tableRow(tabled([]));
+if (pick) tableRow(tabled(pick.p));
+if (second) tableRow(tabled(second.p));
+for (const t of tables) tableRow(t);
+say();
+const meeting = tables.filter((t) => t.v.meets).sort((a, b) => b.holds - a.holds || a.v.worstDrift - b.v.worstDrift);
+say(`${meeting.length} of the ${tables.length} meet the target; ${meeting.filter((t) => t.holds === CALL_SWEEP.length).length} under every call assumption.`);
+say();
+const asked = TABLE_KEY ? tabled(TABLE_KEY.split('+').map(option)) : undefined;
+const best = asked ?? meeting[0];
+if (best) {
+  say(`**The calls table set beside the packages** (${asked ? 'asked for' : 'the one that meets the target under the most call assumptions, then with the least drift'}): ${nameOf(best.p)}.`);
+  for (const o of best.p) say(`- ${o.says}`);
+  say();
+  const four: [string, Option[]][] = [['today', []], ...(pick ? [['at most 3 calls', pick.p] as [string, Option[]]] : []), ...(second ? [['fractions', second.p] as [string, Option[]]] : []), ['calls table', best.p]];
+  const full = four.map(([name, p]) => ({ name, p, m: fullOf(p), v: judged(p).v }));
+  for (const f of full) say(`- ${f.name}: ${nameOf(f.p)}`);
+  say();
+  head(['', ...SIZES.flatMap((n) => full.map((f) => `${n}: ${f.name}`))]);
+  const side = (name: string, get: (m: Measures) => string) => row([name, ...SIZES.flatMap((n) => full.map((f) => get(f.m[n])))]);
+  side('Party Score, a player', (m) => f1(m.score));
+  side('points from fighting', (m) => `${f2(m.points.fighting)} (${pc(m.shares.fighting)})`);
+  side('points from phone games', (m) => `${f2(m.points.games)} (${pc(m.shares.games)})`);
+  side('points from calls', (m) => `${f2(m.points.calls)} (${pc(m.shares.calls)})`);
+  side('share from playing', (m) => pc(m.playing));
+  side('a correct call is worth, on average', (m) => f2(m.callWorth));
+  side('correct calls that pay nothing', (m) => pc(m.unpaidCalls));
+  side('the best caller is the MVP over the best player', (m) => pc(m.byCalls));
+  side('the MVP changes without calls', (m) => pc(m.mvpWithout.calls));
+  side('the MVP is outside the top three by playing', (m) => pc(m.mvpOutsidePlaying));
+  side('the MVP changes without fighting', (m) => pc(m.mvpWithout.fighting));
+  side('the MVP changes without games', (m) => pc(m.mvpWithout.games));
+  side('first to last', (m) => f1(m.firstToLast));
+  side('the MVP is shared', (m) => pc(m.sharedMvp));
+  row(['drift from 6 players', ...SIZES.flatMap((n) => full.map((f) => (n === SIZES[0] ? '' : String(Math.round(f.v.drift[n] * 100)))))]);
+  row(['meets the target', ...SIZES.flatMap(() => full.map((f) => (f.v.meets ? 'yes' : 'no')))]);
+  say();
+  head(['calls / right', ...full.flatMap((f) => [`${f.name}: calls %`, 'best caller is MVP %', 'meets'])]);
+  const swept = full.map((f) => sweep(base, rulesWith(f.p)));
+  CALL_SWEEP.forEach((c, i) => row([`${pc(c.rate)} / ${pc(c.accuracy)}`, ...swept.flatMap((sw) => { const x = sw[i]; return [pcs((n) => x.bySize[n].shares.calls), pcs((n) => x.bySize[n].byCalls), x.verdict.meets ? 'yes' : `no: ${x.verdict.fails.join(', ')}`]; })]));
+  say();
+}
 
 // ---- parity ----
 if (REAL > 0) {

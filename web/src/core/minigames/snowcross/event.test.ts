@@ -134,6 +134,9 @@ describe('the knockout: eight riders, start to podium', () => {
     const top = (round: number, k: number) => e.heats.filter((h) => h.round === round).flatMap((h) => h.lines!.slice(0, k).map((l) => l.id));
     const semis = e.heats.filter((h) => h.round === 1);
     expect(semis.flatMap((h) => h.riders).sort()).toEqual(top(0, 2).sort());
+    // each heat's winner against the other heat's runner-up, whatever the teams
+    const [x, y] = e.heats.slice(0, 2).map((h) => h.lines!.map((l) => l.id));
+    expect(semis.map((h) => h.riders.slice().sort().join())).toEqual([[x[0], y[1]].sort().join(), [y[0], x[1]].sort().join()]);
     // nobody meets in a semi-final the rider they have just ridden against
     for (const s of semis) expect(e.heats.slice(0, 2).some((h) => s.riders.every((id) => h.riders.includes(id)))).toBe(false);
     expect(e.heats[4].riders.slice().sort()).toEqual(top(1, 1).sort());

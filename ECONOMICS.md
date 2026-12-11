@@ -409,6 +409,53 @@ What the two packages are, beyond the numbers:
   team-game duel pays about 4 points in place of 10), and at a table of 9 or more the crews of the
   rounds before the deciding one are paid nothing for a round they won.
 
+#### The calls table: a place in it pays, not each call
+
+A third way to treat calls: a correct call pays no point of its own. At the end of the game the
+players are ranked by how many duels they called right, and a place in that calls table pays Party
+points down a ladder, as a placing game does. The model tries six ladders (3 / 2 / 1, 5 / 3 / 1,
+4 / 3 / 2 / 1, 6 / 4 / 2, the top third of the table and the top half of it with 1 point a step),
+three ways with callers who are level (each takes the place in full, they split the places they
+fill, a draw parts them), a minimum of 1 or 2 correct calls, each with a series paying as today and
+paying once: 72 calls tables.
+
+**A ladder of fixed size pays calls too little at a big table.** 3 / 2 / 1 pays 6 points a game
+whatever the table, so calls fall to 16 / 8 / 5% of points at 6 / 10 / 15 players and a correct call
+is worth 0.48 / 0.14 / 0.06 of a point on average. The mix then changes with the table the other way
+(drift 31 and 37), and no fixed ladder meets the target.
+
+**A ladder that grows with the table does.** "The top third of the calls table is paid: the last
+paid place takes 1 point and each place above it 1 more" (2 / 1 at 6 players, 3 / 2 / 1 at 10,
+5 / 4 / 3 / 2 / 1 at 15), with a draw parting level callers and a series paying once, meets the
+target. Under the calls assumptions it holds in 5 of 9, against 9 of 9 for the cap and for
+fractions. Set beside the two packages:
+
+| | 6: cap of 3 | fractions | calls table | 10: cap of 3 | fractions | calls table | 15: cap of 3 | fractions | calls table |
+|---|---|---|---|---|---|---|---|---|---|
+| Party Score, a player | 9.2 | 8.2 | 7.3 | 10.8 | 9.3 | 8.4 | 11.6 | 11.0 | 9.6 |
+| from calls | 2.36 (26%) | 1.41 (17%) | 0.50 (7%) | 2.96 (27%) | 1.45 (16%) | 0.60 (7%) | 3.00 (26%) | 2.45 (22%) | 1.00 (10%) |
+| share from playing | 74% | 83% | 93% | 73% | 84% | 93% | 74% | 78% | 90% |
+| a correct call is worth, on average | 0.84 | 0.50 | 0.18 | 0.51 | 0.25 | 0.10 | 0.31 | 0.25 | 0.10 |
+| correct calls that pay nothing | 16% | 0% | 51% | 49% | 0% | 60% | 69% | 0% | 58% |
+| the best caller is the MVP over the best player | 8% | 5% | 7% | 0% | 2% | 7% | 0% | 1% | 10% |
+| the MVP changes without calls | 38% | 32% | 35% | 7% | 27% | 34% | 0% | 19% | 44% |
+| the MVP is shared | 27% | 15% | 23% | 25% | 7% | 25% | 16% | 5% | 21% |
+
+- **The top of a calls table is level often.** Two or more callers share the top in 39 / 33 / 32% of
+  games at 6 / 10 / 15 players, and two are level somewhere in the first three places in about 9
+  games in 10. The top caller has 4.5 / 8.7 / 13.9 correct calls. So a calls table needs a rule for
+  level callers: sharing the place in full pays more (8 points a game for 3 / 2 / 1 against 6);
+  a draw keeps the ladder's total and leaves level callers apart by luck.
+- **Busy duelists are far down a calls table.** A duelist cannot call their own duel. The busiest
+  duelist of a game fights 4.7 / 5.7 / 6.8 duels, can call 3.5 / 8.5 / 15.5, and is at the top of the
+  calls table in 4 / 3 / 2% of games, against 48 / 28 / 19% for the least busy. Calls paid one by one
+  carry the same handicap, but a place decides more by the last call than a point a call does.
+- **It pays nothing until the end.** Nobody sees a point for a right call during the game: the calls
+  table is a reveal at the end, beside the Crystal Ball award the recap already gives the best caller
+  (`web/src/core/recap.ts`).
+- **It keeps calls in the race for the MVP.** Calls still decide the MVP in 35 / 34 / 44% of games,
+  where the cap all but stops that at a big table (7 and 0%).
+
 ### A medal table for the snowboard event
 
 North Pole Snowboard Cross's team knockout (`docs/games/snowcross.md`) is not on the wheel, so

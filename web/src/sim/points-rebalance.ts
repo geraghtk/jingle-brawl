@@ -3,8 +3,8 @@
 // it (points-report.ts, section 9).
 import { callsAt, decides, mean, mvps, scores, summarize } from './points';
 import type { Lens, Night, Source } from './points';
-import { paidCalls, TODAY } from './points-rules';
-import type { Rules } from './points-rules';
+import { callPoints, callTable, paidCalls, TODAY } from './points-rules';
+import type { CallLadder, Rules } from './points-rules';
 
 /** What one change is about. A package takes at most one option from each. */
 export type Dimension = 'calls' | 'series' | 'ring tie' | 'duelists' | 'fighting';
@@ -35,7 +35,40 @@ export const OPTIONS: Option[] = [
   { key: 'noReprisal', dimension: 'fighting', label: 'no point for starting a Reprisal', says: 'The player who starts a Reprisal gets no point for fighting it (their opponent does).', change: { reprisalStarter: false } },
   { key: 'winBonus', dimension: 'fighting', label: 'a duel\'s winner takes 1 more', says: 'The winner of a duel takes 2 points for it and the loser 1.', change: { winBonus: 1 } },
 ];
-export const option = (key: string): Option => { const o = OPTIONS.find((x) => x.key === key); if (!o) throw new Error(`no such option: ${key}`); return o; };
+
+// ---- the calls table -----------------------------------------------------------------------------------
+// Calls stop paying a point each: at the end the players are ranked by correct calls, and a place in that table pays
+// Party points down a ladder, as a placing game does. A family of options of its own (`LADDER_OPTIONS`), kept out of
+// `OPTIONS` so the search through packages stays the size it is; the report tries each alone and with `once`.
+
+/** A ladder: what the places pay at a table of this many, and how a person would say it. */
+export interface LadderShape { key: string; label: string; says: string; places: (players: number) => number[] }
+const fixed = (places: number[]): LadderShape => ({
+  key: places.join(''), label: places.join(' / '), places: () => places,
+  says: `The top ${places.length} places in the calls table take ${places.slice(0, -1).join(', ')} and ${places[places.length - 1]} points.`,
+});
+/** `paid` places, the last worth 1 and each place above it 1 more. */
+export const stepped = (paid: number): number[] => Array.from({ length: Math.max(0, paid) }, (_, i) => paid - i);
+export const LADDERS: LadderShape[] = [
+  fixed([3, 2, 1]), fixed([5, 3, 1]), fixed([4, 3, 2, 1]), fixed([6, 4, 2]),
+  { key: 'third', label: 'the top third, 1 a step', places: (n) => stepped(Math.round(n / 3)), says: 'The top third of the calls table is paid: the last paid place takes 1 point and each place above it 1 more.' },
+  { key: 'half', label: 'the top half, 1 a step', places: (n) => stepped(Math.floor(n / 2)), says: 'The top half of the calls table is paid: the last paid place takes 1 point and each place above it 1 more.' },
+];
+const TIES: Record<CallLadder['ties'], [string, string]> = {
+  share: ['level callers each take the place', 'Callers level on correct calls share the better place and each takes its points in full.'],
+  split: ['level callers split the places', 'Callers level on correct calls share the points of the places they fill between them, equally.'],
+  lots: ['a draw parts level callers', 'A draw puts callers level on correct calls in order.'],
+};
+const ladderOption = (shape: LadderShape, ties: CallLadder['ties'], min: number): Option => ({
+  key: `table:${shape.key}:${ties}:${min}`, dimension: 'calls',
+  label: `calls table: ${shape.label}; ${TIES[ties][0]}${min > 1 ? `; at least ${min} right` : ''}`,
+  says: `A correct call pays no point of its own: at the end of the game the players are ranked by correct calls. ${shape.says} ${TIES[ties][1]} ${min > 1 ? `Nobody with fewer than ${min} correct calls is paid.` : 'Nobody with no correct call is paid.'}`,
+  change: { callLadder: { places: shape.places, ties, min } },
+});
+/** Every calls table the report tries: each ladder, each way with level callers, and a minimum of 1 or 2 right. */
+export const LADDER_OPTIONS: Option[] = LADDERS.flatMap((shape) => (['share', 'split', 'lots'] as const).flatMap((ties) => [1, 2].map((min) => ladderOption(shape, ties, min))));
+
+export const option = (key: string): Option => { const o = [...OPTIONS, ...LADDER_OPTIONS].find((x) => x.key === key); if (!o) throw new Error(`no such option: ${key}`); return o; };
 /** The rules with these changes made. */
 export const rulesWith = (options: Option[]): Rules => Object.assign({}, TODAY, ...options.map((o) => o.change));
 
@@ -66,8 +99,13 @@ export interface Measures {
   mvpWithout: Shares;
   firstToLast: number;
   sharedMvp: number;
-  /** Correct calls that pay nothing (past a cap, or made while playing), as a share of all correct calls. */
+  /** Correct calls that pay nothing (past a cap, or made while playing; under a calls table, made by a player whose
+   *  place pays nothing), as a share of all correct calls. */
   unpaidCalls: number;
+  /** Nights with an MVP who is outside the top three by points from playing (three or more players have more). */
+  mvpOutsidePlaying: number;
+  /** Points from calls for each correct call made: what a call is worth on average. */
+  callWorth: number;
 }
 
 const isGame = (s: Source) => s.startsWith('game:');
@@ -76,6 +114,12 @@ export function mvpByCalls(night: Night, lens: Lens = {}): boolean {
   const l = scores(night, lens), m = mvps(l);
   const bestCalls = Math.max(...night.ids.map((id) => l[id].calls)), bestPlay = Math.max(...night.ids.map((id) => l[id].game + l[id].duels));
   return m.length > 0 && m.every((id) => l[id].calls === bestCalls && l[id].game + l[id].duels < bestPlay);
+}
+
+/** An MVP of the night is outside the top three by points from playing: three or more players have more. */
+export function mvpOutsidePlaying(night: Night, lens: Lens = {}): boolean {
+  const l = scores(night, lens), playing = (id: string) => l[id].game + l[id].duels;
+  return mvps(l).some((id) => night.ids.filter((x) => playing(x) > playing(id)).length >= 3);
 }
 
 /** Where the points come from, and how often the best caller is the MVP over the best player (the figures a target
@@ -93,14 +137,16 @@ export function quick(nights: Night[], lens: Lens = {}): Pick<Measures, 'score' 
 export function measure(nights: Night[], lens: Lens = {}): Measures {
   const s = summarize(nights, lens);
   const without = (f: (x: Source) => boolean) => decides(nights, f, lens).mvp;
-  let right = 0, paid = 0;
+  let right = 0, paid = 0, points = 0;
   for (const night of nights) {
     const rate = lens.calls?.rate ?? night.callRate, accuracy = lens.calls?.accuracy ?? night.accuracy;
     const all = callsAt(night, rate, accuracy), kept = lens.rules ? paidCalls(night, lens.rules, rate, accuracy) : all;
-    for (const id of night.ids) { right += all[id]; paid += kept[id]; }
+    const worth = lens.rules ? callPoints(night, lens.rules, rate, accuracy) : all;
+    for (const id of night.ids) { right += all[id]; paid += lens.rules?.callLadder ? (worth[id] > 0 ? all[id] : 0) : kept[id]; points += worth[id]; }
   }
   return {
     ...quick(nights, lens), firstToLast: s.spread.firstToLast, sharedMvp: s.spread.sharedMvp, unpaidCalls: right ? 1 - paid / right : 0,
+    mvpOutsidePlaying: mean(nights.map((night) => (mvpOutsidePlaying(night, lens) ? 1 : 0))), callWorth: right ? points / right : 0,
     mvpWithout: { fighting: without((x) => x === 'duel'), calls: without((x) => x === 'call'), games: without(isGame) },
   };
 }
@@ -150,5 +196,57 @@ export function sweep(base: Record<number, Night[]>, rules: Rules, target = TARG
   });
 }
 
-/** Whether a package caps calls, reprices them, or leaves them be: the runner-up is of another kind than the pick. */
-export const callsKind = (p: Option[]): string => { const o = p.find((x) => x.dimension === 'calls'); return !o ? 'as now' : o.change.callCap != null ? 'cap' : o.change.callWatchingOnly ? 'watching' : 'worth'; };
+/** Whether a package caps calls, reprices them, pays them by place, or leaves them be: the runner-up is of another
+ *  kind than the pick. */
+export const callsKind = (p: Option[]): string => { const o = p.find((x) => x.dimension === 'calls'); return !o ? 'as now' : o.change.callLadder ? 'table' : o.change.callCap != null ? 'cap' : o.change.callWatchingOnly ? 'watching' : 'worth'; };
+
+// ---- the calls table, measured -------------------------------------------------------------------------
+
+const ratesOf = (night: Night, calls?: { rate: number; accuracy: number }) => [calls?.rate ?? night.callRate, calls?.accuracy ?? night.accuracy] as const;
+/** The top of the calls table: how many callers are level there. A table's counts are small whole numbers, so they
+ *  are level often. `levelAt[k]`: the share of nights with exactly `k` at the top (`0`: nobody called a duel right);
+ *  `shared`: two or more; `best`: the top caller's correct calls; `topThree`: nights in which two callers are level
+ *  anywhere in the first three places (a 3 / 2 / 1 ladder cannot pay them one place each). */
+export function topOfCalls(nights: Night[], calls?: { rate: number; accuracy: number }): { shared: number; levelAt: Record<number, number>; level: number; best: number; topThree: number } {
+  const levelAt: Record<number, number> = {};
+  let shared = 0, level = 0, best = 0, topThree = 0;
+  for (const night of nights) {
+    const right = Object.values(callsAt(night, ...ratesOf(night, calls))).sort((a, b) => b - a);
+    const top = right[0] ?? 0, k = top > 0 ? right.filter((x) => x === top).length : 0;
+    levelAt[k] = (levelAt[k] || 0) + 1 / nights.length;
+    if (k > 1) shared += 1;
+    level += k; best += top;
+    // (a count is in the first three places when fewer than three callers have more)
+    if (right.some((x, i) => x > 0 && right.filter((y) => y > x).length < 3 && right.indexOf(x) !== i)) topThree += 1;
+  }
+  const N = nights.length || 1;
+  return { shared: shared / N, levelAt, level: level / N, best: best / N, topThree: topThree / N };
+}
+
+/** One end of the table by duels fought. */
+export interface CallerLine { duels: number; chances: number; right: number; place: number; top: number; paid: number }
+/** What fighting costs a caller: a duelist cannot call their own duel. The night's busiest duelist against its least
+ *  busy (several level: their average): duels fought, duels they could call, correct calls, their place in the calls
+ *  table (level callers share the better place), how often they are at its top, and how often in its first three
+ *  places with a call right. */
+export function duelistHandicap(nights: Night[], calls?: { rate: number; accuracy: number }): { busiest: CallerLine; quietest: CallerLine; everyone: CallerLine } {
+  const blank = (): CallerLine => ({ duels: 0, chances: 0, right: 0, place: 0, top: 0, paid: 0 });
+  const busiest = blank(), quietest = blank(), everyone = blank();
+  for (const night of nights) {
+    const right = callsAt(night, ...ratesOf(night, calls));
+    const fought = (id: string) => night.duels.filter((d) => d.duelists.includes(id)).length;
+    const line = (id: string): CallerLine => {
+      const place = 1 + night.ids.filter((x) => right[x] > right[id]).length;
+      return { duels: fought(id), chances: night.duels.filter((d) => d.callers.some((c) => c.id === id)).length, right: right[id], place, top: place === 1 && right[id] > 0 ? 1 : 0, paid: place <= 3 && right[id] > 0 ? 1 : 0 };
+    };
+    const lines = night.ids.map(line), most = Math.max(...lines.map((l) => l.duels)), least = Math.min(...lines.map((l) => l.duels));
+    const into = (to: CallerLine, group: CallerLine[]) => { for (const k of Object.keys(to) as (keyof CallerLine)[]) to[k] += mean(group.map((l) => l[k])) / nights.length; };
+    into(busiest, lines.filter((l) => l.duels === most));
+    into(quietest, lines.filter((l) => l.duels === least));
+    into(everyone, lines);
+  }
+  return { busiest, quietest, everyone };
+}
+
+/** The calls table's own lines for a night under rules that have one (`callTable`), for the report and the checks. */
+export const callsTableOf = (night: Night, rules: Rules, calls?: { rate: number; accuracy: number }) => callTable(night, rules, ...ratesOf(night, calls));

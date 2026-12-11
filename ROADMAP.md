@@ -36,6 +36,11 @@ when it is done; what was done is in `CHANGELOG.md`. How the system works is in 
     at a big table (seven correct calls in ten pay nothing at 15 players);
   - or the runner-up: a correct call is worth half a point, a quarter at a table of 9 or more, with the same change
     to the series. Every call still counts, and scores carry halves and quarters;
+  - or the owner's own idea, a calls table: at the end the players are ranked by correct calls and the top third
+    of the table is paid (1 point for the last paid place, 1 more for each above), with the same change to the
+    series. It meets the target under 5 of the 9 call assumptions, pays a correct call 0.1 to 0.2 of a point on
+    average, and is a reveal at the end; a ladder of fixed size (3, 2, 1) pays calls too little at a big table.
+    In a third of games two or more callers are level at the top, and busy duelists rarely top it;
   - or another target.
   No single change meets the target, and neither package is built. Still to say, none of them needed for the
   target: whether Ring Toss should pay 3, 2, 1 when it settles a tie of three or more, as Whack-an-Elf does;
