@@ -12,7 +12,8 @@ import { JOBS, JOB_NAMES, mechaView, NEEDS } from '../core/minigames/mecha/view'
 import { useArenaNow } from '../net/hooks';
 import { arenaPress, teamOutcome, useOnChange } from '../ui/arenaPhone';
 import { BUSY_WORDS, MECHA_COLORS, OBSTACLE_NAMES, OBSTACLE_RECIPE } from '../ui/mecha/look';
-import { buzz, play } from '../ui/sound';
+import { buzz } from '../ui/sound';
+import { hear } from '../ui/sfx';
 import { usePlayer } from './PlayerContext';
 import '../ui/arena.css';
 import '../ui/arenaPhone.css';
@@ -32,7 +33,7 @@ export function MechaCard() {
 
   // my robot came to grief: the phone thumps
   useOnChange(w?.slips ?? 0, (n, was) => {
-    if (n > was) { buzz(w?.busy === 'topple' ? [200, 80, 200] : [70, 40, 70]); play(w?.busy === 'topple' ? 'thud' : 'wrong'); }
+    if (n > was) { buzz(w?.busy === 'topple' ? [200, 80, 200] : [70, 40, 70]); hear(w?.busy === 'topple' ? 'mecha.youToppled' : 'mecha.youSlipped'); }
   });
 
   const press = (action: Record<string, unknown>) => { void arenaPress(send, action, { buzzMs: 15 }); };

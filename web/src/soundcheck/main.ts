@@ -1,9 +1,14 @@
 // The sound check (a dev page, npm run dev, then /sound-check.html): every cue, the old one beside the new,
 // one at a time or five fast (the way a run of ringers or a boxing match plays them). Also the offline
 // renderer's way in: tools/sound/render.mjs calls `window.__soundcheck.render` and measures what comes back.
+// /sound-check.html#takes is the other view: every moment of the party and the games (ui/sfx.ts), the sound it
+// makes today beside the recorded takes tools/sound/import.mjs made (web/public/sfx/takes/takes.json), with a
+// pick per moment, copied out as a list (nothing is stored: copy the list before leaving the page).
 import '../ui/frost.css';
 import './soundcheck.css';
-import { CUE_NAMES, muted, play, renderCue, setMuted } from '../ui/sound';
+import { CUE_NAMES, getRig, muted, play, playSampleOn, renderCue, setMuted } from '../ui/sound';
+import { MOMENT_IDS, MOMENTS } from '../ui/sfx';
+import type { MomentId } from '../ui/sfx';
 import type { Cue } from '../ui/sound';
 import { play as playOld, renderOldCue } from './oldSound';
 import type { Cue as OldCue } from './oldSound';
@@ -63,6 +68,7 @@ function pegRun() {
 }
 
 function render() {
+  if (location.hash === '#takes') { void renderTakes(); return; }
   const pitchOut = el('span', { className: 'sc-pitch', textContent: pitch.toFixed(2) });
   const slider = el('input', { type: 'range', min: '0.5', max: '2', step: '0.01', value: String(pitch) });
   slider.addEventListener('input', () => { pitch = Number(slider.value); pitchOut.textContent = pitch.toFixed(2); });
@@ -95,10 +101,61 @@ function render() {
   root.append(
     el('h1', { textContent: 'Sound check' }),
     el('p', { className: 'sc-lede', textContent: 'Every sound effect in the game. Old is how it sounded before the 2026-11-28 pass, New is now. Listen through the speakers of the shared screen and on a phone.' }),
+    el('p', {}, el('a', { href: '#takes', textContent: 'Moments and recorded takes' })),
     bar, rows,
   );
 }
+window.addEventListener('hashchange', () => { root.replaceChildren(); render(); });
 render();
+
+// ---- the moments and their takes ----
+interface TakeRow { moment: MomentId; take: string; file: string; from: string; licence: string; src: string; seconds: number; peak: number; rms: number }
+const buffers = new Map<string, Promise<AudioBuffer>>();
+function playFile(file: string, p = pitch) {
+  const r = getRig();
+  if (!r) return;
+  if (r.ctx.state === 'suspended') void r.ctx.resume();
+  if (!buffers.has(file)) buffers.set(file, fetch(`/sfx/${file}`).then((res) => res.arrayBuffer()).then((a) => r.ctx.decodeAudioData(a)));
+  void buffers.get(file)!.then((b) => playSampleOn(r.ctx, b, p));
+}
+const today = (id: MomentId) => { for (const [cue, cp = 1, cl = 1, fixed] of MOMENTS[id].synth) play(cue, fixed ? cp : cp * pitch, cl); };
+
+async function renderTakes() {
+  let takes: TakeRow[] = [];
+  try { const r = await fetch('/sfx/takes/takes.json'); if (r.ok) takes = await r.json(); } catch { /* none yet */ }
+  const chosen: Record<string, string[]> = {};
+  const out = el('textarea', { className: 'sc-out', readOnly: true, rows: 6 });
+  const show = () => { out.value = JSON.stringify(chosen, null, 1); };
+  const copy = el('button', { type: 'button', className: 'sc-new', textContent: 'Copy my picks' });
+  copy.addEventListener('click', () => { show(); void navigator.clipboard?.writeText(out.value); copy.textContent = 'Copied'; });
+  const rows = el('ul', { className: 'sc-rows' });
+  let group = '';
+  for (const id of MOMENT_IDS) {
+    const g = id.split('.')[0];
+    if (g !== group) { group = g; rows.append(el('li', { className: 'sc-group', textContent: g })); }
+    const mine = takes.filter((t) => t.moment === id);
+    const btns: HTMLElement[] = [];
+    if (MOMENTS[id].synth.length) { const b = el('button', { type: 'button', className: 'sc-old', textContent: 'Today' }); b.addEventListener('click', () => today(id)); btns.push(b); }
+    for (const t of mine) {
+      const b = el('button', { type: 'button', className: 'sc-new', textContent: t.take.toUpperCase(), title: `${t.src}\n${t.seconds} s, peak ${t.peak} dB, rms ${t.rms} dB, ${t.licence}` });
+      b.addEventListener('click', () => playFile(t.file));
+      const box = el('input', { type: 'checkbox', checked: (chosen[id] ?? []).includes(t.take) });
+      box.addEventListener('change', () => { const now = new Set(chosen[id] ?? []); if (box.checked) now.add(t.take); else now.delete(t.take); chosen[id] = [...now]; if (!now.size) delete chosen[id]; show(); });
+      btns.push(el('label', { className: 'sc-take' }, b, box));
+    }
+    rows.append(el('li', { className: 'sc-row' },
+      el('div', {}, el('span', { className: 'sc-name', textContent: id }), el('span', { className: 'sc-what', textContent: `${MOMENTS[id].where === 'tv' ? 'shared screen' : MOMENTS[id].where === 'phone' ? 'phone' : 'shared screen and phone'}${mine.length ? '' : ', no takes yet'}` })),
+      el('div', { className: 'sc-buttons' }, ...btns)));
+  }
+  show();
+  root.append(
+    el('h1', { textContent: 'Moments and takes' }),
+    el('p', { className: 'sc-lede', textContent: `Every moment that makes a sound. Today is what it plays now; A, B, C are recorded takes (${takes.length} made). Tick the ones you want: a moment may keep up to three, played in turn at random.` }),
+    el('p', {}, el('a', { href: '#', textContent: 'Back to the cues' })),
+    el('div', { className: 'sc-bar' }, el('label', {}, 'Pitch', (() => { const sl = el('input', { type: 'range', min: '0.5', max: '2', step: '0.01', value: String(pitch) }); sl.addEventListener('input', () => { pitch = Number(sl.value); }); return sl; })()), copy),
+    rows, out,
+  );
+}
 
 // ---- for tools/sound/render.mjs ----
 function b64(a: Float32Array): string {

@@ -60,8 +60,8 @@ when it is done; what was done is in `CHANGELOG.md`. How the system works is in 
   live so every game differs, a fork across the middle, a street with more than one fork a half.
 - Mecha Santa Mayhem and Elf Tower Wars after their redesigns; the Conveyor's factory screen; the Gremlin's table
   and elimination; Sketch-Off's live wall; Whack-an-Elf's stage.
-- The music and the sound cues, old against new, and the wheel's clicks and landing sound (audition page:
-  `web/sound-check.html` on the dev server).
+- The recorded sounds in a real night, on the phones and the shared screen: any moment too loud, too quiet,
+  repeated or missing (each moment and its take: `web/sound-check.html#takes` on the dev server).
 - The duel wheel in a real night (try it alone: `web/wheel-check.html` on the dev server).
 - The rotating lines: any that fall flat or grate on a second hearing (pools in `web/src/ui/quips/`).
 - The AI Art Critic consent step and the one-time notice, as a player meets them.
@@ -111,9 +111,8 @@ Together AI and Mistral AI, and the operator's own endpoint with Ollama (`AI_ART
 1. **Betting screens.** The pool is in the engine (`web/src/core/scoring.ts`: `settleBets`, `poolOdds`, `betLine`)
    but no screen shows what a call pays or the pool. Add it to the phone's call and the TV, restore `betPool` on
    Undo, a browser test, then re-run `npm run analyze:economics`.
-2. **Sound where there is none.** Sketch-Off and AI Art Critic are silent; so are the main game's moments on the TV
-   (a player joining, the reveal, the wheel, the verdict) and several wins. A volume control and a mute on every
-   game.
+2. **Sound, the rest.** Every moment plays its picked recording (`web/src/ui/sfx.ts`). Still silent: Sketch-Off
+   and AI Art Critic. A volume control beside the on and off switch.
 3. **More team games.** `captain_teams` for Ring Toss (team total decides) and the Gremlin (the team holding it
    loses), so the default team duel is not always the same games. Reuse `web/src/core/minigames/engines/teams.ts`.
 4. **Change the duel games mid-night.** A host intent (`admin_set_duel_games`) and a small editor in the sidebar;

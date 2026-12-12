@@ -6,7 +6,7 @@ import { getDef } from '../core/minigames/registry';
 import { useServerNow } from '../net/hooks';
 import { Briefing, GoFlash, OWN_OPENING, PracticeRibbon, useGo } from '../ui/Briefing';
 import { Ceremony } from '../ui/Ceremony';
-import { play } from '../ui/sound';
+import { hear } from '../ui/sfx';
 import { startCueFor } from '../ui/startSound';
 import '../ui/arena.css';
 import { useHost } from './HostContext';
@@ -38,7 +38,7 @@ export function ArenaStage() {
   const id = av?.gameId;
   const go = useGo(av?.lifecycle, av?.instanceId);
   // the start sound, once, as the instructions give way to the game (ui/startSound.ts)
-  useEffect(() => { const cue = go && tv && id ? startCueFor(id) : null; if (cue) play(cue); }, [go, tv, id]);
+  useEffect(() => { const cue = go && tv && id ? startCueFor(id) : null; if (cue) hear(cue); }, [go, tv, id]);
   if (!av || !id) return null;
   const Stage = STAGES[id];
   // a game this page doesn't know (the room is newer than the page): say so, never another game's stage

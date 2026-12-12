@@ -14,7 +14,7 @@ import { fitText } from '../ui/tvLayout';
 import '../ui/motion.css';
 import '../ui/tvstage.css';
 import { useHost } from './HostContext';
-import { MusicToggle } from './Music';
+import { SoundToggle } from '../ui/SoundToggle';
 import { GiftTiles, nameOf, Rail } from './TvParts';
 import { BetweenScene, BiddingScene, DrawOffScene, EndedScene, EndgameIdleScene, LobbyScene, Paths, RevealScene, SpotScene, TiebreakDuelScene, UnwrapScene, VersusScene } from './TvScenes';
 import { fill, screenLine } from '../ui/quips/pick';
@@ -161,7 +161,7 @@ export function TvStage() {
             {!lobby && <div className="tvs-cell"><span className="k">Gifts to open</span><span className="v f6-num" id="strip-gifts">{wrappedGifts(game)}</span></div>}
             <div className="tvs-cell"><span className="k">Players</span><span className="v f6-num" id="connected-count">{players}</span></div>
             {!lobby && <div className="tvs-cell room"><span className="k">Room code</span><span className="v f6-num" id="strip-room">{room}</span></div>}
-            <MusicToggle />
+            <SoundToggle />
           </div>
         </header>
         <main className="tvs-hero" id="turn-panel" key={scene.key}>{scene.body}</main>

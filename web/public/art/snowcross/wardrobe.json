@@ -1,7 +1,8 @@
 {
-  "version": 1,
+  "version": 2,
   "axes": "glTF / three.js: x toward the toes, y up, z back up the hill (the rider travels toward -z); metres",
   "maths": "For a worn piece on a character: P = the rest position of the slot bone (fitBones) in the rig's space, i.e. the translation of the inverse of that bone's inverse bind matrix in the CHARACTER's skin. M = T(P + offset) * S(scale) * T(-P): scale about P, then move by offset. Apply M to the piece's geometry (positions; normals by the inverse transpose) in its bind space, then bind the piece to the character's skeleton by bone name, with the character's inverse bind matrices. A piece in overrides uses its own entry instead of the slot's. Boards are not fitted (bind them as they are).",
+  "materials": "team: hats, goggle straps, board tops (the side's colour). scarf_main: a scarf's knit and the bandana (red on the sheets); scarf_stripe: a striped scarf's stripes (white). trim: white (fur, frames, board graphics); dark; lens, lens_amber: goggle lenses; accent: gold; holly, berry, strap.",
   "fitBones": {
     "hat": "head",
     "scarf": "neck",
@@ -75,8 +76,8 @@
     "polar_bear": {
       "hat": {
         "scale": [
-          1.1,
-          0.96,
+          1.13,
+          0.98,
           1.1
         ],
         "offset": [
@@ -99,8 +100,8 @@
       },
       "goggles": {
         "scale": [
-          1.1,
-          0.96,
+          1.13,
+          0.98,
           1.1
         ],
         "offset": [
@@ -138,12 +139,12 @@
       "goggles": {
         "scale": [
           0.98,
-          0.95,
+          0.93,
           0.98
         ],
         "offset": [
           0,
-          0.03,
+          0.01,
           0
         ]
       }
@@ -151,38 +152,38 @@
     "snowman": {
       "hat": {
         "scale": [
+          0.95,
           0.94,
-          0.9,
-          0.98
+          0.97
         ],
         "offset": [
           0,
-          0.0,
-          0
+          0.02,
+          0.015
         ]
       },
       "scarf": {
         "scale": [
-          1.12,
-          1.0,
-          1.11
+          1,
+          1,
+          1
         ],
         "offset": [
           0,
-          0.005,
+          0,
           0
         ]
       },
       "goggles": {
         "scale": [
+          0.95,
           0.94,
-          0.92,
-          0.98
+          0.97
         ],
         "offset": [
           0,
-          0.06,
-          0
+          0.02,
+          0.015
         ]
       }
     },
@@ -219,52 +220,238 @@
         ],
         "offset": [
           0,
-          0.06,
-          0
+          0.0,
+          0.0
         ]
       }
     },
     "reindeer": {
       "hat": {
         "scale": [
-          0.58,
-          0.58,
-          0.58
+          1.0,
+          0.98,
+          1.0
         ],
         "offset": [
           0,
-          0.23,
-          0.0
+          0.045,
+          -0.005
         ]
       },
       "scarf": {
         "scale": [
-          1.05,
+          0.92,
           1.0,
-          1.07
+          0.92
         ],
         "offset": [
           0,
-          0.005,
+          0,
           0
         ]
       },
       "goggles": {
         "scale": [
-          0.95,
-          0.94,
-          0.96
+          1.0,
+          0.98,
+          1.0
         ],
         "offset": [
           0,
-          0.05,
-          0
+          0.045,
+          -0.005
         ]
       }
     }
   },
   "overrides": {
+    "polar_bear": {
+      "goggles_visor": {
+        "scale": [
+          1.15,
+          1,
+          1.18
+        ],
+        "offset": [
+          0,
+          0.09,
+          -0.01
+        ]
+      },
+      "goggles_star": {
+        "scale": [
+          1.15,
+          1,
+          1.18
+        ],
+        "offset": [
+          0,
+          0.09,
+          -0.01
+        ]
+      },
+      "hat_earmuffs": {
+        "scale": [
+          1.22,
+          0.98,
+          1.1
+        ],
+        "offset": [
+          0,
+          0.02,
+          0.07
+        ]
+      },
+      "hat_helmet": {
+        "scale": [
+          1.2,
+          0.98,
+          1.13
+        ],
+        "offset": [
+          0,
+          0.03,
+          -0.01
+        ]
+      }
+    },
+    "penguin": {
+      "goggles_visor": {
+        "scale": [
+          1.0,
+          1,
+          1.04
+        ],
+        "offset": [
+          0,
+          0.04,
+          0.0
+        ]
+      },
+      "goggles_star": {
+        "scale": [
+          1.0,
+          1,
+          1.04
+        ],
+        "offset": [
+          0,
+          0.04,
+          0.0
+        ]
+      },
+      "hat_earmuffs": {
+        "scale": [
+          0.96,
+          0.89,
+          0.98
+        ],
+        "offset": [
+          0,
+          0.0,
+          0
+        ]
+      },
+      "scarf_bandana": {
+        "scale": [
+          1.4,
+          1.0,
+          1.4
+        ],
+        "offset": [
+          0,
+          0.01,
+          0
+        ]
+      }
+    },
+    "snowman": {
+      "goggles_visor": {
+        "scale": [
+          0.95,
+          1,
+          0.92
+        ],
+        "offset": [
+          0,
+          0.105,
+          0.0
+        ]
+      },
+      "goggles_star": {
+        "scale": [
+          0.95,
+          1,
+          0.92
+        ],
+        "offset": [
+          0,
+          0.105,
+          0.0
+        ]
+      },
+      "hat_earmuffs": {
+        "scale": [
+          0.92,
+          0.935,
+          0.95
+        ],
+        "offset": [
+          0,
+          0.0,
+          0
+        ]
+      },
+      "scarf_bandana": {
+        "scale": [
+          0.95,
+          1.0,
+          0.95
+        ],
+        "offset": [
+          0,
+          -0.03,
+          0
+        ]
+      }
+    },
     "gingerbread": {
+      "goggles_visor": {
+        "scale": [
+          1.05,
+          1,
+          0.73
+        ],
+        "offset": [
+          0,
+          -0.05,
+          0.0
+        ]
+      },
+      "goggles_star": {
+        "scale": [
+          1.05,
+          1,
+          0.73
+        ],
+        "offset": [
+          0,
+          -0.015,
+          0.0
+        ]
+      },
+      "hat_earmuffs": {
+        "scale": [
+          1.05,
+          0.93,
+          0.66
+        ],
+        "offset": [
+          0,
+          0.0,
+          0
+        ]
+      },
       "scarf_bandana": {
         "scale": [
           0.72,
@@ -275,6 +462,44 @@
           -0.02,
           0,
           0
+        ]
+      }
+    },
+    "reindeer": {
+      "goggles_visor": {
+        "scale": [
+          0.98,
+          1,
+          0.96
+        ],
+        "offset": [
+          0,
+          0.07,
+          -0.005
+        ]
+      },
+      "goggles_star": {
+        "scale": [
+          0.98,
+          1,
+          0.96
+        ],
+        "offset": [
+          0,
+          0.045,
+          -0.005
+        ]
+      },
+      "hat_helmet": {
+        "scale": [
+          1.0,
+          0.98,
+          1.0
+        ],
+        "offset": [
+          0,
+          0.075,
+          -0.005
         ]
       }
     }
@@ -294,12 +519,12 @@
     },
     "penguin": {
       "hat": "hat_pom",
-      "scarf": "scarf_plain",
+      "scarf": "scarf_striped",
       "goggles": "goggles_classic",
       "board": "board_star"
     },
     "snowman": {
-      "hat": "hat_tophat",
+      "hat": "hat_pom",
       "scarf": "scarf_striped",
       "goggles": "goggles_classic",
       "board": "board_plain"
@@ -307,12 +532,12 @@
     "gingerbread": {
       "hat": "hat_pom",
       "scarf": "scarf_striped",
-      "goggles": "goggles_star",
+      "goggles": "goggles_classic",
       "board": "board_star"
     },
     "reindeer": {
       "hat": "hat_pom",
-      "scarf": "scarf_bandana",
+      "scarf": "scarf_striped",
       "goggles": "goggles_classic",
       "board": "board_stripe"
     }

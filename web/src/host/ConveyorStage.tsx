@@ -13,7 +13,7 @@ import { secsLeft } from '../ui/clock';
 import { TEAM_COLORS } from '../ui/conveyor';
 import { Bin, Chute, CreaturePop, FactoryLine, lostCount, ParadePanel, Sleigh, useEndFx } from '../ui/conveyorFactory';
 import type { ConveyorTeamView, ConveyorView } from '../core/minigames/conveyor/view';
-import { play } from '../ui/sound';
+import { hear } from '../ui/sfx';
 import '../ui/arena.css';
 import '../ui/ringtoss.css';   // its clock is Ring Toss's .rt-banner (and the full-screen rules for it)
 import '../ui/conveyor.css';
@@ -39,11 +39,11 @@ export function ConveyorStage() {
     v.teams.forEach((t, i) => {
       const w = was[i];
       if (!w) return;
-      if (t.stolen > w.s) play('wrong');
-      else if (t.delivered > w.d) play('ding', 1 + Math.min(t.delivered, 8) * 0.06);
-      if (t.made > w.m) play('clank');
-      else if (t.rejected > w.r) play('thud');
-      if (t.level > w.l) play('jump');
+      if (t.stolen > w.s) hear('conveyor.stolen');
+      else if (t.delivered > w.d) hear('conveyor.delivered', 1 + Math.min(t.delivered, 8) * 0.06);
+      if (t.made > w.m) hear('conveyor.made');
+      else if (t.rejected > w.r) hear('conveyor.rejected');
+      if (t.level > w.l) hear('conveyor.level');
     });
   }, [key, tv]); // eslint-disable-line react-hooks/exhaustive-deps
   // the parade opens with a whoosh, and each creature steps up with a peg
@@ -53,8 +53,8 @@ export function ConveyorStage() {
     const was = paraded.current;
     paraded.current = { on: parade, turn };
     if (!tv) return;
-    if (parade && !was.on) play('whoosh');
-    else if (parade && turn > was.turn) play('peg');
+    if (parade && !was.on) hear('conveyor.parade');
+    else if (parade && turn > was.turn) hear('conveyor.paradeStep');
   }, [parade, turn, tv]);
   const secs = secsLeft(v.endsAt, now);
   const decided = v.stage === 'done' || v.stage === 'parade';

@@ -12,7 +12,8 @@ import { useServerNow, useServerOffset } from '../net/hooks';
 import { GremlinFace } from '../ui/gremlin';
 import { glyphs } from '../ui/icons';
 import { arenaPress } from '../ui/arenaPhone';
-import { buzz, muted, play, setMuted } from '../ui/sound';
+import { buzz, muted, setMuted } from '../ui/sound';
+import { hear } from '../ui/sfx';
 import { usePlayer } from './PlayerContext';
 import '../ui/arena.css';
 import '../ui/arenaPhone.css';
@@ -33,12 +34,12 @@ export function GremlinCard() {
   const was = useRef<{ holder?: string; stage?: string; cooldown?: number | null }>({});
   useEffect(() => {
     const prev = was.current;
-    if (v?.holder === me && prev.holder !== me && v.stage === 'holding') { buzz([120, 60, 120]); play('jump'); }   // it jumped to me
-    else if (v && prev.holder === me && v.holder !== me) play('pass');
-    if (mine && v?.stage === 'pass_ready' && prev.stage === 'holding') { buzz(40); play('right'); }
-    if (mine && v?.cooldownUntil && v.cooldownUntil !== prev.cooldown) { buzz([60, 40, 60]); play('wrong'); }
-    if (v?.stage === 'doomed' && prev.stage !== 'doomed') { buzz(v.doomed === me ? [300, 100, 300] : 80); play('doom'); }
-    if (v && (v.stage === 'out_intro' || v.stage === 'sudden_death_intro') && prev.stage !== v.stage) { buzz(v.bystanderDoomed === me ? [300, 100, 300] : 80); play('doom'); }
+    if (v?.holder === me && prev.holder !== me && v.stage === 'holding') { buzz([120, 60, 120]); hear('gremlin.toYou'); }   // it jumped to me
+    else if (v && prev.holder === me && v.holder !== me) hear('gremlin.pass');
+    if (mine && v?.stage === 'pass_ready' && prev.stage === 'holding') { buzz(40); hear('gremlin.ready'); }
+    if (mine && v?.cooldownUntil && v.cooldownUntil !== prev.cooldown) { buzz([60, 40, 60]); hear('gremlin.cooldown'); }
+    if (v?.stage === 'doomed' && prev.stage !== 'doomed') { buzz(v.doomed === me ? [300, 100, 300] : 80); hear('gremlin.doom'); }
+    if (v && (v.stage === 'out_intro' || v.stage === 'sudden_death_intro') && prev.stage !== v.stage) { buzz(v.bystanderDoomed === me ? [300, 100, 300] : 80); hear('gremlin.doom'); }
     was.current = { holder: v?.holder, stage: v?.stage, cooldown: v?.cooldownUntil };
     setError('');
   }, [v?.holder, v?.stage, v?.issuedAt, v?.cooldownUntil]); // eslint-disable-line react-hooks/exhaustive-deps

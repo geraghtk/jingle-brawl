@@ -19,7 +19,7 @@ import { Flights, FlightsBehind } from '../ui/ringtoss/Flights';
 import type { FlightNodes } from '../ui/ringtoss/Flights';
 import { BACKDROP, DEER, DEER_Z, H, MISS_FADE_MS, NOSE, restHeight, restOn, RINGER_MS, ringR, stackOn, TIP_H, toScreen, visMs, W } from '../ui/ringtoss/scene';
 import { SetPips } from '../ui/ringtoss/SetPips';
-import { play } from '../ui/sound';
+import { hear } from '../ui/sfx';
 import '../ui/ringtoss.css';
 import '../ui/motion.css';
 import { useHost } from './HostContext';
@@ -222,15 +222,15 @@ export function RingTossStage() {
     const was = heard.current;
     heard.current = { stage: v.stage, count };
     if (!tv) return;
-    if (was.stage !== v.stage) { if (v.stage === 'throwing') play('go'); else if (v.stage === 'done') play('horn'); else if (v.stage === 'tiebreak') play('jump'); }
-    else if (count != null && count !== was.count) play('tick', count === 1 ? 1.5 : 1);
+    if (was.stage !== v.stage) { if (v.stage === 'throwing') hear('ringtoss.throwing'); else if (v.stage === 'done') hear('game.end'); else if (v.stage === 'tiebreak') hear('ringtoss.tiebreak'); }
+    else if (count != null && count !== was.count) hear('party.countdown', count === 1 ? 1.5 : 1);
   }, [v.stage, count, tv]);
   // a ringer chimes higher the longer its thrower's run; a miss thumps in the snow
   const landSound = (t: RingThrow) => {
     if (!tv) return;
-    if (t.bonus) play('fanfare');
-    else if (t.pegId) play('ding', streakPitch(streakAt(v.throws, t.pid, t.n)));
-    else play('thud');
+    if (t.bonus) hear('ringtoss.bonus');
+    else if (t.pegId) hear('ringtoss.ringer', streakPitch(streakAt(v.throws, t.pid, t.n)));
+    else hear('ringtoss.miss');
   };
   return (
     <div className="rt-stage" data-testid="ringtoss-stage">

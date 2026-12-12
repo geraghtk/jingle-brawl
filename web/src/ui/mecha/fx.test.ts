@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { hangAt, JOIN_AT, LANDING_FRESH_MS, PUNCH_MS, punchAt, ROPE, SPLIT_AT, splitFor, STRIPS, touchdown, VAULT_ACROSS, VAULT_CLEAR, vaultAt } from './fx';
+import { BODY, fallLean, hangAt, JOIN_AT, LANDING_FRESH_MS, PUNCH_MS, punchAt, ROPE, SPLIT_AT, splitFor, STRIPS, touchdown, VAULT_ACROSS, VAULT_CLEAR, vaultAt } from './fx';
 
 describe('Mecha Santa: the camera punch', () => {
   it('starts down by its size, dies away, and is still at the end', () => {
@@ -86,5 +86,35 @@ describe('Mecha Santa: over the top of a stack', () => {
     expect(vaultAt(1, top).y).toBeCloseTo(0);
     expect(vaultAt(0, top)).toMatchObject({ over: 0 });
     expect(vaultAt(0.3, top).over).toBeCloseTo(0.5);
+  });
+});
+
+describe('Mecha Santa: falling over beside a wall', () => {
+  // a wall as the scene builds it: its bricks from 0.36 to 0.88 past the robot's mark, four rows of 0.42
+  const wall = (at: number, rows = 4) => ({ from: at + 0.36, to: at + 0.88, top: rows * 0.42 });
+  // every point of its body (from the hips up), as it lies at that lean, is clear of the bricks
+  const clear = (x: number, lean: number, s: { from: number; to: number; top: number }) => {
+    for (let d = BODY.from; d <= BODY.tall; d += 0.05) {
+      const px = x + d * Math.sin(lean), py = d * Math.cos(Math.abs(lean));
+      if (py <= s.top + BODY.thick && px + BODY.thick > s.from && px - BODY.thick < s.to) return false;
+    }
+    return true;
+  };
+  it('lies flat on an open roof, the way it fell', () => {
+    expect(fallLean(5, 1, 1.5, [])).toBeCloseTo(1.5);
+    expect(fallLean(5, -1, 1.5, [])).toBeCloseTo(-1.5);
+    expect(fallLean(5, 1, 1.5, [wall(20)])).toBeCloseTo(1.5);
+  });
+  it('right at a wall it falls back off it instead of through it (Kevin: it showed through the wall)', () => {
+    const lean = fallLean(10, 1, 1.5, [wall(10)]);
+    expect(lean).toBeLessThan(-1.4);
+    expect(clear(10, lean, wall(10))).toBe(true);
+  });
+  it('a little way back from a wall it never reaches into it, whichever way it lies', () => {
+    for (const gap of [0, 0.5, 1, 1.5, 2, 2.5, 3]) for (const fell of [1, -1]) {
+      const solids = [wall(10), { from: 10 - gap - 3.2, to: 10 - gap - 2.7, top: 3.5 }];
+      const lean = fallLean(10 - gap, fell, 1.5, solids);
+      for (const s of solids) expect(clear(10 - gap, lean, s)).toBe(true);
+    }
   });
 });

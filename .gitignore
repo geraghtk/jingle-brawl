@@ -46,4 +46,5 @@ node_modules/
 # Vite build output
 dist/
 dist-server/
-rooms.db*
+rooms*.db*
+web/public/sfx/takes/

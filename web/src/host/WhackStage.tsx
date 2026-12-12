@@ -11,7 +11,7 @@ import { Avatar } from '../ui/avatar';
 import { Glyphs } from '../ui/icons';
 import { PartyReady } from '../ui/PartyReady';
 import { PartyCeremony } from '../ui/Ceremony';
-import { play } from '../ui/sound';
+import { hear } from '../ui/sfx';
 import { RACE_ROWS, raceRows, WhackHole, WhackLegend, preloadWhackArt } from '../ui/whack';
 import type { HoleState } from '../ui/whack';
 import '../ui/arena.css';
@@ -70,8 +70,8 @@ export function WhackStage({ mg }: { mg: PartyGame }) {
     const was = heard.current;
     heard.current = { phase: mg.phase, secs };
     if (!tv) return;
-    if (was.phase !== mg.phase) { if (mg.phase === 'playing') play('go'); else if (mg.phase === 'results') play('horn'); return; }
-    if (secs !== was.secs && secs >= 1 && ((mg.phase === 'intro' && secs <= 3) || (mg.phase === 'playing' && secs <= 5))) play('tick', secs === 1 ? 1.5 : 1);
+    if (was.phase !== mg.phase) { if (mg.phase === 'playing') hear('game.go'); else if (mg.phase === 'results') hear('game.end'); return; }
+    if (secs !== was.secs && secs >= 1 && ((mg.phase === 'intro' && secs <= 3) || (mg.phase === 'playing' && secs <= 5))) hear('party.countdown', secs === 1 ? 1.5 : 1);
   }, [mg.phase, secs, tv]);
 
   if (mg.phase === 'results' && mg.results) return <div className="wh-stage pg results" data-testid="whack-stage"><PartyCeremony mg={mg} game={game} where="tv" inline /></div>;

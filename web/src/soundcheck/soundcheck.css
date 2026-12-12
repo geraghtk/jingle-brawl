@@ -17,6 +17,9 @@ body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--f
 .sc button:hover { border-color: var(--ink2); }
 .sc button.sc-new { background: var(--accent2); border-color: var(--accent2); color: #fff; }
 .sc button.sc-old { background: var(--surface); }
+.sc-group { font-family: var(--f6-disp); font-weight: 700; text-transform: capitalize; margin: 14px 0 0; color: var(--muted); }
+.sc-take { display: inline-flex; align-items: center; gap: 4px; }
+.sc-out { width: 100%; margin-top: 16px; font: 0.8rem/1.4 monospace; background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: 12px; padding: 10px; box-sizing: border-box; }
 @media (max-width: 520px) {
   .sc-row { grid-template-columns: 1fr; }
   .sc-buttons { justify-content: flex-start; }

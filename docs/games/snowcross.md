@@ -146,6 +146,10 @@ heat on deck, a result after each heat, and a card on every phone that says wher
 - Before the start, in the briefing on a rider's phone: `web/src/ui/snowcross/Wardrobe.tsx`: who they ride as (six
   kinds, built in `web/src/ui/snowcross/riders.ts`), a jacket or scarf colour, a board, and tilt or slider. The
   choice lives in the page only. The board is always the side's colour.
+- The riders and the wardrobe are Blender models (`web/public/art/snowcross/`: one GLB per kind, and
+  `wardrobe.glb` with `wardrobe.json`, where each piece sits on each kind). Each is made by a script in
+  `tools/art/snowcross/v2/` from a ComfyUI reference; `wardrobe_fit.py` places the pieces and `wardrobe_check.py`
+  checks they sit on every kind.
 
 ## Tests
 

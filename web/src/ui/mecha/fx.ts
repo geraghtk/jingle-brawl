@@ -53,6 +53,33 @@ export function hangAt(swing: number): { dx: number; y: number; angle: number; l
 /** Over the top of a climb and down the far side, `f` (0 to 1) of the way through: first across the top, clear of
     it (`over` 0 to 1 of the way along, `y` above the top), then straight down the far side. `top`: how high the
     thing stands. (Kevin, 2026-11-23: it used to sink through the stack on its way across.) */
+/** Something solid on the roof, in world units along the track: a wall's bricks, a chimney stack. */
+export interface Solid { from: number; to: number; top: number }
+/** The robot as the fall sees it: its height from the feet, and how far its body stands out from its middle. */
+export const BODY = { tall: 3.1, thick: 0.46, from: 1.0 };
+const hitsSolid = (x: number, dir: number, a: number, s: Solid) => {
+  for (let d = BODY.from; d <= BODY.tall + 1e-9; d += 0.1) {
+    const px = x + dir * d * Math.sin(a), py = d * Math.cos(a);
+    if (py <= s.top + BODY.thick && px + BODY.thick > s.from && px - BODY.thick < s.to) return true;
+  }
+  return false;
+};
+/** How far (radians, up to `want`) a robot standing at `x` can lean towards `dir` (1 forward, -1 back) before it
+    touches a solid. (Its legs are left out: standing at a wall they are already against it.) */
+export function leanRoom(x: number, dir: number, want: number, solids: Solid[]): number {
+  for (let a = want; a > 1e-6; a -= 0.02) if (!solids.some((s) => hitsSolid(x, dir, a, s))) return a;
+  return 0;
+}
+/** The lean of a robot falling over (`fell` the way the room says it fell, `want` how far): flat on the roof if
+    there is room; against a wall in the way it falls back off it instead, and where neither way is clear it goes
+    as far as it can, never through the bricks. */
+export function fallLean(x: number, fell: number, want: number, solids: Solid[]): number {
+  const dir = fell < 0 ? -1 : 1, ahead = leanRoom(x, dir, want, solids);
+  if (ahead >= want - 1e-6) return dir * want;
+  const back = leanRoom(x, -dir, want, solids);
+  return back > ahead ? -dir * back : dir * ahead;
+}
+
 export const VAULT_ACROSS = 0.6, VAULT_CLEAR = 0.5;
 export function vaultAt(f: number, top: number): { over: number; y: number } {
   const g = Math.max(0, Math.min(1, f));

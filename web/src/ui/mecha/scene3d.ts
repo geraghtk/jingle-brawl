@@ -4,12 +4,16 @@
 // room's view each frame (a step from its start and landing times, the lean from its growth, a fall,
 // a jump): the scene decides nothing.
 import * as THREE from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { leanAt, posAt, rungsOf, swingAt } from '../../core/minigames/engines/walker';
 import type { Walker } from '../../core/minigames/engines/walker';
 import type { MechaView } from '../../core/minigames/mecha/view';
 import { at, ball, box, cone, cyl, disposeScene, ease, GLOVE, GOLD, INK, piece, SNOW, STEEL } from '../toon3d';
-import { hangAt, PUNCH_MS, punchAt, ROPE, splitFor, STRIPS, touchdown, VAULT_CLEAR, vaultAt } from './fx';
-import type { Flight } from './fx';
+import { fallLean, hangAt, PUNCH_MS, punchAt, ROPE, splitFor, STRIPS, touchdown, VAULT_CLEAR, vaultAt } from './fx';
+import type { Flight, Solid } from './fx';
+import { inkHull, SHADES, SOFT, toonModel } from '../toonModel';
+import { COAT_MATERIAL, FLAME_MATERIALS, inkless, MECHA_SANTA_URL, SANTA, santaNodes, SOFT_MATERIALS } from './nodes';
 
 /** World units per course unit, and where the two tracks lie (team A at the back, B at the front). */
 const S = 0.62;
@@ -19,16 +23,18 @@ const ROOF_Y = 0;
 const MAX_SPREAD = 15;
 /** How tall a climb stands, and how thick it is. */
 const STACK_H = 3.1, STACK_W = 0.5, STACK_X = 0.78;
-/** How far back from a stack's face a climbing robot's middle is (its chest, not its middle, is against the bricks). */
+/** How far back from a stack's face a climbing robot's middle is (its chest, not its middle, is against the bricks).
+ *  (It holds for both robots: the modelled one's coat is slimmer, but its face stands as far forward as the shapes',
+ *  and it is the face that would go into the bricks.) */
 const CLIMB_OFF = 0.74;
 const WHITE = 0xffffff;
 
 interface Robot {
-  root: THREE.Group;        // stands on the roof at its place along the track, faces +x
-  tilt: THREE.Group;        // everything: leans forward and back from the feet, lies down when it falls
-  body: THREE.Group;        // above the hips (bobs, crouches)
-  legs: [THREE.Group, THREE.Group];
-  arms: [THREE.Group, THREE.Group];
+  root: THREE.Object3D;     // stands on the roof at its place along the track, faces +x
+  tilt: THREE.Object3D;     // everything: leans forward and back from the feet, lies down when it falls
+  body: THREE.Object3D;     // above the hips (bobs, crouches)
+  legs: [THREE.Object3D, THREE.Object3D];
+  arms: [THREE.Object3D, THREE.Object3D];
   key: THREE.Object3D;
   flame: THREE.Object3D;
   lean: number; crouch: number; swing: number; y: number;
@@ -41,7 +47,7 @@ interface Robot {
 /** A part that glows (a lamp, an eye, a dial): its own light, no shading, no outline. */
 const glow = (geo: THREE.BufferGeometry, color: number) => new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color }));
 const dome = (r: number, c: number) => piece(new THREE.SphereGeometry(r, 22, 12, 0, Math.PI * 2, 0, Math.PI / 2), c);
-const HIP = 0.95;
+const HIP = SANTA.hip;
 
 /** One giant wind-up Santa: a riveted clockwork robot in a Santa suit, about 3 units tall, in its team's
     coat. Built facing +x; the camera sees it from the side, so what says "robot" (the piston legs, the
@@ -49,7 +55,7 @@ const HIP = 0.95;
     on its sides and its back. */
 function buildSanta(color: number): Robot {
   const root = new THREE.Group(), tilt = new THREE.Group();
-  tilt.scale.setScalar(0.9);
+  tilt.scale.setScalar(SANTA.scale);
   root.add(tilt);
   const leg = (z: number) => {
     const hip = at(new THREE.Group(), 0, HIP, z);
@@ -63,7 +69,7 @@ function buildSanta(color: number): Robot {
     tilt.add(hip);
     return hip;
   };
-  const legs: [THREE.Group, THREE.Group] = [leg(-0.34), leg(0.34)];
+  const legs: [THREE.Group, THREE.Group] = [leg(-SANTA.legZ), leg(SANTA.legZ)];
   const body = at(new THREE.Group(), 0, HIP, 0);
   tilt.add(body);
   body.add(at(piece(new THREE.CylinderGeometry(0.6, 0.78, 1.0, 26), color), 0, 0.6, 0));  // the boiler of a coat
@@ -122,7 +128,7 @@ function buildSanta(color: number): Robot {
   head.add(at(ball(0.15, WHITE), -0.48, 1.3, 0));
   body.add(head);
   const arm = (z: number) => {
-    const shoulder = at(new THREE.Group(), 0, 1.04, z);
+    const shoulder = at(new THREE.Group(), 0, SANTA.shoulderY, z);
     shoulder.add(at(ball(0.15, STEEL), 0, -0.04, 0));
     shoulder.add(at(cyl(0.09, 0.09, 0.3, STEEL, 12), 0, -0.22, 0));
     shoulder.add(at(ball(0.12, GOLD), 0, -0.4, 0));                                       // elbow
@@ -141,6 +147,34 @@ function buildSanta(color: number): Robot {
   body.add(flame);
   root.traverse((o) => { const m = (o as THREE.Mesh).material as THREE.MeshToonMaterial | undefined; if (m?.type === 'MeshToonMaterial' && m.color.getHex() === color) o.userData.coat = true; });
   return { root, tilt, body, legs, arms, key, flame, lean: 0, crouch: 0, swing: 0, y: 0, high: 0, hung: null };
+}
+
+/** The modelled Santa (a .glb made in Blender: tools/art/mecha/santa.py), loaded once for both robots. */
+let santaModel: Promise<GLTF> | null = null;
+const MODEL_INK = inkHull(0.03, INK);
+
+/** One robot from the modelled Santa: a copy of the model, its own materials in the house look (the coat in `color`,
+ *  marked to be recoloured like the shapes' coat), an ink outline but none on the painted face, the flame its own
+ *  light and hidden; null if the model lacks a group the scene moves. */
+function modelledSanta(gltf: GLTF, color: number): Robot | null {
+  const scene = gltf.scene.clone(true);
+  const n = santaNodes((name) => scene.getObjectByName(name));
+  if (!n) return null;
+  const meshes = toonModel(scene, (name, own) => new THREE.MeshToonMaterial({
+    name, color: name === COAT_MATERIAL ? new THREE.Color(color) : own, gradientMap: SOFT_MATERIALS.has(name) ? SOFT : SHADES,
+  }), MODEL_INK, (mesh) => {
+    const names: string[] = [];
+    for (let o: THREE.Object3D | null = mesh; o; o = o.parent) names.push(o.name);
+    return inkless(names, (Array.isArray(mesh.material) ? mesh.material[0] : mesh.material).name);
+  });
+  for (const m of meshes) {
+    const mat = m.material as THREE.MeshToonMaterial;
+    if (mat.name === COAT_MATERIAL) m.userData.coat = true;
+    // (the flame is light: no shading, no shadow; the mesh already points backwards, so the node is not turned)
+    if (FLAME_MATERIALS.has(mat.name)) { m.material = new THREE.MeshBasicMaterial({ name: mat.name, color: mat.color }); m.castShadow = false; }
+  }
+  n.flame.visible = false;
+  return { root: n.root, tilt: n.tilt, body: n.body, legs: n.legs, arms: n.arms, key: n.key, flame: n.flame, lean: 0, crouch: 0, swing: 0, y: 0, high: 0, hung: null };
 }
 
 /** A bit of an effect: a star that flies and falls, or (`puff`) a soft ball of snow or smoke that swells, slows and fades. */
@@ -173,6 +207,29 @@ export function createMechaScene(canvas: HTMLCanvasElement): MechaScene {
   const robots: [Robot, Robot] = [buildSanta(0xff3366), buildSanta(0x18b88a)];
   robots.forEach((r, i) => { r.root.position.z = TRACK_Z[i]; scene.add(r.root); });
   let tinted: [string, string] = ['', ''];
+  let disposed = false;
+  // the modelled Santas take the shapes' places once the model is in (until then, or if it cannot be had, the shapes walk)
+  santaModel ||= new GLTFLoader().loadAsync(MECHA_SANTA_URL);
+  santaModel.then((gltf) => {
+    if (disposed) return;
+    ([0, 1] as const).forEach((i) => {
+      const old = robots[i], next = modelledSanta(gltf, i === 0 ? 0xff3366 : 0x18b88a);
+      if (!next) return;
+      // carry on where the shapes were: the same place and pose, mid-step
+      next.root.position.copy(old.root.position); next.root.visible = old.root.visible;
+      next.tilt.rotation.copy(old.tilt.rotation);
+      next.body.position.copy(old.body.position);
+      next.legs.forEach((l, k) => l.rotation.copy(old.legs[k].rotation));
+      next.arms.forEach((a, k) => a.rotation.copy(old.arms[k].rotation));
+      next.key.rotation.copy(old.key.rotation);
+      next.flame.visible = old.flame.visible;
+      Object.assign(next, { lean: old.lean, crouch: old.crouch, swing: old.swing, y: old.y, high: old.high, hung: old.hung });
+      scene.remove(old.root);
+      scene.add(next.root);
+      robots[i] = next;
+    });
+    tinted = ['', ''];                                                               // (the next frame colours the new coats)
+  }).catch(() => { santaModel = null; });                                             // the shapes stay; a later scene tries again
   function tint(r: Robot, hex: string) {
     const c = new THREE.Color(hex);
     r.root.traverse((o) => { if (o.userData.coat) ((o as THREE.Mesh).material as THREE.MeshToonMaterial).color.copy(c); });
@@ -329,6 +386,18 @@ export function createMechaScene(canvas: HTMLCanvasElement): MechaScene {
   let split = false;
   const strips = [0, 1].map(() => ({ at: camAt.clone(), look: lookAt.clone() }));
 
+  /** What stands on robot i's track and can be fallen against: the walls (as many rows as are still up), the stacks. */
+  function solidsFor(view: MechaView, i: number): Solid[] {
+    const team = view.teams[i], out: Solid[] = [];
+    for (const o of view.course.obstacles) {
+      if (o.kind === 'wall') {
+        const left = Math.ceil(12 * Math.max(0, 1 - (team.walker.hits[o.id] || 0) / team.walk.wallHits));
+        if (left) out.push({ from: o.at * S + 0.36, to: o.at * S + 0.88, top: Math.ceil(left / 3) * 0.42 });
+      } else if (o.kind === 'climb') out.push({ from: o.at * S + STACK_X, to: o.at * S + STACK_X + STACK_W, top: STACK_H + 0.4 });
+    }
+    return out;
+  }
+
   function pose(r: Robot, w: Walker, view: MechaView, i: number, now: number, dt: number, t: number) {
     const p = view.teams[i].walk;
     const x = posAt(w, now);
@@ -387,7 +456,7 @@ export function createMechaScene(canvas: HTMLCanvasElement): MechaScene {
     if (m && m.kind === 'vault') lean = 0.5 * Math.sin(Math.min(1, f / 0.6) * Math.PI);
     if (rope && grip) lean = hangAt(swingAt(grip, now, p)).lean;
     if (busy === 'climb' && sunk <= 0.4) lean = 0.25;                     // hauling itself out over the edge
-    if (busy === 'topple') { const left = w.busyUntil - now; lean = (w.fell || 1) * (left > 700 ? 1.5 : 1.5 * (left / 700)); }
+    if (busy === 'topple') { const left = w.busyUntil - now; lean = fallLean(wx, w.fell || 1, 1.5, solidsFor(view, i)) * (left > 700 ? 1 : left / 700); }
     if (busy === 'stumble') lean += Math.sin(t * 22) * 0.16;
     if (busy === 'misjump') lean += Math.sin(t * 18) * 0.08;
     r.lean = ease(r.lean, lean, dt, busy === 'topple' ? 9 : 16);
@@ -454,7 +523,7 @@ export function createMechaScene(canvas: HTMLCanvasElement): MechaScene {
         if (e.n <= seen[i]) continue;
         const x = r.root.position.x, z = TRACK_Z[i];
         if (now - e.at > 1500) continue;                                  // (old news: this screen was away)
-        if (e.kind === 'topple') { burst(x, 0.4, z, 0xffffff, 18, 3.2); dust(x + (w.fell || 1) * 1.3, z, 9, 0.95, 2.4); punch(0.42); }
+        if (e.kind === 'topple') { burst(x, 0.4, z, 0xffffff, 18, 3.2); dust(x + (fallLean(x, w.fell || 1, 1.5, solidsFor(view, i)) < 0 ? -1.3 : 1.3), z, 9, 0.95, 2.4); punch(0.42); }
         else if (e.kind === 'stumble' || e.kind === 'misjump') { burst(x, 0.3, z, 0xdfe8f2, 6, 1.8); dust(x, z, 4, 0.5, 1.2); }
         else if (e.kind === 'hit') { burst(x + 0.9, 1.2, z, 0xffffff, 6, 2.6); punch(0.1); }
         else if (e.kind === 'smashed') { burst(x + 0.9, 1.0, z, 0xffffff, 22, 4.2); burst(x + 0.9, 1.2, z, 0xffe27a, 8, 3); dust(x + 1.0, z, 8, 0.9, 2.6); punch(0.36); }
@@ -587,5 +656,5 @@ export function createMechaScene(canvas: HTMLCanvasElement): MechaScene {
   }
   resize();
 
-  return { frame, resize, dispose() { disposeScene(scene, renderer); } };
+  return { frame, resize, dispose() { disposed = true; disposeScene(scene, renderer); } };
 }

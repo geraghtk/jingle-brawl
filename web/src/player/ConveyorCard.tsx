@@ -15,7 +15,8 @@ import { pieceName, stationName, TEAM_COLORS } from '../ui/conveyor';
 import { CreatureFigure, PieceIcon } from '../ui/conveyorBelt';
 import { buildersOf } from '../ui/conveyorFactory';
 import { teamOutcome, useOnChange, useSaid, UsThem } from '../ui/arenaPhone';
-import { buzz, play } from '../ui/sound';
+import { buzz } from '../ui/sound';
+import { hear } from '../ui/sfx';
 import { usePlayer } from './PlayerContext';
 import '../ui/arena.css';
 import '../ui/arenaPhone.css';
@@ -34,7 +35,7 @@ export function ConveyorCard() {
   const theirs = v.teams.find((t) => t.teamId !== v.myTeam);
   // my team's sleigh filled up one more, or lost one to a raccoon
   useOnChange({ delivered: mine?.delivered ?? 0, stolen: mine?.stolen ?? 0 }, (n, was) => {
-    if (n.stolen > was.stolen) { play('wrong'); buzz([80, 40, 80]); } else if (n.delivered > was.delivered) play('ding');
+    if (n.stolen > was.stolen) { hear('conveyor.stolen'); buzz([80, 40, 80]); } else if (n.delivered > was.delivered) hear('conveyor.delivered');
   }, [mine?.delivered, mine?.stolen]);
   const parade = v.stage === 'parade' && !!v.parade;
   if (!mine || !theirs) {
@@ -99,12 +100,12 @@ function Station({ v, team, k, now, send }: { v: ConveyorView; team: ConveyorTea
     buzz(right ? 30 : [60, 40, 60]);
     const ok = await send({ type: 'arena', action: { kind: 'fit', toy: inZone.toy.id, variant: kind } });
     setSaid(ok ? { text: right ? 'On!' : 'Wrong piece: that makes a creature!', good: right } : { text: 'Too late: it has gone by', good: false });
-    if (ok) play(right ? 'right' : 'wrong');
+    if (ok) hear(right ? 'conveyor.fitRight' : 'conveyor.fitWrong');
   };
   const shoo = async () => {
     if (!inZone) return;
     buzz(50);
-    if (await send({ type: 'arena', action: { kind: 'shoo', toy: inZone.toy.id } })) { play('pass'); setSaid({ text: 'Shooed!', good: true }); }
+    if (await send({ type: 'arena', action: { kind: 'shoo', toy: inZone.toy.id } })) { hear('conveyor.shoo'); setSaid({ text: 'Shooed!', good: true }); }
   };
   const raccoon = !!focus?.toy.stowaway;
   // the pieces on offer for the toy in focus (three empty buttons while none is coming, so nothing jumps)

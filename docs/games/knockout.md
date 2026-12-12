@@ -35,7 +35,9 @@ The two robots change sides of the ring every round (`left`, `leftFor`). The dec
 | `web/src/core/minigames/engines/fight.ts` | Theme-free two-fighter referee: `punch`, `guard`, `dodge`, `settle`, `nextAt`, `shiftFight` |
 | `web/src/player/RobotCard.tsx` | The phone: four pads, keyboard keys (A jab, D haymaker, S dodge, Space block), buzz on a blow and on a side swap |
 | `web/src/host/RobotStage.tsx` | The TV: corners with names, round pips, health bars, parts strip, clock, the big words, sounds |
-| `web/src/ui/robots/scene3d.ts` | The 3D ring and the robots (three.js, loaded with a dynamic import when the game is on) |
+| `web/src/ui/robots/scene3d.ts` | The 3D ring and the robots (three.js, loaded with a dynamic import when the game is on). The robots are built from shapes until the modelled nutcracker has loaded, then swapped in place; a failed load keeps the shapes |
+| `web/src/ui/robots/nodes.ts` | The modelled nutcracker's node names, the pivots both robots share, and `inkless` (the face's details get no outline) |
+| `web/public/art/knockout/nutcracker.glb`, `tools/art/knockout/nutcracker.py` | The modelled nutcracker and the Blender script that makes it from its ComfyUI reference (`tools/art/knockout/compare.py` sets the renders beside it) |
 | `web/src/ui/robots/arena3d.ts` | The quiet arena round the ring: dim crowd, two trees, warm lights |
 | `web/src/ui/robots/fx.ts` | Pure sums for the haymaker wind-up (`windUp`, `windmill`, `reachAt`, `keySpeed`) |
 | `web/src/ui/robots/look.ts` | Robot colours, part names, the words for each busy state (no three.js) |
@@ -46,7 +48,7 @@ The two robots change sides of the ring every round (`left`, `leftFor`). The dec
 | `web/src/host/ArenaStage.tsx`, `web/src/player/GameScreen.tsx` | Map the game id to `RobotStage` and `RobotCard` |
 | `web/src/core/minigames/registry.ts` | Registers the game |
 | `web/src/core/minigames/robots/robots.test.ts`, `web/src/core/minigames/engines/fight.test.ts` | Rules and engine tests |
-| `web/src/ui/robots/fx.test.ts`, `web/src/ui/robots/arena3d.test.ts` | Wind-up maths and crowd placement tests |
+| `web/src/ui/robots/fx.test.ts`, `web/src/ui/robots/arena3d.test.ts`, `web/src/ui/robots/nodes.test.ts` | Wind-up maths, crowd placement and model node tests |
 | `e2e/robots.spec.js` | The game on real pages from the Game Lab |
 | `tools/shots/lab-shots.mjs`, `tools/shots/burst.mjs`, `tools/shots/sheet.py` | Photograph a bots-only game, burst-capture motion, build a contact sheet |
 

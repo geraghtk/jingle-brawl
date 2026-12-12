@@ -9,7 +9,8 @@ import { healthPct, robotView } from '../core/minigames/robots/view';
 import { useArenaNow } from '../net/hooks';
 import { arenaPress, useOnChange } from '../ui/arenaPhone';
 import { BUSY_WORDS, PART_NAMES, ROBOT_COLORS } from '../ui/robots/look';
-import { buzz, play } from '../ui/sound';
+import { buzz } from '../ui/sound';
+import { hear } from '../ui/sfx';
 import { usePlayer } from './PlayerContext';
 import '../ui/arena.css';
 import '../ui/arenaPhone.css';
@@ -34,7 +35,7 @@ export function RobotCard() {
   const parts = useRef(mine?.lost.length ?? 0);
   useOnChange(mine?.health ?? 0, (h, was) => {
     const n = mine?.lost.length ?? 0;
-    if (h < was) { buzz(n >= v.parts ? [200, 80, 300] : n > parts.current ? [70, 30, 70] : 35); play('thud'); }
+    if (h < was) { buzz(n >= v.parts ? [200, 80, 300] : n > parts.current ? [70, 30, 70] : 35); hear('knockout.hurt'); }
     parts.current = n;
   });
 

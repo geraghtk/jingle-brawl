@@ -128,9 +128,9 @@ describe('the score band under the four steps', () => {
   it('names the three ways to score with what the rules pay for them, and says a call plainly', () => {
     expect(band).toMatch(/Play a game<\/b><span>Up to 3 points/);
     expect(band).toMatch(/Fight a duel<\/b><span>1 point</);
-    expect(band).toMatch(/Pick a duel's winner<\/b><span>1 point</);
+    expect(band).toMatch(/Pick a duel's winner<\/b><span>Half a point</);
     expect(rules).toMatch(/1 per duel fought/);
-    expect(rules).toMatch(/1 per right call/);
+    expect(rules).toMatch(/half a point per right call/);
     expect(rules).toMatch(/3, 2 and 1 Party points/);
     expect(band).not.toMatch(/calling it right|—|\bTV\b/);
   });

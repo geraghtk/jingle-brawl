@@ -8,7 +8,7 @@ import type { Game } from '../core/types';
 import { Avatar } from './avatar';
 import { secsLeft } from './clock';
 import { Glyphs } from './icons';
-import { play } from './sound';
+import { hear } from './sfx';
 import { startsNow } from './startSound';
 import { screenLine } from './quips/pick';
 import { knockoutHowTo } from './snowcross/phonewords';
@@ -144,7 +144,7 @@ export function Briefing({ game, av, label, emoji, rules, now, me, onReady, onFi
   useEffect(() => {
     if (where !== 'tv' || !count || said.current === count) return;
     said.current = count;
-    play('tick', count === 1 ? 1.5 : 1);
+    hear('party.countdown', count === 1 ? 1.5 : 1);
   }, [count, where]);
 
   // after a practice round: no instructions again, just "now for real" and the count

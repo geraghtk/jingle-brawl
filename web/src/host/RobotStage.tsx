@@ -11,7 +11,7 @@ import { ArenaClock, ArenaHud, TeamPanel } from '../ui/ArenaHud';
 import { Avatar } from '../ui/avatar';
 import { secsLeft } from '../ui/clock';
 import { ROBOT_COLORS, PART_NAMES } from '../ui/robots/look';
-import { play } from '../ui/sound';
+import { hear } from '../ui/sfx';
 import { useNewEvents, useStageSound } from '../ui/useHeard';
 import { useScene3d } from '../ui/useScene3d';
 import '../ui/arena.css';
@@ -52,18 +52,18 @@ export function RobotStage() {
     on: tv,
     onEach: (e) => {
       const heavy = e.punch === 'heavy';
-      if (e.kind === 'hit') { play('clank', heavy ? 0.7 : 1.15); if (heavy) play('thud', 0.8); }
-      else if (e.kind === 'counter') { play('clank', 0.8); play('thud', 0.7); }
-      else if (e.kind === 'blocked') play('tick', 0.5);
-      else if (e.kind === 'smash') { play('clank', 0.55); play('pass', 0.7); }
-      else if (e.kind === 'dodged') play('whoosh');
-      else if (e.kind === 'guard_break') play('pass', 0.7);
+      if (e.kind === 'hit') { hear(heavy ? 'knockout.heavyHit' : 'knockout.hit'); }
+      else if (e.kind === 'counter') hear('knockout.counter');
+      else if (e.kind === 'blocked') hear('knockout.blocked');
+      else if (e.kind === 'smash') hear('knockout.smash');
+      else if (e.kind === 'dodged') hear('knockout.dodged');
+      else if (e.kind === 'guard_break') hear('knockout.guardBreak');
     },
   });
   useStageSound(v.stage, tv, (_was, stage) => {
-    if (stage === 'fighting') play('bell');
-    else if (stage === 'ko') play(v.last?.how === 'knockout' ? 'doom' : 'horn');
-    else if (stage === 'done') play('fanfare');
+    if (stage === 'fighting') hear('knockout.fight');
+    else if (stage === 'ko') hear(v.last?.how === 'knockout' ? 'knockout.ko' : 'knockout.decision');
+    else if (stage === 'done') hear('game.win');
   });
 
   const splash = splashFor(v, now, name);

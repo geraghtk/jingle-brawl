@@ -28,7 +28,9 @@ import { useServerNow } from '../net/hooks';
 import { Briefing, GoFlash, OWN_OPENING, PracticeRibbon, useGo } from '../ui/Briefing';
 import { Ceremony } from '../ui/Ceremony';
 import { useWakeLock } from '../ui/wakeLock';
+import { usePartySound, useTapSound } from '../ui/usePartySound';
 import { buzz } from '../ui/sound';
+import { SoundToggle } from '../ui/SoundToggle';
 import { VerdictModal } from './VerdictModal';
 import { SnowcrossPhoneCard } from './SnowcrossEventCard';
 import { Wardrobe } from '../ui/snowcross/Wardrobe';
@@ -66,6 +68,15 @@ function Finale() {
   const { game, me } = usePlayer();
   const now = useServerNow(500);
   return finaleDue(game, now) ? <Recap game={game} me={me} where="phone" /> : null;
+}
+
+/** The party's moments that are this player's own (ui/partySound.ts), and the soft tap of a button. Its own component:
+ *  the room's clock ticks here, not in the whole screen. */
+function PartySound() {
+  const { game, me } = usePlayer();
+  usePartySound(game, { kind: 'phone', me });
+  useTapSound('party.phoneTap');
+  return null;
 }
 
 /** Before a mini-game starts: how to play it and this phone's Ready button. */
@@ -123,11 +134,13 @@ export function GameScreen({ onLeave }: { onLeave: () => void }) {
           <Avatar name={player.name} avatar={player.avatar} size={40} />
           <div className="player-name" id="display-name"><FitName name={player.name} chars={13} lines={2} min={0.6} /></div>
         </div>
+        <SoundToggle variant="icon" />
         <div className="chip-count" aria-label={`${player.chips} chips`}><span className="jb-chip" /><span id="chip-display">{player.chips}</span></div>
       </div>
 
       {/* the mascots' own place (ui/mascots.ts): in the page's flow, so a bubble never lies over a button */}
       <div data-mascot-slot="phone" />
+      <PartySound />
       <HandoverCard />
       {showStatus && <StatusCard />}
       {iBid && <BidPanel key={`${t!.phase}|${t!.giftId || t!.misfitId}`} />}

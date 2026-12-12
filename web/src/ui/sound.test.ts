@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { CUE_NAMES, cueNotes, cuePhrase, MAX_VOICES, noteTones, play, playOn, renderCue, rigFor, toCut, VARY, variation, VOICES } from './sound';
+import { CUE_NAMES, cueNotes, cuePhrase, keepAwake, MAX_VOICES, wake, noteTones, play, playOn, playSampleOn, SAMPLE_VOICES, renderCue, rigFor, toCut, VARY, variation, VOICES } from './sound';
 import type { Cue, Sounding } from './sound';
 
 const ALL: Cue[] = ['jump', 'right', 'wrong', 'pass', 'doom', 'tick', 'fanfare', 'ding', 'thud', 'go', 'horn', 'clank', 'bell', 'whoosh', 'peg', 'land'];
@@ -42,7 +42,7 @@ class FakeCtx {
   createOscillator() { return new FakeOsc(this, 'osc'); }
   createGain() { return new FakeGain(this, 'gain'); }
   createBiquadFilter() { return new FakeFilter(this, 'filter'); }
-  createBufferSource() { return Object.assign(new FakeSource(this, 'buffer'), { buffer: null, loop: false }); }
+  createBufferSource() { return Object.assign(new FakeSource(this, 'buffer'), { buffer: null, loop: false, playbackRate: new Param() }); }
   createStereoPanner() { return Object.assign(new FakeNode(this, 'panner'), { pan: new Param() }); }
   createConvolver() { return Object.assign(new FakeNode(this, 'convolver'), { buffer: null }); }
   createDynamicsCompressor() {
@@ -240,5 +240,36 @@ describe('the sound effects', () => {
     for (const n of made) if (n instanceof FakeSource) n.onended?.();
     expect(made.length).toBeGreaterThan(0);
     expect(made.filter((n) => !n.freed).map((n) => n.kind)).toEqual([]);
+  });
+  it('a recording plays once, at its rate within an octave, through the rig, under the voice cap, and is let go of', () => {
+    const ctx = fake();
+    const buffer = { duration: 0.4 } as unknown as AudioBuffer;
+    const s = playSampleOn(ctx, buffer, 1.5, still, 0.5);
+    const src = ctx.made.find((n) => n.kind === 'buffer' && (n as unknown as { buffer: unknown }).buffer === buffer) as unknown as FakeSource & { playbackRate: Param };
+    expect(src.started).toBeGreaterThan(0);
+    expect(src.playbackRate.value).toBeCloseTo(1.5, 1);
+    expect(s.end - s.start).toBeCloseTo(0.4 / src.playbackRate.value, 3);
+    expect(s.voices).toBe(SAMPLE_VOICES);
+    const wild = playSampleOn(ctx, buffer, 9, still);
+    expect(wild.end - wild.start).toBeCloseTo(0.2, 2);            // 2x at most
+    // a busy screen: recordings and cues share the cap, the oldest fade out first
+    const played = Array.from({ length: 20 }, () => playSampleOn(ctx, buffer, 1, still));
+    expect(played.filter((p) => p.end > ctx.currentTime + 0.1).length * SAMPLE_VOICES).toBeLessThanOrEqual(MAX_VOICES);
+    src.onended?.();
+    expect(ctx.made.filter((n) => s.srcs.includes(n as never)).every((n) => n.freed)).toBe(true);
+  });
+  it('a context the browser put to sleep (a locked phone, a call, a tab in the background) is woken by the next sound or touch', async () => {
+    const ctxOf = (state: string) => { let n = 0; const c = { state, resume: () => { n++; return Promise.reject(new Error('no gesture yet')); }, addEventListener: () => {} }; return { c: c as unknown as BaseAudioContext, n: () => n }; };
+    for (const state of ['suspended', 'interrupted']) { const x = ctxOf(state); wake(x.c); expect(x.n(), state).toBe(1); }
+    for (const state of ['running', 'closed']) { const x = ctxOf(state); wake(x.c); expect(x.n(), state).toBe(0); }
+    await Promise.resolve();                                   // a refused resume is caught, not an unhandled error
+    const x = ctxOf('suspended');
+    const on: Record<string, () => void> = {};
+    const page = { visibilityState: 'visible' as DocumentVisibilityState, addEventListener: (t: string, f: () => void) => { on[t] = f; } };
+    keepAwake(x.c, page as unknown as Document);
+    expect(Object.keys(on).sort()).toEqual(['keydown', 'pointerdown', 'touchend', 'visibilitychange']);
+    on.pointerdown(); expect(x.n()).toBe(1);
+    page.visibilityState = 'hidden'; on.visibilitychange(); expect(x.n()).toBe(1);      // not while the tab is away
+    page.visibilityState = 'visible'; on.visibilitychange(); expect(x.n()).toBe(2);     // as it comes back
   });
 });

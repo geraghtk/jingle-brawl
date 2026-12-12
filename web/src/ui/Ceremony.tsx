@@ -11,7 +11,8 @@ import { giftOnTable } from '../core/turn';
 import type { Game } from '../core/types';
 import { CeremonyCard } from './CeremonyCard';
 import type { Where } from './CeremonyCard';
-import { buzz, play } from './sound';
+import { buzz } from './sound';
+import { hear } from './sfx';
 import './arena.css';
 
 /** What a finished mini-game's ending says (null: nothing to announce): the result, as a tie's or a series' when it is one. */
@@ -37,7 +38,7 @@ export function Ceremony({ game, av, now, where, me }: { game: Game; av: ArenaVi
   useEffect(() => {
     if (!up || rung.current) return;
     rung.current = true;
-    if (where === 'tv' && pointsLand(c)) play('ding');
+    if (where === 'tv' && pointsLand(c)) hear('party.pointsLand');
     if (where === 'phone' && cheers(c, mine, me)) buzz([40, 60, 120]);
   }, [up, where, c, mine, me]);
 

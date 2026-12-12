@@ -4,6 +4,29 @@ What was built and decided, newest first. This is the only place the project's h
 docs describe the code as it is. Dates are when the work was done; "Kevin" is the owner and his calls are
 marked as such. The product was renamed YuleDuel on 2026-11-23 (the repo folder is still `jingle-brawl`).
 
+## 2026-12-12
+
+- Mecha Santa is blockier (Kevin: "a little more blocky, like a mech"): a cube helmet that keeps his open face, a
+  box coat, shoulder pads, box limbs and boots, rebuilt from a new ComfyUI reference. A robot that falls over
+  against a wall or a chimney stack (Kevin: "he shows through it") now falls back off it, and never lies through
+  the bricks.
+
+## 2026-12-11
+
+- Recorded sound across the party and the ten games (Kevin: the sounds were "pretty crap"). Every moment is named
+  (`web/src/ui/sfx.ts`) and plays the take Kevin picked from Gamemaster Audio and the Sonniss GDC bundle, cut by
+  an import tool and picked on the sound-check page; the synth plays until a take has loaded. The party's own
+  moments sound for the first time: a player joining, the bids, the duel called, the calls, a steal, the Gambit,
+  the Reprisal, the Lottery, the standings moving, and a soft tap on every button.
+- No music (Kevin: "remove the music option"): each device has one switch for the sound effects instead, on the
+  console's strip, the shared screen's bar and by the chips on a phone. Sound that a phone or a browser put to
+  sleep (a lock, a call, a tab in the background) wakes again on the next sound, touch or return to the page
+  (Kevin: "sometimes the sounds stop").
+- New 3D models, each built in Blender from a ComfyUI reference: the six snowboard riders and their wardrobe
+  (fuller: scarves in two colours, hats, goggles), the Nutcracker Knockout robot (its face without outlines,
+  Kevin: "much better!") and Mecha Santa. The shape-built robots stay as the fallback until a model loads.
+- The landing page said a right call is worth 1 point; it says half a point.
+
 ## 2026-12-10
 
 - North Pole Snowboard Cross as a team knockout (Kevin: "like an olympic event"; the fastest loser takes a spare

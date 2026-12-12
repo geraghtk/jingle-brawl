@@ -11,7 +11,7 @@ import { outPoints } from '../core/minigames/gremlin/view';
 import type { GremlinView } from '../core/minigames/gremlin/view';
 import { GremlinFace } from '../ui/gremlin';
 import { passPath, seats, seatSize } from '../ui/gremlinSeats';
-import { play } from '../ui/sound';
+import { hear } from '../ui/sfx';
 import { useServerNow } from '../net/hooks';
 import '../ui/gremlin.css';
 import '../ui/gremlinTable.css';
@@ -37,11 +37,11 @@ export function GremlinStage() {
     if (prev.holder && prev.holder !== v.holder) {
       setJumped(true);
       setWrong(0);
-      if (tv) play('pass');
+      if (tv) hear('gremlin.pass');
       const t = setTimeout(() => setJumped(false), 600);
       return () => clearTimeout(t);
     }
-    if (tv && prev.stage !== v.stage && (v.stage === 'doomed' || v.stage === 'out_intro' || v.stage === 'sudden_death_intro')) play('doom');
+    if (tv && prev.stage !== v.stage && (v.stage === 'doomed' || v.stage === 'out_intro' || v.stage === 'sudden_death_intro')) hear('gremlin.doom');
   }, [v?.holder, v?.stage, v?.misses]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!wrong) return;

@@ -240,7 +240,24 @@ export function getRig(): Rig | null {
   const AC = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
   if (!AC) return null;
   liveRig = rigFor(new AC());
+  keepAwake(liveRig.ctx);
   return liveRig;
+}
+
+/** Wake a context the browser has put to sleep. A phone that locks, a tab in the background, a call or another app's
+ *  sound leaves it `suspended` (or `interrupted`, on an iPhone) and it stays silent until resumed. The music used to
+ *  resume it on its beat; with no music, every sound and every touch does. */
+export function wake(ctx: BaseAudioContext): void {
+  const state = ctx.state as string;
+  if (state === 'running' || state === 'closed') return;
+  try { void (ctx as AudioContext).resume?.().catch(() => { /* not allowed yet: the next touch tries again */ }); } catch { /* fine */ }
+}
+
+/** Resume on every touch, key, return to the tab and change of state, for as long as the page lives. */
+export function keepAwake(ctx: BaseAudioContext, on: Pick<Document, 'addEventListener' | 'visibilityState'> = document): void {
+  const nudge = () => { if (on.visibilityState !== 'hidden') wake(ctx); };
+  for (const type of ['pointerdown', 'touchend', 'keydown', 'visibilitychange']) on.addEventListener(type, nudge, { capture: true, passive: true });
+  try { ctx.addEventListener('statechange', nudge); } catch { /* an old browser: the touches still do it */ }
 }
 
 /** How much of each instrument goes into the room (a bell rings into it, a drum mostly doesn't). */
@@ -532,9 +549,45 @@ export function play(cue: Cue, pitch = 1, level = 1): void {
   try {
     const r = getRig();
     if (!r) return;
-    if (r.ctx.state === 'suspended') void r.ctx.resume();
+    wake(r.ctx);
     playOn(r.ctx, cue, pitch, random, level);
   } catch { /* no sound is fine */ }
+}
+
+// ---- a recorded sound, played ----------------------------------------------------------------------------
+/** How many notes a recording counts as under the voice cap (it is one source, but it fills the room like a cue). */
+export const SAMPLE_VOICES = 4;
+/** A recording's dry level into the rig, so it sits beside the synth cues (files are normalised by tools/sound/import.mjs). */
+export const SAMPLE_GAIN = 0.9;
+/** How much of a recording goes into the room: a touch, so it belongs to the same space as the cues. */
+export const SAMPLE_SEND = 0.08;
+
+/** Play a decoded recording now under the voice cap. `pitch` is its playback rate (kept within an octave),
+ *  `level` (0 to 1) plays it softer; the same small variation as a cue, so a repeat never sounds stamped. */
+export function playSampleOn(ctx: BaseAudioContext, buffer: AudioBuffer, pitch = 1, rand: () => number = random, level = 1): Sounding {
+  const now = ctx.currentTime;
+  const { keep, cut } = toCut(sounding.get(ctx) ?? [], now, SAMPLE_VOICES);
+  for (const s of cut) silence(ctx, s);
+  const rig = rigFor(ctx);
+  const v = variation(rand);
+  const t0 = now + 0.005 + v.delay;
+  const r = newBuild(ctx, rig.noise, rand);
+  const rate = Math.max(0.5, Math.min(2, pitch * v.ratio));
+  const g = own(r, ctx.createGain()); r.gains.push(g);
+  g.gain.value = Math.max(0, Math.min(1, level)) * v.gain * SAMPLE_GAIN;
+  const s = own(r, ctx.createBufferSource());
+  s.buffer = buffer;
+  s.playbackRate.value = rate;
+  s.connect(g);
+  for (const to of place(r, rig, v.pan, SAMPLE_SEND)) g.connect(to);
+  const end = t0 + buffer.duration / rate;
+  source(r, s, end);
+  s.start(t0);
+  finish(r);
+  const out: Sounding = { start: t0, end: r.end, voices: SAMPLE_VOICES, nodes: r.nodes.length, gains: r.gains, srcs: r.srcs };
+  keep.push(out);
+  sounding.set(ctx, keep);
+  return out;
 }
 
 /** A short buzz on phones that can (Android; iPhones ignore it). */

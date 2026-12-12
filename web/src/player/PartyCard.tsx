@@ -11,7 +11,8 @@ import '../ui/sketch.css';
 import { AskBar } from './AskBar';
 import { usePlayer } from './PlayerContext';
 import { Glyphs, Icon } from '../ui/icons';
-import { buzz, play } from '../ui/sound';
+import { buzz } from '../ui/sound';
+import { hear } from '../ui/sfx';
 import { WhackHole, WhackLegend, preloadWhackArt } from '../ui/whack';
 import type { HoleState } from '../ui/whack';
 import type { WhackKind } from '../core/party';
@@ -137,7 +138,7 @@ function SketchPad({ mg, secs, offset }: { mg: PartyGame; secs: number; offset: 
 
 /** The last three seconds before the elves come: 3, 2, 1, each with a tick. */
 function StartCount({ secs }: { secs: number }) {
-  useEffect(() => { play('tick', secs <= 1 ? 1.5 : 1); }, [secs]);
+  useEffect(() => { hear('party.countdown', secs <= 1 ? 1.5 : 1); }, [secs]);
   return <div className="wh-count" key={secs} role="status" data-testid="whack-count">{Math.max(1, secs)}</div>;
 }
 
@@ -164,7 +165,7 @@ function WhackBoard({ mg, secs, offset }: { mg: PartyGame; secs: number; offset:
 
   useEffect(() => {
     preloadWhackArt();
-    play('go');
+    hear('game.go');
     const frame = setInterval(() => {
       const at = Date.now() + offset;
       setNow(at);
@@ -182,7 +183,7 @@ function WhackBoard({ mg, secs, offset }: { mg: PartyGame; secs: number; offset:
     return () => { clearInterval(frame); clearInterval(live); clearTimeout(end); };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   // the last five seconds tick
-  useEffect(() => { if (secs <= 5 && secs >= 1) play('tick', secs === 1 ? 1.5 : 1); }, [secs]);
+  useEffect(() => { if (secs <= 5 && secs >= 1) hear('party.countdown', secs === 1 ? 1.5 : 1); }, [secs]);
 
   const t = now - t0;
   const showing = Array.from({ length: 9 }, (_, c) => items.findIndex((it) => it.cell === c && t >= it.at && t < it.at + it.upMs));
@@ -197,9 +198,9 @@ function WhackBoard({ mg, secs, offset }: { mg: PartyGame; secs: number; offset:
     scoreRef.current += r.points;
     setScore(scoreRef.current);
     // a bonk you can hear and feel: the Grump groans, gold rings, a roll climbs
-    if (it.kind === 'grump') { play('wrong'); buzz([90, 40, 120]); }
-    else if (it.kind === 'gold') { play('ding', 1.2); buzz([20, 20, 40]); }
-    else { play(r.roll ? 'ding' : 'thud', r.roll ? 1 + Math.min(r.streak, 10) * 0.07 : 1.4); buzz(25); }
+    if (it.kind === 'grump') { hear('whack.grump'); buzz([90, 40, 120]); }
+    else if (it.kind === 'gold') { hear('whack.gold'); buzz([20, 20, 40]); }
+    else { if (r.roll) hear('whack.streak', 1 + Math.min(r.streak, 10) * 0.07); else hear('whack.elf'); buzz(25); }
     const id = Math.random();
     setFloats((f) => [...f, { cell: c, v: r.points, id, roll: r.roll }]);
     setTimeout(() => setFloats((f) => f.filter((x) => x.id !== id)), 750);

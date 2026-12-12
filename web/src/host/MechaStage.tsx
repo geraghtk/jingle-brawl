@@ -12,7 +12,7 @@ import { Avatar } from '../ui/avatar';
 import { secsLeft } from '../ui/clock';
 import { ArenaClock, ArenaHud, TeamPanel } from '../ui/ArenaHud';
 import { EVENT_WORDS, JOB_SHORT, MECHA_COLORS, OBSTACLE_NAMES, OBSTACLE_RECIPE } from '../ui/mecha/look';
-import { play } from '../ui/sound';
+import { hear } from '../ui/sfx';
 import { useNewEvents, useStageSound } from '../ui/useHeard';
 import { useScene3d } from '../ui/useScene3d';
 import '../ui/arena.css';
@@ -49,21 +49,21 @@ export function MechaStage() {
     on: tv,
     onEach: (e, i) => {
       const pitch = i === 0 ? 1 : 0.84;                                 // two robots, two voices
-      if (e.kind === 'step' || e.kind === 'stride') play('tick', 0.45 * pitch);
-      else if (e.kind === 'stumble' || e.kind === 'misjump') play('wrong', pitch);
-      else if (e.kind === 'topple' || e.kind === 'fell') { play('clank', 0.6 * pitch); play('thud', 0.7 * pitch); }
-      else if (e.kind === 'hit') play('thud', 1.2 * pitch);
-      else if (e.kind === 'whiff') play('whoosh', 1.2 * pitch);
-      else if (e.kind === 'smashed') { play('clank', 0.8 * pitch); play('pass', 0.7); }
-      else if (e.kind === 'jump') play('jump', pitch);
-      else if (e.kind === 'boost') play('whoosh', pitch);
-      else if (e.kind === 'saved' || e.kind === 'topped') play('right', pitch);
-      else if (e.kind === 'grabbed' || e.kind === 'rung') play('tick', 0.7 * pitch);
-      else if (e.kind === 'slip' || e.kind === 'dropped') play('wrong', pitch);
-      else if (e.kind === 'pump') play('whoosh', 0.8 * pitch);
+      if (e.kind === 'step' || e.kind === 'stride') hear('mecha.step', pitch);
+      else if (e.kind === 'stumble' || e.kind === 'misjump') hear('mecha.stumble', pitch);
+      else if (e.kind === 'topple' || e.kind === 'fell') hear('mecha.topple', pitch);
+      else if (e.kind === 'hit') hear('mecha.hit', pitch);
+      else if (e.kind === 'whiff') hear('mecha.whiff', pitch);
+      else if (e.kind === 'smashed') hear('mecha.smashed', pitch);
+      else if (e.kind === 'jump') hear('mecha.jump', pitch);
+      else if (e.kind === 'boost') hear('mecha.boost', pitch);
+      else if (e.kind === 'saved' || e.kind === 'topped') hear('mecha.saved', pitch);
+      else if (e.kind === 'grabbed' || e.kind === 'rung') hear('mecha.grab', pitch);
+      else if (e.kind === 'slip' || e.kind === 'dropped') hear('mecha.slip', pitch);
+      else if (e.kind === 'pump') hear('mecha.pump', pitch);
     },
   });
-  useStageSound(v.stage as string, tv, (_was, stage) => { if (stage === 'done') play('fanfare'); else if (stage === 'overtime') play('bell'); });
+  useStageSound(v.stage as string, tv, (_was, stage) => { if (stage === 'done') hear('game.win'); else if (stage === 'overtime') hear('game.overtime'); });
 
   const name = (id: string) => nameOf(game, id, 'Someone');
   const secs = secsLeft(v.endsAt, now);

@@ -39,13 +39,16 @@ It holds 8 (`maxPlayers`): two crews of four. At a bigger table a duel is best o
 | `web/src/core/minigames/pace.ts` | The relaxed-pace changes for `mecha_santa` |
 | `web/src/player/MechaCard.tsx` | The phone: the pads for your jobs, what has just happened, the recipe for what is coming |
 | `web/src/host/MechaStage.tsx` | The TV: crews, lean meters, course bar, clock, big words, sounds |
-| `web/src/ui/mecha/scene3d.ts` | The 3D rooftops and both robots (three.js, dynamic import) |
-| `web/src/ui/mecha/fx.ts` | Pure scene sums: camera punch, touchdown, split picture (`splitFor`, `STRIPS`), rope hang (`hangAt`), vault (`vaultAt`) |
+| `web/src/ui/mecha/scene3d.ts` | The 3D rooftops and both robots (three.js, dynamic import). The robots are built from shapes until the modelled Santa has loaded, then swapped in place; a failed load keeps the shapes |
+| `web/src/ui/mecha/nodes.ts` | The modelled Santa's node names (`santaNodes`), the pivots both robots share (`SANTA`), the materials by role, and `inkless` (the painted-on face and the flame get no outline) |
+| `web/public/art/mecha/mecha_santa.glb`, `tools/art/mecha/santa.py` | The modelled Santa and the Blender script that makes it from the reference (`tools/art/mecha/compare.py` sets the renders beside it) |
+| `web/src/ui/toonModel.ts` | A Blender model in the house look: toon steps and an ink hull |
+| `web/src/ui/mecha/fx.ts` | Pure scene sums: camera punch, touchdown, split picture (`splitFor`, `STRIPS`), rope hang (`hangAt`), vault (`vaultAt`), a fall (`fallLean`: flat on the roof where there is room; against a wall or a stack in the way it falls back off it, never through the bricks) |
 | `web/src/ui/mecha/look.ts` | Colours, job signs, obstacle names and recipes, event and busy words |
 | `web/src/ui/toon3d.ts` | The toon look shared with Nutcracker Knockout |
 | `web/src/ui/mecha.css` | Styles, including the strip labels `.ms-strip` |
 | `web/src/sim/mecha-sim.ts`, `web/src/sim/mecha-report.ts` | `npm run analyze:mecha`: races played by the shared simulator (`arena-sim.ts`), with Mecha's own slips and measures |
-| `web/src/core/minigames/mecha/mecha.test.ts`, `web/src/core/minigames/mecha/course.test.ts`, `web/src/core/minigames/engines/walker.test.ts`, `web/src/ui/mecha/fx.test.ts` | Tests |
+| `web/src/core/minigames/mecha/mecha.test.ts`, `web/src/core/minigames/mecha/course.test.ts`, `web/src/core/minigames/engines/walker.test.ts`, `web/src/ui/mecha/fx.test.ts`, `web/src/ui/mecha/nodes.test.ts` | Tests |
 | `e2e/mecha.spec.js` | The game on real pages from the Game Lab |
 | `tools/shots/burst.mjs`, `tools/shots/sheet.py` | Burst capture and contact sheet for motion checks |
 

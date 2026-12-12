@@ -49,7 +49,7 @@ function ramp(steps: number[]): THREE.DataTexture {
 /** Bodies and faces: two gentle steps. */
 const SOFT = ramp([215, 255]);
 /** The materials that are clothing (the rest is the character itself). */
-const CLOTHES = new Set(['trousers', 'scarf', 'accent', 'jacket', 'team']);
+const CLOTHES = new Set(['trousers', 'scarf', 'accent', 'jacket', 'team', 'scarf_main', 'scarf_stripe']);
 // --- the shared wardrobe (tools/art/snowcross: wardrobe.glb, wardrobe.json): hats, scarves, goggles and boards made
 // once for the riders' one skeleton, and fitted to each kind of rider by numbers (a scale and an offset about a bone)
 interface Fit { scale: [number, number, number]; offset: [number, number, number] }
@@ -154,7 +154,7 @@ export function modelledRider(look: RiderLook, team: string): Promise<RiderModel
   return Promise.all([loaded.get(url)!, wardrobe()]).then(([gltf, kit]) => {
     const root = SkeletonUtils.clone(gltf.scene) as THREE.Group;
     dress(root, look, kit);
-    const paint: Record<string, string> = { team, jacket: jacketHex(look, team) };
+    const paint: Record<string, string> = { team, jacket: jacketHex(look, team), scarf_main: jacketHex(look, team) };   // a scarf's knit takes the colour pick (the team's unless chosen); its stripes stay white
     const made = new Map<string, THREE.Material>();
     const meshes: THREE.Mesh[] = [];
     root.traverse((o) => {

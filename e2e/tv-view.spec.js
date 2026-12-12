@@ -95,7 +95,7 @@ test('the TV is one picture that never scrolls: lobby, sealed bids, reveal, duel
       expect(m.scrollW, `${label}: no horizontal scroll`).toBeLessThanOrEqual(m.w);
       expect(m.pic, `${label}: the picture is the screen`).toEqual([1280, 720]);
       expect(m.out, `${label}: nothing leaves the picture`).toEqual([]);
-      await expect(tv.locator('#tv-stage button:not([data-testid=music-toggle])'), `${label}: no controls`).toHaveCount(0);
+      await expect(tv.locator('#tv-stage button:not([data-testid=sound-toggle])'), `${label}: no controls`).toHaveCount(0);
       // and in a laptop's browser window (wide and short: Kevin's, where a mascot's bubble lay on the phase badge and each
       // name in a row was set at its own size): a row of names is one size, and whoever speaks does it in their own strip
       await tv.setViewportSize({ width: 1366, height: 650 });
@@ -211,7 +211,7 @@ test('the shared screen on a 1024x768 tablet: lobby and bidding fit the picture,
       expect(m.scrollW, `${label}: no horizontal scroll`).toBeLessThanOrEqual(m.w);
       expect(m.pic, `${label}: the picture is as wide as the tablet, 16:9`).toEqual([1024, 576]);
       expect(m.out, `${label}: nothing leaves the picture`).toEqual([]);
-      await expect(tv.locator('#tv-stage button:not([data-testid=music-toggle])'), `${label}: no controls`).toHaveCount(0);
+      await expect(tv.locator('#tv-stage button:not([data-testid=sound-toggle])'), `${label}: no controls`).toHaveCount(0);
     };
     await expect(tv.getByTestId('tv-stage')).toHaveAttribute('data-scene', 'lobby');
     const { pages, contexts } = await H.joinPlayers(browser, roomCode, names);
@@ -285,7 +285,7 @@ test('the shared screen for a video call: the code and the address to type, larg
         expect(m.out, `${label}: nothing leaves the picture`).toEqual([]);
         expect(m.codeShare, `${label}: the code is large`).toBeGreaterThan(0.14);   // (six characters across the card: about a sixth of the picture's height)
         expect(m.qrShare, `${label}: the QR is small`).toBeLessThan(0.2);
-        await expect(tv.locator('#tv-stage button:not([data-testid=music-toggle])'), `${label}: no controls`).toHaveCount(0);
+        await expect(tv.locator('#tv-stage button:not([data-testid=sound-toggle])'), `${label}: no controls`).toHaveCount(0);
       }
       // without it, the lobby is the usual one: a big QR to scan in the room
       await tv.goto(`${H.BASE}/tv.html?room=${roomCode}`);

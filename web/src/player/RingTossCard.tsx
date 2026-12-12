@@ -16,7 +16,8 @@ import { ringColor } from '../ui/ringtoss/colors';
 import { visMs } from '../ui/ringtoss/scene';
 import { SetPips } from '../ui/ringtoss/SetPips';
 import { arenaPress } from '../ui/arenaPhone';
-import { buzz, play } from '../ui/sound';
+import { buzz } from '../ui/sound';
+import { hear } from '../ui/sfx';
 import { usePlayer } from './PlayerContext';
 import '../ui/arena.css';
 import '../ui/arenaPhone.css';
@@ -42,9 +43,9 @@ export function RingTossCard() {
   useEffect(() => {
     if (!last || !lastLanded || seen.current === last.n) return;
     seen.current = last.n;
-    if (last.bonus) { play('fanfare'); buzz([60, 40, 140]); }
-    else if (last.pegId) { play('ding', streakPitch(run)); buzz(run >= STREAK_MIN ? [30, 30, 60] : 40); }
-    else play('thud');
+    if (last.bonus) { hear('ringtoss.bonus'); buzz([60, 40, 140]); }
+    else if (last.pegId) { hear('ringtoss.ringer', streakPitch(run)); buzz(run >= STREAK_MIN ? [30, 30, 60] : 40); }
+    else hear('ringtoss.miss');
   }, [last?.n, lastLanded]); // eslint-disable-line react-hooks/exhaustive-deps
   // a ringer lights the pad in my colour
   const flash = last && lastLanded && last.pegId && now < last.at + visMs(last) + 1500 ? { n: last.n, set: !!last.bonus } : null;
@@ -59,7 +60,7 @@ export function RingTossCard() {
   const waiting = reloading || now < (v.nextAt || 0);
   const throwIt = async (action: Record<string, unknown>) => {
     setError('');
-    play('pass');
+    hear('ringtoss.throw');
     await arenaPress(send, { kind: 'throw', ...action }, { quiet: false, onRefused: () => setError('That one didn’t go: try again') });
   };
   const secs = secsLeft(v.stageEndsAt, now);

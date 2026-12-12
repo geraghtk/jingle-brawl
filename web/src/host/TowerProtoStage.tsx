@@ -8,7 +8,7 @@ import { useFrameNow } from '../net/hooks';
 import { ArenaClock, ArenaHud, TeamPanel } from '../ui/ArenaHud';
 import { Avatar } from '../ui/avatar';
 import { secsLeft } from '../ui/clock';
-import { play } from '../ui/sound';
+import { hear } from '../ui/sfx';
 import { useNewEvents, useStageSound } from '../ui/useHeard';
 import { SIDE_COLORS } from '../ui/teamColors';
 import '../ui/arena.css';
@@ -38,16 +38,16 @@ export function TowerProtoStage() {
     on: tv,
     onEach: (e) => {
       const pitch = e.side === 0 ? 1 : 0.84;
-      if (e.kind === 'wave') play('horn', 1, 0.7);
-      else if (e.kind === 'leak') { play('thud', 0.7 * pitch); play('clank', 0.7 * pitch); }   // a present is stolen
-      else if (e.kind === 'died') play('tick', 0.6 * pitch, 0.6);
-      else if (e.kind === 'big') { play('whoosh', 0.7 * pitch); play('thud', 0.9 * pitch, 0.7); }
-      else if (e.kind === 'level') play('right', pitch);
-      else if (e.kind === 'sent') play('pass', 1.2 * pitch);
-      else if (e.kind === 'hop') play('peg', pitch, 0.5);
+      if (e.kind === 'wave') hear('towers.wave');
+      else if (e.kind === 'leak') hear('towers.leak', pitch);   // a present is stolen
+      else if (e.kind === 'died') hear('towers.died', pitch);
+      else if (e.kind === 'big') hear('towers.big', pitch);
+      else if (e.kind === 'level') hear('towers.level', pitch);
+      else if (e.kind === 'sent') hear('towers.sent', pitch);
+      else if (e.kind === 'hop') hear('towers.hop', pitch);
     },
   });
-  useStageSound(v.stage as string, tv, (_was, stage) => { if (stage === 'done') play('fanfare'); else if (stage === 'sudden') play('bell'); });
+  useStageSound(v.stage as string, tv, (_was, stage) => { if (stage === 'done') hear('game.win'); else if (stage === 'sudden') hear('game.overtime'); });
 
   const panel = (t: ProtoTeamView, i: number) => {
     const s = f.sides[i], lives = Math.max(0, s.lives), next = toyList(incoming(f, i, p));

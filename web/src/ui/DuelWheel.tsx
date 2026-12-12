@@ -6,7 +6,7 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { SPIN_MS, WHEEL_HOLD_MS } from '../core/duelgame';
 import type { WheelSpin } from '../core/duelgame';
-import { play } from './sound';
+import { hear } from './sfx';
 import { CAP_R, INK, mix, PEG_R, PEG_SIZE, POINTER_TIP, RIM_R, ROOM_FALLBACK, SLICE_R, sliceColors, VIEW, wheelIcon, wheelLayout } from './wheelLayout';
 import { finalAngle, pegsPassed, pointerPush, sliceAt, TILT_MAX, wheelAngle, wheelPhase, wheelSpeed } from './wheelMotion';
 import type { WheelPhase } from './wheelMotion';
@@ -107,7 +107,7 @@ export function DuelWheel({ spin, offset, size = 300, sound = 'off', minPx, icon
         kick = TILT_MAX * 0.8;
         if (level && wall - heard >= PEG_TICK_MS) {
           heard = wall;
-          play('peg', 0.82 + 0.3 * Math.min(1, wheelSpeed(facts, now) / 900), level);   // lower as it slows
+          hear('party.wheelPeg', 0.82 + 0.3 * Math.min(1, wheelSpeed(facts, now) / 900), level);   // lower as it slows
         }
       }
       lastPeg = pegs;
@@ -122,7 +122,7 @@ export function DuelWheel({ spin, offset, size = 300, sound = 'off', minPx, icon
       const tilt = Math.max(pointerPush(a, facts.n), kick);
       pointer.current?.setAttribute('transform', `rotate(${(-tilt).toFixed(2)} 0 ${PIVOT_Y.toFixed(2)})`);
       const t = now - facts.spunAt;
-      if (level && lastT < SPIN_MS && t >= SPIN_MS) play('land', 1, level);
+      if (level && lastT < SPIN_MS && t >= SPIN_MS) hear('party.wheelLand', 1, level);
       lastT = t;
       if (t < SPIN_MS + 300 || kick > 0.05) raf = requestAnimationFrame(frame);
     };

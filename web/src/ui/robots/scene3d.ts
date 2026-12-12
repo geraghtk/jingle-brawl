@@ -6,18 +6,22 @@
 import { armOut, keySpeed, reachAt, SHOULDER_PER_REACH, windmill, windUp } from './fx';
 import { buildArena } from './arena3d';
 import * as THREE from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import type { Part } from '../../core/minigames/robots/robots';
 import type { RobotFighterView, RobotView } from '../../core/minigames/robots/view';
 
 import { at, ball, box, cyl, ease, GLOVE, GOLD, INK, piece, SNOW, STEEL, barrel } from '../toon3d';
+import { inkHull, SHADES, SOFT, toonModel } from '../toonModel';
+import { COAT_MATERIAL, NUTCRACKER_URL, robotNodes, SOFT_MATERIALS, inkless } from './nodes';
 
-interface Arm { shoulder: THREE.Group; elbow: THREE.Group; glove: THREE.Object3D }
+interface Arm { shoulder: THREE.Object3D; elbow: THREE.Object3D; glove: THREE.Object3D }
 interface Robot {
-  root: THREE.Group;        // stands on the floor, faces +x
-  body: THREE.Group;        // everything above the hips (leans, flinches)
-  head: THREE.Group;
+  root: THREE.Object3D;     // stands on the floor, faces +x
+  body: THREE.Object3D;     // everything above the hips (leans, flinches)
+  head: THREE.Object3D;
   arms: { L: Arm; R: Arm };
-  key: THREE.Group;
+  key: THREE.Object3D;
   parts: Record<Part, THREE.Object3D>;
   /** What the view last said was lost (to see a part go). */
   gone: Set<Part>;
@@ -112,6 +116,29 @@ function buildRobot(color: number): Robot {
   return { root, body, head, key, arms: { L: L.arm, R: R.arm }, parts, rest, gone: new Set(), lean: 0, guardAmt: 0, reach: { L: 0, R: 0 }, keyTurn: 0, twist: 0, swell: 1 };
 }
 
+/** The modelled fighter (a .glb made in Blender: tools/art/knockout), loaded once for both robots. */
+let nutcracker: Promise<GLTF> | null = null;
+const MODEL_INK = inkHull(0.014, INK);
+
+/** One robot from the modelled fighter: a copy of the model, its own materials in the house look (the coat in `color`,
+ *  marked to be recoloured like the shapes' coat), an ink outline; null if the model lacks a pivot the scene turns. */
+function modelledRobot(gltf: GLTF, color: number): Robot | null {
+  const scene = gltf.scene.clone(true);
+  const n = robotNodes((name) => scene.getObjectByName(name));
+  if (!n) return null;
+  const meshes = toonModel(scene, (name, own) => new THREE.MeshToonMaterial({
+    name, color: name === COAT_MATERIAL ? new THREE.Color(color) : own, gradientMap: SOFT_MATERIALS.has(name) ? SOFT : SHADES,
+  }), MODEL_INK, (mesh) => {
+    const names: string[] = [];
+    for (let o: THREE.Object3D | null = mesh; o; o = o.parent) names.push(o.name);
+    return inkless(names, (Array.isArray(mesh.material) ? mesh.material[0] : mesh.material).name);
+  });
+  for (const m of meshes) if ((m.material as THREE.Material).name === COAT_MATERIAL) m.userData.coat = true;
+  const parts = n.parts;
+  const rest = new Map(Object.entries(parts).map(([k, o]) => [k as Part, o.rotation.clone()]));
+  return { root: n.root, body: n.body, head: n.head, key: n.key, arms: n.arms, parts, rest, gone: new Set(), lean: 0, guardAmt: 0, reach: { L: 0, R: 0 }, keyTurn: 0, twist: 0, swell: 1 };
+}
+
 interface Loose { obj: THREE.Object3D; v: THREE.Vector3; spin: THREE.Vector3; born: number; rest: boolean }
 interface Spark { obj: THREE.Object3D; born: number; life: number; v: THREE.Vector3 }
 
@@ -171,6 +198,24 @@ export function createRobotScene(canvas: HTMLCanvasElement): RobotScene {
   robots.forEach((r, i) => { r.root.position.x = stand[i].x; r.root.rotation.y = stand[i].turn; });
   scene.add(robots[0].root, robots[1].root);
   let tinted: [string, string] = ['', ''];
+  let disposed = false;
+  // the modelled fighters take the shapes' places once the model is in (until then, or if it cannot be had, the shapes fight)
+  nutcracker ||= new GLTFLoader().loadAsync(NUTCRACKER_URL);
+  nutcracker.then((gltf) => {
+    if (disposed) return;
+    ([0, 1] as const).forEach((i) => {
+      const old = robots[i], next = modelledRobot(gltf, i === 0 ? 0xff3366 : 0x18b88a);
+      if (!next) return;
+      // carry on where the shapes were: the same place, pose and losses
+      next.root.position.copy(old.root.position); next.root.rotation.copy(old.root.rotation);
+      Object.assign(next, { lean: old.lean, guardAmt: old.guardAmt, reach: { ...old.reach }, keyTurn: old.keyTurn, twist: old.twist, swell: old.swell, gone: new Set(old.gone) });
+      for (const [part, obj] of Object.entries(next.parts) as [Part, THREE.Object3D][]) obj.visible = !next.gone.has(part);
+      scene.remove(old.root);
+      scene.add(next.root);
+      robots[i] = next;
+    });
+    tinted = ['', ''];                                                               // (the next frame colours the new coats)
+  }).catch(() => { nutcracker = null; });                                              // the shapes stay; a later scene tries again
 
   const loose: Loose[] = [];
   const sparks: Spark[] = [];
@@ -384,6 +429,7 @@ export function createRobotScene(canvas: HTMLCanvasElement): RobotScene {
   return {
     frame, resize,
     dispose() {
+      disposed = true;
       scene.traverse((o) => {
         const m = o as THREE.Mesh;
         m.geometry?.dispose?.();

@@ -8,7 +8,7 @@ import type { Game, Turn } from '../core/types';
 import { Avatar } from './avatar';
 import { GiftBox } from './GiftBox';
 import { Confetti } from './motion';
-import { play } from './sound';
+import { hear } from './sfx';
 import './motion.css';
 import './unwrap.css';
 
@@ -30,7 +30,7 @@ export function Unwrap({ game, t, now, where }: { game: Game; t: Turn; now: numb
   useEffect(() => {
     if (!open || rung.current) return;
     rung.current = true;
-    if (where === 'tv') play('ding');
+    if (where === 'tv') hear('party.unwrap');
   }, [open, where]);
   return (
     <div className={`unw unw-${where}${open ? ' open' : ''}`} role="status" data-testid="unwrap" data-open={open ? 'yes' : 'no'}>

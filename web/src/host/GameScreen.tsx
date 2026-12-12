@@ -26,7 +26,8 @@ import { useHostAutomation } from './useHostAutomation';
 import { Icon } from '../ui/icons';
 import { GiftBox, NaughtyDots, naughtyOf } from '../ui/GiftBox';
 import { callWorthWords } from '../ui/notes';
-import { MusicToggle } from './Music';
+import { SoundToggle } from '../ui/SoundToggle';
+import { usePartySound, useTapSound } from '../ui/usePartySound';
 
 /** The night's finale, once the last duel's verdict has had its moment: the show on the shared screen; on the console
  *  the recap as a card to open (and save as a picture), beside the final tally in the turn panel. */
@@ -34,6 +35,18 @@ function Finale() {
   const { game, tv } = useHost();
   const now = useServerNow(500);
   return finaleDue(game, now) ? <Recap game={game} where={tv ? 'tv' : 'console'} /> : null;
+}
+
+/** The shared screen hears the table's party moments (ui/partySound.ts); the console hears only its own button taps.
+ *  Its own component: the room's clock ticks here, not in the whole screen. */
+function TvPartySound() {
+  const { game } = useHost();
+  usePartySound(game, { kind: 'tv' });
+  return null;
+}
+function ConsoleTaps() {
+  useTapSound('party.hostTap');
+  return null;
 }
 
 /** The turn's state in words a guest would use (the strip's Phase cell). */
@@ -75,6 +88,7 @@ export function GameScreen({ onExit }: { onExit: () => void }) {
       </div>
       )}
       <Modal content={modal} onClose={() => setModal(null)} />
+      {tv ? <TvPartySound /> : <ConsoleTaps />}
       {tv && <DuelModal />}
       {tv && <DuelVerdict />}
       {tv && <HandoverStrip />}
@@ -97,7 +111,7 @@ function Strip() {
       <div className="cell minor"><span className="k">Players</span><span className="v f6-num"><span id="connected-count">{Object.keys(game.players || {}).length}</span></span></div>
       <div className="cell minor"><span className="k">Gifts left</span><span className="v f6-num" id="strip-gifts">{wrappedGifts(game)}</span></div>
       <div className={`cell pot-cell${inDuel && pot > 0 ? '' : ' hidden'}`} id="strip-pot-cell"><span className="k">Pot</span><span className="v f6-num" id="strip-pot">{pot} ◆</span></div>
-      <MusicToggle />
+      {!EMBEDDED && <SoundToggle />}
       <div className="cell room-cell"><span className="k">Room code</span><span className="v f6-num" id="strip-room">{room}</span></div>
       {!tv && !EMBEDDED && (playsIn(room)
         ? <span className="cell seat-cell"><a className="seat-switch" href="player.html?rejoin=1&tab=game" data-testid="to-player">🎮 My player screen</a></span>

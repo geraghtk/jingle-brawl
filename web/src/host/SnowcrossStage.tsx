@@ -22,7 +22,7 @@ import { Bracket } from '../ui/snowcross/Bracket';
 import { heatTitle, placeWord, resultNotes, rowOutcome, stakeLine, teamTitle, thenLine, timeText } from '../ui/snowcross/eventwords';
 import { bibLanes, bibOf, drawnPanes, kmh, LANE_PITCH, leadsAlone, LEVEL_M, panesKey, platePlaces, POP_WORDS } from '../ui/snowcross/fx';
 import type { PackPane } from '../ui/snowcross/fx';
-import { play } from '../ui/sound';
+import { hear } from '../ui/sfx';
 import { SIDE_COLORS, teamColor } from '../ui/teamColors';
 import { useNewEvents, useStageSound } from '../ui/useHeard';
 import { useScene3d } from '../ui/useScene3d';
@@ -186,18 +186,18 @@ export function SnowcrossStage() {
     on: tv,
     onEach: (e) => {
       const pitch = LANE_PITCH[e.who] ?? 1;
-      if (e.kind === 'pop') { if (e.grade === 'perfect') play('right', pitch); else if (e.grade !== 'miss') play('tick', pitch); }
-      else if (e.kind === 'takeoff') play('jump', pitch);
-      else if (e.kind === 'land') play('thud', 0.7 * pitch);
-      else if (e.kind === 'bump') play('clank', 0.5);
-      else if (e.kind === 'off') play('whoosh', 0.7 * pitch);
-      else if (e.kind === 'finish') play('pass', pitch);
+      if (e.kind === 'pop') { if (e.grade === 'perfect') hear('snowcross.perfect', pitch); else if (e.grade !== 'miss') hear('snowcross.pop', pitch); }
+      else if (e.kind === 'takeoff') hear('snowcross.takeoff', pitch);
+      else if (e.kind === 'land') hear('snowcross.land', pitch);
+      else if (e.kind === 'bump') hear('snowcross.bump');
+      else if (e.kind === 'off') hear('snowcross.off', pitch);
+      else if (e.kind === 'finish') hear('snowcross.finish', pitch);
     },
   });
   // the gate drops, the race is over; in the knockout also each call to the gate and each heat's result
   useStageSound(`${v.stage}:${ev?.at ? `${ev.at.round}.${ev.at.heat}` : ''}`, tv, (_was, key) => {
     const s = key.split(':')[0];
-    if (s === 'racing') play('go'); else if (s === 'done') play('fanfare'); else if (s === 'board') play('ding'); else if (s === 'result') play('bell');
+    if (s === 'racing') hear('game.go'); else if (s === 'done') hear('game.win'); else if (s === 'board') hear('snowcross.board'); else if (s === 'result') hear('snowcross.result');
   });
 
   const name = (id: string) => nameOf(game, id, 'Someone');

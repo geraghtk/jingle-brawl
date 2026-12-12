@@ -15,7 +15,7 @@ import { Confetti, CountUp } from './motion';
 import { FitName } from './FittedName';
 import { MvpReveal, useMvps } from './MvpReveal';
 import { renderPicture, sharePicture, stepNames } from './recapPicture';
-import { play } from './sound';
+import { hear } from './sfx';
 import './recap.css';
 
 const BRAND = 'YuleDuel';
@@ -173,9 +173,9 @@ function RecapShow({ recap, where, onClose }: { recap: RecapData; where: Where; 
 
   useEffect(() => {                                 // the TV is the room's loudspeaker
     if (!tv) return;
-    if (step.scene === 'podium' && step.shown > 0) play(winnerUp ? 'fanfare' : 'thud', winnerUp ? 1 : 0.8 + step.shown * 0.15);
-    else if (step.scene === 'awards') play('ding', 0.9 + step.shown * 0.08);
-    else if (step.scene === 'final') play('bell');
+    if (step.scene === 'podium' && step.shown > 0) { if (winnerUp) hear('party.podiumTop'); else hear('party.podiumStep', 0.8 + step.shown * 0.15); }
+    else if (step.scene === 'awards') hear('party.award', 0.9 + step.shown * 0.08);
+    else if (step.scene === 'final') hear('party.mvp');
   }, [at]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (

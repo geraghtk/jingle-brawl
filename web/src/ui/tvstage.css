@@ -57,15 +57,15 @@ html:has(.tv-screen), html:has(.tv-screen) body { overflow: hidden; height: 100%
 .tvs-badge { position: absolute; left: 50%; top: 50%; translate: -50% -50%; display: inline-flex; align-items: center; gap: calc(var(--tvu) * .8); padding: calc(var(--tvu) * 1) calc(var(--tvu) * 2.6); border-radius: calc(var(--tvu) * 99); background: var(--ink); color: #fff;
   font: 400 calc(var(--tvu) * 2.5)/1.1 var(--f6-zine); letter-spacing: .02em; white-space: nowrap; box-shadow: calc(var(--tvu) * .5) calc(var(--tvu) * .5) 0 color-mix(in srgb, var(--accent) 80%, transparent); }
 .tvs-top-cells { display: flex; align-items: stretch; gap: calc(var(--tvu) * 1.2); height: 100%; }
-.tvs-cell, .tvs-top .music-toggle { display: flex; flex-direction: column; justify-content: center; padding: 0 calc(var(--tvu) * 1.8); border-radius: calc(var(--tvu) * 1.8); background: var(--surface); border: calc(var(--tvu) * .15) solid var(--line); text-align: left; min-width: 0; }
-.tvs-cell .k, .tvs-top .music-toggle .k { font: 800 calc(var(--tvu) * 1.35)/1.2 var(--f6-body); letter-spacing: .14em; text-transform: uppercase; color: var(--muted); white-space: nowrap; }
-.tvs-cell .v, .tvs-top .music-toggle .v { font: 700 calc(var(--tvu) * 3.1)/1.05 var(--f6-disp); white-space: nowrap; }
+.tvs-cell, .tvs-top .sound-toggle { display: flex; flex-direction: column; justify-content: center; padding: 0 calc(var(--tvu) * 1.8); border-radius: calc(var(--tvu) * 1.8); background: var(--surface); border: calc(var(--tvu) * .15) solid var(--line); text-align: left; min-width: 0; }
+.tvs-cell .k, .tvs-top .sound-toggle .k { font: 800 calc(var(--tvu) * 1.35)/1.2 var(--f6-body); letter-spacing: .14em; text-transform: uppercase; color: var(--muted); white-space: nowrap; }
+.tvs-cell .v, .tvs-top .sound-toggle .v { font: 700 calc(var(--tvu) * 3.1)/1.05 var(--f6-disp); white-space: nowrap; }
 .tvs-cell.room { background: var(--ink); border-color: var(--ink); }
 .tvs-cell.room .k { color: rgba(255, 255, 255, .7); }
 .tvs-cell.room .v { color: #fff; letter-spacing: .08em; }
-.tvs-top .music-toggle { appearance: none; color: inherit; cursor: pointer; }
-.tvs-top .music-toggle .v { font-size: calc(var(--tvu) * 2.2); }
-.tvs-top .music-toggle[aria-pressed="false"] .v { color: var(--muted); }
+.tvs-top .sound-toggle { appearance: none; color: inherit; cursor: pointer; }
+.tvs-top .sound-toggle .v { font-size: calc(var(--tvu) * 2.2); }
+.tvs-top .sound-toggle[aria-pressed="false"] .v { color: var(--muted); }
 
 .tvs-hero { min-height: 0; min-width: 0; }
 .tvs-hero > * { height: 100%; }
