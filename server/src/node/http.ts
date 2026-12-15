@@ -303,12 +303,12 @@ export function createAppServer({ rooms, staticDir, debugApi, limits, trustProxy
         if (parts.length === 2 && req.method === 'POST') {
           const wait = over('create', req);
           if (wait) return tooMany(res, wait);
-          const b = (await body(req)) as { settings?: unknown } | null;
+          const b = (await body(req)) as { settings?: unknown; practice?: boolean } | null;
           const settings = b?.settings && typeof b.settings === 'object' && !Array.isArray(b.settings) ? b.settings : {};
-          const made = rooms.create(settings as Record<string, unknown>);
+          const made = rooms.create(settings as Record<string, unknown>, b?.practice === true);
           metrics.inc('jb_rooms_created_total');
           log.info('room.created', { room: made.code });
-          return json(res, 200, made);
+          return json(res, 200, b?.practice === true ? { code: made.code } : made);
         }
         const room = parts[2] ? rooms.get(parts[2]) : null;
         if (parts[3] === 'lobby' && req.method === 'GET') {
@@ -323,13 +323,22 @@ export function createAppServer({ rooms, staticDir, debugApi, limits, trustProxy
             avatars: Object.values(g.players || {}).map((p) => avatarOf(p.name, p.avatar).id),
           } satisfies LobbyRes);
         }
-        if (parts[3] === 'join' && req.method === 'POST') {
+        if ((parts[3] === 'join' || parts[3] === 'pair') && req.method === 'POST') {
           const wait = over('join', req);
           if (wait) return tooMany(res, wait);
           const hold = guessWait(req);
           if (hold) return tooMany(res, hold);
           if (!room) { missed(req); return json(res, 404, { error: 'Game not found! Check the room code.' }); }
-          const out = room.join(((await body(req)) || {}) as JoinReq);
+          const reqBody = await body(req);
+          const pairing = parts[3] === 'pair';
+          if (pairing !== !!room.state.game.settings?.practiceOnly) {
+            missed(req);
+            return json(res, 404, { error: pairing ? 'No practice session with that code.' : 'Use Try a Duel to join this practice session.' });
+          }
+          if (pairing && Object.values(room.state.game.players || {}).some((p) => !p.isBot)) {
+            return json(res, 409, { error: 'A controller is already paired. Choose Try a Duel on the shared screen for a new code.' });
+          }
+          const out = room.join(pairing ? { name: 'Challenger' } : (reqBody || {}) as JoinReq);
           if ('error' in out) return json(res, 400, out);
           metrics.inc('jb_joins_total');
           return json(res, 200, { pid: out.pid, token: rooms.token({ room: room.code, born: room.born, role: 'player', pid: out.pid }), ...(out.waiting ? { waiting: true } : {}) });

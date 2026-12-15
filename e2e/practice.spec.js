@@ -1,0 +1,62 @@
+const { test, expect } = require('@playwright/test');
+const H = require('./helpers');
+const shot = H.shotter('PRACTICE_SHOTS');
+
+test('homepage practice pairs two screens, accepts a punch and reuses the phone', async ({ page, browser, request }) => {
+  const mobile = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true });
+  const phone = await mobile.newPage();
+  let creates = 0;
+  phone.on('request', r => { if (r.method() === 'POST' && new URL(r.url()).pathname === '/api/rooms') creates++; });
+  await page.goto('/');
+  await page.getByRole('link', { name: 'Try a Duel', exact: true }).first().click();
+  // the page says how before it asks which screen this is
+  await expect(page.locator('.practice-steps li')).toHaveCount(4);
+  await expect(page.getByRole('link', { name: 'Which screens work' })).toHaveAttribute('href', '/play-anywhere.html#room');
+  await page.getByRole('button', { name: 'This is the shared screen' }).click();
+  const code = await page.locator('.practice-code').innerText();
+  await shot(page, 'pair-screen');
+  expect(code).toMatch(/^[A-Z2-9]{6}$/);
+  const qr = new URL(await page.getByRole('link', { name: 'Open the controller' }).getAttribute('href'));
+  expect(qr.searchParams.get('controller')).toBe(code);
+  await phone.goto(new URL('/', page.url()).href);
+  await phone.getByRole('link', { name: 'Try a Duel', exact: true }).first().click();
+  await phone.getByText('This is my phone').click();
+  await shot(phone, 'phone-entry');
+  await phone.getByLabel('Practice code').fill('ZZZZZZ');
+  await phone.getByRole('button', { name: 'Pair controller' }).click();
+  await expect(phone.getByRole('alert')).toContainText('fresh code');
+  await phone.getByLabel('Practice code').fill(code);
+  await phone.getByRole('button', { name: 'Pair controller' }).click();
+  await expect(page.getByRole('heading', { name: 'Controller connected' })).toBeVisible();
+  await expect(phone.getByRole('heading', { name: 'Controller connected' })).toBeVisible();
+  expect((await request.post('/api/rooms/' + code + '/pair', { data: {} })).status()).toBe(409);
+  expect((await request.post('/api/rooms/' + code + '/join', { data: { name: 'Other' } })).status()).toBe(404);
+  await phone.getByRole('button', { name: 'Start Nutcracker Knockout' }).click();
+  await expect(page.getByTestId('robot-stage')).toBeVisible();
+  await phone.reload();
+  const jab = phone.getByTestId('robot-punch-jab');
+  await expect(jab).toBeEnabled({ timeout: 15000 });
+  await H.tap(phone, 'robot-punch-jab', { pointerId: 3, isPrimary: true });
+  await expect.poll(async () => (await H.arenaState(code)).fight.thrown?.[0] || 0).toBeGreaterThan(0);
+  await H.dbPut(code, 'arena/lifecycle', 'completed');
+  await phone.getByRole('button', { name: 'Rematch' }).click();
+  await expect(jab).toBeVisible();
+  await H.dbPut(code, 'arena/lifecycle', 'completed');
+  await phone.getByRole('button', { name: 'Try another game' }).click();
+  await expect(phone.locator('#practice-game option')).toHaveCount(9);
+  await expect(phone.getByText(/AI Art Critic needs/)).toBeVisible();
+  await phone.getByLabel('Choose a game').selectOption('sketch_off');
+  await phone.getByRole('button', { name: 'Start Sketch-Off' }).click();
+  await expect.poll(async () => (await H.dbGet(code, 'currentTurn/lab')).gameId).toBe('sketch_off');
+  expect(creates).toBe(0);
+  await mobile.close();
+});
+
+test('QR destination pairs directly, ordinary room codes stay separate', async ({ page, request }) => {
+  const regular = await (await request.post('/api/rooms', { data: {} })).json();
+  expect((await request.post('/api/rooms/' + regular.code + '/pair', { data: {} })).status()).toBe(404);
+  expect((await request.post('/api/rooms/' + regular.code + '/join', { data: { name: 'Guest' } })).ok()).toBe(true);
+  const made = await (await request.post('/api/rooms', { data: { practice: true } })).json();
+  await page.goto('/duel.html?controller=' + made.code);
+  await expect(page.getByRole('heading', { name: 'Controller connected' })).toBeVisible();
+});

@@ -16,7 +16,7 @@ import * as DO from './drawoff';
 import type { DrawOff } from './drawoff';
 import { chooseDuelGame, duelAppWinner, duelGameStep, duelOptions, duelPicker, SPIN_MS, spinDuelGame, startDuelApp } from './duelgame';
 import { arenaAct, arenaCountdown, arenaFill, arenaForReal, arenaOf, arenaOffers, arenaPause, arenaReady, arenaResume, arenaStop, canAct, fillOpen } from './minigames/runtime';
-import { endLab, inLab, startLab } from './minigames/lab';
+import { endLab, inLab, startLab, practiceSeats } from './minigames/lab';
 import { addBot, removeBots, setBotSkill } from './bots';
 import { canStart } from './botplay';
 import { duelReady, mayReady } from './duelready';
@@ -86,6 +86,7 @@ export type Offer =
   | { type: 'arena_start_now' }  // the host: start the countdown without waiting for the rest
   | { type: 'arena_continue' }   // a finished mini-game's ending is on screen: on to the duel now, without waiting it out
   | { type: 'arena_skip_practice' }   // the host: enough practice, start the real game now
+  | { type: 'practice_start'; gameId: string }
   | { type: 'lab_start'; gameId: string; players: PlayerId[]; mode?: string; duelists?: PlayerId[] } | { type: 'lab_end' } | { type: 'lab_add_bot' } | { type: 'lab_remove_bots' }   // the Game Lab (lobby)
   | { type: 'bot_skill'; level: number }   // the host: how well the bots play (core/bots.ts)
   | { type: 'auction_duel' }
@@ -283,6 +284,7 @@ export const HAND_FILLED = ['score', 'final', 'drawing', 'giftName', 'seed', 'na
 
 /** Is this offer one of `who`'s right now? (Fields a player fills in aren't compared.) */
 export function isOffered(game: Game, who: Who, offer: Offer, now: number): boolean {
+  if (offer.type === 'practice_start') return !!game.settings?.practiceOnly && !!game.players?.[who] && !game.players[who].isBot && game.phase === 'lobby';
   if (offer.type === 'arena') return who !== HOST && canAct(game, who);   // the game itself checks the action
   if (offer.type === 'lab_start' || offer.type === 'lab_end' || offer.type === 'lab_add_bot' || offer.type === 'lab_remove_bots') return who === HOST && game.phase === 'lobby';   // the lab checks the rest (not in offers(): the simulated host never wanders in)
   if (offer.type === 'bot_skill') return who === HOST;   // setBotSkill checks the level
@@ -370,6 +372,12 @@ export function perform(game: Game, who: Who, offer: Offer, ctx: { now: number; 
     case 'arena_start_now': return arenaCountdown(game, ctx.now, true);
     case 'arena_continue': return arenaOver(game, ctx);
     case 'arena_skip_practice': return arenaForReal(game, ctx, true);
+    case 'practice_start': {
+      const bots = Object.keys(game.players || {}).filter((id) => game.players?.[id]?.isBot);
+      const count = practiceSeats(offer.gameId);
+      if (!count || bots.length < count - 1) return refuse('This game is unavailable in practice');
+      return startLab(game, { gameId: offer.gameId, players: [who, ...bots.slice(0, count - 1)] }, ctx);
+    }
     case 'lab_start': return startLab(game, { gameId: offer.gameId, players: offer.players, mode: offer.mode as MatchMode | undefined, duelists: offer.duelists }, ctx);
     case 'lab_end': return endLab(game);
     case 'lab_add_bot': return addBot(game, ctx);

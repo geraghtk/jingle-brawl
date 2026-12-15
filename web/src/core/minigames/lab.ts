@@ -57,6 +57,14 @@ export function labGames(previews = false): { id: string; label: string; emoji: 
     ...(previews ? previewGames().map((d) => ({ id: d.id, label: d.label, emoji: d.emoji, rules: d.rules, party: false, preview: true as const })) : []),
   ];
 }
+/** Seats for a public bot match: two teams of two, three drawings for a vote, or a pair. */
+export function practiceSeats(id: string): number {
+  if (isPartyGame(id)) return Math.max(2, PARTY_MIN[id]);
+  const def = getDef(id);
+  if (!def || def.preview) return 0;
+  return def.supportedModes.includes('direct_duel') ? 2 : 4;
+}
+
 /** Can this party game be tried with `n` players? */
 export const partyFits = (id: PartyType, n: number) => n >= PARTY_MIN[id];
 

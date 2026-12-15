@@ -6,6 +6,10 @@ marked as such. The product was renamed YuleDuel on 2026-11-23 (the repo folder 
 
 ## 2026-12-15
 
+- Try a Duel pairs a phone with a shared screen for nine Game Lab games against bots. Its first screen says how in four steps (Kevin: the button "should take you to a new screen that instructs how to do it"), the landing page's button is an outline beside Host a game with "Nothing to install." kept (Kevin: "I liked the old tag line"), and the privacy page lists the practice seat a phone keeps.
+
+- The Play anywhere guide lists seven ways to show the shared screen with no delay (a big tablet, a laptop, a monitor, a smart TV's own browser, a computer on HDMI, a projector, a tablet with an HDMI adapter) and warns against casting and mirroring, which send the picture late (Kevin found it casting to his TV). The host console's card says the same.
+
 - Nutcracker Knockout adds the guardsman and drum major, a distinct block pose and smoother haymaker contact and recovery.
 
 ## 2026-12-14

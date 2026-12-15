@@ -20,6 +20,7 @@ export type GremlinChallenges = 'mixed' | 'quick_math' | 'memory_flash' | 'perfe
 export interface RoomGameNote { name: string; how?: string; call?: boolean }
 
 export interface Settings {
+  practiceOnly?: boolean; // set only by the public practice room factory
   publicChips?: boolean;
   /** The host lets each new name in, in the lobby too (after the start that is always so: core/door.ts). */
   joinApproval?: boolean;

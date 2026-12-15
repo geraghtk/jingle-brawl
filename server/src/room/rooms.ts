@@ -64,13 +64,16 @@ export class Rooms {
   }
 
   /** A new room with a fresh code (or ServerFull: rooms already playing keep working). */
-  create(settings: Settings): { code: string; token: string } {
+  create(settings: Settings, practice = false): { code: string; token: string } {
     if (this.live.size >= this.maxLive) throw new ServerFull();
     for (let tries = 0; tries < 50; tries++) {
       const code = newCode(randomInt);
-      const room = RoomActor.create(code, { ...sanitizeSettings(settings), ...(this.fullBots ? { fullBots: true } : {}), ...(this.previewGames ? { previewGames: true } : {}) }, this.deps());
+      const room = RoomActor.create(code, { ...(practice ? { practiceOnly: true, readyCheck: false, practiceRound: false } : sanitizeSettings(settings)), ...(this.fullBots ? { fullBots: true } : {}), ...(this.previewGames ? { previewGames: true } : {}) }, this.deps());
       if (!room) continue;
       this.live.set(code, room);
+      if (practice) {
+        for (let i = 0; i < 3; i++) room.handle('host', `practice-bot-${i}`, { type: 'lab_add_bot' });
+      }
       return { code, token: this.token({ room: code, born: room.born, role: 'host' }) };
     }
     throw new Error('no free room code');

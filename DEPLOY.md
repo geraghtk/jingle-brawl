@@ -82,7 +82,8 @@ split a party across two servers).
 - `/` is `index.html` (the landing page) if the build has one, else the player page. `/join` (any query
   string) is the player page: join links and QR codes keep working at `/player.html?room=...` too, and
   the installed icon opens `/join`.
-- The app pages: `/host.html` (console), `/tv.html` (big screen), `/player.html`. Static pages beside
+- The app pages: `/host.html` (console), `/tv.html` (big screen), `/player.html`, `/duel.html` (Try a Duel: a practice
+  room for one phone and one screen, against bots; `noindex`). Static pages beside
   them: `/rules.html`, `/quick-reference.html`, `/privacy.html`, and `robots.txt` (the host, TV, API,
   debug and metrics paths are disallowed; the host and TV pages are also `noindex`).
 - An unknown path asked for by a browser (it accepts `text/html`, and is not under `/api`, `/ws`,

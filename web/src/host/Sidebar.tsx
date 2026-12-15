@@ -55,7 +55,7 @@ function TvCard() {
   return (
     <div className="card" id="tv-card" data-testid="tv-card">
       <div className="card-title"><Icon name="eye" /> {SCREEN_CAP}</div>
-      <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: '0.5rem' }}>Open this link on the screen the room will watch: a TV, a laptop, a projector or a tablet. It shows no controls and no secrets.</div>
+      <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: '0.5rem' }}>Open this link on the screen the room will watch: a big tablet, a laptop, a monitor, a smart TV's own browser, or a computer plugged into a TV or a projector. It shows no controls and no secrets. Casting or mirroring sends the picture late, so plug in with a cable instead.</div>
       <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center' }}>
         <div style={{ width: 84, flexShrink: 0 }} dangerouslySetInnerHTML={{ __html: svg }} />
         <a href={url} target="_blank" rel="noreferrer" data-testid="tv-link" style={{ wordBreak: 'break-all', fontWeight: 700 }}>{url}</a>

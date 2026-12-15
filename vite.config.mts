@@ -23,6 +23,7 @@ export default defineConfig(async () => ({
     emptyOutDir: true,
     rollupOptions: {
       input: {
+        duel: resolve(__dirname, 'web/duel.html'),
         host: resolve(__dirname, 'web/host.html'),
         player: resolve(__dirname, 'web/player.html'),
         tv: resolve(__dirname, 'web/tv.html'),

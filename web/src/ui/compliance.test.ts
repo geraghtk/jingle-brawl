@@ -88,6 +88,7 @@ const STORAGE: Record<string, string[]> = {
   'web/src/soundcheck/oldSound.ts': ['jb_muted'],            // (the developers' sound-check page: the same switch)
   'web/src/ui/music.ts': ['jb_music'],
   'web/src/ui/noticeStore.ts': ['jb_notice'],
+  'web/src/practice/main.tsx': ['jb_practice_seat_'],        // (Try a Duel: one per practice code, the code follows the name)
 };
 const ALLOWED = [...new Set(Object.values(STORAGE).flat())];
 

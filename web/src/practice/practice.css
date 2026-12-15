@@ -1,0 +1,45 @@
+body:has(.practice-card) { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--f6-body); }
+.practice-card h1, .practice-card h2 { font-family: var(--f6-disp); }
+.practice-card .btn {
+  display: block;
+  padding: .8rem 1rem;
+  border: 2px solid var(--ink);
+  border-radius: .75rem;
+  background: white;
+  color: var(--ink);
+  font: 800 1rem var(--f6-body);
+  text-decoration: none;
+  cursor: pointer;
+}
+.practice-card .btn-primary { background: var(--ink); color: white; }
+.practice-card .btn:disabled { opacity: .6; cursor: wait; }
+.practice-card {
+  box-sizing: border-box;
+  width: min(32rem, calc(100% - 2rem));
+  margin: clamp(1rem, 7vh, 6rem) auto;
+  padding: clamp(1.25rem, 4vw, 2.25rem);
+  display: grid;
+  gap: 1rem;
+  text-align: center;
+  justify-items: stretch;
+  border-radius: 1.25rem;
+  color: var(--text-primary);
+  background: var(--bg-card, white);
+  border: 2px solid var(--border, #23354b);
+  box-shadow: 0 5px 0 #222c4433;
+}
+.practice-card :is(h1,h2,p) { margin: 0; }
+.practice-card p { line-height: 1.5; }
+.practice-card [role=alert]:empty { display: none; }
+.practice-card form { display: grid; gap: .75rem; }
+.practice-card select, .practice-card input { font: inherit; padding: .75rem; width: 100%; box-sizing: border-box; }
+.duel-art { width: min(10rem, 35vw); justify-self: center; border-radius: 1rem; }
+.practice-qr { width: min(15rem, 100%); justify-self: center; background: white; }
+.practice-qr svg { display: block; width: 100%; }
+.practice-code { font: bold clamp(2rem, 8vw, 3rem) monospace; letter-spacing: .14em; }
+.practice-steps { margin: 0; padding: 0; list-style: none; counter-reset: step; display: grid; gap: .75rem; text-align: left; }
+.practice-steps li { counter-increment: step; position: relative; padding-left: 2.75rem; min-height: 2rem; line-height: 1.45; }
+.practice-steps li::before { content: counter(step); position: absolute; left: 0; top: 0; width: 2rem; height: 2rem; display: grid; place-items: center; border-radius: 50%; background: var(--ink); color: white; font: 800 1rem var(--f6-disp); }
+.practice-steps b { display: block; }
+.practice-steps a, .practice-note b { font-weight: 800; }
+.practice-note { font-size: .9rem; opacity: .8; }

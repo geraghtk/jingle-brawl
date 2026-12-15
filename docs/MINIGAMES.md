@@ -2,6 +2,8 @@
 
 A mini-game is a short game inside a duel or a tiebreak. This page explains how games plug into the room, what every game shares, and how to add one. The code is in `web/src/core/minigames/`.
 
+**Try a Duel** opens a dedicated practice room from the homepage. A laptop or TV shows the game and its six-character pairing code. One phone scans or types the code, then chooses a game, starts it and requests rematches. The phone keeps a separate seat for each practice code. Practice uses Game Lab rules and bots. AI Art Critic requires a critic configured for a hosted exchange.
+
 There are three kinds of game, built differently:
 
 - Runtime games (six, below): a pure `GameDefinition` run by one runtime. This is the platform, and most of this page.

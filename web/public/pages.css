@@ -399,6 +399,7 @@ td.num, th.num { text-align: center; font-family: var(--f6-disp); font-weight: 7
 .pa-ways { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
 .pa-way { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-md); padding: 14px 16px 16px; font-size: var(--pg-t-small); line-height: 1.5; }
 .pa-way h3 { font-family: var(--f6-disp); font-weight: 700; color: var(--ink); font-size: var(--pg-h4); line-height: 1.25; letter-spacing: -0.01em; margin-bottom: 4px; }
+.pa-way.wide { grid-column: span 2; }
 .pa-ways + .card, .pa-ways + .callout { margin-top: var(--space-lg); }
 .pa-checks h3 { margin-bottom: 10px; }
 
@@ -427,6 +428,7 @@ td.num, th.num { text-align: center; font-family: var(--f6-disp); font-weight: 7
 
 @media (max-width: 1100px) {
   .pa-ways { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pa-way.wide { grid-column: auto; }
 }
 @media (max-width: 860px) {
   .pa-hero-pick { width: 250px; }
