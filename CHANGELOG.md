@@ -4,6 +4,10 @@ What was built and decided, newest first. This is the only place the project's h
 docs describe the code as it is. Dates are when the work was done; "Kevin" is the owner and his calls are
 marked as such. The product was renamed YuleDuel on 2026-11-23 (the repo folder is still `jingle-brawl`).
 
+## 2026-12-15
+
+- Nutcracker Knockout adds the guardsman and drum major, a distinct block pose and smoother haymaker contact and recovery.
+
 ## 2026-12-14
 
 - The site's security policy lets a page read the blob: addresses it makes itself, so the riders' baked textures load on the built server and not only in `npm run dev` (found by the full browser suite before the deploy).

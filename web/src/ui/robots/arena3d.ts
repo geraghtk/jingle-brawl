@@ -57,7 +57,7 @@ export function buildArena(scene: THREE.Scene, rnd: () => number = Math.random):
   for (const side of [-1, 1]) {
     const tree = new THREE.Group();
     tree.add(at(cyl(0.16, 0.2, 0.5, 0x7a4a2a, 10), 0, 0.25, 0));
-    [[1.15, 1.3, 0.95], [0.9, 1.15, 1.75], [0.62, 1.0, 2.5]].forEach(([r, h, y]) => tree.add(at(cone(r, h, 0x1c7a5c, 16), 0, y, 0)));
+    [[1.15, 1.3, 0.95], [0.9, 1.15, 1.75], [0.62, 1.0, 2.5]].forEach(([r, h, y]) => tree.add(at(cone(r, h, 0x516d79, 16), 0, y, 0)));
     tree.add(at(ball(0.16, GOLD), 0, 3.12, 0));
     for (let k = 0; k < 6; k++) {
       const a = k * 2.4 + 0.6, y = 0.8 + (k / 6) * 1.8, r = 1.0 - (k / 6) * 0.6;

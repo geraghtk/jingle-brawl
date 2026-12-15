@@ -3,6 +3,7 @@
 // No three.js here: a lookup by name.
 import type { Part } from '../../core/minigames/robots/robots';
 
+export const DRUM_MAJOR_URL = '/art/knockout/drum-major.glb';
 export const NUTCRACKER_URL = '/art/knockout/nutcracker.glb';
 
 /** The pivots by node name. `L` is the fighter's left (three.js z < 0, as in the robot built from shapes). */

@@ -3,7 +3,7 @@
 handlebar moustache over a row of teeth, gold shoulder plates, a chest door, a black belt, red boxing gloves, black
 boots on gold legs).
 
-  blender --background --python tools/art/knockout/nutcracker.py -- --out <glb> [--shots <dir>] [--team #rrggbb]
+  blender --background --python tools/art/knockout/nutcracker.py -- --out <glb> [--style guardsman|drum-major] [--shots <dir>] [--team #rrggbb]
 
 The GLB is built to stand in for `buildRobot` in web/src/ui/robots/scene3d.ts: one node per pivot the scene moves,
 named as there and placed at the same point (three.js units, Y up, the fighter facing +X), each knock-off part its own
@@ -34,6 +34,7 @@ def arg(name, default=None):
     return argv[argv.index(name) + 1] if name in argv else default
 
 
+MAJOR = arg("--style", "guardsman") == "drum-major"
 OUT = os.path.abspath(arg('--out', r'C:/Users/Kevin/Art/yd-3d-review/nutcracker/nutcracker.glb'))
 SHOTS = arg('--shots')
 
@@ -291,6 +292,10 @@ def torso():
     rbox(b, 'dark', (0.272, 0, 0.78), (0.012, 0.085, 0.25), bev=0.004, segs=1, taper=(1, 1.15))
     # hem: a gold edge round the skirt's bottom
     rbox(b, 'gold', (0, 0, 0.652), (0.53, 0.7, 0.028), bev=0.012, segs=2)
+    if MAJOR:
+        for sign in (-1,1):
+            for z in (1.13,1.21,1.29):
+                tube(b,'gold',[(.247,sign*.14,z),(.246,sign*.201,z-.033),(.226,sign*.283,z+.012)],.013,res=2)
     # gold buttons down the chest, beside the door
     for y in (0.17, -0.17):
         for z in (1.28, 1.19, 1.1):
@@ -404,13 +409,16 @@ def head():
 def hat():
     g = 'hat'
     P = PIVOTS['hat'][1]
-    zb, zt = -0.14, 0.37
+    zb, zt = -.14, (.205 if MAJOR else .46)
     prof = [(0.0, zb), (0.222, zb), (0.226, zb + 0.01)]
     prof += [(0.236, zt - 0.03), (0.232, zt - 0.012), (0.22, zt - 0.002), (0.0, zt)]
-    lathe(g, 'dark', prof, loc=P, segs=32)
+    lathe(g, 'team' if MAJOR else 'dark', prof, loc=P, segs=32)
     lathe(g, 'dark', rounded(0.242, 0.04, zb - 0.002, b=0.014), loc=P, segs=32)      # band at the bottom
     lathe(g, 'gold', rounded(0.236, 0.016, zb + 0.05, b=0.006, n=2), loc=P, segs=32)
     lathe(g, 'gold', rounded(0.237, 0.01, zb + 0.078, b=0.004, n=2), loc=P, segs=32)
+    lathe(g, 'gold', rounded(.231,.017,zt-.049,b=.005), loc=P, segs=32)
+    for side in (-1,1):
+        tube(g,'gold',[P+V((.205,side*.11,.12)), P+V((.12,side*.215,.02)),P+V((-.06,side*.236,.085))],.012,res=2)
     # a fine zigzag cord round the hat
     pts = []
     n = 40
@@ -432,6 +440,10 @@ def hat():
     ell(g, 'gold', o + V((0.03, 0, 0.01)), (0.01, 0.036, 0.036), u=14, v=8)
     tube(g, 'dark', [o + V((0.04, 0.022 * math.sin(a), 0.01 + 0.022 * math.cos(a))) for a in
                      (math.radians(d) for d in (-120, -60, 0, 60, 120))], 0.004, res=1, resu=3)
+    if MAJOR:
+        ell(g,'dark',P+V((.115,0,zb)),(.228,.235,.034))
+        ell(g,'white',P+V((-.09,.06,zt+.105)),(.06,.048,.148),rot=Matrix.Rotation(-.5,4,'Y'))
+        return
     # the top: a gold stalk and ball
     lathe(g, 'gold', [(0, zt - 0.01), (0.07, zt - 0.01), (0.07, zt + 0.006), (0.03, zt + 0.02), (0.022, zt + 0.06),
                       (0, zt + 0.06)], loc=P, segs=18)
@@ -452,15 +464,20 @@ def arms():
         lathe(el, 'dark', rounded(0.094, 0.024, -0.173, b=0.006, n=2), loc=E, segs=20)
         lathe(el, 'gold', rounded(0.095, 0.016, -0.19, b=0.006, n=2), loc=E, segs=20)
         # the glove: a big round mitt, a thumb on the inside, a wrist where it meets the arm
-        ell(gl, 'glove', Gp, (0.135, 0.13, 0.135), u=22, v=12)
-        ell(gl, 'glove', Gp + V((0.07, -s * 0.085, 0.03)), (0.05, 0.042, 0.064), u=12, v=8,
+        ell(gl, 'glove', Gp, (0.146, 0.136, 0.153), u=22, v=12)
+        ell(gl, 'glove', Gp + V((0.098, -s * 0.100, 0.033)), (0.068, 0.053, 0.081), u=12, v=8,
             rot=Matrix.Rotation(-s * 0.4, 4, 'X'))
-        lathe(gl, 'glove', rounded(0.072, 0.06, 0.1, b=0.02), loc=Gp, segs=18)
+        lathe(gl,'gold',rounded(.098,.016,.166,b=.004),loc=Gp,segs=20)
+        lathe(gl, 'dark', rounded(0.096, 0.075, 0.1, b=0.02), loc=Gp, segs=18)
 
 
 def plates():
     for side, s in (('left_shoulder', 1), ('right_shoulder', -1)):
         P = PIVOTS[side][1]
+        # Seated ferrule remains with the body when the pegged epaulette detaches.
+        ell('body','dark',P+V((0,-s*.079,0)),(.078,.037,.064))
+        ell('body','gold',P+V((0,-s*.053,0)),(.045,.031,.038))
+        lathe(side,'gold',rounded(.032,.073,-.071,b=.006),loc=P,axis='Y')
         # a knurled gold pad over the top of the shoulder (the reference's epaulette), a little in from the pivot
         lathe(side, 'gold', rounded(0.11, 0.135, -0.055, b=0.035), loc=P + V((0, -s * 0.035, 0)), segs=36,
               sx=1.12, sy=1.0, ribs=18, rib_depth=0.05)
@@ -669,12 +686,12 @@ def shots():
     render('face', 700, 700)
     # the stances, as the scene turns the pivots (the TV's camera is on three.js +z, Blender -Y)
     cam34 = ((2.4, -4.4, 1.6), (0.15, 0, 1.15))
-    # guard: shoulders 1.35, elbows 2.25, gloves together (rotation.x +-0.4), a slight lean back
+    # Guard brings the gloves to the cheeks with the lead elbow slightly higher.
     rest()
     turn('body', 0, 0, 0.08)
     for side, sg in (('L', 1), ('R', -1)):
-        turn('shoulder_' + side, sg * 0.4, 0, 1.35)
-        turn('elbow_' + side, 0, 0, 2.25)
+        turn('shoulder_' + side, sg * 0.4, 0, 1.67 if side == 'L' else 1.52)
+        turn('elbow_' + side, 0, 0, 2.04 if side == 'L' else 2.18)
     look(*cam34, lens=50)
     render('pose_guard', 800, 1000)
     # punch: the left jab at full reach (shoulder 0.55 + 1.42, elbow 0.05), the right held ready; leaning in
@@ -682,17 +699,17 @@ def shots():
     turn('body', 0, 0, -0.16)
     turn('shoulder_L', 0.12, 0, 0.55 + 1.42)
     turn('elbow_L', 0, 0, 0.05)
-    turn('shoulder_R', -0.12, 0, 0.55)
-    turn('elbow_R', 0, 0, 1.55)
+    turn('shoulder_R', -0.12, 0, -0.13)
+    turn('elbow_R', 0, 0, 1.01)
     render('pose_punch', 800, 1000)
     # a haymaker wound back: the right glove swollen, the key turned
     rest()
-    turn('body', 0, 0.5, 0.2)
-    turn('shoulder_R', -0.12, 0, -0.6)
-    turn('elbow_R', 0, 0, 0.55)
-    O['glove_R'].scale = (1.45, 1.45, 1.45)
-    turn('shoulder_L', 0.4, 0, 1.35)
-    turn('elbow_L', 0, 0, 2.25)
+    turn('body', 0, -0.48, 0.27)
+    turn('shoulder_R', -0.12, 0, -2.08)
+    turn('elbow_R', 0, 0, 1.44)
+    O['glove_R'].scale = (1.34, 1.34, 1.34)
+    turn('shoulder_L', 0.12, 0, 0.33)
+    turn('elbow_L', 0, 0, 1.39)
     turn('key', 1.2)
     look((-1.0, -4.8, 1.7), (0, 0, 1.15), lens=50)
     render('pose_haymaker', 800, 1000)

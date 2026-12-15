@@ -3,7 +3,7 @@
 // game's sticker art. Everything they do is read from the room's view each frame (a punch from its
 // start and landing times, a guard, a flinch): the scene decides nothing. A part the view says is
 // lost is knocked off and flies; the head goes last and furthest.
-import { armOut, keySpeed, reachAt, SHOULDER_PER_REACH, windmill, windUp } from './fx';
+import { followThrough, heavyPose, smooth, keySpeed, reachAt, SHOULDER_PER_REACH, windUp } from './fx';
 import { buildArena } from './arena3d';
 import * as THREE from 'three';
 import { addTown } from '../winterTown';
@@ -14,7 +14,7 @@ import type { RobotFighterView, RobotView } from '../../core/minigames/robots/vi
 
 import { at, ball, box, cyl, ease, GLOVE, GOLD, INK, piece, SNOW, STEEL, barrel } from '../toon3d';
 import { inkHull, SHADES, SOFT, toonModel } from '../toonModel';
-import { COAT_MATERIAL, NUTCRACKER_URL, robotNodes, SOFT_MATERIALS, inkless } from './nodes';
+import { COAT_MATERIAL, DRUM_MAJOR_URL, NUTCRACKER_URL, robotNodes, SOFT_MATERIALS, inkless } from './nodes';
 
 interface Arm { shoulder: THREE.Object3D; elbow: THREE.Object3D; glove: THREE.Object3D }
 interface Robot {
@@ -118,7 +118,7 @@ function buildRobot(color: number): Robot {
 }
 
 /** The modelled fighter (a .glb made in Blender: tools/art/knockout), loaded once for both robots. */
-let nutcracker: Promise<GLTF> | null = null;
+const fightersByUrl = new Map<string, Promise<GLTF>>();
 const MODEL_INK = inkHull(0.014, INK);
 
 /** One robot from the modelled fighter: a copy of the model, its own materials in the house look (the coat in `color`,
@@ -163,6 +163,7 @@ export function createRobotScene(canvas: HTMLCanvasElement): RobotScene {
   const sun = new THREE.DirectionalLight(0xfff1d8, 2);
   sun.position.set(2.5, 6, 4);
   sun.castShadow = true;
+  sun.shadow.intensity = .62;
   sun.shadow.mapSize.set(1024, 1024);
   Object.assign(sun.shadow.camera, { left: -4, right: 4, top: 4, bottom: -2, near: 1, far: 16 });
   scene.add(sun);
@@ -209,11 +210,12 @@ export function createRobotScene(canvas: HTMLCanvasElement): RobotScene {
   let disposed = false;
   addTown(scene, 0, () => disposed);
   // the modelled fighters take the shapes' places once the model is in (until then, or if it cannot be had, the shapes fight)
-  nutcracker ||= new GLTFLoader().loadAsync(NUTCRACKER_URL);
-  nutcracker.then((gltf) => {
-    if (disposed) return;
-    ([0, 1] as const).forEach((i) => {
-      const old = robots[i], next = modelledRobot(gltf, i === 0 ? 0xff3366 : 0x18b88a);
+  ([0, 1] as const).forEach(i => {
+    const url = i === 0 ? NUTCRACKER_URL : DRUM_MAJOR_URL;
+    if (!fightersByUrl.has(url)) fightersByUrl.set(url, new GLTFLoader().loadAsync(url));
+    fightersByUrl.get(url)!.then(model => {
+      if (disposed) return;
+      const old = robots[i], next = modelledRobot(model, i === 0 ? 0xff3366 : 0x18b88a);
       if (!next) return;
       // carry on where the shapes were: the same place, pose and losses
       next.root.position.copy(old.root.position); next.root.rotation.copy(old.root.rotation);
@@ -222,9 +224,9 @@ export function createRobotScene(canvas: HTMLCanvasElement): RobotScene {
       scene.remove(old.root);
       scene.add(next.root);
       robots[i] = next;
-    });
-    tinted = ['', ''];                                                               // (the next frame colours the new coats)
-  }).catch(() => { nutcracker = null; });                                              // the shapes stay; a later scene tries again
+      tinted[i] = '';
+    }).catch(() => fightersByUrl.delete(url));
+  });
 
   const loose: Loose[] = [];
   const sparks: Spark[] = [];
@@ -283,26 +285,37 @@ export function createRobotScene(canvas: HTMLCanvasElement): RobotScene {
     return reachAt(p, now);
   }
 
+  const lastHeavy = new WeakMap<Robot, number>();
   function pose(r: Robot, f: RobotFighterView, i: 0 | 1, side: 0 | 1, now: number, dt: number, t: number, stage: RobotView['stage'], won: boolean) {
     const busy = f.busy && f.busyUntil > now ? f.busy : undefined;
     const down = f.health <= 0;
     const dodging = !!f.dodge && now < f.dodge.until;
     // a haymaker being wound up: the whole toy shows it (it is the only warning the other player gets): it rocks back
-    // and turns its shoulder away, the arm goes once round like a windmill, the glove swells, the key in its back races
+    // and turns its shoulder away, the elbow draws back and the glove pauses, the glove swells, the key in its back races
     const { wind, thrown } = windUp(f.punch, now);
+    const heavy = f.punch?.kind === 'heavy' ? f.punch : undefined;
+    if (heavy) lastHeavy.set(r, heavy.lands);
+    if (stage !== 'fighting' || down || f.guard || dodging || (f.punch && !heavy) || busy === 'flinch') lastHeavy.delete(r);
+    const sinceImpact = now - (lastHeavy.get(r) ?? -Infinity);
+    const u = heavy ? Math.max(0, Math.min(1, (now-heavy.at)/(heavy.lands-heavy.at))) : 0;
+    const { coil, arm, drive } = heavyPose(u);
+    // Visual follow-through uses the last scheduled impact, even when the next
+    // room snapshot has already cleared the punch. The room controls recovery.
+    const follow = heavy ? 0 : followThrough(sinceImpact, busy === 'whiff');
+    const extension = heavy ? drive : follow;
     const sm = wind * wind * (3 - 2 * wind);                                  // (eased at both ends: nothing starts or stops with a jerk)
-    r.twist = ease(r.twist, f.punch?.kind === 'heavy' ? (thrown ? -0.3 : 0.5 * sm) : 0, dt, thrown ? 18 : 16);
+    r.twist = ease(r.twist, f.punch?.kind === 'heavy' ? (-.48*coil + .67*smooth((u-.68)/.30)) : 0, dt, thrown ? 18 : 16);
     r.body.rotation.y = r.twist;
-    r.swell = ease(r.swell, f.punch?.kind === 'heavy' ? 1 + 0.55 * sm : 1, dt, 14);
+    r.swell = ease(r.swell, f.punch?.kind === 'heavy' ? 1 + 0.34 * sm : 1 + .34 * follow, dt, 14);
     r.arms.R.glove.scale.setScalar(r.swell);
     r.keyTurn += dt * keySpeed(wind, down);
     // lean: back when hit, right back for a dodge, forward into a punch and stumbling after a miss, flat when the head is gone
     const wantLean = down ? -1.15 : dodging ? -0.62 : busy === 'flinch' ? -0.38 : busy === 'whiff' ? 0.5 : busy === 'guard_break' ? 0.3
-      : f.punch ? (f.punch.kind === 'heavy' ? (thrown ? 0.34 : -0.2 * sm) : 0.16) : f.guard ? -0.08 : 0;
+      : f.punch ? (f.punch.kind === 'heavy' ? (-.27*coil + .64*smooth((u-.66)/.34)) : 0.16) : f.guard ? -0.08 : 0;
     r.lean = ease(r.lean, wantLean, dt, busy === 'flinch' || dodging ? 26 : 12);
     r.body.rotation.z = -r.lean;
     r.body.position.y = 0.52 + (down ? -0.02 : Math.sin(t * 3.2 + i * 1.7) * 0.018);
-    const step = Math.max(0, r.reach.L, r.reach.R) * LUNGE - Math.max(0, -r.lean) * 0.3;        // in with a punch, back when hit
+    const step = Math.max(extension * (LUNGE + .18), (heavy || follow ? r.reach.L : Math.max(r.reach.L, r.reach.R)) * LUNGE, 0) - Math.max(0, -r.lean) * 0.3;        // in with a punch, back when hit
     // its side of the ring this round (they change over between rounds: it walks across, round the other one)
     const st = stand[i];
     const want = side === 0 ? -GAP : GAP, facing = side === 0 ? -TURN : Math.PI + TURN, ms = t * 1000;
@@ -336,12 +349,23 @@ export function createRobotScene(canvas: HTMLCanvasElement): RobotScene {
       const reach = r.reach[hand];
       const drop = busy === 'guard_break' || down || (busy === 'whiff' && !f.punch) ? 1 : 0;
       // shoulder swings forward (towards +x is a rotation about z); the elbow straightens as the punch goes out
-      const ready = 0.55;                                                               // fists up, the fighting stance
-      let sh = ready + reach * SHOULDER_PER_REACH, el = 1.55 - Math.max(0, reach) * 1.5 + Math.max(0, -reach) * 0.5;
-      sh = sh * (1 - r.guardAmt) + 1.35 * r.guardAmt;
-      el = el * (1 - r.guardAmt) + 2.25 * r.guardAmt;
+      const rear = hand === 'R';
+      const atRest = 1 - Math.min(1, Math.abs(reach));
+      const ready = 0.55 - (rear ? .68 : .22) * atRest;                                                               // fists up, the fighting stance
+      let sh = ready + reach * SHOULDER_PER_REACH, el = 1.55 - (rear ? .54 : .16) * atRest - Math.max(0, reach) * 1.5 + Math.max(0, -reach) * 0.5;
+      sh = sh * (1 - r.guardAmt) + (rear ? 1.52 : 1.67) * r.guardAmt;
+      el = el * (1 - r.guardAmt) + (rear ? 2.18 : 2.04) * r.guardAmt;
       sh = sh * (1 - drop) + 0.05 * drop; el = el * (1 - drop) + 0.15 * drop;
-      if (hand === 'R' && !thrown && wind > 0) { const out = armOut(wind); sh += windmill(wind); el = el * (1 - out) + 0.55 * out; }   // round it goes, the arm nearly straight at the top
+      if (rear && heavy) {
+        sh = -.13 - 1.95*arm + 4.05*drive;
+        el = 1.01 + .43*arm - 1.39*drive + .73*Math.sin(Math.PI*drive);
+        r.reach.R = drive;
+      }
+      if (rear && follow > 0) {
+        sh = sh*(1-follow) + 1.97*follow;
+        el = el*(1-follow) + .05*follow;
+        r.reach.R = 0;
+      }
       if (cheer) { sh = 2.9 + Math.sin(t * 8 + (hand === 'L' ? 0 : 1.6)) * 0.12; el = 0.3; }
       a.shoulder.rotation.z = sh;
       a.elbow.rotation.z = el;
@@ -376,7 +400,7 @@ export function createRobotScene(canvas: HTMLCanvasElement): RobotScene {
       if (e.n <= seenEvent) continue;
       const hitSeat = e.by === 0 ? 1 : 0, hitSide = hitSeat === view.left ? 0 : 1, x = (hitSide === 0 ? -1 : 1) * (GAP - 0.42);
       if (e.kind === 'hit' || e.kind === 'counter' || e.kind === 'smash') cheer = Math.max(cheer, e.kind === 'hit' ? 0.7 : 1);
-      if (e.kind === 'hit') { burst(x, 1.75, 0xffe27a, 9, 3); shake = Math.max(shake, 0.12); }
+      if (e.kind === 'hit') { burst(x, 1.88, 0xffe27a, 7, 3); shake = Math.max(shake, 0.12); }
       else if (e.kind === 'counter') { burst(x, 1.75, 0xff5a4a, 16, 4.2); shake = Math.max(shake, 0.25); }
       else if (e.kind === 'blocked') burst(x * 0.5, 1.6, 0xc9d2de, 6, 2);
       else if (e.kind === 'smash') { burst(x * 0.6, 1.6, 0xffffff, 14, 3.6); burst(x, 1.7, 0xffe27a, 6, 2.6); shake = Math.max(shake, 0.22); }

@@ -22,6 +22,8 @@ test('Nutcracker Knockout: phones are controllers, the room lands the punches, p
     const p = await H.playersByName(r.roomCode);
 
     // the host starts it in the lab for Alice and Bob; Charlie is at the table but not in the fight
+    const models = Promise.all(['nutcracker', 'drum-major'].map(name =>
+      tv.waitForResponse(res => res.url().endsWith('/art/knockout/' + name + '.glb') && res.ok())));
     await H.labStart(r.host, 'nutcracker_knockout', { without: ['Charlie'] });
     await expect(tv.getByTestId('robot-stage')).toBeVisible();
     await expect(tv.getByTestId('robot-splash')).toHaveText('Round 1');
@@ -64,6 +66,7 @@ test('Nutcracker Knockout: phones are controllers, the room lands the punches, p
     const watcher = NAMES.find((n) => p[n].id !== first && p[n].id !== second);
     if (watcher) { await expect(pages[watcher].getByTestId('robot-card')).toContainText('Watch the shared screen'); await expect(pages[watcher].getByTestId('robot-card')).toHaveClass(/(^| )ap( |$)/); if (process.env.NK_SHOTS) await pages[watcher].screenshot({ path: `${process.env.NK_SHOTS}/watcher.png` }); }   // the same full-screen frame as the players
     await tv.waitForTimeout(1200);                                  // the 3D scene has loaded and drawn
+    await models;
     await shot(tv, 'intro');
 
     await dueNow(r.roomCode);                                       // the bell

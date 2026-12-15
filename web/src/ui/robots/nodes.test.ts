@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { PARTS } from '../../core/minigames/robots/robots';
-import { inkless, NUTCRACKER_URL, PART_NODES, PIVOT_NODES, robotNodes } from './nodes';
+import { inkless, DRUM_MAJOR_URL, NUTCRACKER_URL, PART_NODES, PIVOT_NODES, robotNodes } from './nodes';
 
 const ALL = [
   PIVOT_NODES.root, PIVOT_NODES.body, PIVOT_NODES.head, PIVOT_NODES.key,
@@ -25,8 +25,8 @@ describe('Knockout: the modelled fighter is found by node name', () => {
 });
 
 /** The nodes of the .glb the scene loads: each named node's parent and local position (three.js units). */
-function glbNodes(): Map<string, { parent: string | null; t: number[] }> {
-  const b = readFileSync(join(__dirname, '../../../public', NUTCRACKER_URL));
+function glbNodes(url: string): Map<string, { parent: string | null; t: number[] }> {
+  const b = readFileSync(join(__dirname, '../../../public', url));
   const len = b.readUInt32LE(12);
   const json = JSON.parse(b.subarray(20, 20 + len).toString('utf8')) as { nodes: { name: string; translation?: number[]; children?: number[]; rotation?: number[] }[] };
   const out = new Map<string, { parent: string | null; t: number[] }>();
@@ -46,8 +46,8 @@ describe('Knockout: the model file has the pivots where the robot built from sha
     ['elbow_L', 'shoulder_L', [0, -0.3, 0]], ['elbow_R', 'shoulder_R', [0, -0.3, 0]],
     ['glove_L', 'elbow_L', [0, -0.34, 0]], ['glove_R', 'elbow_R', [0, -0.34, 0]],
   ];
-  it('names every node the scene turns, under the same parent, at the same point', () => {
-    const got = glbNodes();
+  it.each([NUTCRACKER_URL, DRUM_MAJOR_URL])('%s has every pivot under its expected parent and at its expected position', url => {
+    const got = glbNodes(url);
     for (const name of ALL) expect(got.has(name), name).toBe(true);
     for (const [name, parent, t] of WANT) {
       const n = got.get(name)!;

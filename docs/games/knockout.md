@@ -1,5 +1,7 @@
 # Nutcracker Knockout
 
+The guardsman wears a tall black hat and the drum major wears a short plumed cap. At rest the rear glove sits low. A block brings both gloves up to the cheeks. The haymaker draws the elbow back, steps into contact and returns more slowly on a miss.
+
 The two duelists each drive a wind-up robot on the TV from their phone: a quick jab, a slow haymaker, hold to block, tap to dodge. Blows knock parts off, the head goes last, and the first to win two rounds wins the duel. It supports `direct_duel` only (`supportedModes` in `web/src/core/minigames/robots/robots.ts`), so everyone else at the table watches the TV.
 
 Game id: `nutcracker_knockout`. The room is the referee: a phone says what was pressed, `web/src/core/minigames/engines/fight.ts` decides what it did.
@@ -37,9 +39,9 @@ The two robots change sides of the ring every round (`left`, `leftFor`). The dec
 | `web/src/host/RobotStage.tsx` | The TV: corners with names, round pips, health bars, parts strip, clock, the big words, sounds |
 | `web/src/ui/robots/scene3d.ts` | The 3D ring and the robots (three.js, loaded with a dynamic import when the game is on). The robots are built from shapes until the modelled nutcracker has loaded, then swapped in place; a failed load keeps the shapes |
 | `web/src/ui/robots/nodes.ts` | The modelled nutcracker's node names, the pivots both robots share, and `inkless` (the face's details get no outline) |
-| `web/public/art/knockout/nutcracker.glb`, `tools/art/knockout/nutcracker.py` | The modelled nutcracker and the Blender script that makes it from its ComfyUI reference (`tools/art/knockout/compare.py` sets the renders beside it) |
+| `web/public/art/knockout/nutcracker.glb`, `tools/art/knockout/nutcracker.py` | The guardsman, its drum major counterpart (`web/public/art/knockout/drum-major.glb`) and the Blender script that makes it from its ComfyUI reference (`tools/art/knockout/compare.py` sets the renders beside it) |
 | `web/src/ui/robots/arena3d.ts` | The quiet arena round the ring: dim crowd, two trees, warm lights |
-| `web/src/ui/robots/fx.ts` | Pure sums for the haymaker wind-up (`windUp`, `windmill`, `reachAt`, `keySpeed`) |
+| `web/src/ui/robots/fx.ts` | Pure sums for the haymaker wind-up (`windUp`, `heavyPose`, `reachAt`, `keySpeed`) |
 | `web/src/ui/robots/look.ts` | Robot colours, part names, the words for each busy state (no three.js) |
 | `web/src/ui/toon3d.ts` | The flat toon look and ink outline shared with Mecha Santa |
 | `web/src/ui/useScene3d.ts` | Mounts a three.js scene on a canvas and reports when WebGL is missing |
@@ -100,7 +102,7 @@ Habits are tested against each other in `fight.test.ts`: mashing jabs loses to b
 ## Design rules
 
 - Every move has an answer. A jab loses to a guard, a haymaker to a dodge or a jab, a guard to a haymaker, a dodge to a timed jab. Keep the habit tests passing.
-- A phone never says what to press. It says what happened to the robot ("Blocked! You are open", "Your hat is loose"). The haymaker wind-up on the TV is the only warning, so it is a show (the arm goes once round, the glove swells, the key races).
+- A phone never says what to press. It says what happened to the robot ("Blocked! You are open", "Your hat is loose"). The haymaker wind-up on the TV is the only warning, so it is a show (the shoulder turns and the elbow draws back, the glove swells, the key races).
 - Nothing in the arena may compete with the robots: a dim, still crowd that moves only when a blow lands, plain trees, one warm light colour. A brighter, busier arena read as too busy.
 - Eyes on the TV, thumbs on the phone: four large pads, no text to read mid-fight.
 - The fighters swap sides every round so neither keeps the side their thumbs prefer; the pads follow the robot's side.
@@ -120,6 +122,6 @@ The match goes to the first to `roundsToWin` rounds. If rounds are level, the on
 | --- | --- |
 | `web/src/core/minigames/robots/robots.test.ts` | Bell and intro, duelists only, three blows a part and the head last, haymaker takes a whole part, block and dodge in the view without a new message, a round is not over in a handful of blows, sides swap and the decider is tossed, best of three, sudden death, no punches goes to the host, a late punch changes nothing, pause, settings limits, duel-game start with six at the table, simulated hands play a whole match |
 | `web/src/core/minigames/engines/fight.test.ts` | Each rule of the engine and the habit matchups above |
-| `web/src/ui/robots/fx.test.ts` | The wind-up runs 0 to 1, the arm goes round once with no jump, the shoulder only turns one way |
+| `web/src/ui/robots/fx.test.ts` | The wind-up runs 0 to 1, the loaded pose holds, the glove extends at impact and comes back more slowly after a miss |
 | `web/src/ui/robots/arena3d.test.ts` | The crowd sits behind the ring, never on the camera side |
 | `e2e/robots.spec.js` | Phones as controllers, the room lands the punches, parts come off, the head last |
