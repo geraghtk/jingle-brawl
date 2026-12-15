@@ -6,6 +6,12 @@ marked as such. The product was renamed YuleDuel on 2026-11-23 (the repo folder 
 
 ## 2026-12-15
 
+- Elf Tower Wars on the phone: a button for each launcher in place of Switch, and the pad in five labelled groups (Kevin: "three independent buttons", laid out "by category": Move, Launcher, Big hit, Send toys, Upgrade). The simulated hand goes straight to the launcher it wants.
+
+- Elf Tower Wars opens gently (Kevin, as a new player: "things are happening really quickly before I get familiar with the controls"): the first wave 8 s in, one soldier in each of the first two waves. A team one short always plays with its bot helper (Kevin: "let's remove 'play one short'"), after simulated short teams could not be levelled by one setting of their boost.
+
+- The landing page's Try a Duel button sparkles once as the page settles (Kevin's idea).
+
 - Try a Duel pairs a phone with a shared screen for nine Game Lab games against bots. Its first screen says how in four steps (Kevin: the button "should take you to a new screen that instructs how to do it"), the landing page's button is an outline beside Host a game with "Nothing to install." kept (Kevin: "I liked the old tag line"), and the privacy page lists the practice seat a phone keeps.
 
 - The Play anywhere guide lists seven ways to show the shared screen with no delay (a big tablet, a laptop, a monitor, a smart TV's own browser, a computer on HDMI, a projector, a tablet with an HDMI adapter) and warns against casting and mirroring, which send the picture late (Kevin found it casting to his TV). The host console's card says the same.

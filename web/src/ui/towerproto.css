@@ -36,7 +36,12 @@
 .tp-mine { flex: none; display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 14px; background: #fff; box-shadow: 0 0 0 2px #1d2a3a; font: 800 15px/1.2 var(--f6-disp, system-ui); white-space: nowrap; }
 .tp-mine-purse { display: inline-flex; align-items: center; gap: 6px; font-size: 20px; font-variant-numeric: tabular-nums; }
 .tp-mine-purse i { width: 18px; height: 18px; border-radius: 50%; background: #ffc21a; box-shadow: 0 0 0 2px #1d2a3a; }
-.tp-pad { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: minmax(56px, 1fr); gap: 8px; }
+/* five groups, each a row under its own small label: Move, Launcher, Big hit, Send toys, Upgrade */
+.tp-pad { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; }
+.tp-group { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr; grid-template-rows: auto minmax(56px, 1fr); gap: 3px 8px; }
+.tp-group.two { grid-template-columns: 1fr 1fr; }
+.tp-group.three { grid-template-columns: 1fr 1fr 1fr; }
+.tp-group > i { grid-column: 1 / -1; font: 800 11px/1 var(--f6-disp, system-ui); font-style: normal; letter-spacing: .08em; text-transform: uppercase; color: #4a566a; padding-left: 4px; }
 .tp-btn { position: relative; min-height: 56px; border: 0; border-radius: 16px; padding: 6px 10px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; background: #fff; color: #1d2a3a; box-shadow: 0 0 0 2px #1d2a3a, 0 4px 0 #1d2a3a; font-family: var(--f6-disp, system-ui); cursor: pointer; touch-action: manipulation; }
 .tp-btn b { font-size: clamp(17px, 5.2vw, 22px); font-weight: 900; line-height: 1.1; }
 .tp-btn small { font-size: 12px; font-weight: 700; opacity: .7; text-align: center; line-height: 1.15; }
@@ -44,9 +49,11 @@
 .tp-btn:disabled { opacity: .42; box-shadow: 0 0 0 2px #1d2a3a; cursor: default; }
 .tp-btn.hop { background: var(--team); color: #fff; }
 .tp-btn.big { background: #ffc21a; }
-.tp-btn.level { grid-column: 1 / -1; }
+.tp-btn.weapon { padding: 6px 4px; }
+.tp-btn.weapon b { font-size: clamp(15px, 4.6vw, 20px); }
+.tp-btn.weapon.on:disabled { opacity: 1; background: #1d2a3a; color: #fff; box-shadow: 0 0 0 2px #1d2a3a; transform: translateY(3px); }
 .tp-cost { position: absolute; right: 8px; top: 6px; min-width: 24px; height: 24px; padding: 0 6px; box-sizing: border-box; border-radius: 999px; display: grid; place-items: center; background: #ffc21a; box-shadow: 0 0 0 2px #1d2a3a; font: 900 13px/1 var(--f6-disp, system-ui); color: #1d2a3a; }
-@media (max-height: 640px) { .tp-pad { gap: 6px; } .tp-btn small { display: none; } .tp-mine { padding: 6px 10px; font-size: 14px; } }
+@media (max-height: 640px) { .tp-pad { gap: 6px; } .tp-group > i { display: none; } .tp-group { grid-template-rows: minmax(56px, 1fr); } .tp-btn small { display: none; } .tp-mine { padding: 6px 10px; font-size: 14px; } }
 
 /* ---- Santa's village (host/VillageField.tsx). The painted map is the whole 16:9 picture, the top bar floats
    over its sky; everything on it is sized in the map's units (--u: 192 across). */

@@ -84,6 +84,9 @@ export interface GameDefinition<C = unknown, S = unknown, A = unknown> {
   /** At a table bigger than `maxPlayers`, a duel is this many rounds at most, each with a new crew (the duelists
    *  stay): the first to win more than half takes the duel (core/duelgame.ts: afterArena). */
   bestOf?: number;
+  /** A team one short always plays with its bot: its captain is not offered playing one short (runtime.ts: `arenaFill`).
+   *  For a game that is not level between teams of different sizes. */
+  alwaysFill?: boolean;
   /** Its free-for-all gives every player a score, so it can settle a tied bid between any number (core/tiegame.ts). */
   ranksAll?: boolean;
   /** A prototype: not one of the registered games (`registered()` leaves it out, so Setup, the wheel, the duel lists and

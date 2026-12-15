@@ -1,6 +1,6 @@
 # Elf Tower Wars
 
-"You are the tower." One street winds through Santa's village between the two teams' Christmas trees. Wind-up toys of both teams march at the other tree to take the presents from under it; where two meet they bump, then get past each other. Every player is an elf with a launcher on a post beside the street, on their own team's half, and throws by themselves at toys in range. There is no plan phase, no round and no turn: waves never stop and each is sturdier. The phone is a pad of seven buttons that never move, and never says when to press.
+"You are the tower." One street winds through Santa's village between the two teams' Christmas trees. Wind-up toys of both teams march at the other tree to take the presents from under it; where two meet they bump, then get past each other. Every player is an elf with a launcher on a post beside the street, on their own team's half, and throws by themselves at toys in range. There is no plan phase, no round and no turn: waves never stop and each is sturdier. The phone is a pad of nine buttons that never move, in five labelled groups, and never says when to press.
 
 Game id: `elf_tower_wars`. It supports `captain_teams` only: the two duelists captain, `web/src/core/minigames/engines/teams.ts` deals everyone else, and a short team's fill-in bot is one more elf. The teams read "Red elves" (side 0, team A) and "Green elves" (side 1, team B) on every screen (`TEAM_NAMES` in `view.ts`). It holds 8 (`maxPlayers`, four a side) with `bestOf` 3: at a bigger table it is a best of three with a new crew each round, as Mecha Santa Mayhem and the Conveyor are.
 
@@ -8,22 +8,22 @@ Game id: `elf_tower_wars`. It supports `captain_teams` only: the two duelists ca
 
 - **Presents.** Each team has 10 (`lives`). A toy that reaches a tree takes one; a brute takes 3 (`leak`). A team with none left loses at once.
 - **The end.** A game ends when a tree has no presents left. There is no round clock: waves get sturdier until a tree is empty. A long stop (`bellMs`, 300 s) is one no game should reach: the team with more presents wins. Level then is sudden death (`stage` becomes `sudden`): play goes on and the next present taken decides. 30 s later (`suddenMs`) it is called off: whoever stopped more toys wins; as many stopped, the team whose elves hit the toys harder (their throws, not the toys' bumps); dead level is `requires_tiebreaker` (the host decides). Two trees emptied in the same moment are settled the same way: the team that lost more loses, then toys stopped, then the harder hitters. The clock on the shared screen and the phone shows seconds only in the last 20 s before the long stop; sudden death is labelled.
-- **Waves.** One every 9 s (`waveMs`), the first 2 s in (`firstWaveMs`). Each wave both teams' toys set out from their own tree at the other. What a wave is made of follows from the game's seed (`waveOf`), the same for both teams: soldiers (two, and one more every third wave), from wave 3 sometimes four mice, every fourth wave a brute. Every wave is 25% sturdier than the first (`toughen`). A bigger table meets sturdier toys, not more of them (`crowd`: the bigger team's size over two).
+- **Waves.** One every 9 s (`waveMs`), the first 8 s in (`firstWaveMs`), so a new player has time to find their elf and look at the pad. Each wave both teams' toys set out from their own tree at the other. What a wave is made of follows from the game's seed (`waveOf`), the same for both teams: soldiers (one in each of the first two waves, a gentle opening; then three, and one more every third wave), from wave 3 sometimes four mice, every fourth wave a brute. Every wave is 25% sturdier than the first (`toughen`). A bigger table meets sturdier toys, not more of them (`crowd`: the bigger team's size over two).
 - **Elves.** Every player stands on one of their team's 8 posts (`posts`), along the team's own half of the street; the first reaches the middle, where two waves meet. Two never share one. An elf throws at the toy furthest along within its range (`range`, 0.1 of the street) without anyone pressing anything.
-- **A smaller team throws harder**: by the bigger team's size over its own (`power`, `smallPower`; `evenUp` 1 is all of that).
+- **A team one short always has its bot** (`alwaysFill` on the definition): its captain is not offered playing one short, because the game is not level between teams of different sizes. The engine still makes a smaller team throw harder, by the bigger team's size over its own (`power`, `smallPower`; `evenUp` 1 is all of that), but no game is dealt uneven teams.
 - **Coins.** Each player has a purse of their own (`purse`, 4 to start). A stopped toy pays its bounty, shared evenly between the members of the team who are here (`active`); a dropped phone's share goes to its teammates. Every member also earns 2 a wave (`trickle`). A toy that a player paid for pays no bounty, and neither does a toy no elf ever hit (one that fell in a bump with another toy).
 
-The seven buttons (an action is checked by the room; a phone only says what was pressed):
+The nine buttons, in the pad's five groups, top to bottom: Move, Launcher, Big hit, Send toys, Upgrade (an action is checked by the room; a phone only says what was pressed):
 
 | Button | Action | What it does |
 | --- | --- | --- |
 | Hop back, Hop forward | `{ kind: 'hop', dir }` | The elf runs to the next free post that way, past an occupied one: back toward the team's own tree, or forward toward the middle. It does not throw for 1 s (`hopMs`). |
-| Switch | `{ kind: 'switch' }` | Snowball, cannon, frost, and round again. Free; no throwing for 1.5 s (`switchMs`). |
+| Snowball, Cannon, Frost | `{ kind: 'switch', to }` | Straight to that launcher. The one in hand is marked and cannot be pressed. Free; no throwing for 1.5 s (`switchMs`). (`{ kind: 'switch' }` with no `to` is the next launcher round; no button sends it.) |
 | Big One | `{ kind: 'big' }` | A charged shot at the toy furthest along within 1.5 ranges: 12 for each level. Ready again after 6 s (`bigMs`). With nothing in reach it is thrown away and charges again all the same. |
 | Send swarm, Send brute | `{ kind: 'send', unit }` | Pays from the presser's own purse for toys that set out with the team's own next wave: four mice for 8, a brute for 11. At most 6 groups a team wait for one wave (`maxQueue`). |
 | Level up | `{ kind: 'level' }` | Pays 10, then 18, from the presser's own purse. Each level is half as hard again; three is the top. A frost launcher reaches further instead. |
 
-The launchers: the snowball hurts one toy (5 a second). The cannon hurts less (3 a second) and everything within 0.05 of its target too, so it is for a pack of mice. The frost hurts nothing and halves the pace of toys in range, so it is for a brute someone else is hurting.
+The launchers: the snowball hurts one toy (5 a second). The cannon hurts less (2.8 a second) and everything within 0.05 of its target too, so it is for a pack of mice. The frost hurts nothing and halves the pace of toys in range, so it is for a brute someone else is hurting.
 
 Two toys of opposite teams that meet bump, one against one (`pairs`): they stand and knock each other about for 0.9 s (`bumpMs`), then step round each other and walk on. A toy bumps once (`done`): after its bump it keeps to its own side of the street and walks past every toy it meets, so a wave gets through a wave in a couple of seconds instead of every toy stopping for every toy. A sturdier toy hits as much harder, so two of a kind come out of a bump the same and a brute barges through a mouse. Presents are taken at the trees and nowhere else. (The engine has a rule for fighting over the street itself: as a wave ends, the team whose toys got further along it takes a present, `street`, `streetWinner`, `STREET_RULE`. The game does not play it.)
 
@@ -33,7 +33,7 @@ At a relaxed pace (`RELAXED` in `web/src/core/minigames/pace.ts`) every toy walk
 
 ## Numbers
 
-`ProtoConfig` in `web/src/core/minigames/towerproto/towerproto.ts` (game version `4`); the street's numbers are `rules`, a `PathParams` (`CLASH_PATHS` in `web/src/core/minigames/engines/paths.ts`, rules version `3`).
+`ProtoConfig` in `web/src/core/minigames/towerproto/towerproto.ts` (game version `5`); the street's numbers are `rules`, a `PathParams` (`CLASH_PATHS` in `web/src/core/minigames/engines/paths.ts`, rules version `4`).
 
 | Setting | Value | |
 | --- | --- | --- |
@@ -43,7 +43,7 @@ At a relaxed pace (`RELAXED` in `web/src/core/minigames/pace.ts`) every toy walk
 | `rules.lives` | 10 | Presents a team |
 | `rules.range` | 0.1 | An elf's reach along the street, either way |
 | `rules.posts` | 8 a team | Along the team's own half, from 0.57 to 0.92 of the line its foes walk |
-| `rules.weapons` | snowball 5, cannon 3 with splash 0.05, frost slows to half | Hurt a second |
+| `rules.weapons` | snowball 5, cannon 2.8 with splash 0.05, frost slows to half | Hurt a second |
 | `rules.units.soldier` | health 12, pace 0.05, takes 1, bounty 2 | The street takes it 20 s |
 | `rules.units.mouse` | health 5, pace 0.065, takes 1, bounty 1 | Close together, so a cannon catches several |
 | `rules.units.brute` | health 40, pace 0.03, takes 3, bounty 5 | |
@@ -150,13 +150,15 @@ Gotchas:
 
 `npm run analyze:towers -- --games 200` plays it with hands that press what `offers()` says (2 v 2, 3 v 3, 4 v 4, 3 v 4, and a team that only buys toys against one that only levels up). It reports who wins by side, the median length, how games end, the presents left, the sends and levels bought, and which launcher did the hurting. `npm run analyze:towers -- --matchups` prints the table of what stops what (a toy past one tower; pinned in `towerproto-matchups.test.ts`).
 
-Games land on all nine maps, by seed; each game's result says which (`map`). With the long stop set far away, 3 against 3 over 80 games, every game ended with a tree emptied: the median game is 99 s (81 to 111) at a steady table and 105 s (90 to 117) at a family table, and even teams come out near level (48 to 53 in 100). The shares by map and by team size, and what hurt most (the launchers, the Big One, bumps), have not been measured again. A team that only buys toys loses to one that only levels up three times in four (not measured again). What the simulator finds wrong is a `WANTED` test in the balance files (and in `ROADMAP.md`).
+Games land on all nine maps, by seed; each game's result says which (`map`). Over 150 games a size, every game ends with a tree emptied, the median game is about 112 to 115 s at two, three and four a side, and even teams come out level (47 to 51 in 100). The lengths at a family table, the shares by map, and what hurt most beyond the launchers' shares have not been measured again. A team that only buys toys loses to one that only levels up three times in four (not measured again). What the simulator finds wrong is a `WANTED` test in the balance files (and in `ROADMAP.md`).
 
 ## Design rules
 
-- Eyes on the shared screen: the phone is the same seven buttons all game and never says when to press; the elf throws by itself.
+- Eyes on the shared screen: the phone is the same nine buttons all game and never says when to press; the elf throws by itself.
 - No plan phase and no rounds: the waves never stop, so the street is always moving.
-- A bigger table meets sturdier toys, not more of them, and a smaller team throws harder: a crowd of toys was easy for four and hopeless for two.
+- A bigger table meets sturdier toys, not more of them: a crowd of toys was easy for four and hopeless for two.
+- A short team always plays with its bot: simulated teams playing one short won anywhere from 3 to 7 games in 10 depending on the sizes, and no one setting of the smaller team's boost levelled them all.
+- The opening is gentle (a late first wave, one soldier twice): a new player needs a few seconds and an easy target to learn the pad.
 - A toy bumps once and then walks past: when every toy stopped for every toy, the middle of the street jammed.
 - A toy that a player paid for pays no bounty: with a bounty every purchase funded the next.
 - A game never moves chips or gifts: the result recommends rewards and `handoff()` applies them.

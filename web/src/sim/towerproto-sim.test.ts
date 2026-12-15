@@ -8,7 +8,7 @@ describe('Elf Tower Wars played by bots', () => {
     for (const seed of [1]) {
       const g = protoGame(sizes, seed);
       expect(g.ended, `${sizes} seed ${seed}: ${g.reason}`).toBe(true);
-      expect(g.ms).toBeLessThanOrEqual(120_100);                       // the bell at 90 s, sudden death 30 s more
+      expect(g.ms).toBeLessThanOrEqual(330_100);                       // the long stop at 300 s, sudden death 30 s more
       expect(g.waves).toBeGreaterThan(3);
       expect(g.presents.every((n) => n >= 0 && n <= 10)).toBe(true);
       expect(['a tree emptied', 'the bell', 'sudden death', 'called off']).toContain(endingOf(g.reason));

@@ -1,4 +1,4 @@
-// Elf Tower Wars on the runtime: every player an elf on a post, seven buttons, ten presents a team, no presents
+// Elf Tower Wars on the runtime: every player an elf on a post, nine buttons, ten presents a team, no presents
 // left loses at once, more presents at the long stop (minutes: a game ends when a tree has no presents left) wins, level there is sudden death; purses of one's own; a
 // pause does not move the field; simulated hands play; and the village's geometry the screens draw from.
 import { describe, expect, it } from 'vitest';
@@ -74,7 +74,7 @@ describe('Elf Tower Wars: the rules', () => {
     expect(def.rules).toContain('Red elves');
     expect(def.rules).toContain('Green elves');
     expect(def.rules).not.toMatch(/bell/i);                       // no round clock to tell players about
-    expect(def.version).toBe('4');
+    expect(def.version).toBe('5');
     expect((def.validateConfig({}) as { bellMs: number }).bellMs).toBe(300_000);   // a long stop, minutes, not a round
   });
 
@@ -107,6 +107,12 @@ describe('Elf Tower Wars: the rules', () => {
     g = apply(g, act(g, me, { kind: 'switch' }, NOW + 2000));
     expect(elf(g, me).weapon).toBe('cannon');
     expect(tv(g, NOW + 2000).field.shooters.find((s) => s.id === me)).toMatchObject({ weapon: 'cannon', post: elf(g, me).post });
+    // a launcher's own button: straight to it; the one in hand, or one the game does not have, is refused
+    g = apply(g, act(g, me, { kind: 'switch', to: 'snowball' }, NOW + 4000));
+    expect(elf(g, me).weapon).toBe('snowball');
+    g = apply(g, act(g, me, { kind: 'switch', to: 'frost' }, NOW + 6000));
+    expect(elf(g, me).weapon).toBe('frost');
+    for (const bad of [{ kind: 'switch', to: 'frost' }, { kind: 'switch', to: 'bazooka' }, { kind: 'switch', to: 7 }]) expect(act(g, me, bad, NOW + 8000).error, JSON.stringify(bad)).toBeDefined();
     for (const bad of [{ kind: 'hop', dir: 2 }, { kind: 'hop' }, { kind: 'build', lane: 0 }, { kind: 'send' }, { kind: 'send', unit: 'reindeer' }, null, 'big']) expect(act(g, me, bad, NOW + 2500).error, JSON.stringify(bad)).toBeDefined();
     expect(act(g, 'p9', { kind: 'big' }, NOW + 2500).error).toBeDefined();
   });
@@ -208,19 +214,19 @@ describe('Elf Tower Wars: the rules', () => {
   });
 
   it('a pause does not move the field on: the toys, the long stop and the next wave are where they were', () => {
-    let g = tick(play(4), NOW + 5000);
-    const before = tv(g, NOW + 5000);
+    let g = tick(play(4), NOW + 10_000);                                        // (the first wave sets out 8 s in)
+    const before = tv(g, NOW + 10_000);
     expect(before.field.units.length).toBeGreaterThan(0);
-    g = apply(g, arenaPause(g, NOW + 5000));
-    expect(act(g, 'p1', { kind: 'big' }, NOW + 20_000).error).toMatch(/paused/);
-    g = apply(g, arenaResume(g, NOW + 35_000));
+    g = apply(g, arenaPause(g, NOW + 10_000));
+    expect(act(g, 'p1', { kind: 'big' }, NOW + 25_000).error).toMatch(/paused/);
+    g = apply(g, arenaResume(g, NOW + 40_000));
     const s = st(g);
     expect(s.endsAt).toBe(NOW + 330_000);
     expect(s.field.nextWaveAt).toBe(before.field.nextWaveAt + 30_000);
-    const after = tv(g, NOW + 35_000);
+    const after = tv(g, NOW + 40_000);
     expect(after.field.units.map((u) => [u.id, u.pos])).toEqual(before.field.units.map((u) => [u.id, u.pos]));
     expect(after.field.sides.map((x) => x.lives)).toEqual(before.field.sides.map((x) => x.lives));
-    expect(arenaOf(tick(g, NOW + 36_000))!.result).toBeUndefined();
+    expect(arenaOf(tick(g, NOW + 41_000))!.result).toBeUndefined();
   });
 
   it('a smaller team throws harder, and a dropped phone\'s share of the coins goes to its teammates', () => {
@@ -263,7 +269,8 @@ describe('where the toys a team pays for go', () => {
   it('with the sender\'s own next wave, from its own tree', () => {
     let g = coins(play(4), 'p1', 30);
     g = apply(g, act(g, 'p1', { kind: 'send', unit: 'brute' }, NOW + 100));
-    const v = tv(tick(g, NOW + 2500), NOW + 2500);
+    const first = st(g).cfg.rules.firstWaveMs + 500;
+    const v = tv(tick(g, NOW + first), NOW + first);
     const brute = v.field.units.find((u) => u.kind === 'brute')!;
     expect(brute).toMatchObject({ foe: 1, sent: true });                          // team A's, walking at team B
     const a = unitPoint(v.rules, 1, 0), tree = unitPoint(v.rules, 0, 1);
@@ -313,11 +320,11 @@ describe('simulated hands', () => {
     const post = p.posts[elf(g0, me).post];
     const busy = (g: Game) => field(g, (f) => ({ shooters: f.shooters.map((s) => (s.id === me ? { ...s, bigAt: NOW + 5000 } : s)) }));
     const crowd = busy(toys(g0, toy('a', 0, 'mouse', post), toy('b', 0, 'mouse', post - 0.02), toy('c', 0, 'mouse', post - 0.04)));
-    expect(hands(crowd, me, NOW + 100, 0.6)).toEqual([{ kind: 'switch' }]);
+    expect(hands(crowd, me, NOW + 100, 0.6)).toEqual([{ kind: 'switch', to: 'cannon' }]);
     expect(hands(crowd, me, NOW + 100, 0)).toEqual([]);
-    // a brute with a teammate on the next post throwing at it: two presses round to the frost
+    // a brute with a teammate on the next post throwing at it: one press, straight to the frost
     const beside = field(busy(toys(g0, toy('big', 0, 'brute', post + 0.05))), (f) => ({ shooters: f.shooters.map((s) => (s.id === mate ? { ...s, post: elf(g0, me).post + 1 } : s)) }));
-    expect(hands(beside, me, NOW + 100, 0.6)).toEqual([{ kind: 'switch' }]);
+    expect(hands(beside, me, NOW + 100, 0.6)).toEqual([{ kind: 'switch', to: 'frost' }]);
     const frosty = field(beside, (f) => ({ shooters: f.shooters.map((s) => (s.id === me ? { ...s, weapon: 'frost' } : s)) }));
     expect(hands(frosty, me, NOW + 100, 0.6)).toEqual([]);                        // it is where it wants to be
     // alone on the brute it keeps hurting it

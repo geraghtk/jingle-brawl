@@ -17,14 +17,15 @@
 // often, nothing sent per frame (a screen glides each unit on from `asOf` at its speed, `unitAt`). Nothing
 // here draws a random number: the waves follow from `seed`. Versioned: a result says which rules made it.
 
-export const PATHS_VERSION = '3';
+export const PATHS_VERSION = '4';
 
 export interface PathUnitKind { hp: number; speed: number; /** How far behind the one in front it sets out. */ gap: number; /** Lives it takes when it arrives. */ leak: number; bounty: number; /** Hurt a second to a unit it has met. */ melee: number }
 export interface PathWeapon { dps: number; /** Hurts every unit within this of its target too. */ splash?: number; /** Units in range walk at this share of their speed. */ slow?: number }
 export interface PathSend { unit: string; count: number; cost: number }
 /** One line of a wave's recipe: `base` units of `kind` from wave `from` on, `grow` more each wave after; only every
  *  `every`th wave, or with a `chance` (decided by the seed). */
-export interface WaveLine { kind: string; from: number; base: number; grow?: number; every?: number; chance?: number }
+/** A line of a wave: `base` of a kind from wave `from` (to wave `until`, when it has one), `grow` more each wave after. */
+export interface WaveLine { kind: string; from: number; until?: number; base: number; grow?: number; every?: number; chance?: number }
 export interface PathParams {
   version: string;
   stepMs: number;
@@ -80,8 +81,9 @@ export const CLASH_PATHS: PathParams = {
   weapons: { snowball: { dps: 5 }, cannon: { dps: 3, splash: 0.05 }, frost: { dps: 0, slow: 0.5 } },
   units: { soldier: { hp: 12, speed: 0.05, gap: 0.06, leak: 1, bounty: 2, melee: 1.5 }, mouse: { hp: 5, speed: 0.065, gap: 0.02, leak: 1, bounty: 1, melee: 1 }, brute: { hp: 40, speed: 0.03, gap: 0.08, leak: 3, bounty: 5, melee: 3 } },
   sends: { swarm: { unit: 'mouse', count: 4, cost: 8 }, brute: { unit: 'brute', count: 1, cost: 11 } },
-  wave: [{ kind: 'soldier', from: 1, base: 2, grow: 0.34 }, { kind: 'mouse', from: 3, base: 4, chance: 0.5 }, { kind: 'brute', from: 4, base: 1, every: 4 }],
-  waveMs: 9000, firstWaveMs: 2000, toughen: 0.25, sturdy: 1, crowd: 2,
+  // a gentle opening: one soldier in each of the first two waves, so a new player can try the pad on something easy
+  wave: [{ kind: 'soldier', from: 1, until: 2, base: 1 }, { kind: 'soldier', from: 3, base: 2.68, grow: 0.34 }, { kind: 'mouse', from: 3, base: 4, chance: 0.5 }, { kind: 'brute', from: 4, base: 1, every: 4 }],
+  waveMs: 9000, firstWaveMs: 8000, toughen: 0.25, sturdy: 1, crowd: 2,
   levelUp: 0.5, levelCosts: [10, 18], big: 12, bigReach: 1.5, bigMs: 6000, hopMs: 1000, switchMs: 1500,
   purse: 4, trickle: 2, meleeReach: 0.03, bumpMs: 900, maxQueue: 6, evenUp: 1,
 };
@@ -133,7 +135,7 @@ const hash01 = (seed: number, n: number, k: number) => {
 export function waveOf(seed: number, n: number, p: PathParams): string[] {
   const out: string[] = [];
   p.wave.forEach((line, k) => {
-    if (n < line.from || !p.units[line.kind]) return;
+    if (n < line.from || (line.until != null && n > line.until) || !p.units[line.kind]) return;
     if (line.every && n % line.every !== 0) return;
     if (line.chance != null && hash01(seed, n, k) >= line.chance) return;
     const count = Math.max(1, Math.round(line.base + (line.grow || 0) * (n - line.from)));
@@ -376,12 +378,14 @@ export function hop(field: PathField, who: string, dir: number, now: number, p: 
   }
   return { error: 'No free post that way' };
 }
-/** Change to the next weapon; it does not throw while it changes. */
-export function switchWeapon(field: PathField, who: string, now: number, p: PathParams): Did {
+/** Change weapon: to the one named, or with no name to the next one round. It does not throw while it changes. */
+export function switchWeapon(field: PathField, who: string, now: number, p: PathParams, to?: string): Did {
   const f = open(field, p), s = find(f, who);
   if (!s) return { error: 'Not on a post' };
   const names = Object.keys(p.weapons);
-  s.weapon = names[(names.indexOf(s.weapon) + 1) % names.length];
+  if (to != null && !names.includes(to)) return { error: 'No such launcher' };
+  if (to === s.weapon) return { error: 'Already in your hands' };
+  s.weapon = to ?? names[(names.indexOf(s.weapon) + 1) % names.length];
   s.idleUntil = Math.max(s.idleUntil || 0, now + p.switchMs);
   say(f, { at: now, kind: 'switch', side: s.side, who, what: s.weapon });
   return { field: f };

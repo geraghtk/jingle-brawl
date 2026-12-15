@@ -2,7 +2,7 @@
 // trees; wind-up toys of both teams march at the other tree to take the presents from under it, and where
 // two meet they bump, then get past each other. Every player is an elf with a launcher on a post beside the
 // street, on their own team's half, throwing by themselves at toys in range. No plan phase, no rounds, no
-// turns: waves never stop and each is sturdier. A phone is a pad of seven buttons: hop back or forward,
+// turns: waves never stop and each is sturdier. A phone is a pad of nine buttons in five groups: hop back or forward,
 // switch launcher, the Big One, send a swarm or a brute, level up. Each team has ten presents; a team with
 // none left loses at once, and that is how a game ends: there is no round clock. A long stop (`bellMs`, minutes)
 // ends a game nobody is winning: the team with more presents, and level there is sudden death (the next present
@@ -40,7 +40,7 @@ export interface ProtoState {
   teams: [ProtoTeam, ProtoTeam];
   winner?: 'A' | 'B';
 }
-export type ProtoAction = { kind: 'hop'; dir: -1 | 1 } | { kind: 'switch' } | { kind: 'big' } | { kind: 'send'; unit: string } | { kind: 'level' };
+export type ProtoAction = { kind: 'hop'; dir: -1 | 1 } | { kind: 'switch'; to?: string } | { kind: 'big' } | { kind: 'send'; unit: string } | { kind: 'level' };
 
 const defaults = (rules: PathParams): ProtoConfig => ({ bellMs: 300_000, suddenMs: 30_000, tickMs: 400, rewardBase: 1, rules });
 
@@ -65,7 +65,8 @@ const teamOf = (s: ProtoState, pid: PlayerId) => teamIndexOf(s.teams, pid);
 function parse(raw: unknown): ProtoAction | null {
   const a = raw as Record<string, unknown> | null;
   if (a?.kind === 'hop') return a.dir === 1 || a.dir === -1 ? { kind: 'hop', dir: a.dir } : null;
-  if (a?.kind === 'switch' || a?.kind === 'big' || a?.kind === 'level') return { kind: a.kind };
+  if (a?.kind === 'switch') return a.to == null ? { kind: 'switch' } : typeof a.to === 'string' && a.to.length <= 20 ? { kind: 'switch', to: a.to } : null;
+  if (a?.kind === 'big' || a?.kind === 'level') return { kind: a.kind };
   if (a?.kind === 'send') return typeof a.unit === 'string' && a.unit.length <= 20 ? { kind: 'send', unit: a.unit } : null;
   return null;
 }
@@ -73,7 +74,7 @@ function parse(raw: unknown): ProtoAction | null {
 function press(f: PathField, who: PlayerId, a: ProtoAction, now: number, p: PathParams): Did {
   switch (a.kind) {
     case 'hop': return hop(f, who, a.dir, now, p);
-    case 'switch': return switchWeapon(f, who, now, p);
+    case 'switch': return switchWeapon(f, who, now, p, a.to);
     case 'big': return bigShot(f, who, now, p);
     case 'send': return sendUnits(f, who, a.unit, now, p);
     case 'level': return levelUp(f, who, now, p);
@@ -156,10 +157,10 @@ function define(o: { id: string; label: string; rules: string; base: PathParams 
   }
 
   const def: GameDefinition<ProtoConfig, ProtoState, ProtoAction> = {
-    id: o.id, version: '4', label: o.label, emoji: '🏰', rules: o.rules,
+    id: o.id, version: '5', label: o.label, emoji: '🏰', rules: o.rules,
     categories: ['team_based', 'cross_device', 'real_time_action'],
     supportedModes: ['captain_teams'],
-    maxPlayers: 8, bestOf: 3,
+    maxPlayers: 8, bestOf: 3, alwaysFill: true,
     compatibility: {
       version: 1, environments: ['in_person', 'remote', 'hybrid'], displayRole: 'required_shared_world', topology: ['phone_to_shared_display'],
       devices: [{ feature: 'touch', required: false, fallback: 'buttons work with a mouse or keyboard' }], players: { min: 2, max: 8 }, modes: ['captain_teams'],
@@ -298,7 +299,7 @@ export function handOffers(ctx: MatchCtx, s: ProtoState, who: PlayerId): ProtoAc
     if (mine.length >= 3 && splash) want = splash;
     else if (brute && slowing && skill >= 0.5 && coveredBy(brute).length) want = slowing;
     else if (!mine.length || (me.weapon === slowing && !brute)) want = plain;
-    if (want !== me.weapon) return [{ kind: 'switch' }];
+    if (want !== me.weapon) return [{ kind: 'switch', to: want }];
   }
 
   // coins: a level when it can be paid for; toys for the other team when the purse is comfortably over that

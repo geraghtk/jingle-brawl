@@ -1,5 +1,6 @@
-// Elf Tower Wars on a phone: a pad of seven big buttons that never move (hop back, hop forward, switch
-// launcher, the Big One, send a swarm, send a brute, level up), my team, my purse, my launcher
+// Elf Tower Wars on a phone: a pad of nine big buttons that never move, in five groups (Move: hop back,
+// hop forward; Launcher: one button each; the Big One; Send toys: a swarm, a brute; Upgrade: level up),
+// my team, my purse, my launcher
 // and level, my team's presents against theirs, and one line: watch the shared screen. The phone never
 // says when to press: a button is only ever dimmed because it cannot be paid for, is charging, or has
 // nowhere to go. It only says what was pressed; the room decides what happened.
@@ -48,7 +49,6 @@ export function TowerProtoCard() {
   const press = (action: Record<string, unknown>) => arenaPress(send, action, { buzzMs: 15, onRefused: () => setSaid('Not now') });
   const outcome = v.stage === 'done' ? teamOutcome(v.winner, team.teamId) : null;
   const names = Object.keys(p.weapons);
-  const nextWeapon = names[(names.indexOf(elf.weapon) + 1) % names.length];
   const top = (elf.level || 1) >= maxLevel(p), cost = levelCost(elf, p);
   const charging = Math.max(0, (elf.bigAt || 0) - now);
   const busy = !throwing(elf, now);
@@ -72,6 +72,7 @@ export function TowerProtoCard() {
       </div>
 
       <div className="tp-pad" data-testid="tp-pad">
+        <div className="tp-group two" role="group" aria-label="Move"><i aria-hidden>Move</i>
         {hops.map(({ lr, dir, to }) => (
           <button key={lr} type="button" className="tp-btn hop" disabled={!running || to == null} data-testid={lr < 0 ? 'tp-hop-left' : 'tp-hop-right'}
             onPointerDown={(e) => { e.preventDefault(); if (running) void press({ kind: 'hop', dir }); }}>
@@ -79,16 +80,24 @@ export function TowerProtoCard() {
             <small>{to == null ? 'no free post' : `to post ${postNumber(p, ti, to)}`}</small>
           </button>
         ))}
-        <button type="button" className="tp-btn switch" disabled={!running} data-testid="tp-switch"
-          onPointerDown={(e) => { e.preventDefault(); if (running) void press({ kind: 'switch' }); }}>
-          <b>Switch</b>
-          <small>to {WEAPON_NAMES[nextWeapon] || nextWeapon}: {WEAPON_NOTES[nextWeapon] || ''}</small>
-        </button>
+        </div>
+        <div className="tp-group three" role="group" aria-label="Launcher"><i aria-hidden>Launcher</i>
+        {names.map((w) => (
+          <button key={w} type="button" className={`tp-btn weapon${w === elf.weapon ? ' on' : ''}`} disabled={!running || w === elf.weapon} aria-pressed={w === elf.weapon} data-testid={`tp-weapon-${w}`}
+            onPointerDown={(e) => { e.preventDefault(); if (running && w !== elf.weapon) void press({ kind: 'switch', to: w }); }}>
+            <b>{WEAPON_NAMES[w] || w}</b>
+            <small>{WEAPON_NOTES[w] || ''}</small>
+          </button>
+        ))}
+        </div>
+        <div className="tp-group" role="group" aria-label="Big hit"><i aria-hidden>Big hit</i>
         <button type="button" className="tp-btn big" disabled={!running || charging > 0 || busy} data-testid="tp-big"
           onPointerDown={(e) => { e.preventDefault(); if (running) void press({ kind: 'big' }); }}>
           <b>Big One</b>
           <small>{charging > 0 ? `charging ${Math.ceil(charging / 1000)}` : busy ? 'busy' : 'ready'}</small>
         </button>
+        </div>
+        <div className="tp-group two" role="group" aria-label="Send toys"><i aria-hidden>Send toys</i>
         {Object.entries(p.sends).map(([unit, k]) => (
           <button key={unit} type="button" className="tp-btn send" disabled={!running || have + 1e-9 < k.cost} data-testid={`tp-send-${unit}`}
             onPointerDown={(e) => { e.preventDefault(); if (running) void press({ kind: 'send', unit }); }}>
@@ -97,12 +106,15 @@ export function TowerProtoCard() {
             <span className="tp-cost">{k.cost}</span>
           </button>
         ))}
+        </div>
+        <div className="tp-group" role="group" aria-label="Upgrade"><i aria-hidden>Upgrade</i>
         <button type="button" className="tp-btn level" disabled={!running || top || have + 1e-9 < cost} data-testid="tp-level"
           onPointerDown={(e) => { e.preventDefault(); if (running) void press({ kind: 'level' }); }}>
           <b>Level up</b>
           <small>{top ? 'top level' : 'you throw harder'}</small>
           {!top && <span className="tp-cost">{cost}</span>}
         </button>
+        </div>
       </div>
     </div>
   );

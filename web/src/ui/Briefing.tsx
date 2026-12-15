@@ -132,7 +132,7 @@ export function Briefing({ game, av, label, emoji, rules, now, me, onReady, onFi
   // uneven teams: a bot helps the short team unless its captain says otherwise (runtime.ts: arenaFill)
   const fill = av.fill;
   const helper = fill?.choice === 'bot' ? fill.bot?.name || 'A bot' : null;
-  const iChoose = where === 'phone' && !!fill && fill.captainId === me && !b.goAt;
+  const iChoose = where === 'phone' && !!fill && !fill.fixed && fill.captainId === me && !b.goAt;
   // a series: which round this is and the score (core/series.ts)
   const sv = av.series, duo = av.duelists;
   const nm = (id: string) => game.players?.[id]?.name || 'Someone';

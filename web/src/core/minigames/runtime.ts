@@ -48,7 +48,8 @@ export interface ArenaInstance {
 
 /** The short team's captain, what they chose, and the bot if they took one. The bot is in this game only: it is
  *  never a player at the table (no chips, gift, bid or vote), and it goes when the game does. */
-export interface FillIn { captainId: PlayerId; choice?: 'bot' | 'short'; bot?: { id: PlayerId; name: string } }
+/** `fixed`: the game always plays a short team with its bot (`alwaysFill`), so there is nothing to choose. */
+export interface FillIn { captainId: PlayerId; choice?: 'bot' | 'short'; bot?: { id: PlayerId; name: string }; fixed?: true }
 
 /** Once everyone is ready: 3, 2, 1 and the game starts. */
 export const READY_COUNT_MS = 3000;
@@ -133,7 +134,7 @@ export function startArena(tx: Tx, gameId: string, o: { mode: MatchMode; partici
     ...base, gameId, defVersion: def.version, config, lifecycle: 'active', stateVersion: 0, state: tr.state,
     deadlines: tr.deadlines || [], recent: [], overrides: [], startedAt: ctx.now,
     ...(o.practice ? { practice: o.briefing ? { on: true as const } : { on: true as const, endsAt: ctx.now + PRACTICE_MS } } : {}),
-    ...(helped ? { fill: { captainId: o.fill!, choice: 'bot' as const, bot: helped.bot } } : {}),
+    ...(helped ? { fill: { captainId: o.fill!, choice: 'bot' as const, bot: helped.bot, ...(def.alwaysFill ? { fixed: true as const } : {}) } } : {}),
   };
   commit(tx, a, tr, ctx.now);
   if (helped) tx.event(`🤖 ${helped.bot.name} joins ${tx.game.players?.[o.fill!]?.name || 'the short team'}'s team for this game`, 'duel');
@@ -167,7 +168,7 @@ export function arenaReady(game: Game, who: PlayerId, now: number): Plan {
 }
 
 /** May the short team's captain still change their mind (only while the instructions are up, before the count)? */
-export const fillOpen = (a: ArenaInstance | null | undefined): boolean => !!a?.fill && a.lifecycle === 'briefing' && !a.briefing?.goAt;
+export const fillOpen = (a: ArenaInstance | null | undefined): boolean => !!a?.fill && !a.fill.fixed && a.lifecycle === 'briefing' && !a.briefing?.goAt;
 
 /** The teams with a bot on the short team (`captainId`'s): who plays, the settings, and the bot. Null when that
  *  team is not the short one. */
@@ -191,6 +192,7 @@ export function arenaFill(game: Game, who: PlayerId, bot: boolean, ctx: { now: n
   const a = arenaOf(game);
   const def = getDef(a?.gameId);
   if (!a || !def || !a.fill || a.lifecycle !== 'briefing') return refuse('Nothing to choose');
+  if (a.fill.fixed) return refuse('This game is always played with the bot helper');
   if (who !== a.fill.captainId) return refuse('The captain of the short team chooses');
   if (a.briefing?.goAt) return refuse('The game is starting');
   if ((a.fill.choice === 'bot') === bot) return refuse(bot ? 'The bot is already helping' : 'Already one short');

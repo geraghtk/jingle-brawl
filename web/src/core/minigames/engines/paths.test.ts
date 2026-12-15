@@ -24,7 +24,10 @@ const elf = (f: PathField, id: string) => f.shooters.find((s) => s.id === id)!;
 
 describe('the path defence: waves', () => {
   it('a wave follows from the seed alone, is the same at both sides, and each is sturdier than the last', () => {
-    expect(waveOf(7, 1, P)).toEqual(['soldier', 'soldier']);
+    expect(waveOf(7, 1, P)).toEqual(['soldier']);                      // a gentle opening: one soldier, twice,
+    expect(waveOf(7, 2, P)).toEqual(['soldier']);
+    expect(waveOf(7, 3, P).filter((k) => k === 'soldier')).toHaveLength(3);   // then the waves as they always were
+    expect(P.firstWaveMs).toBeGreaterThanOrEqual(8000);               // and time to find your elf before the first
     expect(waveOf(7, 5, P)).toEqual(waveOf(7, 5, P));
     expect(waveOf(7, 4, P)).toContain('brute');                       // every fourth wave
     expect(waveOf(7, 3, P)).not.toContain('brute');
@@ -33,7 +36,7 @@ describe('the path defence: waves', () => {
     expect(f).toMatchObject({ wave: 1, nextWaveAt: NOW + P.firstWaveMs + P.waveMs });
     const at = (foe: number) => f.units.filter((u) => u.foe === foe).map((u) => [u.kind, u.pos, u.hp]);
     expect(at(0)).toEqual(at(1));
-    expect(at(0)).toHaveLength(2);
+    expect(at(0)).toHaveLength(1);
     expect(toughAt(1, P)).toBe(1);
     expect(toughAt(3, P)).toBeCloseTo(1 + 2 * P.toughen);
     const later = advance(newPaths(NOW, P, 7, M), NOW + P.firstWaveMs + P.waveMs + 100, P);
@@ -174,6 +177,15 @@ describe('the path defence: shooters', () => {
     expect(elf(must(switchWeapon(two, 'a', NOW + 4000, P)), 'a').weapon).toBe('snowball');
     expect(elf(one, 'b').weapon).toBe('snowball');                      // (only the one who pressed)
   });
+  it('switch to a named launcher: straight there in one press; the one in hand or an unknown one is refused and costs nothing', () => {
+    const f = quiet();
+    const frost = must(switchWeapon(f, 'a', NOW, P, 'frost'));
+    expect(elf(frost, 'a')).toMatchObject({ weapon: 'frost', idleUntil: NOW + P.switchMs });
+    expect(switchWeapon(frost, 'a', NOW + 5000, P, 'frost').error).toBeDefined();
+    expect(switchWeapon(f, 'a', NOW, P, 'snowball').error).toBeDefined();
+    expect(switchWeapon(f, 'a', NOW, P, 'bazooka').error).toBeDefined();
+    expect(elf(f, 'a')).toMatchObject({ weapon: 'snowball' });           // (a refusal changed nothing)
+  });
 
   it('the cannon hurts less, and everything near its target too; the frost hurts nothing and halves the pace', () => {
     const post = P.posts[2], splash = P.weapons.cannon.splash!;
@@ -262,9 +274,9 @@ describe('the path defence: paying for units', () => {
   it('they join the sender\'s OWN wave, setting out from its own tree at the other', () => {
     const g = advance(must(sendUnits(soon(C), 'a', 'swarm', NOW, C)), NOW + 1100, C);
     const ours = g.units.filter((u) => u.foe === 1);                      // team A's toys walk at team B
-    expect(ours.map((u) => u.kind)).toEqual(['soldier', 'soldier', 'mouse', 'mouse', 'mouse', 'mouse']);
+    expect(ours.map((u) => u.kind)).toEqual(['soldier', 'mouse', 'mouse', 'mouse', 'mouse']);
     expect(ours.filter((u) => u.sent).map((u) => u.kind)).toEqual(['mouse', 'mouse', 'mouse', 'mouse']);
-    expect(g.units.filter((u) => u.foe === 0).map((u) => u.kind)).toEqual(['soldier', 'soldier']);
+    expect(g.units.filter((u) => u.foe === 0).map((u) => u.kind)).toEqual(['soldier']);
     expect(g.queue).toEqual([]);
     expect(alongOf(1, 0)).toBe(0);                                        // team A's tree is the path's start
     expect(alongOf(0, 0)).toBe(1);                                        // and team B's toys set out from its end
