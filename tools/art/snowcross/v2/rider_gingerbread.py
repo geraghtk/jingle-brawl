@@ -4,12 +4,12 @@
   blender --background --python tools/art/snowcross/v2/rider_gingerbread.py -- [--out FILE.glb] [--shots DIR]
 
 The sheet: a big round biscuit head with small round ears, black oval icing eyes with little lashes, big red cheeks,
-a wide black smile; a tall soft body with two round biscuit buttons; short round arms held out with a thumb and a
+a wide black smile; a tall soft body with piped seams and two candy buttons; short round arms held out with a thumb and a
 white icing zigzag near each hand; straight legs with a small icing hook above each knee, front and back, and an icing
 zigzag above each rounded foot. Beanie, goggles, scarf and board are the wardrobe's (the game dresses the rider); the
 race bib stays on the back, as the game's chase camera wants it.
 
-Materials: biscuit (added), button (added: the buttons, a shade darker), blush (cheeks), dark (eyes, lashes, smile),
+Materials: biscuit (added), pine and blush (buttons and cheeks), dark (eyes, lashes, smile),
 trim (icing, shines, bib digit), team (bib).
 """
 import os
@@ -18,10 +18,11 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from rider_common import *  # noqa: E402,F401,F403
+import northstar  # noqa: E402
 import wardrobe_fit as W  # noqa: E402  (v2's: the fit the wardrobe is worn with)
 
-OUT = os.path.abspath(arg('--out', r'C:\Users\Kevin\Art\yd-3d-review\gingerbread\gingerbread.glb'))
-begin({'biscuit': '#b96a35', 'button': '#a85a28', 'blush': '#e8566a', 'dark': '#1b1b21', 'trim': '#fbfaf6'})
+OUT = os.path.abspath(arg('--out', 'REVIEW/gingerbread.glb'))
+begin({'club_shell': '#ffffff', 'biscuit': '#b96a35', 'button': '#a85a28', 'blush': '#e8566a', 'dark': '#1b1b21', 'trim': '#fbfaf6'})
 
 HEAD = (0.178, 0.275, 0.245)        # a thick biscuit: shallow along the face direction (the wardrobe's fit expects it)
 TW = 16
@@ -117,7 +118,7 @@ for s, side in ((1, 'L'), (-1, 'R')):
     zz = [c + d * (0.017 * (1 if i % 2 else -1)) + (a * math.cos(2 * math.pi * i / 18) + b * math.sin(2 * math.pi * i / 18)) * 0.07
           for i in range(18)]
     zz = [out_cast(Body, c, p - c, 0.001) for p in zz]
-    Icing.append((curve_tube('IcingWrist' + side, zz, 0.0095, 'trim', res=1, cyclic=True, resu=2, tris=320), Body))
+    Icing.append((curve_tube('IcingWrist' + side, zz, 0.014, 'trim', res=1, cyclic=True, resu=2, tris=320), Body))
     kn, an = J['knee.' + side], J['ankle.' + side]
     sd = (kn - an).normalized()
     d, a, b = axes(-sd)
@@ -125,7 +126,7 @@ for s, side in ((1, 'L'), (-1, 'R')):
     zz = [c + sd * (0.019 * (1 if i % 2 else -1)) + (a * math.cos(2 * math.pi * i / 20) + b * math.sin(2 * math.pi * i / 20)) * 0.1
           for i in range(20)]
     zz = [out_cast(Legs, c, p - c, 0.001) for p in zz]
-    Icing.append((curve_tube('IcingAnkle' + side, zz, 0.0095, 'trim', res=1, cyclic=True, resu=2, tris=320), Legs))
+    Icing.append((curve_tube('IcingAnkle' + side, zz, 0.014, 'trim', res=1, cyclic=True, resu=2, tris=320), Legs))
     # a little icing hook above each knee, on the front and on the back of the leg
     hip = J['hip.' + side]
     ld = (kn - hip).normalized()
@@ -135,13 +136,27 @@ for s, side in ((1, 'L'), (-1, 'R')):
             q = hip.lerp(kn, t) + V((0, s * off, 0))
             pts.append(out_cast(Legs, q, face_dir + V((0, s * 0.55, 0)), -0.003))
         Icing.append((curve_tube('IcingKnee' + side, pts, 0.0085, 'trim', res=1, resu=4, tris=120), Legs))
+# A continuous piped scallop around the waist, below the race panel.
+scallop = []
+for i in range(32):
+    a = math.tau * i / 32
+    c = chest(-0.045, 0, 0.681 + 0.023 * math.cos(8 * a), TW)
+    scallop.append(out_cast(Body, c, V((math.cos(a), math.sin(a), 0)), 0.003))
+Icing.append((curve_tube('Waist', scallop, 0.018, 'trim', res=1, cyclic=True, resu=2, tris=450), Body))
+for sign in [-1, 1]:
+    pts = []
+    for k in range(13):
+        a = sign * (0.65 + 1.8 * k / 12)
+        c = chest(-.045, 0, .859 + .04 * math.cos(k * math.pi / 2), TW)
+        pts.append(out_cast(Body, c, V((math.cos(a), math.sin(a), 0)), .004))
+    Icing.append((curve_tube('PipedSeam', pts, .014, 'trim', res=1, resu=2, tris=260), Body))
 buttons = []
 for z in (0.99, 0.8):
     p, n = cast(Body, chest(-0.04, 0, z, TW), rz((1, 0, 0), TW + 4))
     g = Blob('Button', res=0.005)
     g.ell(p + n * 0.004, (0.042, 0.042, 0.03), frame_rot(n.cross(U), U, n))
     g.ell(p + n * 0.016, (0.032, 0.032, 0.022), frame_rot(n.cross(U), U, n))
-    buttons.append(g.mesh('button', tris=260))
+    buttons.append(g.mesh('pine' if buttons else 'blush', tris=260))
 bib = make_bib(Body, rz((-0.18, 0.0, 0.88), TW), BIB_BACK, w=0.22, h=0.22, ties=False)
 
 # ---------------------------------------------------------------- rig and weights
@@ -159,9 +174,11 @@ for o in (*buttons, *bib):
 for k, side in enumerate(('L', 'R')):
     rigid(feet[k], 'foot.' + side)
 
-parts = [Head, *face, *(o for o, _ in Icing), Body, Legs, *buttons, *feet, *bib]
+club = northstar.trim_kit(Body, "gingerbread")
+parts = [*club, Head, *face, *(o for o, _ in Icing), Body, Legs, *buttons, *feet, *bib]
 Ginger = join_parts(parts, Body, 'Gingerbread', Rig)
-make_actions(Rig)
+northstar.bake(Ginger, "gingerbread")
+make_actions(Rig, "gingerbread")
 export(Ginger, None, Rig, OUT)
 if SHOTS:
     shots(OUT, SHOTS)

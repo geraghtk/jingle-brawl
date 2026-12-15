@@ -28,9 +28,11 @@ test('Mecha Santa: your job is your pad; legs in turn move the robot on the TV; 
     const p = await H.playersByName(r.roomCode);
     const nameOf = (id) => NAMES.find((n) => p[n].id === id);
 
+    const model = tv.waitForResponse('**/art/mecha/workshop-loader.glb');
     await H.labStart(r.host, 'mecha_santa', { mode: 'captain_teams' });
     await expect(tv.getByTestId('mecha-stage')).toBeVisible();
 
+    expect((await model).ok()).toBe(true);
     // two teams of two: a leg and one more job each
     const s0 = (await arena(r.roomCode)).state;
     expect(s0.teams.map((t) => t.members.length)).toEqual([2, 2]);

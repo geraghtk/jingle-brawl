@@ -7,6 +7,157 @@
 const { test, expect } = require('@playwright/test');
 const H = require('./helpers');
 
+test('Snowboard Cross keeps four names readable when the pack bunches up', async ({ browser }) => {
+  test.setTimeout(60000);
+  const r = await H.createGame(browser, {});
+  const { tv, ctx } = await H.openTv(browser, r.roomCode, { viewport: { width: 960, height: 540 } });
+  try {
+    const served = new Set();
+    // The GLBs can load even when the browser blocks embedded textures.
+    await tv.evaluate(() => {
+      const decode = window.createImageBitmap.bind(window);
+      const maps = new Set();
+      window.createImageBitmap = async (...args) => {
+        const image = await decode(...args);
+        if (args[0] instanceof Blob && image.width === 128 && image.height === 128) {
+          maps.add(args[0].size);
+          document.documentElement.dataset.riderMaps = String(maps.size);
+        }
+        return image;
+      };
+    });
+    tv.on('response', res => {
+      const kind = res.url().match(/\/art\/snowcross\/(polar_bear|penguin|snowman|gingerbread)\.glb$/)?.[1];
+      if (kind && res.ok()) served.add(kind);
+    });
+    await H.labStart(r.host, 'north_pole_snowboard_cross', { bots: 7 });
+    await expect(tv.getByTestId('snowcross-board')).toBeVisible({ timeout: 20000 });
+    const a = await H.arena(r.roomCode);
+    // Hold the pack at the same projected head position, without simulated steering.
+    expect(a.state.order).toHaveLength(4);
+    const riders = a.state.race.r.map(rider => ({ ...rider, x: 0, s: 20 }));
+    await H.dbPatch(r.roomCode, {
+      'arena/state/race/r': riders, 'arena/state/stage': 'gate',
+      'arena/state/stageEndsAt': Date.now() + 20000, 'arena/deadlines': [{ id: 'stage', at: Date.now() + 20000 }],
+      'arena/stateVersion': a.stateVersion + 5,
+    });
+    await expect.poll(() => served.size, { timeout: 10000 }).toBe(4);
+    await expect.poll(() => tv.evaluate(() => Number(document.documentElement.dataset.riderMaps || 0))).toBeGreaterThanOrEqual(4);
+    await expect.poll(() => tv.locator('.sxe-tag').evaluateAll(tags => {
+      const boxes = tags.filter(t => Number(getComputedStyle(t).opacity) > .9).map(t => t.getBoundingClientRect());
+      return boxes.length === 4 && boxes.every((a, i) => boxes.slice(i + 1).every(b =>
+        a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top));
+    }), { timeout: 10000 }).toBe(true);
+  } finally {
+    await ctx.close();
+    await r.hostCtx.close();
+  }
+});
+
+test('Mecha Santa has ground under the firs through every rooftop gap', async ({ browser }) => {
+  test.setTimeout(60000);
+  const r = await H.createGame(browser, {});
+  const { contexts } = await H.joinPlayers(browser, r.roomCode, ['Alice', 'Bob', 'Cara', 'Dan']);
+  const { tv, ctx } = await H.openTv(browser, r.roomCode, { viewport: { width: 960, height: 540 } });
+  try {
+    const town = tv.waitForResponse(res => res.url().endsWith('/art/winter-town.glb'));
+    await H.labStart(r.host, 'mecha_santa');
+    const bytes = await (await town).body();
+    // Check the actual mesh served to the race. The camera can slide along the
+    // entire strip, including the seam, and see below the lowest branches.
+    const { GLTFLoader } = await import('three/examples/jsm/loaders/GLTFLoader.js');
+    const { Raycaster, Vector3 } = await import('three');
+    const { scene } = await new GLTFLoader().parseAsync(Uint8Array.from(bytes).buffer, '');
+    const ray = new Raycaster(new Vector3(), new Vector3(0, 0, -1));
+    for (const y of [-2.1, -2.7, -5]) {
+      for (let i = 0; i < 480; i++) {
+        ray.ray.origin.set((i + .5) / 20 - 12, y, 5);
+        if (!ray.intersectObject(scene).length) throw new Error(`Sky below the trees at x=${ray.ray.origin.x}, y=${y}`);
+      }
+    }
+    // Look directly at both side walls, just inside each eave. A front
+    // panel alone passes the ground check but leaves a hole when the camera pans.
+    for (let i = 0; i < 8; i++) {
+      const x = i * 3 - 10.5, half = i === 3 ? .725 : 1.325;
+      for (const side of [-1, 1]) {
+        ray.ray.origin.set(x + side * (half + .1), .25, -(i % 3) * .42 - 1);
+        ray.ray.direction.set(-side, 0, 0);
+        expect(ray.intersectObject(scene)[0]?.distance, `cottage ${i} side ${side}`).toBeCloseTo(.1, 4);
+      }
+    }
+    if (process.env.MS_SHOTS) {
+      const a = await H.arena(r.roomCode);
+      const gap = a.state.course.obstacles.find(o => o.kind === 'gap');
+      const teams = a.state.teams.map(t => ({ ...t, walker: { ...t.walker, pos: gap.at } }));
+      await H.dbPut(r.roomCode, 'arena/state/teams', teams);
+      await H.dbPut(r.roomCode, 'arena/stateVersion', a.stateVersion + 50);
+      for (let i = 0; i < 14; i++) {
+        await tv.waitForTimeout(180);
+        await H.shotter('MS_SHOTS')(tv, `gap-${i}`);
+      }
+    }
+  } finally {
+    await ctx.close();
+    await r.hostCtx.close();
+    for (const context of contexts) await context.close();
+  }
+});
+
+test('the Gremlin clears the long name at the top seat', async ({ browser }) => {
+  test.setTimeout(60000);
+  const r = await H.createGame(browser, {});
+  const name = 'Bartholomew-Alexander';
+  const { contexts } = await H.joinPlayers(browser, r.roomCode, [name]);
+  const { tv, ctx } = await H.openTv(browser, r.roomCode);
+  try {
+    await tv.setViewportSize({ width: 1366, height: 650 });
+    await H.labStart(r.host, 'pass_the_gremlin', { bots: 4 });
+    const first = tv.locator('.gt-seat').first();
+    await expect(first).toContainText(name);
+    const id = (await first.getAttribute('data-testid')).slice('gremlin-seat-'.length);
+    await H.dbPut(r.roomCode, 'arena/state/holder', id);
+    await expect(first).toHaveClass(/has/);
+    await tv.locator('.gt-gremlin').evaluate(async el => {
+      await Promise.all(el.getAnimations({ subtree: true }).filter(a => a.effect.getTiming().iterations === 1).map(a => a.finished.catch(() => {})));
+    });
+    const face = await tv.locator('.gt-hop').boundingBox();
+    const label = await first.locator('.gt-name').boundingBox();
+    const table = await tv.getByTestId('gremlin-stage').boundingBox();
+    expect(face.y).toBeGreaterThan(table.y);
+    expect(face.y + face.height).toBeLessThanOrEqual(label.y);
+    await H.shotter('GREMLIN_SHOTS')(tv, 'long-name');
+  } finally {
+    await ctx.close();
+    await r.hostCtx.close();
+    for (const context of contexts) await context.close();
+  }
+});
+
+for (const game of ['gift_conveyor', 'reindeer_ring_toss']) {
+  test(`arena header keeps the clock clear of the title and players in ${game}`, async ({ browser }) => {
+    const r = await H.createGame(browser, {});
+    const { tv, ctx } = await H.openTv(browser, r.roomCode);
+    try {
+      await H.labStart(r.host, game, { bots: 4 });
+      await expect(tv.locator('.rt-banner')).toBeVisible();
+      for (const [width, height] of [[960, 540], [1366, 650], [1920, 1080]]) {
+        await tv.setViewportSize({ width, height });
+        const clear = await tv.locator('.rt-banner').evaluate(el => {
+          const clock = el.getBoundingClientRect();
+          const bounds = selector => document.querySelector(selector).getBoundingClientRect();
+          return clock.left >= bounds('.arena-full-title').right &&
+            clock.right <= bounds('.arena-full-tools').left &&
+            clock.bottom <= bounds('.arena-full-body').top;
+        });
+        expect(clear, `${width}x${height}`).toBe(true);
+      }
+    } finally {
+      await ctx.close();
+      await r.hostCtx.close();
+    }
+  });
+}
+
 const NAMES = ['Alice', 'Bob', 'Charlie'];
 
 // The mascots pick a line at random from a pool per moment (web/src/ui/mascots.ts): match any

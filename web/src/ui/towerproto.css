@@ -61,7 +61,7 @@
    (the map is 140% of the play area each way), so a screen of another shape shows more village, never a bar. */
 .vl-field { isolation: isolate; flex: none; aspect-ratio: 16 / 9; width: min(100cqw, 100cqh * 16 / 9); border-radius: 0; overflow: visible; box-shadow: none; background: #e6eef6; }
 .vl-field > * { --u: calc(100cqw / 192); }
-.vl-map { position: absolute; left: -20%; top: -20%; width: 140%; height: 140%; max-width: none; display: block; user-select: none; }
+.vl-map { filter: saturate(.63) contrast(.78) brightness(1.1); position: absolute; left: -20%; top: -20%; width: 140%; height: 140%; max-width: none; display: block; user-select: none; }
 .vl-under { z-index: 1; }
 .vl-over { z-index: 2500; pointer-events: none; }
 .vl-reach { fill: none; stroke-width: 10.6; stroke-linecap: round; stroke-linejoin: round; opacity: .09; }
@@ -92,7 +92,7 @@
 .vl-toy { position: absolute; width: 0; height: 0; }
 .vl-disc { position: absolute; left: 0; top: 0; width: calc(var(--u) * var(--h) * .74); height: calc(var(--u) * var(--h) * .37); transform: translate(-50%, -38%); border-radius: 50%; background: var(--team); box-shadow: 0 0 0 calc(var(--u) * .28) #1d2a3a; }
 .vl-step { position: absolute; left: 0; bottom: calc(var(--u) * var(--h) * -.08); transform-origin: 50% 100%; animation: moWiggle .46s ease-in-out infinite; animation-delay: var(--d, 0ms); }
-.vl-step img { position: absolute; left: 0; bottom: 0; height: calc(var(--u) * var(--h)); transform: translateX(-50%); user-select: none; }
+.vl-step img { filter: drop-shadow(0 calc(var(--u) * .4) calc(var(--u) * .45) #21325a99); position: absolute; left: 0; bottom: 0; height: calc(var(--u) * var(--h) * 1.16); transform: translateX(-50%); user-select: none; }
 .vl-step img.flip { transform: translateX(-50%) scaleX(-1); }
 .vl-toy.brute .vl-step { animation-duration: .7s; }
 .vl-toy.mouse .vl-step { animation-duration: .3s; }

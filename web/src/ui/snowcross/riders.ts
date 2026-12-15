@@ -15,18 +15,14 @@ const hex = (s: string) => new THREE.Color(s).getHex();
 export interface RiderModel {
   root: THREE.Group; body: THREE.Group; board: THREE.Group; arms: [THREE.Group, THREE.Group]; scarf: THREE.Group | null; made: string;
   /** A modelled rider (a .glb made in Blender: tools/art/snowcross) moves by its own animations: the scene names the one to play. */
-  anim?: { mixer: THREE.AnimationMixer; play(name: RiderMove): void };
+  anim?: { update(dt: number, won?: boolean): void; play(name: RiderMove): void };
 }
 export type RiderMove = 'ride' | 'tuck' | 'air' | 'skid';
 /** The kinds that have a modelled rider, and where it is served from. The others are built from shapes below. */
-// (switched off while the models are being put right: their heads face the camera in a race and the elf's face is
-// wrong. Set USE_MODELS to true to ride them again.)
-const USE_MODELS = true;
-const ALL_MODELS: Record<string, string> = {
+const MODELS: Record<string, string> = {
   elf: '/art/snowcross/elf.glb', polar_bear: '/art/snowcross/polar_bear.glb', penguin: '/art/snowcross/penguin.glb',
   snowman: '/art/snowcross/snowman.glb', gingerbread: '/art/snowcross/gingerbread.glb', reindeer: '/art/snowcross/reindeer.glb',
 };
-const MODELS: Record<string, string> = USE_MODELS ? ALL_MODELS : {};
 const loaded = new Map<string, Promise<GLTF>>();
 /** A turn about the upright for every model, should an export come out facing the wrong way (it does not today). */
 const FACING = 0;
@@ -147,16 +143,25 @@ INK_HULL.onBeforeCompile = (shader) => {
 };
 /** The modelled rider for a look, if its kind has one: loaded once, copied for each rider, coloured by material name
  *  (`team`: the side's colour on the board and the hat; `jacket`: the rider's own pick). Rejects when it cannot be had. */
-export function modelledRider(look: RiderLook, team: string): Promise<RiderModel> | null {
+export function modelledRider(look: RiderLook, team: string, lane?: number): Promise<RiderModel> | null {
   const url = MODELS[look.kind];
   if (!url) return null;
   if (!loaded.has(url)) loaded.set(url, new GLTFLoader().loadAsync(url));
   return Promise.all([loaded.get(url)!, wardrobe()]).then(([gltf, kit]) => {
     const root = SkeletonUtils.clone(gltf.scene) as THREE.Group;
+    // Each digit has its own skinned primitive. Prune before making ink hulls.
+    const unused: THREE.Object3D[] = [];
+    root.traverse((o) => {
+      const material = (o as THREE.Mesh).material;
+      const name = Array.isArray(material) ? undefined : material?.name;
+      if (name && /^lane[1-4]$/.test(name) && (lane == null || name !== 'lane' + (lane + 1))) unused.push(o);
+    });
+    for (const o of unused) o.removeFromParent();
     dress(root, look, kit);
     const paint: Record<string, string> = { team, jacket: jacketHex(look, team), scarf_main: jacketHex(look, team) };   // a scarf's knit takes the colour pick (the team's unless chosen); its stripes stay white
     const made = new Map<string, THREE.Material>();
     const meshes: THREE.Mesh[] = [];
+    const openEyes: THREE.Mesh[] = [], closedEyes: THREE.Mesh[] = [];
     root.traverse((o) => {
       const mesh = o as THREE.Mesh;
       if (!mesh.isMesh) return;
@@ -166,14 +171,23 @@ export function modelledRider(look: RiderLook, team: string): Promise<RiderModel
           // (bold, as the riders built from shapes are: the model's own colours are pushed toward full strength)
           // (clothes are pushed toward full strength; skin, fur, feathers, biscuit and snow keep the colour they were
           // given, and softer shading: bold, a brown reindeer went orange and a face took a hard band of shadow)
-          const own = (m as THREE.MeshStandardMaterial).color.clone();
-          const color = paint[m.name] ? new THREE.Color(paint[m.name]) : CLOTHES.has(m.name) ? bold(own) : own;
-          made.set(m.name, new THREE.MeshToonMaterial({ color, name: m.name, gradientMap: CLOTHES.has(m.name) || paint[m.name] ? SHADES : SOFT }));
+          // North Star bakes the fabric into the base map. Keep it shared across clones
+          // and tint it with the chosen jacket colour, just as in the wardrobe.
+          const { color: own, map } = m as THREE.MeshStandardMaterial;
+          const color = paint[m.name] ? new THREE.Color(paint[m.name]) : CLOTHES.has(m.name) ? bold(own.clone()) : own;
+          made.set(m.name, new THREE.MeshToonMaterial({ color, map, name: m.name, gradientMap: CLOTHES.has(m.name) || paint[m.name] ? SHADES : SOFT }));
         }
         return made.get(m.name)!;
       };
       mesh.material = Array.isArray(mesh.material) ? mesh.material.map(toon) : toon(mesh.material);
-      meshes.push(mesh);
+      // An expanded outline would swallow the freckles and double the eyelids.
+      const name = Array.isArray(mesh.material) ? '' : mesh.material.name;
+      if (!name.startsWith('paint_')) meshes.push(mesh);
+      if (name === 'paint_eye' || name === 'paint_white') openEyes.push(mesh);
+      if (name === 'paint_closed') {
+        mesh.visible = false;
+        closedEyes.push(mesh);
+      }
     });
     // the ink outline of the house look: the same mesh again, pushed out along its normals and seen from inside
     for (const mesh of meshes) {
@@ -194,11 +208,21 @@ export function modelledRider(look: RiderLook, team: string): Promise<RiderModel
       was?.fadeOut(0.14);
       on = name;
     };
+    // Stagger the blinks of riders sharing a lineup. Only the face changes, so
+    // a blink can finish even while the body crossfades between moves.
+    const blinkOffset = (root.id % 17) * .13;
+    const update = (dt: number, won = false) => {
+      mixer.update(dt);
+      if (!closedEyes.length) return;
+      const closed = won || (mixer.time + blinkOffset) % 4.7 >= 4.56;
+      for (const eye of openEyes) eye.visible = !closed;
+      for (const eye of closedEyes) eye.visible = closed;
+    };
     play('ride');
     const holder = new THREE.Group();
     root.rotation.y = FACING;
     holder.add(root);
-    return { root: holder, body: root, board: (root.getObjectByName('Board') as THREE.Group) || root, arms: [new THREE.Group(), new THREE.Group()], scarf: null, made: lookKey(look, team), anim: { mixer, play } };
+    return { root: holder, body: root, board: (root.getObjectByName('Board') as THREE.Group) || root, arms: [new THREE.Group(), new THREE.Group()], scarf: null, made: lookKey(look, team, lane), anim: { update, play } };
   });
 }
 
@@ -355,14 +379,14 @@ function build(kind: string, jacket: number, team: number): { g: THREE.Group; ar
   return { g: whole, arms, scarf };
 }
 
-export const lookKey = (look: RiderLook, team: string) => `${look.kind}|${look.jacket}|${look.board}|${look.hat}|${look.scarf}|${look.goggles}|${team}`;
+export const lookKey = (look: RiderLook, team: string, lane?: number) => `${look.kind}|${look.jacket}|${look.board}|${look.hat}|${look.scarf}|${look.goggles}|${team}|${lane ?? ''}`;
 /** A rider: the board along z (the way they travel is -z), the body standing on it. */
-export function buildRider(look: RiderLook, team: string): RiderModel {
+export function buildRider(look: RiderLook, team: string, lane?: number): RiderModel {
   const root = new THREE.Group();
   const teamHex = hex(team);
   const board = boardOf(teamHex, look.board);
   const made = build(look.kind, hex(jacketHex(look, team)), teamHex);
   made.g.position.y = 0.04;
   root.add(board, made.g);
-  return { root, body: made.g, board, arms: made.arms, scarf: made.scarf, made: lookKey(look, team) };
+  return { root, body: made.g, board, arms: made.arms, scarf: made.scarf, made: lookKey(look, team, lane) };
 }

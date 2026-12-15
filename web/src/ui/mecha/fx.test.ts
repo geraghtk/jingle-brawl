@@ -1,5 +1,33 @@
 import { describe, expect, it } from 'vitest';
-import { BODY, fallLean, hangAt, JOIN_AT, LANDING_FRESH_MS, PUNCH_MS, punchAt, ROPE, SPLIT_AT, splitFor, STRIPS, touchdown, VAULT_ACROSS, VAULT_CLEAR, vaultAt } from './fx';
+import { climbArm, STACK, stackOffset, WALL_CENTER, BODY, fallLean, hangAt, hipSpring, santaPose, JOIN_AT, LANDING_FRESH_MS, PUNCH_MS, punchAt, ROPE, SPLIT_AT, splitFor, STRIPS, touchdown, VAULT_ACROSS, VAULT_CLEAR, vaultAt } from './fx';
+
+describe('Mecha Santa V3', () => {
+  it('turns toward the audience, focuses on the climb and reacts to a fall or win', () => {
+    const rest = santaPose(undefined, null, 0, false, false);
+    expect(rest.yaw).toBeCloseTo(-35 * Math.PI / 180);
+    const climb = santaPose('rung', null, 0, false, true);
+    expect(climb.yaw).toBeGreaterThan(rest.yaw);
+    expect(climb.brow).toBeLessThan(0);
+    expect(santaPose('step', null, 0, false, false).lift).toBeLessThan(0);
+    expect(santaPose(undefined, 'topple', 0, false, false).smile).toBeLessThan(rest.smile);
+    expect(santaPose(undefined, null, -.5, false, false).brow).toBeGreaterThan(0);
+    expect(santaPose(undefined, null, 0, true, false).yaw).toBeLessThan(rest.yaw);
+    const boost = santaPose('boost', null, 0, false, false);
+    expect(boost.smile).toBeGreaterThan(rest.smile);
+    expect(boost.aerial).toBeGreaterThan(santaPose('jump', null, 0, false, false).aerial);
+  });
+
+  it('absorbs a jump more than a step, rebounds and keeps climbing contacts fixed', () => {
+    const jump = { kind: 'jump' as const, leg: 1, at: 1000, lands: 1300 };
+    expect(hipSpring(null, 1390)).toBe(0);
+    for (const t of [1299, 1300, 1660]) expect(hipSpring(jump, t)).toBe(0);
+    const step = hipSpring({ ...jump, kind: 'step' }, 1390);
+    expect(step).toBeGreaterThan(0);
+    expect(hipSpring(jump, 1390)).toBeGreaterThan(step);
+    expect(hipSpring(jump, 1570)).toBeLessThan(0);
+    for (const kind of ['pull', 'rung'] as const) expect(hipSpring({ ...jump, kind }, 1390)).toBe(0);
+  });
+});
 
 describe('Mecha Santa: the camera punch', () => {
   it('starts down by its size, dies away, and is still at the end', () => {
@@ -58,6 +86,8 @@ describe('Mecha Santa: the split picture', () => {
   });
 
   it('a robot on a rope hangs under the pivot and swings back and forward the same distance', () => {
+    expect(.24 * Math.cos(ROPE.arm) + 1.3 * Math.sin(ROPE.arm)).toBeCloseTo(0);
+    expect((.95 + 1.04 + Math.hypot(.24, 1.3)) * .9).toBeCloseTo(ROPE.hands, 2);
     expect(hangAt(0).dx).toBeCloseTo(0);
     expect(hangAt(1).dx).toBeCloseTo(-hangAt(-1).dx);
     expect(hangAt(1).dx).toBeGreaterThan(1.5);
@@ -75,6 +105,24 @@ describe('Mecha Santa: the split picture', () => {
 });
 
 describe('Mecha Santa: over the top of a stack', () => {
+  it('extends both grippers toward the rungs throughout a heave', () => {
+    for (const high of [false, true]) for (const stepping of [false, true]) {
+      const rest = climbArm(high, stepping, false, .5);
+      const raised = climbArm(high, stepping, true, .5);
+      expect(raised > rest).toBe(stepping);
+      expect(climbArm(high, stepping, true, 1)).toBeCloseTo(rest);
+      // At full reach the claw tips must clear the front of the cockpit.
+      expect((.24 * Math.cos(raised) + 1.3 * Math.sin(raised)) * .9 + .24).toBeGreaterThan(.99);
+    }
+  });
+  it('leaves the cab and parcels clear of the bricks without moving distant runners', () => {
+    const distance = 3.5 * .62;
+    expect(stackOffset(-2, distance)).toBe(-2);
+    expect(STACK.face - stackOffset(0, distance)).toBeGreaterThan(1.3);
+    expect(stackOffset(distance, distance) - STACK.face - STACK.width).toBeGreaterThan(1.3);
+    expect(stackOffset(distance + 2, distance)).toBeCloseTo(distance + 2);
+    expect(WALL_CENTER - .26).toBeGreaterThan(.92);
+  });
   it('goes across the top clear of it, and only then down the far side: never through it', () => {
     const top = 3.1;
     // all the way across while it is still above the top
@@ -90,8 +138,7 @@ describe('Mecha Santa: over the top of a stack', () => {
 });
 
 describe('Mecha Santa: falling over beside a wall', () => {
-  // a wall as the scene builds it: its bricks from 0.36 to 0.88 past the robot's mark, four rows of 0.42
-  const wall = (at: number, rows = 4) => ({ from: at + 0.36, to: at + 0.88, top: rows * 0.42 });
+  const wall = (at: number, rows = 4) => ({ from: at + WALL_CENTER - .26, to: at + WALL_CENTER + .26, top: rows * 0.42 });
   // every point of its body (from the hips up), as it lies at that lean, is clear of the bricks
   const clear = (x: number, lean: number, s: { from: number; to: number; top: number }) => {
     for (let d = BODY.from; d <= BODY.tall; d += 0.05) {

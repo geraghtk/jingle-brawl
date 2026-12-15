@@ -29,6 +29,7 @@ def arg(name, default=None):
 
 REVIEW = r'C:\Users\Kevin\Art\yd-3d-review'
 KINDS = arg('--kinds', 'elf,polar_bear,penguin,snowman,gingerbread,reindeer').split(',')
+RIDERS = arg('--riders')  # flat export directory, e.g. web/public/art/snowcross
 WARDROBE = arg('--wardrobe', os.path.join(REVIEW, 'wardrobe', 'wardrobe.glb'))
 ONLY = arg('--pieces')
 SLOTS = ('hat', 'scarf', 'goggles')
@@ -106,7 +107,7 @@ wobs = load(WARDROBE)
 pieces = {o.name: o for o in wobs if o.type == 'MESH'}
 base = {n: [o.matrix_world @ v.co for v in o.data.vertices] for n, o in pieces.items()}
 for kind in KINDS:
-    objs = load(os.path.join(REVIEW, kind, kind + '.glb'))
+    objs = load(os.path.join(RIDERS or os.path.join(REVIEW, kind), kind + '.glb'))
     rig = next(o for o in objs if o.type == 'ARMATURE')
     body = [o for o in objs if o.type == 'MESH' and len(o.data.materials)]
     isl = [i for o in body for i in islands(o)]

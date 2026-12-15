@@ -117,9 +117,12 @@ OVERRIDES = {
                 'hat_earmuffs': {'scale': [0.96, 0.89, 0.98], 'offset': [0, 0.0, 0]},
                 # (no neck: the head flows into the body, and the bandana has to sit out on it)
                 'scarf_bandana': {'scale': [1.4, 1.0, 1.4], 'offset': [0, 0.01, 0]}},
-    'snowman': {'goggles_visor': {'scale': [0.95, 1, 0.92], 'offset': [0, 0.105, 0.0]},
+    'snowman': {'goggles_classic': {'scale': [0.92, 0.92, 0.92], 'offset': [0, 0.012, 0.012]},
+                'goggles_visor': {'scale': [0.95, 1, 0.92], 'offset': [0, 0.105, 0.0]},
                 'goggles_star': {'scale': [0.95, 1, 0.92], 'offset': [0, 0.105, 0.0]},
-                'hat_earmuffs': {'scale': [0.92, 0.935, 0.95], 'offset': [0, 0.0, 0]},
+                'hat_earmuffs': {'scale': [0.87, 0.935, 0.95], 'offset': [0, 0.0, 0]},
+                'hat_helmet': {'scale': [0.89, 0.9, 0.9], 'offset': [0, 0.02, 0.015]},
+                'hat_santa': {'scale': [0.79, 0.86, 0.80], 'offset': [0, 0.095, 0.015]},
                 # (no neck: the bandana sits down on the top of the body)
                 'scarf_bandana': {'scale': [0.95, 1.0, 0.95], 'offset': [0, -0.03, 0]}},
     'gingerbread': {'goggles_visor': {'scale': [1.05, 1, 0.73], 'offset': [0, -0.05, 0.0]},
@@ -127,7 +130,8 @@ OVERRIDES = {
                     'hat_earmuffs': {'scale': [1.05, 0.93, 0.66], 'offset': [0, 0.0, 0]},
                     # (his body is a flat biscuit: the bandana's front would stand off it)
                     'scarf_bandana': {'scale': [0.72, 1.0, 0.72], 'offset': [-0.02, 0, 0]}},
-    'reindeer': {'goggles_visor': {'scale': [0.98, 1, 0.96], 'offset': [0, 0.07, -0.005]},
+    'reindeer': {'goggles_classic': {'scale': [0.95, 0.89, 0.85], 'offset': [0, 0.015, -0.02]},
+                 'goggles_visor': {'scale': [0.98, 1, 0.96], 'offset': [0, 0.07, -0.005]},
                  'goggles_star': {'scale': [0.98, 1, 0.96], 'offset': [0, 0.045, -0.005]},
                  # (big eyes set high: the helmet's brow comes up off them)
                  'hat_helmet': {'scale': [1.0, 0.98, 1.0], 'offset': [0, 0.075, -0.005]}},
@@ -135,11 +139,11 @@ OVERRIDES = {
 
 DEFAULTS = {
     'elf': {'hat': 'hat_elf', 'scarf': 'scarf_striped', 'goggles': 'goggles_classic', 'board': 'board_stripe'},
-    'polar_bear': {'hat': 'hat_pom', 'scarf': 'scarf_striped', 'goggles': 'goggles_classic', 'board': 'board_flame'},
-    'penguin': {'hat': 'hat_pom', 'scarf': 'scarf_striped', 'goggles': 'goggles_classic', 'board': 'board_star'},
-    'snowman': {'hat': 'hat_pom', 'scarf': 'scarf_striped', 'goggles': 'goggles_classic', 'board': 'board_plain'},
-    'gingerbread': {'hat': 'hat_pom', 'scarf': 'scarf_striped', 'goggles': 'goggles_classic', 'board': 'board_star'},
-    'reindeer': {'hat': 'hat_pom', 'scarf': 'scarf_striped', 'goggles': 'goggles_classic', 'board': 'board_stripe'},
+    'polar_bear': {'hat': 'hat_earmuffs', 'scarf': 'scarf_striped', 'goggles': 'goggles_classic', 'board': 'board_flame'},
+    'penguin': {'hat': 'hat_helmet', 'scarf': 'scarf_striped', 'goggles': 'goggles_classic', 'board': 'board_star'},
+    'snowman': {'hat': 'hat_tophat', 'scarf': 'scarf_striped', 'goggles': 'goggles_classic', 'board': 'board_plain'},
+    'gingerbread': {'hat': 'hat_santa', 'scarf': 'scarf_striped', 'goggles': 'goggles_classic', 'board': 'board_star'},
+    'reindeer': {'hat': '', 'scarf': 'scarf_striped', 'goggles': 'goggles_classic', 'board': 'board_stripe'},
 }
 
 

@@ -5,7 +5,7 @@ on the shared rig (../rider_common.py).
 
 From the sheet: one egg from crown to feet, the head nearly as wide as the body and flowing into it; a black cap that
 comes down to a point between the eyes, the rest of the face white and running down into a big white belly; round
-black eyes with a shine, rosy cheeks, a broad orange wedge of a beak; long black flippers; a small pointed tail;
+black eyes with a shine, rosy cheeks, a broad orange wedge of a beak; striped black flippers; a small pointed tail;
 orange feet with three round toes; a race bib on the belly as well as the back. Hat, scarf, goggles and board come
 from the wardrobe. Materials: team (the bibs), feathers, beak (added), trim (face, belly, the bibs' number), dark
 (eyes), blush.
@@ -17,10 +17,11 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from rider_common import *  # noqa: E402,F401,F403
+import northstar  # noqa: E402
 import wardrobe_fit as W  # noqa: E402  (v2's: the fit the wardrobe is worn with)
 
-OUT = out_path('penguin')
-begin({'feathers': '#23262e', 'beak': '#ffa41f', 'blush': '#ff9aa2'})
+OUT = os.path.abspath(arg('--out', 'REVIEW/penguin.glb'))
+begin({'club_shell': '#ffffff', 'feathers': '#23262e', 'beak': '#ffa41f', 'blush': '#ff9aa2'})
 
 HEAD = (0.23, 0.25, 0.235)          # depth (the face direction), width, height: the old head's size, so the hats fit
 TW = TWIST_CHEST
@@ -64,7 +65,7 @@ up.ell(chest(-0.03, 0, 1.03), (0.22, 0.27, 0.17), tw_rot(TW))          # up into
 up.ball(V((0.02, 0.0, 1.17)), 0.2)
 for s, side in ((1, 'L'), (-1, 'R')):
     up.ball(J['shoulder.' + side] + V((0, 0, -0.04)), 0.08)
-Body = up.mesh('feathers', tris=2800)
+Body = up.mesh('club_shell', tris=2800)
 lo = Blob('Lower', res=0.011)
 lo.ell(rz((0.0, 0, 0.5), 8), (0.32, 0.36, 0.24), tw_rot(8))     # the bottom of the egg, round the thighs
 for s, side in ((1, 'L'), (-1, 'R')):
@@ -85,19 +86,30 @@ for side in ('L', 'R'):
 Shins = shins.mesh('feathers', tris=700)
 tl = Blob('Tail', res=0.006)
 t0 = rz((-0.3, 0, 0.44), 8)
-tl.tube([t0 + V((0.08, 0, 0.07)), t0, t0 + V((-0.09, 0, -0.07)), t0 + V((-0.14, 0, -0.12))], [0.09, 0.075, 0.045, 0.015],
+tl.tube([t0 + V((0.08, 0, 0.07)), t0, t0 + V((-0.09, 0, -0.07)), t0 + V((-0.197, 0, -0.097))], [0.09, 0.075, 0.045, 0.015],
         density=0.25, flat=U * 0.45)
 Tail = tl.mesh('feathers', tris=500)
 
 # long flippers: flat blades along the arm bones, broad at the shoulder, a rounded point at the tip
 flippers = []
+bands = []
 for s, side in ((1, 'L'), (-1, 'R')):
     sh, el, wr = J['shoulder.' + side], J['elbow.' + side], J['wrist.' + side]
     d = (wr - el).normalized()
     fb = Blob('Flipper' + side, res=0.0075)
-    fb.tube([sh, sh.lerp(el, 0.5), el, wr, wr + d * 0.12], [0.095, 0.088, 0.075, 0.052, 0.02], density=0.25,
+    fb.tube([sh, sh.lerp(el, 0.5), el, wr - U * 0.02, wr + d * 0.164 - U * 0.05], [0.095, 0.096, 0.085, 0.064, 0.02], density=0.25,
             flat=(V((1, 0, 0)) + U * 0.3).normalized() * 0.4)
     flippers.append(fb.mesh('feathers', tris=900))
+    _, a, b = axes(d)
+    for t, mat, size in [(.22, 'beak', .023), (.47, 'trim', .014)]:
+        c = el.lerp(wr, t) - U * (.02 * t)
+        pts = []
+        for p in ring_pts(c, a, b, .16, .16, 16):
+            ok, hit, n, _ = flippers[-1].ray_cast(c, (p-c).normalized())
+            if ok:
+                pts.append(hit)
+        stripe = curve_tube('Flash', pts, size, mat, cyclic=True, res=1, resu=2, tris=200)
+        bands.append((stripe, flippers[-1]))
 
 # orange feet: a pad with three round toes
 feet = []
@@ -148,9 +160,13 @@ for k, side in enumerate(('L', 'R')):
 for o in bib:
     copy_from_any(o, [Body, Lower]) if 'Front' in o.name else copy_from(o, Body)
 
-parts = [Head, Face, *face, Body, Lower, Belly, Shins, Tail, *flippers, *feet, *bib]
+for stripe, src in bands:
+    copy_from(stripe, src)
+club = northstar.trim_kit(Body, "penguin")
+parts = [*club, *(b for b, _ in bands), Head, Face, *face, Body, Lower, Belly, Shins, Tail, *flippers, *feet, *bib]
 Penguin = join_parts(parts, Body, 'Penguin', Rig)
-make_actions(Rig)
+northstar.bake(Penguin, "penguin")
+make_actions(Rig, "penguin")
 export(Penguin, None, Rig, OUT)
 if SHOTS:
     shots(OUT, SHOTS)

@@ -49,7 +49,7 @@ export function createRiderPreview(canvas: HTMLCanvasElement): RiderPreview {
     }
     // (a slow turn that lingers on the back, which is the side the race shows)
     turn.rotation.y += dt * 0.7;
-    model?.anim?.mixer.update(dt);
+    model?.anim?.update(dt);
     renderer.render(scene, camera);
     raf = requestAnimationFrame(loop);
   };

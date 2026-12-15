@@ -1,6 +1,6 @@
 /* Nutcracker Knockout: the ring on the TV / console, and the phone's controller. */
 .nk-stage { position: relative; width: 100%; aspect-ratio: 16 / 9; max-height: 78vh; border-radius: 18px; overflow: hidden;
-  background: linear-gradient(#1b2452 0%, #3b3f8c 30%, #8a5fa8 48%, #f3a6b0 60%, #ffd9b8 66%, #cfdcf0 67%, #cfdcf0 100%); }   /* dusk over the arena (ui/robots/arena3d.ts) */
+  background: var(--twilight, #505997); }   /* dusk over the arena (ui/robots/arena3d.ts) */
 .arena-full .nk-stage { height: 100%; max-height: none; aspect-ratio: auto; border-radius: 14px; }
 .nk-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .nk-nogl { position: absolute; left: 0; right: 0; bottom: 18%; text-align: center; font-weight: 800; color: var(--ink, #0d1018); }

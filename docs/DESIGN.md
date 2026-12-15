@@ -1,5 +1,13 @@
 # Look, sound and feel
 
+For Blender models, follow [the shared model review guide](MODEL_REVIEW.md) to compare candidates in the game camera.
+
+## Mini-game scenery and controls
+
+The shared screen uses enamel score panels, navy clocks with brass trim and the team's colour on the edge. The phone keys have an inset highlight. These treatments live in `web/src/ui/arena.css`. Keep focus, pressed, leader and hurry states distinct. Ring Toss and Conveyor put their clock or objective in `web/src/host/ArenaBanner.tsx` so the title, message and fullscreen button share the available width.
+
+Mecha Santa and Knockout look out on the same village at dusk. The rooftops move past it and the ring sees it through haze behind the crowd. The skyline is a painted Blender mesh with no ink outline or shadow pass. Keep the warm windows dimmer than the active pieces. The factory uses the same brass on its gantry and the Gremlin table uses it on the rim. In Tower Wars only the map recedes in contrast, so the toys stand out on the street.
+
 How YuleDuel looks, sounds and moves, and the rules that keep it consistent. The product name is YuleDuel (one word). For the mini-game platform see `docs/MINIGAMES.md`.
 
 ## Tokens and type

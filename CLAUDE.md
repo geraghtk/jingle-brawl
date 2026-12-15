@@ -16,6 +16,7 @@ played in the room or as mini-games on the phones with the TV as the stage. The 
 | How the system fits together, where a change goes | `docs/ARCHITECTURE.md` |
 | The mini-game platform, engines, adding a game | `docs/MINIGAMES.md` |
 | One game's rules, files, numbers and design rules | `docs/games/` (one page per game) |
+| Blender and ComfyUI workflow, model comparisons and handoff between agents | `docs/MODEL_REVIEW.md` |
 | The look, motion, sound, taste rules, how to photograph a screen | `docs/DESIGN.md` |
 | The rules of the game (source for the rule pages) | `docs/RULES.md` |
 | What is open, in order, and what the owner still has to decide | `ROADMAP.md` |

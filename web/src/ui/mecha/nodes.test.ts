@@ -1,9 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { inkless, MECHA_SANTA_URL, SANTA, SANTA_NODES, santaNodes } from './nodes';
+import { CLOCKWORK_URL, inkless, loadSanta, MECHA_SANTA_URL, SANTA, SANTA_NODES, santaNodes } from './nodes';
 
-const ALL = [SANTA_NODES.root, SANTA_NODES.tilt, SANTA_NODES.body, SANTA_NODES.key, SANTA_NODES.flame, ...SANTA_NODES.legs, ...SANTA_NODES.arms];
+const ALL = [SANTA_NODES.root, SANTA_NODES.tilt, SANTA_NODES.body, SANTA_NODES.key, SANTA_NODES.flame, SANTA_NODES.head, SANTA_NODES.aerial, SANTA_NODES.smile, ...SANTA_NODES.brows, ...SANTA_NODES.legs, ...SANTA_NODES.arms];
 
 describe('Mecha Santa: the modelled robot is found by node name', () => {
   it('fills every group from the names', () => {
@@ -20,8 +20,8 @@ describe('Mecha Santa: the modelled robot is found by node name', () => {
 
 interface GlbNode { name: string; translation?: number[]; rotation?: number[]; scale?: number[]; children?: number[] }
 /** The nodes of the .glb the scene loads: each named node's parent, local position and scale (three.js units). */
-function glbNodes(): Map<string, { parent: string | null; t: number[]; s: number[] }> {
-  const b = readFileSync(join(__dirname, '../../../public', MECHA_SANTA_URL));
+function glbNodes(url: string): Map<string, { parent: string | null; t: number[]; s: number[] }> {
+  const b = readFileSync(join(__dirname, '../../../public', url));
   const len = b.readUInt32LE(12);
   const json = JSON.parse(b.subarray(20, 20 + len).toString('utf8')) as { nodes: GlbNode[] };
   const out = new Map<string, { parent: string | null; t: number[]; s: number[] }>();
@@ -32,17 +32,43 @@ function glbNodes(): Map<string, { parent: string | null; t: number[]; s: number
   return out;
 }
 
-describe('Mecha Santa: the model file has the pivots where the robot built from shapes has them', () => {
-  const got = glbNodes();
+describe('Mecha Santa model selection', () => {
+  const good = { scene: { getObjectByName: (name: string) => ({ name }) } };
+  const incomplete = { scene: { getObjectByName: () => undefined } };
+  it('loads Workshop Loader alone when its rig is usable', async () => {
+    const requests: string[] = [];
+    await loadSanta(async url => { requests.push(url); return good; });
+    expect(requests).toEqual(['/art/mecha/workshop-loader.glb']);
+  });
+  it.each(['missing', 'incomplete'])('uses Clockwork when the loader is %s', async problem => {
+    const requests: string[] = [];
+    const model = await loadSanta(async url => {
+      requests.push(url);
+      if (url === CLOCKWORK_URL) return good;
+      if (problem === 'missing') throw new Error('404');
+      return incomplete;
+    });
+    expect(model).toBe(good);
+    expect(requests).toEqual([MECHA_SANTA_URL, CLOCKWORK_URL]);
+  });
+  it('rejects two broken rigs so the scene can keep its shapes and retry', async () => {
+    await expect(loadSanta(async () => incomplete)).rejects.toThrow(CLOCKWORK_URL);
+  });
+});
+
+describe.each([MECHA_SANTA_URL, CLOCKWORK_URL])('Mecha Santa pivots in %s', url => {
+  const got = glbNodes(url);
   it('names every group the scene moves, under the same parent', () => {
     for (const name of ALL) expect(got.has(name), name).toBe(true);
     const parents: [string, string | null][] = [['root', null], ['tilt', 'root'], ['leg0', 'tilt'], ['leg1', 'tilt'], ['body', 'tilt'],
-      ['arm0', 'body'], ['arm1', 'body'], ['key', 'body'], ['flame', 'body'], ['face', 'head'], ['head', 'body']];
+      ['arm0', 'body'], ['arm1', 'body'], ['key', 'body'], ['flame', 'body'], ['face', 'head'], ['head', 'body'],
+      ['aerial', 'head'], ['brow0', 'face'], ['brow1', 'face'], ['smile', 'face']];
     for (const [name, parent] of parents) expect(got.get(name)?.parent, name).toBe(parent);
   });
   it('the hips, the body and the scale are buildSanta\'s numbers (the body is put back at the hips every frame)', () => {
     got.get('tilt')!.s.forEach((v) => expect(v).toBeCloseTo(SANTA.scale, 5));
     const near = (name: string, t: number[]) => got.get(name)!.t.forEach((v, k) => expect(v, `${name}[${k}]`).toBeCloseTo(t[k], 4));
+    for (const name of ['brow0', 'brow1']) expect(got.get(name)!.t[1]).toBeCloseTo(SANTA.browY, 4);
     near('root', [0, 0, 0]);
     near('tilt', [0, 0, 0]);
     near('body', [0, SANTA.hip, 0]);

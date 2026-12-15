@@ -4,6 +4,7 @@
 // where it landed in its thrower's colour. Scores and rings left beside it. The scene's maths and
 // measurements are ui/ringtoss/scene.ts, its effects ui/ringtoss/effects.tsx, the rings in the air
 // ui/ringtoss/Flights.tsx.
+import { ArenaBanner } from './ArenaBanner';
 import { useEffect, useRef, useState } from 'react';
 import { nameOf } from '../core/names';
 import type { Peg } from '../core/minigames/engines/targets';
@@ -234,12 +235,14 @@ export function RingTossStage() {
   };
   return (
     <div className="rt-stage" data-testid="ringtoss-stage">
-      <div className={`rt-banner${hurry ? ' mo-hurry-pulse' : ''}`} data-testid="ringtoss-stage-label">
-        {v.stage === 'practice' ? `Practice throws (not scored): ${secs}s`
-          : v.stage === 'throwing' ? `Throw! ${secs}s left`
-          : v.stage === 'tiebreak' ? `Level! One more ring each: ${duel.map(name).join(' vs ')}`
-          : 'Time is up!'}
-      </div>
+      <ArenaBanner>
+        <div className={`rt-banner${hurry ? ' mo-hurry-pulse' : ''}`} data-testid="ringtoss-stage-label">
+          {v.stage === 'practice' ? `Practice throws (not scored): ${secs}s`
+            : v.stage === 'throwing' ? `Throw! ${secs}s left`
+            : v.stage === 'tiebreak' ? `Level! One more ring each: ${duel.map(name).join(' vs ')}`
+            : 'Time is up!'}
+        </div>
+      </ArenaBanner>
       <div className="rt-layout">
         <RingScene v={v} participants={av.participants} offset={offset} instance={av.instanceId} onLand={landSound} nameOf={name} />
         <ol className="rt-board" aria-label="Scores">

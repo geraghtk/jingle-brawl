@@ -17,7 +17,7 @@ import { RobotStage } from './RobotStage';
 import { MechaStage } from './MechaStage';
 import { TowerProtoStage } from './TowerProtoStage';
 import { SnowcrossStage } from './SnowcrossStage';
-import { snowcrossView } from '../core/minigames/snowcross/view';
+import { dressedView } from '../ui/snowcross/fx';
 import { RiderShowcase, TeamShowcase } from '../ui/snowcross/Showcase';
 import { SIDE_COLORS } from '../ui/teamColors';
 
@@ -50,7 +50,7 @@ export function ArenaStage() {
       {av.lifecycle === 'briefing' && def && (
         <Briefing game={game} av={av} label={def.label} emoji={def.emoji} rules={def.rules} now={now} where="tv"
           extra={id === 'north_pole_snowboard_cross' ? (() => {
-            const sv = snowcrossView(av.view);
+            const sv = dressedView(av.view, game.players);
             // the knockout shows its two teams, the duel its two riders
             if (sv.event) return <TeamShowcase event={sv.event} game={game} />;
             return <RiderShowcase looks={[sv.looks[0], sv.looks[1]]} colors={SIDE_COLORS} names={[game.players?.[sv.order[0]]?.name || 'Rider', game.players?.[sv.order[1]]?.name || 'Rider']} />;

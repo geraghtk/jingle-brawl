@@ -7,7 +7,7 @@ From the sheet: a big round head, broad at the cheeks, with small round ears at 
 that shows in profile; a big glossy black nose, small black eyes with a shine, a thin smile under the nose, big pink
 cheeks; a pear of a body, thick arms hanging out from it, short thick legs; mittens and boots (in the team colour,
 as the sheet's red is); a round tail. Hat, scarf, goggles and board come from the wardrobe. Materials: fur, skin
-(inside the ears, added), dark, trim, blush, team (the bib, the mittens and the boots).
+(inside the ears, added), dark, trim, blush, team (the bib, the mittens and the boots), indigo, honey.
 """
 import math
 import os
@@ -16,10 +16,11 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from rider_common import *  # noqa: E402,F401,F403
+import northstar  # noqa: E402
 import wardrobe_fit as W  # noqa: E402  (v2's: the fit the wardrobe is worn with)
 
-OUT = out_path('polar_bear')
-begin({'fur': '#f4f2ed', 'skin': '#ddd0cf', 'blush': '#ff9ea3'})
+OUT = os.path.abspath(arg('--out', 'REVIEW/polar_bear.glb'))
+begin({'club_shell': '#ffffff', 'fur': '#f4f2ed', 'skin': '#ddd0cf', 'blush': '#ff9ea3'})
 
 HEAD = (0.275, 0.3, 0.27)              # depth (the face direction), width, height: the old head's size, so the hats fit
 TW = TWIST_CHEST
@@ -45,13 +46,13 @@ hd.ell(HC, HEAD, FL)
 hd.ell(hp(0.03, 0, -0.08), (0.23, 0.295, 0.19), FL)                 # broad at the cheeks
 hd.ell(hp(0.185, 0, -0.085), (0.12, 0.155, 0.105), FL)              # the muzzle: soft from the front, a bump in profile
 hd.ball(V((0.02, 0.0, 1.13)), 0.14)                                  # a thick neck
-EARS = [(s, hp(-0.03, s * 0.285, 0.2)) for s in (1, -1)]
+EARS = [(s, hp(-0.03, s * 0.293, 0.226)) for s in (1, -1)]
 for s, e in EARS:
-    hd.ell(e, (0.045, 0.088, 0.086), frame_rot(F + L * s * 0.25, L - F * s * 0.25, U))
+    hd.ell(e, (0.063, 0.108, 0.11), frame_rot(F + L * s * 0.25, L - F * s * 0.25, U))
 Head = hd.mesh('fur', tris=3200)
 inner = Blob('EarIn', res=0.006)
 for s, e in EARS:
-    inner.ell(e + F * 0.028 + L * s * 0.006 + U * 0.006, (0.025, 0.056, 0.054), frame_rot(F + L * s * 0.25, L - F * s * 0.25, U))
+    inner.ell(e + F * 0.046 + L * s * 0.006 + U * 0.006, (0.025, 0.056, 0.054), frame_rot(F + L * s * 0.25, L - F * s * 0.25, U))
 EarIn = inner.mesh('skin', tris=300)
 
 face = []
@@ -73,12 +74,12 @@ for s in (1, -1):
 # ---------------------------------------------------------------- body: a pear, thick arms, mittens
 top = Blob('BodyTop', res=0.011)
 top.ell(chest(-0.03, 0, 0.73, 10), (0.29, 0.31, 0.29), tw_rot(10))           # the belly, low and round
-top.ell(chest(-0.03, 0, 0.97), (0.22, 0.27, 0.17), tw_rot(TW))                # the chest, narrower
+top.ell(chest(-0.03, 0, 0.97), (0.224, 0.304, 0.18), tw_rot(TW))                # the chest, narrower
 for s, side in ((1, 'L'), (-1, 'R')):
     sh, el, wr = J['shoulder.' + side], J['elbow.' + side], J['wrist.' + side]
-    top.ball(sh + V((0, 0, -0.02)), 0.12)
+    top.ball(sh + V((0, 0, -0.02)), 0.14)
     top.tube([sh, el, wr + (wr - el).normalized() * 0.03], [0.105, 0.095, 0.088], density=0.3)
-BodyTop = top.mesh('fur', tris=3600)
+BodyTop = top.mesh('club_shell', tris=3600)
 legs = Blob('BodyLegs', res=0.011)
 legs.ell(rz((-0.04, 0, 0.56), 8), (0.24, 0.27, 0.17), tw_rot(8))
 for s, side in ((1, 'L'), (-1, 'R')):
@@ -88,7 +89,7 @@ for s, side in ((1, 'L'), (-1, 'R')):
 Legs = legs.mesh('fur', tris=2600)
 tail = Blob('Tail', res=0.007)
 tc = rz((-0.31, 0.0, 0.6), 8)
-tail.ball(tc, 0.07)
+tail.ball(tc, 0.085)
 tail.ball(tc + V((-0.025, 0, 0.012)), 0.045)
 Tail = tail.mesh('fur', tris=400)
 
@@ -101,7 +102,7 @@ for s, side in ((1, 'L'), (-1, 'R')):
     mb = Blob('Mitt' + side, res=0.0065)
     c = wr + d * 0.09
     mb.ell(c, (0.1, 0.085, 0.07), frame_rot(d, sa, n))
-    mb.ell(wr + d * 0.01, (0.05, 0.1, 0.09), frame_rot(d, sa, n))                 # the cuff, over the fur
+    mb.ell(wr + d * 0.01, (0.06, 0.114, 0.105), frame_rot(d, sa, n))                 # the cuff, over the fur
     mb.tube([c - d * 0.03 + n * 0.04, c + (d * 0.3 + n * 0.9).normalized() * 0.1], [0.036, 0.03], density=0.3)   # the thumb
     mitts.append(mb.mesh('team', tris=900))
 
@@ -116,7 +117,7 @@ for s, side in ((1, 'L'), (-1, 'R')):
     boot = bb.mesh('team', tris=1000)
     boots.append(boot)
     boots.append(curve_tube('BootTop' + side, ring_pts(V((-0.015, y, 0.255)), V((1, 0, 0)), V((0, 1, 0)), 0.126, 0.126, 20),
-                            0.022, 'team', cyclic=True, res=2, resu=2, tris=400))
+                            0.022, 'indigo', cyclic=True, res=2, resu=2, tris=400))
     sb = Blob('Sole' + side, res=0.007)
     sb.ell(V((0.05, y, 0.068)), (0.19, 0.122, 0.022))
     boots.append(sb.mesh('trim', tris=400))
@@ -140,9 +141,11 @@ for k, side in enumerate(('L', 'R')):
 for o in bib:
     copy_from(o, BodyTop)
 
-parts = [Head, EarIn, *face, BodyTop, Legs, Tail, *mitts, *boots, *bib]
+club = northstar.trim_kit(BodyTop, "polar_bear")
+parts = [*club, *racing_cuffs(.096, 'honey', 'trim'), Head, EarIn, *face, BodyTop, Legs, Tail, *mitts, *boots, *bib]
 Bear = join_parts(parts, BodyTop, 'PolarBear', Rig)
-make_actions(Rig)
+northstar.bake(Bear, "polar_bear")
+make_actions(Rig, "polar_bear")
 export(Bear, None, Rig, OUT)
 if SHOTS:
     shots(OUT, SHOTS)

@@ -72,6 +72,8 @@ def begin(colours=None):
     MATS.clear()
     cs = dict(COLOURS)
     cs.update(colours or {})
+    cs.update({'indigo': '#253457', 'honey': '#ffb224', 'pine': '#106853', 'oat': '#ffedcf'})
+    cs.update({f'lane{i}': '#fffdf5' for i in range(1, 5)})
     for name, hx in cs.items():
         m = bpy.data.materials.new(name)
         m.diffuse_color = hexc(hx)
@@ -675,6 +677,19 @@ def copy_from(ob, src):
 
 
 
+def racing_cuffs(radius, mat, edge):
+    kit = []
+    for side in ['L', 'R']:
+        el, wr = J['elbow.' + side], J['wrist.' + side]
+        d, a, b = axes(wr - el)
+        for t, depth, color in [(0.68, .034, mat), (0.45, .013, edge)]:
+            ring = curve_tube('RibbedCuff', ring_pts(el.lerp(wr, t), a, b, radius, radius, 16),
+                              depth, color, cyclic=True, res=1, resu=2, tris=200)
+            rigid(ring, 'forearm.' + side)
+            kit.append(ring)
+    return kit
+
+
 def join_parts(parts, active, name, Rig):
     """Join the parts into one mesh skinned to the rig, its material slots merged by name."""
     select_only(active)
@@ -818,24 +833,25 @@ def flutter(t, amp=1.0, lift=0.3, side0=0.32):
     rot('hat3', (0, 1, 0), 7 * amp * math.sin(w - 1.2))
 
 
-def ride_pose(t):
+def elf_ride(t):
     w = 2 * math.pi * t
     bob = 0.5 - 0.5 * math.cos(w)          # 0 at the top of the bob, 1 at the bottom
     # weight down over bent knees, hips a touch toward the toes; the shoulders counter the hips
-    move('hips', (0.025 + 0.012 * bob, 0, -0.05 - 0.04 * bob))
-    rot('hips', (0, 0, 1), 4 * math.sin(w))
+    move('hips', (0.025 + 0.012 * bob, 0, -0.042 - 0.085 * bob))
+    rot('hips', (0, 0, 1), 7 * math.sin(w))
     rot('spine', (0, 1, 0), 2 + 2 * bob)
     rot('chest', (0, 1, 0), 3 + 2 * bob)
-    rot('chest', (0, 0, 1), -6 - 6 * math.sin(w))
+    rot('chest', (0, 0, 1), -8 - 10 * math.sin(w))
     rot('neck', (0, 0, 1), 2 + 5 * math.sin(w))
     rot('head', (0, 1, 0), -6 - 5 * bob)
-    rot('upperarm.L', (1, 0, 0), 7 * math.sin(w))
-    rot('upperarm.R', (1, 0, 0), -7 * math.sin(w + 0.6))
+    rot('upperarm.L', (1, 0, 0), 12 * math.sin(w))
+    rot('upperarm.R', (1, 0, 0), -12 * math.sin(w + 0.6))
     rot('upperarm.L', (0, 0, 1), -6)
     rot('forearm.L', (1, 0, 0), 5 * math.sin(w - 0.5))
     rot('forearm.R', (1, 0, 0), -5 * math.sin(w))
     look_down_hill()
-    flutter(t)
+    rot("hand.L", (0,1,0), 9*math.sin(w-.45))
+    flutter(t, 1.14)
 
 
 def tuck_pose(t):
@@ -908,7 +924,69 @@ def skid_pose(t):
 
 
 
-def make_actions(Rig):
+def ride_pose(t):
+    w = 2 * math.pi * t
+    bob = 0.5 - 0.5 * math.cos(w)          # 0 at the top of the bob, 1 at the bottom
+    # weight down over bent knees, hips a touch toward the toes; the shoulders counter the hips
+    move('hips', (0.025 + 0.012 * bob, 0, -0.05 - 0.04 * bob))
+    rot('hips', (0, 0, 1), 4 * math.sin(w))
+    rot('spine', (0, 1, 0), 2 + 2 * bob)
+    rot('chest', (0, 1, 0), 3 + 2 * bob)
+    rot('chest', (0, 0, 1), -6 - 6 * math.sin(w))
+    rot('neck', (0, 0, 1), 2 + 5 * math.sin(w))
+    rot('head', (0, 1, 0), -6 - 5 * bob)
+    rot('upperarm.L', (1, 0, 0), 7 * math.sin(w))
+    rot('upperarm.R', (1, 0, 0), -7 * math.sin(w + 0.6))
+    rot('upperarm.L', (0, 0, 1), -6)
+    rot('forearm.L', (1, 0, 0), 5 * math.sin(w - 0.5))
+    rot('forearm.R', (1, 0, 0), -5 * math.sin(w))
+    look_down_hill()
+    flutter(t)
+
+
+def club_ride(t, kind):
+    """Each rider keeps the board and IK contacts of the shared run."""
+    if kind is None:
+        ride_pose(t)
+        return
+    if kind == 'elf':
+        elf_ride(t)
+        return
+    ride_pose(t)
+    w = math.tau*t
+    wave, dip = math.sin(w), (1-math.cos(w))*.5
+    if kind == 'polar_bear':
+        move('hips', (.014, .018*wave, -.035-.026*dip))
+        rot('chest', (0,1,0), 7)
+        rot('neck', (0,1,0), -6)
+        spread = -15 + 3*wave
+    elif kind == 'penguin':
+        move('hips', (0,.025*wave,.015*math.cos(2*w)))
+        rot('spine', (1,0,0), 7*wave)
+        spread = -8 + 17*math.sin(2*w)
+    elif kind == 'snowman':
+        rot('chest', (1,0,0), 9*wave)
+        rot('head', (1,0,0), -6*math.sin(w-.6))
+        spread = 6 + 3*wave
+    elif kind == 'gingerbread':
+        move('hips', (0,0,.025*math.cos(2*w)-.012))
+        rot('chest', (0,0,1), 8*wave)
+        spread = 5 + 10*math.sin(w-.5)
+    else:
+        move('hips', (.018,0,-.055+.013*wave))
+        rot('spine', (0,1,0), 11)
+        rot('neck', (0,1,0), -8)
+        spread = -12 + 4*wave
+    for sign, side in ((1,'L'),(-1,'R')):
+        rot('upperarm.'+side, (1,0,0), sign*spread)
+        if kind == 'reindeer':
+            rot('upperarm.'+side,(0,0,1),sign*18)
+        if kind == 'gingerbread':
+            rot('forearm.'+side,(1,0,0),sign*12)
+    look_down_hill()
+
+
+def make_actions(Rig, kind=None):
     """Key the four actions onto the rig and stash them as NLA tracks."""
     global P, RIG
     RIG = Rig
@@ -918,7 +996,9 @@ def make_actions(Rig):
     for pb in P:
         pb.rotation_mode = 'QUATERNION'
     Rig.animation_data_create()
-    action('ride', [(f, (lambda f=f: ride_pose(f / 24))) for f in (0, 6, 12, 18, 24)], cyclic=True)
+    duration = {'polar_bear': 36, 'snowman': 32, 'penguin': 24, 'gingerbread': 24, 'reindeer': 28}.get(kind,24)
+    frames = sorted({round(i*duration/8) for i in range(9)}) if kind != 'elf' else (0,6,12,18,24)
+    action('ride', [(f, (lambda f=f: club_ride(f/duration, kind))) for f in frames], cyclic=True)
     action('tuck', [(f, (lambda f=f: tuck_pose(f / 24))) for f in (0, 12, 24)], cyclic=True)
     action('air', [(f, (lambda f=f: air_pose(f / 24))) for f in (0, 12, 24)], cyclic=True)
     action('skid', [(f, (lambda f=f: skid_pose(f / 24))) for f in (0, 12, 24)], cyclic=True)
@@ -945,9 +1025,22 @@ def export(Elf, Board, Rig, OUT, keep=(), animations=True):
         filepath=OUT, export_format='GLB', use_selection=False, export_apply=True,
         export_animations=animations, export_animation_mode='ACTIONS', export_force_sampling=True,
         export_cameras=False, export_lights=False, export_skins=True, export_def_bones=False,
-        export_anim_slide_to_zero=True, export_yup=True, export_texcoords=False, export_extras=False,
+        export_anim_slide_to_zero=True, export_yup=True, export_texcoords=any(o.data.uv_layers.get('Club') or o.data.uv_layers.get('Alpine') for o in meshes), export_extras=False,
     )
     print('WROTE', OUT, os.path.getsize(OUT))
+
+
+def preview_bib(number='1'):
+    """Show only the chosen digit in Blender, matching the game's primitive selection."""
+    for mesh in bpy.data.meshes:
+        unused = {i for i, m in enumerate(mesh.materials) if m and m.name in ('lane1', 'lane2', 'lane3', 'lane4')
+                  and m.name != 'lane' + number}
+        if unused:
+            bm = bmesh.new()
+            bm.from_mesh(mesh)
+            bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.material_index in unused], context='FACES')
+            bm.to_mesh(mesh)
+            bm.free()
 
 
 def shots(OUT, SHOTS):
@@ -956,6 +1049,7 @@ def shots(OUT, SHOTS):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     scene = bpy.context.scene
     bpy.ops.import_scene.gltf(filepath=OUT)
+    preview_bib()
     rig = bpy.data.objects['Rig']
     sc = bpy.context.scene
     sc.render.engine = 'BLENDER_EEVEE'
@@ -1184,7 +1278,7 @@ def make_scarf(mat='jacket', stripe='trim', cx=0.03, cz=1.145, rx=0.125, ry=0.13
     return wrap, tail, short, T0, [T0, pts[3], pts[5], pts[7]]
 
 
-def make_bib(probe, bib_c, backdir, w=0.29, h=0.28, number='7', tag='', ties=True):
+def make_bib(probe, bib_c, backdir, w=0.29, h=0.28, tag='', ties=True):
     """A race bib worn on the back: a tabard panel in the team colour lying close on the back (it is skinned onto the
     surface, no slab and no gap), ties that wrap round toward the sides, and one bold white digit in the middle."""
     B = V(backdir).normalized()
@@ -1238,31 +1332,33 @@ def make_bib(probe, bib_c, backdir, w=0.29, h=0.28, number='7', tag='', ties=Tru
         if os.path.exists(f):
             font = bpy.data.fonts.load(f)
             break
-    cu = bpy.data.curves.new('Num', 'FONT')
-    cu.body = number
-    if font:
-        cu.font = font
-    cu.size = 0.23 * min(1.0, h / 0.28)
-    cu.align_x = 'CENTER'
-    cu.align_y = 'CENTER'
-    cu.extrude = 0.004
-    cu.resolution_u = 5
-    tob = link(bpy.data.objects.new('NumC', cu))
-    dg = bpy.context.evaluated_depsgraph_get()
-    me = bpy.data.meshes.new_from_object(tob.evaluated_get(dg))
-    bpy.data.objects.remove(tob)
-    mark = link(bpy.data.objects.new('BibMark' + tag, me))
-    mark.matrix_world = Matrix.Translation(bib_c) @ orient
-    apply_mods(mark)
-    mark.data.transform(mark.matrix_world)
-    mark.matrix_world = Matrix()
-    for v in mark.data.vertices:
-        front = (v.co - bib_c).dot(B) > 0
-        ok, p, n, _ = bib.ray_cast(v.co + B * 0.4, -B)
-        if ok:
-            v.co = p + B * (0.003 if front else -0.003)
-    finish(mark, 'trim', smooth=0)
-    parts.append(mark)
+    # The game keeps just the called lane. Unnumbered outfits use the plain team patch.
+    for number in '1234':
+        cu = bpy.data.curves.new('Num', 'FONT')
+        cu.body = number
+        if font:
+            cu.font = font
+        cu.size = 0.23 * min(1.0, h / 0.28)
+        cu.align_x = 'CENTER'
+        cu.align_y = 'CENTER'
+        cu.extrude = 0.004
+        cu.resolution_u = 5
+        tob = link(bpy.data.objects.new('NumC', cu))
+        dg = bpy.context.evaluated_depsgraph_get()
+        me = bpy.data.meshes.new_from_object(tob.evaluated_get(dg))
+        bpy.data.objects.remove(tob)
+        mark = link(bpy.data.objects.new('BibMark' + tag, me))
+        mark.matrix_world = Matrix.Translation(bib_c) @ orient
+        apply_mods(mark)
+        mark.data.transform(mark.matrix_world)
+        mark.matrix_world = Matrix()
+        for v in mark.data.vertices:
+            front = (v.co - bib_c).dot(B) > 0
+            ok, p, n, _ = bib.ray_cast(v.co + B * 0.4, -B)
+            if ok:
+                v.co = p + B * (0.003 if front else -0.003)
+        finish(mark, 'lane' + number, smooth=0)
+        parts.append(mark)
     return parts
 
 

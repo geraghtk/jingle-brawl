@@ -41,7 +41,7 @@ export const HOW_TO: Record<string, string[]> = {
     'Knock the parts off one by one. Best of three rounds.',
   ],
   mecha_santa: [
-    'Each team drives one giant wind-up Santa along the rooftops.',
+    'Each team drives a giant workshop loader with Santa in the cab along the rooftops.',
     'Your phone is only your buttons: a leg, the balance or the arms. Nothing tells you when to press, so watch the shared screen and call it out!',
     'Legs: step in turn, left, right, left, right. The same leg twice, or a step before the last foot is down, and it trips.',
     'A gap: both legs JUMP together. A wall: the arms SMASH it. A rocket candle: the arms GRAB it. Balance: push it back before it tips over.',

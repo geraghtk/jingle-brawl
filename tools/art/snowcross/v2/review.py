@@ -10,7 +10,13 @@ import os
 import bpy
 from mathutils import Matrix, Vector
 
+import sys
+
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.dirname(HERE))
+# The riders need v2/wardrobe_fit.py even when review loads first.
+sys.path.insert(0, HERE)
+from rider_common import preview_bib  # noqa: E402
 WARDROBE = r'C:/Users/Kevin/Art/yd-3d-review/wardrobe/wardrobe.glb'     # (the v2 wardrobe: v2/rider_wardrobe.py)
 FIT_BONES = {'hat': 'head', 'scarf': 'neck', 'goggles': 'head'}
 SLOTS = ('hat', 'scarf', 'goggles')
@@ -36,6 +42,7 @@ def fit_matrix(P, f):
 def dress(glb, fit, pieces):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bpy.ops.import_scene.gltf(filepath=glb)
+    preview_bib()
     rig = bpy.data.objects['Rig']
     rig.name = 'CharRig'
     before = set(bpy.data.objects)

@@ -8,7 +8,10 @@
 // is drawn a panel a rider until it can. A new heat (another course, other riders) is a clean start: the seats,
 // the cameras and the cuts in the snow begin again.
 import * as THREE from 'three';
-import { advance, inAir, riderAt } from '../../core/minigames/engines/slope';
+import { finishBoard, finishRows } from './scoreboard';
+import { jumpRoom, SnowTrack, snowAngles, Suspension } from './ride';
+import { alpineFurniture, raceNet } from './alpine';
+import { advance, inAir, leader, riderAt } from '../../core/minigames/engines/slope';
 import type { Rider } from '../../core/minigames/engines/slope';
 import { courseOf, featureHeight, hillAt, lineOf } from '../../core/minigames/snowcross/course';
 import type { Course } from '../../core/minigames/snowcross/course';
@@ -26,7 +29,7 @@ export interface SnowcrossScene {
   /** Draw the race as the room's view has it at `now`. `colors` is each lane's side colour (the jacket and the
    *  board); `away` marks a lane whose rider is not on the hill (they did not start) and is not drawn. Says whether
    *  the picture is split, the panels it was drawn into, with the riders in each (`panes`: the stage draws their edges from this list), where each rider is on the hill, and where each is in the picture. */
-  frame(view: SnowcrossView, now: number, colors: readonly string[], away?: readonly boolean[]): SnowcrossFrame;
+  frame(view: SnowcrossView, now: number, colors: readonly string[], away?: readonly boolean[], lanes?: readonly number[], names?: readonly string[]): SnowcrossFrame;
   resize(): void;
   dispose(): void;
 }
@@ -46,6 +49,7 @@ const FIT_WHOLE = 0.85;
 
 interface Hill {
   course: Course;
+  board: ReturnType<typeof finishBoard>;
   line: ReturnType<typeof lineOf>;
   group: THREE.Group;
   /** Where (s, x) is on the hill, and the way the hill runs there. */
@@ -96,19 +100,25 @@ function buildHill(course: Course): Hill {
   };
   const SKIRT = course.half + SIDE + 12;
   const xs = [-SKIRT, -(course.half + SIDE), -(course.half + 2), -course.half, -course.half * 0.5, 0, course.half * 0.5, course.half, course.half + 2, course.half + SIDE, SKIRT];
-  const rows = line.length, v = new THREE.Vector3();
+  // Place a row exactly on the lip, including fractional metre jumps. A wide
+  // triangle spanning the drop would swallow the painted stripe on step-downs.
+  const samples = [...new Set([...line.map(r => r.s), ...course.jumps.flatMap(j => [j.at - 1, j.at, j.at + .2])])].sort((a, b) => a - b);
+  const rows = samples.length, v = new THREE.Vector3();
   const pos = new Float32Array(rows * xs.length * 3), col = new Float32Array(rows * xs.length * 3);
-  const groomed = new THREE.Color(0xffffff), soft = new THREE.Color(0xd3def2), dark = new THREE.Color(0xe9f0fb), ramp = new THREE.Color(0xa9c8f2);
+  const groomed = new THREE.Color(0xffffff), soft = new THREE.Color(0xc1d2ec), dark = new THREE.Color(0xe0eafa), ramp = new THREE.Color(0x85b4e8);
   const onRamp = (s: number) => course.jumps.some((j) => s >= j.at - j.up && s <= j.at);
   for (let i = 0; i < rows; i++) for (let j = 0; j < xs.length; j++) {
-    put(line[i].s, xs[j], v);
+    put(samples[i], xs[j], v);
     if (Math.abs(xs[j]) === SKIRT) v.y = Math.min(v.y, land(v.x, v.z).y + 0.3);     // (the outermost column is laid down onto the land)
     const k = (i * xs.length + j) * 3;
     pos[k] = v.x; pos[k + 1] = v.y; pos[k + 2] = v.z;
     // (corduroy: every other row of the groomed snow a touch darker, so speed can be read off the ground)
     // (and the way up to a lip is tinted blue, as a real course dyes it, so a jump is seen coming)
-    const c = Math.abs(xs[j]) > course.half ? soft : onRamp(line[i].s) ? ramp : i % 4 < 2 ? groomed : dark;
-    col[k] = c.r; col[k + 1] = c.g; col[k + 2] = c.b;
+    const c = Math.abs(xs[j]) > course.half ? soft : onRamp(samples[i]) ? ramp : samples[i] % 8 < 4 ? groomed : dark;
+    const h = hillAt(course, samples[i]);
+    const bank = h.bank * Math.max(0, -Math.sign(h.curve) * xs[j] / course.half);
+    const shade = 1 - Math.min(.29, bank * .26);
+    col[k] = c.r * shade; col[k + 1] = c.g * shade; col[k + 2] = c.b;
   }
   const idx: number[] = [];
   for (let i = 0; i < rows - 1; i++) for (let j = 0; j < xs.length - 1; j++) {
@@ -151,15 +161,19 @@ function buildHill(course: Course): Hill {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(p), 3));
     g.setIndex(ix);
-    group.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide })));
+    group.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide, toneMapped: false })));
   };
   for (const side of [-1, 1]) {
     const pts: [number, number][] = [];
-    for (let s = 0; s <= course.length; s += STEP) pts.push([s, side * course.half], [s, side * (course.half - 0.35)]);
+    for (const s of samples) if (s <= course.length) pts.push([s, side * course.half], [s, side * (course.half - 0.35)]);
     paint(pts, 0x3a7bd5);
   }
-  const across = (s: number, w: number, color: number) => { const pts: [number, number][] = []; for (let x = -course.half; x <= course.half; x += 1.5) pts.push([s, x], [s + w, x]); paint(pts, color, 0.07); };
-  course.jumps.forEach((j) => across(j.at - 0.9, 0.8, 0x2f6fd0));
+  const across = (s: number, w: number, color: number) => { const pts: [number, number][] = []; for (let x = -course.half; x <= course.half; x += 1.5) pts.push([s, x], [s + w, x]); paint(pts, color, color === 0xffb522 ? .098 : .07); };
+  course.jumps.forEach(j => {
+    across(j.at - 1, .94, 0x263a54);
+    across(j.at - .79, .55, 0xffb522);
+  });
+  group.add(alpineFurniture(course, put));
   across(course.length, 1.6, 0x1d2a3a);
   across(2, 0.5, 0xd7263d);
 
@@ -179,12 +193,6 @@ function buildHill(course: Course): Hill {
     const inside = Math.sign(p.curve) * (course.half - 1.2);
     for (let s = course.starts[i] + 6, n = 0; s < course.starts[i] + p.len - 4; s += 16, n++) flag(s, inside, n % 2 ? 0x3a7bd5 : 0xd7263d);
   });
-  for (const side of [-1, 1]) {
-    put(course.length, side * (course.half + 0.6), v);
-    group.add(at(cyl(0.16, 0.16, 5, 0xd7263d, 10), v.x, v.y + 2.5, v.z));
-    put(1, side * (course.half * 0.55), v);
-    group.add(at(cyl(0.1, 0.1, 2.4, 0x1d2a3a, 8), v.x, v.y + 1.2, v.z));
-  }
   { // the finish banner
     const a = new THREE.Vector3(), b = new THREE.Vector3();
     put(course.length, -(course.half + 0.6), a); put(course.length, course.half + 0.6, b);
@@ -194,7 +202,7 @@ function buildHill(course: Course): Hill {
     for (let x = 0; x < 1024; x += 24) for (let y = 0; y < 96; y += 24) if (((x + y) / 24) % 2 === 0 && (x < 312 || x >= 712)) { cx.fillStyle = (x / 24 + y / 24) % 4 < 2 ? '#fff' : '#1d2a3a'; cx.fillRect(x, y, 24, 24); }
     cx.fillStyle = '#fff'; cx.font = '900 72px system-ui, sans-serif'; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillText('FINISH', 512, 52);
     const banner = new THREE.Mesh(new THREE.BoxGeometry(a.distanceTo(b), 1.5, 0.14), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv), fog: false, toneMapped: false }));
-    banner.position.copy(a).lerp(b, 0.5); banner.position.y += 4.6;
+    banner.position.copy(a).lerp(b, 0.5); banner.position.y += 5.95;
     banner.rotation.y = -line[Math.min(line.length - 1, Math.round(course.length / STEP))].dir;
     group.add(banner);
   }
@@ -205,7 +213,7 @@ function buildHill(course: Course): Hill {
   const spots: [number, number, number][] = [];
   for (let s = -30; s < course.length + 50; s += 7) for (const side of [-1, 1]) {
     if (dice() < 0.35) continue;
-    spots.push([Math.max(0, s), side * (course.half + SIDE + 3 + dice() * 34), 0.8 + dice() * 0.9]);
+    spots.push([Math.max(0, s), side * (course.half + SIDE + 3 + dice() * 34), 0.72 + dice() * 1.22]);
   }
   // (a pine is three skirts of needles, each with snow lying on it, on a short trunk)
   const tiers: [number, number, number][] = [[2.0, 2.6, 1.9], [1.55, 2.3, 3.5], [1.05, 2.1, 5.0]];
@@ -219,8 +227,12 @@ function buildHill(course: Course): Hill {
     v.x += Math.cos(dir) * Math.sign(x) * far; v.z += Math.sin(dir) * Math.sign(x) * far;
     const stand = land(v.x, v.z);
     v.y = stand.y - 0.2;
-    sc.setScalar(stand.d < VERGE + 2 ? 0 : k);                            // (a bend brought this spot onto the course: no tree)
+    const width = k * (.68 + .32 * Math.abs(Math.sin(i * 5.4)));
+    sc.set(width, k, width);
+    if (stand.d < VERGE + 2) sc.setScalar(0);                            // (a bend brought this spot onto the course: no tree)
     m.compose(new THREE.Vector3(v.x, v.y + 0.6 * k, v.z), q, sc); stem.setMatrixAt(i, m);
+    const tint = new THREE.Color().setScalar(.7 + .3 * Math.abs(Math.sin(i * 8)));
+    for (const tier of green) tier.setColorAt(i, tint);
     tiers.forEach(([, h, y], t) => {
       m.compose(new THREE.Vector3(v.x, v.y + y * k, v.z), q, sc); green[t].setMatrixAt(i, m);
       m.compose(new THREE.Vector3(v.x, v.y + (y + h * 0.26) * k, v.z), q, sc); white[t].setMatrixAt(i, m);
@@ -267,25 +279,28 @@ function buildHill(course: Course): Hill {
   }
   group.add(peaks);
 
+  const net = raceNet();
   // netting round the outside of every turn (where a rider is carried), on posts: orange, as on a real course
   course.pieces.forEach((p, i) => {
     if (!p.curve) return;
     const outside = -Math.sign(p.curve) * (course.half + 3.2);
-    const pts: number[] = [], ix: number[] = [];
+    const pts: number[] = [], ix: number[] = [], uv: number[] = [];
     let n = 0;
     for (let s = course.starts[i] + 2; s <= course.starts[i] + p.len - 2; s += 4, n++) {
       put(s, outside, v);
-      pts.push(v.x, v.y + 0.25, v.z, v.x, v.y + 1.45, v.z);
+      pts.push(v.x, v.y + 0.12, v.z, v.x, v.y + 1.55, v.z);
+      uv.push(n, 0, n, 1);
       if (n > 0) ix.push(n * 2 - 2, n * 2, n * 2 - 1, n * 2 - 1, n * 2, n * 2 + 1);
-      if (n % 2 === 0) group.add(at(cyl(0.05, 0.05, 1.7, 0x1d2a3a, 5), v.x, v.y + 0.8, v.z));
     }
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pts), 3));
     g.setIndex(ix);
-    group.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: 0xff8a3d, transparent: true, opacity: 0.55, side: THREE.DoubleSide, depthWrite: false })));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    group.add(new THREE.Mesh(g, net));
   });
   // --- the people: a stand either side of the run-out past the line, full of fans, and knots of them behind the
-  // netting on the turns. A fan is a coat and a head; they are two crowds that bob in turn (the frame moves them).
+  // netting on the turns. A fan is a coat and a head; they are small groups that bob in turn (the frame moves them).
+  const scoreboard = finishBoard();
   const spots2: { p: THREE.Vector3; c: number }[] = [];
   const COATS = [0xd7263d, 0x18b88a, 0xffc21a, 0x3a7bd5, 0x8e44ad, 0xff8a3d, 0xf4f8fc, 0x24324f];
   {
@@ -314,12 +329,20 @@ function buildHill(course: Course): Hill {
       const roof = new THREE.Mesh(new THREE.BoxGeometry(STEPW * 4.2, 0.25, LEN + 2), red);
       roof.position.set(side * (FROM + STEPW * (ROWS - 1.6)), RISE * ROWS + 3.1, -LEN / 2); roof.rotation.z = side * 0.12; roof.castShadow = true;
       stand.add(roof);
-      for (let z = 1; z < LEN; z += 10.5) stand.add(at(new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 3.6, 8), wood), side * (FROM + STEPW * ROWS + 0.2), RISE * ROWS + 1.3, -z));
+      // Support both eaves. The far columns alone disappear behind the crowd.
+      for (const row of [2.4, ROWS - .05]) {
+        const x = FROM + STEPW * row;
+        const top = RISE * ROWS + 3.1 + (row - ROWS + 1.6) * STEPW * Math.tan(.12);
+        const h = top - RISE * Math.floor(row) + .5;
+        const column = new THREE.CylinderGeometry(.16, .2, h, 8);
+        for (let z = 1; z < LEN; z += 10.5) stand.add(at(new THREE.Mesh(column, wood), side * x, top - h / 2, -z));
+      }
       stand.add(at(new THREE.Mesh(new THREE.BoxGeometry(0.25, 1.1, LEN), board), side * (FROM - 0.6), 0.2, -LEN / 2), at(new THREE.Mesh(new THREE.BoxGeometry(0.27, 0.3, LEN), red), side * (FROM - 0.6), 0.45, -LEN / 2));
     }
     // the wall that closes the finish area, with a big board on it
-    stand.add(at(new THREE.Mesh(new THREE.BoxGeometry((FROM - 0.6) * 2, 1.1, 0.3), board), 0, 0.2, -LEN), at(new THREE.Mesh(new THREE.BoxGeometry(11, 5.5, 0.4), new THREE.MeshLambertMaterial({ color: 0x24324f })), 0, 5.4, -LEN - 0.6));
-    for (const x of [-4, 4]) stand.add(at(new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 5, 8), wood), x, 1.6, -LEN - 0.6));
+    stand.add(at(new THREE.Mesh(new THREE.BoxGeometry((FROM - 0.6) * 2, 1.1, 0.3), board), 0, 0.2, -LEN), at(new THREE.Mesh(new THREE.BoxGeometry(19, 9.8, 0.4), new THREE.MeshLambertMaterial({ color: 0x24324f })), 0, 7.4, -LEN - 0.6));
+    stand.add(at(scoreboard.panel, 0, 7.4, -LEN - .34));
+    for (const x of [-6, 6]) stand.add(at(new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 5, 8), wood), x, 1.6, -LEN - 0.6));
     group.add(stand);
   }
   course.pieces.forEach((p, i) => {
@@ -333,25 +356,29 @@ function buildHill(course: Course): Hill {
       spots2.push({ p: new THREE.Vector3(v.x, Math.max(v.y, stand1.y) + back * 0.25, v.z), c: COATS[Math.floor(dice() * COATS.length)] });
     }
   });
-  const crowds = [0, 1].map((half2) => {
-    const mine = spots2.filter((_x, n) => n % 2 === half2);
+  const crowds = [0, 1, 2].map((half2) => {
+    const mine = spots2.filter((_x, n) => n % 3 === half2);
     const coats = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.2, 0.3, 0.95, 8), new THREE.MeshLambertMaterial({ color: 0xffffff }), mine.length);
     const heads = new THREE.InstancedMesh(new THREE.SphereGeometry(0.22, 10, 8), new THREE.MeshLambertMaterial({ color: 0xffffff }), mine.length);
+    const hats = new THREE.InstancedMesh(new THREE.ConeGeometry(.26, .35, 8), new THREE.MeshLambertMaterial(), mine.length);
     const col = new THREE.Color(), SKIN = [0xf2c9a0, 0xd9a27a, 0x9a6a45, 0xffe0c2];
     mine.forEach((f, n) => {
-      m.compose(new THREE.Vector3(f.p.x, f.p.y + 0.5, f.p.z), q, sc.setScalar(1)); coats.setMatrixAt(n, m); coats.setColorAt(n, col.setHex(f.c));
-      m.compose(new THREE.Vector3(f.p.x, f.p.y + 1.16, f.p.z), q, sc); heads.setMatrixAt(n, m); heads.setColorAt(n, col.setHex(SKIN[n % SKIN.length]));
+      const height = .84 + (n % 7) * .047;
+      m.compose(new THREE.Vector3(f.p.x, f.p.y + 0.47 * height, f.p.z), q, sc.set(1, height, 1)); coats.setMatrixAt(n, m); coats.setColorAt(n, col.setHex(f.c));
+      m.compose(new THREE.Vector3(f.p.x, f.p.y + .95 * height + .19, f.p.z), q, sc.setScalar(1)); heads.setMatrixAt(n, m); heads.setColorAt(n, col.setHex(SKIN[n % SKIN.length]));
+      m.compose(new THREE.Vector3(f.p.x, f.p.y + .95 * height + .48, f.p.z), q, sc);
+      hats.setMatrixAt(n, m); hats.setColorAt(n, col.setHex(n % 3 ? f.c : 0x23435d));
     });
     const crowd = new THREE.Group();
-    crowd.add(coats, heads);
+    crowd.add(coats, heads, hats);
     group.add(crowd);
     return crowd;
   });
   group.userData.crowds = crowds;
-  return { course, line, group, put };
+  return { course, line, group, put, board: scoreboard };
 }
 
-interface Seat { model: RiderModel | null; shadow: THREE.Mesh; spray: THREE.Points; trail: THREE.Mesh; tpos: Float32Array; cut: number[]; cutS: number; drops: Float32Array; life: Float32Array; next: number; x: number; lean: number; crouch: number; head: THREE.Vector3 }
+interface Seat { model: RiderModel | null; shadow: THREE.Mesh; spray: THREE.Points; track: SnowTrack; suspension: Suspension; velocity: Float32Array; emission: number; drops: Float32Array; life: Float32Array; next: number; x: number; lean: number; crouch: number; head: THREE.Vector3 }
 /** A pack's chase camera: where it stands and looks, carried from frame to frame while the pack is the same riders. */
 interface Rig { pack: number[]; cam: THREE.Vector3; look: THREE.Vector3; placed: boolean }
 
@@ -400,27 +427,17 @@ export function createSnowcrossScene(canvas: HTMLCanvasElement): SnowcrossScene 
     x.fillStyle = g; x.fillRect(0, 0, 64, 64);
     return new THREE.CanvasTexture(c);
   })();
-  const TRAIL = 90;
   const seat = (): Seat => {
     const shadow = new THREE.Mesh(new THREE.CircleGeometry(0.75, 18), new THREE.MeshBasicMaterial({ color: 0x1d2a3a, transparent: true, opacity: 0.28, depthWrite: false }));
     shadow.rotation.x = -Math.PI / 2;
     const drops = new Float32Array(DROPS * 3).fill(-9999);
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(drops, 3));
-    const spray = new THREE.Points(geo, new THREE.PointsMaterial({ color: 0xffffff, map: puff, size: 0.8, transparent: true, opacity: 0.9, depthWrite: false }));
+    const spray = new THREE.Points(geo, new THREE.PointsMaterial({ color: 0xf4fbff, map: puff, size: 0.86, transparent: true, opacity: 0.94, toneMapped: false, depthWrite: false }));
     spray.frustumCulled = false;
-    // the line the board has cut in the snow behind it
-    const tg = new THREE.BufferGeometry();
-    const tpos = new Float32Array(TRAIL * 2 * 3);
-    tg.setAttribute('position', new THREE.BufferAttribute(tpos, 3));
-    const tix: number[] = [];
-    for (let n = 0; n < TRAIL - 1; n++) tix.push(n * 2, n * 2 + 2, n * 2 + 1, n * 2 + 1, n * 2 + 2, n * 2 + 3);
-    tg.setIndex(tix);
-    tg.setDrawRange(0, 0);
-    const trail = new THREE.Mesh(tg, new THREE.MeshBasicMaterial({ color: 0xbccbe8, side: THREE.DoubleSide, transparent: true, opacity: 0.6, depthWrite: false }));
-    trail.frustumCulled = false;
-    scene.add(shadow, spray, trail);
-    return { model: null, shadow, spray, trail, tpos, cut: [] as number[], cutS: -1, drops, life: new Float32Array(DROPS), next: 0, x: NaN, lean: 0, crouch: 0, head: new THREE.Vector3() };
+    const track = new SnowTrack();
+    scene.add(shadow, spray, track.mesh);
+    return { model: null, shadow, spray, track, suspension: new Suspension(), velocity: new Float32Array(DROPS * 3), emission: 0, drops, life: new Float32Array(DROPS), next: 0, x: NaN, lean: 0, crouch: 0, head: new THREE.Vector3() };
   };
   // two seats to begin with (the duel); a heat of three or four adds its own
   const seats: Seat[] = [seat(), seat()];
@@ -435,19 +452,21 @@ export function createSnowcrossScene(canvas: HTMLCanvasElement): SnowcrossScene 
 
   /** Where a camera chasing (s, x) sits and looks: behind and above, looking down the hill past the rider. */
   function chase(s: number, x: number, back: number, up: number, cam: THREE.Vector3, look: THREE.Vector3) {
-    hill!.put(Math.max(-14, s - back), x * 0.55, cam); cam.y += up;
+    // Hold short of the finish arch and watch the riders run out under it.
+    const cameraS = Math.max(-14, Math.min(s - back, hill!.course.length - 12));
+    hill!.put(cameraS, x * 0.55, cam); cam.y += up;
     // (looking well down the hill and a little up, so the riders sit in the lower half with the course ahead above them)
-    hill!.put(s + 21, x * 0.8, look); look.y += 2.1;
+    hill!.put(Math.min(s + 21, hill!.course.length + 16), x * 0.8, look); look.y += 2.1;
   }
   /** A new heat: nothing of the last one is left on the snow, and the cameras start where the riders are. */
   function clean(n: number) {
     while (seats.length < n) seats.push(seat());
     seats.forEach((st, i) => {
       const on = i < n;
-      st.shadow.visible = st.spray.visible = st.trail.visible = on;
+      st.shadow.visible = st.spray.visible = st.track.mesh.visible = on;
       if (st.model) st.model.root.visible = on;
-      st.x = NaN; st.lean = 0; st.crouch = 0; st.cut.length = 0; st.cutS = -1;
-      st.trail.geometry.setDrawRange(0, 0);
+      st.x = NaN; st.lean = 0; st.crouch = 0; st.suspension = new Suspension(); st.emission = 0;
+      st.track.clear();
       st.drops.fill(-9999); st.life.fill(0);
       (st.spray.geometry.getAttribute('position') as THREE.BufferAttribute).needsUpdate = true;
     });
@@ -461,7 +480,7 @@ export function createSnowcrossScene(canvas: HTMLCanvasElement): SnowcrossScene 
     sun.castShadow = n <= 2;
   }
 
-  function frame(view: SnowcrossView, now: number, colors: readonly string[], away?: readonly boolean[]): SnowcrossFrame {
+  function frame(view: SnowcrossView, now: number, colors: readonly string[], away?: readonly boolean[], lanes?: readonly number[], names?: readonly string[]): SnowcrossFrame {
     const dt = Math.min(0.1, last ? Math.max(0, (now - last) / 1000) : 0.016);
     last = now;
     if (!hill || hill.course.seed !== courseOf(view.seed).seed) {
@@ -483,9 +502,11 @@ export function createSnowcrossScene(canvas: HTMLCanvasElement): SnowcrossScene 
       return { split: false, panes: drawnPanes([Array.from({ length: n }, (_, i) => i)], []), at: view.race.r, tags };
     }
     primed = true;
-    // the two crowds bob in turn, faster once somebody is over the line
-    const cheer = view.race.r.some((r) => r.done) ? 2 : 1;
-    (hill.group.userData.crowds as THREE.Group[] | undefined)?.forEach((c, k) => { c.position.y = Math.abs(Math.sin(now / (260 / cheer) + k * 1.6)) * 0.22 * cheer; });
+    // the crowds bob in turn, faster once somebody is over the line
+    const hasFinisher = view.race.r.some(r => r.done);
+    const firstHome = hasFinisher ? leader(view.race) : null;
+    const cheer = hasFinisher ? 2 : 1;
+    (hill.group.userData.crowds as THREE.Group[] | undefined)?.forEach((c, k) => { c.position.y = Math.abs(Math.sin(now / ((238 + k * 21) / cheer) + k * 1.6)) * 0.22 * cheer; });
     // the race carried on from the view to now, with the room's own engine
     // (once it is decided the room stops counting, but the picture lets them glide on to a stop among the stands;
     //  a heat's result in the knockout stands as it was called)
@@ -493,16 +514,17 @@ export function createSnowcrossScene(canvas: HTMLCanvasElement): SnowcrossScene 
     const race = view.stage === 'racing' ? advance(view.race, Math.min(now, view.stageEndsAt), course, view.slope) : view.stage === 'done' ? advance(view.race, Math.min(now, view.race.asOf + 9000), course, view.slope) : view.race;
     const riders: Rider[] = Array.from({ length: n }, (_, i) => riderAt(race, i, moving ? Math.min(now, race.asOf + 200) : race.asOf, course));
 
+    if (riders.some(r => r.s > course.length - 150)) hill.board.update(finishRows(view, riders, names ?? [], colors));
     riders.forEach((r, i) => {
-      const st = seats[i], color = colors[i] ?? colors[i % 2] ?? '#ff3366', key = lookKey(view.looks[i], color);
+      const st = seats[i], color = colors[i] ?? colors[i % 2] ?? '#ff3366', key = lookKey(view.looks[i], color, lanes?.[i]);
       if (!st.model || st.model.made !== key) {
         if (st.model) scene.remove(st.model.root);
-        st.model = buildRider(view.looks[i], color);
+        st.model = buildRider(view.looks[i], color, lanes?.[i]);
         st.model.root.scale.setScalar(RIDER_SCALE);
         scene.add(st.model.root);
         // a kind with a modelled rider: it takes the place of the one built from shapes as soon as it has loaded
         // (and the built one stays if it cannot be had)
-        modelledRider(view.looks[i], color)?.then((m) => {
+        modelledRider(view.looks[i], color, lanes?.[i])?.then((m) => {
           if (st.model?.made !== m.made || st.model.anim) return;
           scene.remove(st.model.root);
           m.root.scale.setScalar(RIDER_SCALE);
@@ -516,55 +538,76 @@ export function createSnowcrossScene(canvas: HTMLCanvasElement): SnowcrossScene 
       const dir = hill!.put(r.s, st.x, p);
       const ground = p.y, air = inAir(r) ? Math.max(0, (r.z || 0) - featureHeight(course, r.s)) : 0;
       const root = st.model.root;
-      root.visible = st.shadow.visible = !away?.[i];
+      root.visible = st.shadow.visible = st.track.mesh.visible = st.spray.visible = !away?.[i];
       root.position.set(p.x, ground + air + 0.12, p.z);
       st.head.set(p.x, ground + air + 2.15 * RIDER_SCALE, p.z);
       // the board points the way the rider travels; the rider leans into the lean, and crouches for a jump
       const skid = Math.abs(r.steer) >= 3 && !inAir(r);
-      root.rotation.set(0, 0, 0);
-      root.rotateY(-dir - r.th * (skid ? 1.9 : 1.15));
-      st.lean = ease(st.lean, -r.th * 1.3, dt, 9);
+      const flying = inAir(r);
+      const landing = st.suspension.step(now, flying ? r.vz ?? 0 : null);
+      hill!.put(r.s - 1, st.x, p2);
+      const back = p2.y;
+      hill!.put(r.s + 1, st.x, p2);
+      const front = p2.y;
+      hill!.put(r.s, st.x + .5, p2);
+      const right = p2.y;
+      hill!.put(r.s, st.x - .5, p2);
+      const across = right - p2.y;
+      const { pitch, bank } = snowAngles(back, ground, front, across);
+      st.shadow.rotation.set(pitch, -dir, 0, 'YXZ');
+      st.shadow.rotateZ(bank);
+      st.shadow.rotateX(-Math.PI / 2);
+      root.rotation.set(flying ? Math.max(-.3, Math.min(.18, (r.vz ?? 0) * .04)) : pitch, -dir, 0, 'YXZ');
+      if (!flying) root.rotateZ(bank);
+      root.rotateY(-r.th * (skid ? 1.6 : 1.1));
+      st.lean = ease(st.lean, -r.th * (skid ? .77 : 1.16), dt, 9);
       root.rotateZ(st.lean);
-      // (the hill falls away: tip the board to the slope it is on, and back a little in the air)
-      hill!.put(r.s + 2, st.x, p2);
-      // (nose down with the fall of the hill: tipped the other way, the tail of the board sat buried in the snow)
-      root.rotateX(inAir(r) ? 0.1 : Math.atan2(p2.y - ground, 2));
-      st.crouch = ease(st.crouch, r.pop ? 0.74 : inAir(r) ? 0.86 : 1, dt, 12);
+      // Roll onto one edge instead of burying the downhill side of the board.
+      if (!flying) root.position.y += .2 * Math.abs(Math.sin(st.lean));
+      const tuck = r.pop || landing.compress;
+      st.crouch = ease(st.crouch, tuck ? 0.74 : flying ? 0.86 : 1, dt, 12);
       if (st.model.anim) {
         // a modelled rider plays its own moves: in the air, loading a jump, skidding, or just riding
-        st.model.anim.play(inAir(r) ? 'air' : r.pop ? 'tuck' : skid ? 'skid' : 'ride');
-        st.model.anim.mixer.update(dt);
+        st.model.anim.play(flying ? 'air' : tuck ? 'tuck' : skid ? 'skid' : 'ride');
+        st.model.anim.update(dt, i === firstHome);
       } else st.model.body.scale.set(1, st.crouch, 1);
       // arms: out for balance, tipping against the lean, up in the air; the scarf flies with the speed
-      const lift = inAir(r) ? 0.75 : r.pop ? -0.35 : 0;
+      const lift = flying ? 0.75 : tuck ? -0.35 : 0;
       st.model.arms[0].rotation.z = ease(st.model.arms[0].rotation.z, -lift + st.lean * 0.9, dt, 10);
       st.model.arms[1].rotation.z = ease(st.model.arms[1].rotation.z, lift + st.lean * 0.9, dt, 10);
       const tail = st.model.scarf?.userData.tail as THREE.Group | undefined;
       if (tail) { tail.rotation.x = -0.5 + Math.min(0.75, r.v * 0.035) + Math.sin(now / 90 + i) * 0.12; tail.rotation.y = st.lean * 0.8; }
       st.shadow.position.set(p.x, ground + 0.09, p.z);
       st.shadow.scale.setScalar(Math.max(0.35, 1 - air * 0.12) * RIDER_SCALE);
-      // the cut in the snow: a point every stride on the ground, a wider cut in a skid, none in the air
-      if (view.stage === 'racing' && !inAir(r) && r.s - st.cutS > 0.7) {
-        st.cutS = r.s;
-        const w = skid ? 0.5 : 0.14 + Math.abs(r.th) * 0.45;
-        st.cut.push(p.x - Math.cos(dir) * w, ground + 0.07, p.z - Math.sin(dir) * w, p.x + Math.cos(dir) * w, ground + 0.07, p.z + Math.sin(dir) * w);
-        if (st.cut.length > TRAIL * 6) st.cut.splice(0, 6);
-        st.tpos.set(st.cut);
-        (st.trail.geometry.getAttribute('position') as THREE.BufferAttribute).needsUpdate = true;
-        st.trail.geometry.setDrawRange(0, Math.max(0, st.cut.length / 6 - 1) * 6);
-      } else if (inAir(r) && st.cut.length) { st.cut.length = 0; st.trail.geometry.setDrawRange(0, 0); }
+      st.track.step(now, r.s, view.stage === 'racing' && !flying && !r.done, p, dir, across,
+        skid ? .43 : .105 + Math.abs(r.th) * .42);
       (st.shadow.material as THREE.MeshBasicMaterial).opacity = Math.max(0.05, 0.16 - air * 0.03);
 
       // snow thrown up: a little in a hard carve, a lot in a skid or in the soft snow
       const throwing = !inAir(r) && view.stage === 'racing' && !r.done && (skid || Math.abs(r.x) > course.half || Math.abs(r.steer) === 2);
-      const each = skid || Math.abs(r.x) > course.half ? 5 : 2;
+      st.emission = throwing ? st.emission + dt * (skid || Math.abs(r.x) > course.half ? 88 : 35) : 0;
+      const each = Math.floor(st.emission), burst = Math.round(22 * landing.burst);
+      st.emission -= each;
       for (let k = 0; k < DROPS; k++) {
-        if (st.life[k] > 0) { st.life[k] -= dt; st.drops[k * 3 + 1] += (st.life[k] - 0.3) * 5 * dt; if (st.life[k] <= 0) st.drops[k * 3 + 1] = -9999; }
+        if (st.life[k] <= 0) continue;
+        const a = k * 3;
+        st.life[k] -= dt;
+        st.velocity[a + 1] -= dt * 10;
+        for (let j = a; j < a + 3; j++) st.drops[j] += st.velocity[j] * dt;
+        if (st.life[k] <= 0) st.drops[a + 1] = -9999;
       }
-      if (throwing) for (let m = 0; m < each; m++) {
-        const k = st.next = (st.next + 1) % DROPS;
-        st.life[k] = 0.6;
-        st.drops[k * 3] = p.x + (Math.random() - 0.5) * 1.6; st.drops[k * 3 + 1] = ground + 0.25 + Math.random() * 0.5; st.drops[k * 3 + 2] = p.z + (Math.random() - 0.5) * 1.6;
+      for (let m = 0; m < each + burst; m++) {
+        const k = st.next = (st.next + 1) % DROPS, a = k * 3;
+        const sign = m < burst ? (m % 2 ? 1 : -1) : -Math.sign(r.th || r.x || 1);
+        const speed = sign * (1.4 + Math.random() * (m < burst ? 5 : 2.8));
+        const dx = Math.cos(dir), dz = Math.sin(dir);
+        st.life[k] = .3 + Math.random() * .24;
+        st.drops[a] = p.x + dx * sign * .24 - dz * .8;
+        st.drops[a + 1] = ground + .35;
+        st.drops[a + 2] = p.z + dz * sign * .24 + dx * .8;
+        st.velocity[a] = dx * speed;
+        st.velocity[a + 1] = .9 + Math.random() * 2.5;
+        st.velocity[a + 2] = dz * speed;
       }
       (st.spray.geometry.getAttribute('position') as THREE.BufferAttribute).needsUpdate = true;
     });
@@ -603,7 +646,8 @@ export function createSnowcrossScene(canvas: HTMLCanvasElement): SnowcrossScene 
       const lo = Math.min(...xs), hi = Math.max(...xs), mid = (lo + hi) / 2, lens = whole ? 50 : 58;
       const fov = lens + Math.min(14, Math.max(...pack.map((i) => riders[i].v)) * 0.6);
       const asEver = whole && n <= 2, least = 7.5 + spread * 0.3;
-      let back = least + (asEver ? 0 : chaseRoom(hi - lo, mid, spread, aspect, lens));
+      const room = Math.max(...pack.map(i => jumpRoom((riders[i].z ?? 0) - featureHeight(course, ss[i]))));
+      let back = least + room + (asEver ? 0 : chaseRoom(hi - lo, mid, spread, aspect, lens));
       const most = back + FIT_ROOM;
       for (let pass = 0; ; pass++) {
         chase(backS + spread * 0.2, mid, back, 3.1 + spread * 0.13 + (back - least) * 0.3, p, p2);
@@ -693,5 +737,9 @@ export function createSnowcrossScene(canvas: HTMLCanvasElement): SnowcrossScene 
     renderer.setSize(w, h, false);
   }
   resize();
-  return { frame, resize, dispose() { disposeScene(scene, renderer); } };
+  return { frame, resize, dispose() {
+    if (hill) { scene.remove(hill.group); disposeHill(hill.group); }
+    puff.dispose();
+    disposeScene(scene, renderer);
+  } };
 }

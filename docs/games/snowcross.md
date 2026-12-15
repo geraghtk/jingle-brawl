@@ -89,6 +89,14 @@ never turns back on itself); a seed that breaks one takes the next.
 Both forms share the hill, the plates and the controller. The knockout adds the bracket board, the call for the
 heat on deck, a result after each heat, and a card on every phone that says where its rider stands.
 
+- Course art in `web/src/ui/snowcross/alpine.ts` follows the seeded course. Blue lines bound the fast snow.
+  The amber stripe ends at each takeoff, flanked by two chevrons on each side or three for the final kicker.
+  Padded posts and woven safety nets mark the outside of turns. The lodges and clock tower are scenery.
+- Board contact and landing in `web/src/ui/snowcross/ride.ts` use the local pitch and bank. The last vertical
+  speed before touchdown sets the powder burst and the duration of the tuck. Tracks break at takeoff and
+  fade over 2.4 seconds. The chase camera makes space for the highest jump in its panel and holds short of
+  the finish arch. The board behind the line (`web/src/ui/snowcross/scoreboard.ts`) shows names and places,
+  then official heat times or distance when available. These effects leave the race engine and jump grading unchanged.
 - Shared screen: `web/src/host/SnowcrossStage.tsx` over `web/src/ui/snowcross/scene3d.ts` (three.js). The scene
   carries the room's view on to the present with the room's own engine, for two to four riders. The picture
   splits by pack, not by rider (`packsFor` in `web/src/ui/snowcross/fx.ts`): riders near each other along the hill
@@ -149,7 +157,23 @@ heat on deck, a result after each heat, and a card on every phone that says wher
 - The riders and the wardrobe are Blender models (`web/public/art/snowcross/`: one GLB per kind, and
   `wardrobe.glb` with `wardrobe.json`, where each piece sits on each kind). Each is made by a script in
   `tools/art/snowcross/v2/` from a ComfyUI reference; `wardrobe_fit.py` places the pieces and `wardrobe_check.py`
-  checks they sit on every kind.
+    checks they sit on every kind. The North Star V4 riders share a rig and have individual ride loops.
+    The elf and bear wear quilted jackets, the penguin a teal racing shell, the snowman a diamond knit
+    and the reindeer a pine jacket with gold trim. The gingerbread rider has piped icing and a baked crumb
+    texture. Each GLB embeds one 128 × 128 colour map. The toon material keeps the map and tints the
+    elf's jacket with the chosen colour. Team colours stay on the boards and bibs. Automatic headwear is the pointed cap,
+    earmuffs, helmet, top hat, Santa hat or bare antlers. Explicit outfit choices take precedence. On the shared
+    screen, bots wearing the default look cycle through the cast in first-round order and keep their kind as
+    they advance. The elf's face uses unoutlined `paint_*` materials. The eyes blink in the wardrobe,
+    lineup and race, and hold a closed-eye smile for a sole first finisher. The elf's boot
+    shell follows the foot bone, its cuff the shin. The race model carries four skinned digit materials, `lane1`
+    through `lane4`. Only the called lane's digit is kept in a knockout. Duels and wardrobe previews have plain
+    team patches. The shared screen fits name tags and jump grades in each pack's panel with `packTags`.
+    Check the actual exports with Blender from the repository root.
+
+    ```sh
+    blender --background --factory-startup --python-exit-code 1 --python tools/art/snowcross/v2/wardrobe_check.py -- --riders web/public/art/snowcross --wardrobe web/public/art/snowcross/wardrobe.glb
+    ```
 
 ## Tests
 

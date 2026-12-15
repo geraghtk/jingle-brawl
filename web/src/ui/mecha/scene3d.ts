@@ -1,19 +1,24 @@
 // Mecha Santa Mayhem's rooftops, in 3D (three.js, loaded only when this game is on a screen). Two giant
-// wind-up Santas, one per team, walk two snowy rooftop tracks side by side, seen from the side; the
+// workshop loaders, one per team, walk two snowy rooftop tracks side by side, seen from the side; the
 // camera goes along with them and pulls back when one gets ahead. Everything they do is read from the
 // room's view each frame (a step from its start and landing times, the lean from its growth, a fall,
 // a jump): the scene decides nothing.
 import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import { addTown } from '../winterTown';
+import { blocksLeft, chimney, iceSheet, snowBlock, STACK_H, swingBar, swingSupport, updateWall } from './obstacles';
+import type { SnowBlock } from './obstacles';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { leanAt, posAt, rungsOf, swingAt } from '../../core/minigames/engines/walker';
 import type { Walker } from '../../core/minigames/engines/walker';
 import type { MechaView } from '../../core/minigames/mecha/view';
 import { at, ball, box, cone, cyl, disposeScene, ease, GLOVE, GOLD, INK, piece, SNOW, STEEL } from '../toon3d';
-import { fallLean, hangAt, PUNCH_MS, punchAt, ROPE, splitFor, STRIPS, touchdown, VAULT_CLEAR, vaultAt } from './fx';
+import { STACK, stackOffset, WALL_CENTER, climbArm, hipSpring, santaPose, fallLean, hangAt, PUNCH_MS, punchAt, ROPE, splitFor, STRIPS, touchdown, VAULT_CLEAR, vaultAt } from './fx';
 import type { Flight, Solid } from './fx';
 import { inkHull, SHADES, SOFT, toonModel } from '../toonModel';
-import { COAT_MATERIAL, FLAME_MATERIALS, inkless, MECHA_SANTA_URL, SANTA, santaNodes, SOFT_MATERIALS } from './nodes';
+import type { SantaNodes } from './nodes';
+import { COAT_MATERIAL, FLAME_MATERIALS, inkless, loadSanta, SANTA, santaNodes, SOFT_MATERIALS } from './nodes';
 
 /** World units per course unit, and where the two tracks lie (team A at the back, B at the front). */
 const S = 0.62;
@@ -22,14 +27,11 @@ const ROOF_Y = 0;
 /** How far apart (world units) the two may be and still both be in the picture (further: it splits, fx.ts). */
 const MAX_SPREAD = 15;
 /** How tall a climb stands, and how thick it is. */
-const STACK_H = 3.1, STACK_W = 0.5, STACK_X = 0.78;
-/** How far back from a stack's face a climbing robot's middle is (its chest, not its middle, is against the bricks).
- *  (It holds for both robots: the modelled one's coat is slimmer, but its face stands as far forward as the shapes',
- *  and it is the face that would go into the bricks.) */
-const CLIMB_OFF = 0.74;
+const STACK_W = STACK.width, STACK_X = STACK.face;
 const WHITE = 0xffffff;
 
 interface Robot {
+  rig?: SantaNodes<THREE.Object3D>;
   root: THREE.Object3D;     // stands on the roof at its place along the track, faces +x
   tilt: THREE.Object3D;     // everything: leans forward and back from the feet, lies down when it falls
   body: THREE.Object3D;     // above the hips (bobs, crouches)
@@ -149,7 +151,7 @@ function buildSanta(color: number): Robot {
   return { root, tilt, body, legs, arms, key, flame, lean: 0, crouch: 0, swing: 0, y: 0, high: 0, hung: null };
 }
 
-/** The modelled Santa (a .glb made in Blender: tools/art/mecha/santa.py), loaded once for both robots. */
+/** Workshop Loader or its Clockwork fallback, loaded once for both teams. */
 let santaModel: Promise<GLTF> | null = null;
 const MODEL_INK = inkHull(0.03, INK);
 
@@ -174,12 +176,12 @@ function modelledSanta(gltf: GLTF, color: number): Robot | null {
     if (FLAME_MATERIALS.has(mat.name)) { m.material = new THREE.MeshBasicMaterial({ name: mat.name, color: mat.color }); m.castShadow = false; }
   }
   n.flame.visible = false;
-  return { root: n.root, tilt: n.tilt, body: n.body, legs: n.legs, arms: n.arms, key: n.key, flame: n.flame, lean: 0, crouch: 0, swing: 0, y: 0, high: 0, hung: null };
+  return { ...n, rig: n, lean: 0, crouch: 0, swing: 0, y: 0, high: 0, hung: null };
 }
 
 /** A bit of an effect: a star that flies and falls, or (`puff`) a soft ball of snow or smoke that swells, slows and fades. */
 interface Spark { obj: THREE.Object3D; born: number; life: number; v: THREE.Vector3; puff?: { from: number; to: number; lift: number } }
-interface WallBuilt { id: string; bricks: THREE.Object3D[][] }   // per track
+interface WallBuilt { id: string; bricks: SnowBlock[][] }
 
 export interface MechaScene {
   /** Draw the race as the room's view has it at `now` (the room's clock). `colors`: team A's and B's.
@@ -198,7 +200,7 @@ export function createMechaScene(canvas: HTMLCanvasElement): MechaScene {
   const camera = new THREE.PerspectiveCamera(30, 16 / 9, 0.1, 200);
 
   scene.add(new THREE.HemisphereLight(0xdfe9ff, 0x6f7fa8, 1.45));
-  const moon = new THREE.DirectionalLight(0xffffff, 1.7);
+  const moon = new THREE.DirectionalLight(0xfff1d8, 1.8);
   moon.castShadow = true;
   moon.shadow.mapSize.set(1024, 1024);
   Object.assign(moon.shadow.camera, { left: -14, right: 14, top: 10, bottom: -6, near: 1, far: 40 });
@@ -209,7 +211,7 @@ export function createMechaScene(canvas: HTMLCanvasElement): MechaScene {
   let tinted: [string, string] = ['', ''];
   let disposed = false;
   // the modelled Santas take the shapes' places once the model is in (until then, or if it cannot be had, the shapes walk)
-  santaModel ||= new GLTFLoader().loadAsync(MECHA_SANTA_URL);
+  santaModel ||= loadSanta(url => new GLTFLoader().loadAsync(url));
   santaModel.then((gltf) => {
     if (disposed) return;
     ([0, 1] as const).forEach((i) => {
@@ -252,14 +254,26 @@ export function createMechaScene(canvas: HTMLCanvasElement): MechaScene {
     let from = -6;
     for (const g of gaps) { cuts.push([from, g.at]); from = g.at + (g.width || 0); }
     cuts.push([from, len + 8]);
+    const panes: THREE.Matrix4[] = [];
     TRACK_Z.forEach((z) => {
       for (const [a, b] of cuts) {
         const w = (b - a) * S;
-        course.add(noShadow(at(box(w, 0.5, 1.9, SNOW), (a + b) / 2 * S, ROOF_Y - 0.25, z)));
-        course.add(noShadow(at(box(w, 16, 1.7, 0x5a4a78), (a + b) / 2 * S, ROOF_Y - 8.5, z)));           // the house under it
-        for (let x = a + 2; x < b - 1; x += 5) for (const y of [-1.4, -3.2, -5]) course.add(noShadow(at(box(0.5, 0.6, 0.06, 0xffe08a), x * S, ROOF_Y + y, z + 0.86)));   // lit windows
+        const center = (a + b) / 2 * S;
+        const cap = new THREE.Mesh(new RoundedBoxGeometry(w, .5, 1.94, 2, .12), new THREE.MeshStandardMaterial({ color: SNOW }));
+        course.add(noShadow(at(cap, center, ROOF_Y - .25, z)));
+        course.add(noShadow(at(box(w, .1, 1.8, 0xc58a48), center, ROOF_Y - .54, z)));
+        course.add(noShadow(at(box(w, 16, 1.7, 0x39446b), (a + b) / 2 * S, ROOF_Y - 8.5, z)));           // the house under it
+        // Recessed four-pane windows. Batch the lights on both tracks into one draw.
+        for (let x = a + 2; x < b - 1; x += 5) for (const y of [-1.4, -3.2, -5]) {
+          for (const dx of [-.145, .145]) for (const dy of [-.18, .18]) {
+            panes.push(new THREE.Matrix4().makeTranslation(x * S + dx, ROOF_Y + y + dy, z + .86));
+          }
+        }
       }
     });
+    const lights = new THREE.InstancedMesh(new THREE.PlaneGeometry(.24, .31), new THREE.MeshBasicMaterial({ color: 0xffdc98 }), panes.length);
+    panes.forEach((matrix, i) => lights.setMatrixAt(i, matrix));
+    course.add(lights);
     // the start line and the finish arch
     course.add(at(box(0.12, 0.02, 4.6, GLOVE), 0, ROOF_Y + 0.011, 0));
     const fx = len * S;
@@ -275,12 +289,14 @@ export function createMechaScene(canvas: HTMLCanvasElement): MechaScene {
       if (o.kind === 'wall') {
         const w: WallBuilt = { id: o.id, bricks: [] };
         TRACK_Z.forEach((z) => {
-          const bricks: THREE.Object3D[] = [];
-          for (let row = 0; row < 4; row++) for (let k = 0; k < 3; k++) {
-            const b = at(box(0.42, 0.42, 0.56, row % 2 ? 0xe6eef7 : 0xffffff), o.at * S + 0.62 + (row % 2 ? 0.05 : -0.05), ROOF_Y + 0.21 + row * 0.42, z - 0.58 + k * 0.58);
-            course.add(b);
-            bricks.push(b);
+          const bricks: SnowBlock[] = [];
+          const wall = at(new THREE.Group(), o.at * S + WALL_CENTER, ROOF_Y, z);
+          for (let k = 0; k < 12; k++) {
+            const part = snowBlock(k);
+            wall.add(part.block);
+            bricks.push(part);
           }
+          course.add(wall);
           w.bricks.push(bricks);
         });
         walls.push(w);
@@ -300,23 +316,15 @@ export function createMechaScene(canvas: HTMLCanvasElement): MechaScene {
         const n = rungsOf(o, view.teams[0]?.walk);
         TRACK_Z.forEach((z) => {
           const x = o.at * S + STACK_X + STACK_W / 2;
-          course.add(at(box(STACK_W, STACK_H, 1.7, 0x9a4b3c), x, ROOF_Y + STACK_H / 2, z));
-          course.add(at(box(STACK_W + 0.16, 0.22, 1.86, 0x6b3d2a), x, ROOF_Y + STACK_H + 0.11, z));
-          course.add(noShadow(at(box(STACK_W + 0.2, 0.14, 1.9, SNOW), x, ROOF_Y + STACK_H + 0.29, z)));
-          // (the rungs stick well out of the face it is climbed from, so they show from the side)
-          for (let k = 0; k < n; k++) course.add(at(box(0.3, 0.08, 1.5, GOLD), x - STACK_W / 2 - 0.15, ROOF_Y + ((k + 1) / (n + 0.4)) * STACK_H, z));
-          for (let row = 0; row < 6; row++) course.add(noShadow(at(box(STACK_W + 0.02, 0.03, 1.72, 0x7d3a2e), x, ROOF_Y + 0.5 + row * 0.5, z)));
+          course.add(at(chimney(n), x, ROOF_Y, z));
         });
       } else if (o.kind === 'rope') {
         // a gantry over the gap with a rope hanging from it, one per track
         const px = (o.at + (o.width || 0) / 2) * S, ropes: Rope[] = [];
         TRACK_Z.forEach((z) => {
-          course.add(at(cyl(0.09, 0.11, ROPE.pivotY + 0.6, STEEL, 10), px, ROOF_Y + (ROPE.pivotY + 0.6) / 2 - 3.2, z - 1.05));
-          course.add(at(box(0.14, 0.14, 1.3, STEEL), px, ROOF_Y + ROPE.pivotY + 0.05, z - 0.45));
-          course.add(at(ball(0.13, GOLD), px, ROOF_Y + ROPE.pivotY, z));
+          course.add(at(swingSupport(), px, ROOF_Y, z));
           const pivot = at(new THREE.Group(), px, ROOF_Y + ROPE.pivotY, z);
-          pivot.add(at(cyl(0.035, 0.035, ROPE.length, 0xd9b26a, 6), 0, -ROPE.length / 2, 0));
-          pivot.add(at(ball(0.11, 0xd9b26a), 0, -ROPE.length, 0));
+          pivot.add(swingBar());
           course.add(pivot);
           ropes.push({ id: o.id, pivot, px });
         });
@@ -325,19 +333,11 @@ export function createMechaScene(canvas: HTMLCanvasElement): MechaScene {
         // a stretch of bare ice: pale blue and shiny on top of the snow
         TRACK_Z.forEach((z) => {
           const w = (o.width || 0) * S, cx = (o.at + (o.width || 0) / 2) * S;
-          course.add(noShadow(at(box(w, 0.03, 1.74, 0x9fdcff), cx, ROOF_Y + 0.016, z)));
-          for (let k = 0; k < Math.floor(w / 0.9); k++) course.add(noShadow(at(box(0.5, 0.005, 0.06, 0xffffff), o.at * S + 0.5 + k * 0.9, ROOF_Y + 0.034, z - 0.5 + (k % 3) * 0.45)));
+          if (w > 0) course.add(at(iceSheet(w), cx, ROOF_Y, z));
         });
       }
     }
-    // the town behind: rows of dark houses, chimneys, a few trees
-    for (let x = -12; x < len * S + 14; x += 2.6) {
-      const h = 2.2 + ((Math.sin(x * 12.9898) * 43758.5453) % 1 + 1) % 1 * 2.4;
-      const house = noShadow(at(box(2.1, h, 1.4, 0x3a4a78), x, ROOF_Y - 3 + h / 2, -5.2));
-      course.add(house, noShadow(at(box(2.3, 0.3, 1.6, 0xdfe8f5), x, ROOF_Y - 3 + h + 0.15, -5.2)));
-      if (Math.round(x * 10) % 3 === 0) course.add(noShadow(at(box(0.4, 0.8, 0.4, 0x6b3d2a), x + 0.5, ROOF_Y - 3 + h + 0.7, -5.2)));
-      if (Math.round(x * 10) % 4 === 0) { course.add(noShadow(at(cone(0.7, 1.8, 0x1f7a5c, 8), x + 1.2, ROOF_Y - 1.1, -3.4))); }
-    }
+    addTown(course, len * S, () => disposed);
   }
 
   const sparks: Spark[] = [];
@@ -379,6 +379,7 @@ export function createMechaScene(canvas: HTMLCanvasElement): MechaScene {
 
   const seen = [-1, -1];
   const air: [Flight | null, Flight | null] = [null, null];           // the move each robot was last seen making
+  const landed: [Flight | null, Flight | null] = [null, null];
   const trailAt = [0, 0];
   const nozzle = new THREE.Vector3();
   let last = performance.now(), lastNow = 0, primed = false;
@@ -391,8 +392,8 @@ export function createMechaScene(canvas: HTMLCanvasElement): MechaScene {
     const team = view.teams[i], out: Solid[] = [];
     for (const o of view.course.obstacles) {
       if (o.kind === 'wall') {
-        const left = Math.ceil(12 * Math.max(0, 1 - (team.walker.hits[o.id] || 0) / team.walk.wallHits));
-        if (left) out.push({ from: o.at * S + 0.36, to: o.at * S + 0.88, top: Math.ceil(left / 3) * 0.42 });
+        const left = blocksLeft(team.walker.hits[o.id] || 0, team.walk.wallHits);
+        if (left) out.push({ from: o.at * S + WALL_CENTER - .26, to: o.at * S + WALL_CENTER + .26, top: Math.ceil(left / 3) * 0.42 });
       } else if (o.kind === 'climb') out.push({ from: o.at * S + STACK_X, to: o.at * S + STACK_X + STACK_W, top: STACK_H + 0.4 });
     }
     return out;
@@ -420,14 +421,19 @@ export function createMechaScene(canvas: HTMLCanvasElement): MechaScene {
       const heave = m && m.kind === 'rung' ? 1 - (1 - f) * (1 - f) * (1 - f) : 0;
       y = Math.min(1, (grip.rung + heave) / n) * (STACK_H + VAULT_CLEAR - 0.9) + (m && m.kind === 'rung' ? 0 : Math.sin(t * 7) * 0.02);
     }
-    let wx = x * S + (busy === 'climb' ? 0.55 : 0);
-    // (its chest to the bricks, standing off the face: its middle is never inside the stack)
-    if (grip?.kind === 'climb') wx = Math.min(wx, (view.course.obstacles.find((o) => o.id === grip.id)?.at ?? x) * S + STACK_X - CLIMB_OFF);
+    // The animation has more depth than the course marker. Use the same
+    // offsets on approach, while climbing, across the vault and after landing.
+    const along = (pos: number) => {
+      const stack = view.course.obstacles.find(o => o.kind === 'climb' && pos >= o.at - 2/S && pos <= o.at + p.vault + 2/S);
+      if (!stack) return pos * S;
+      return stack.at * S + stackOffset((pos - stack.at) * S, p.vault * S);
+    };
+    let wx = along(x) + (busy === 'climb' ? .55 : 0);
     if (m && m.kind === 'vault') {
       // over the top, clear of it, then down the far side (never through it)
       const v = vaultAt(f, STACK_H);
       y = v.y;
-      wx = (m.from + (m.to - m.from) * v.over) * S;
+      wx = along(m.from) * (1 - v.over) + along(m.to) * v.over;
     }
     // letting go of a rope: the leap starts from where it was hanging (not back at the edge it grabbed from)
     if (m && m.kind === 'jump' && r.hung) {
@@ -459,7 +465,7 @@ export function createMechaScene(canvas: HTMLCanvasElement): MechaScene {
     if (busy === 'topple') { const left = w.busyUntil - now; lean = fallLean(wx, w.fell || 1, 1.5, solidsFor(view, i)) * (left > 700 ? 1 : left / 700); }
     if (busy === 'stumble') lean += Math.sin(t * 22) * 0.16;
     if (busy === 'misjump') lean += Math.sin(t * 18) * 0.08;
-    r.lean = ease(r.lean, lean, dt, busy === 'topple' ? 9 : 16);
+    r.lean = rope ? lean : ease(r.lean, lean, dt, busy === 'topple' ? 9 : 16);
     r.tilt.rotation.z = -r.lean;
     // legs: the stepping one swings through, the other pushes back; both tuck for a jump
     const stepLeg = m && m.kind === 'step' ? m.leg : -1;
@@ -480,18 +486,36 @@ export function createMechaScene(canvas: HTMLCanvasElement): MechaScene {
     // crouch for a jump; bob with the clockwork
     r.crouch = ease(r.crouch, w.crouch ? 1 : 0, dt, 14);
     r.body.position.y = HIP - r.crouch * 0.24 + Math.sin(t * 6 + i * 1.3) * 0.015;
-    r.key.rotation.x = t * (busy ? 0.6 : 4);
+    // Turn the shaft towards the audience and spin around its local axis.
+    // Integrating speed avoids a phase jump when the clockwork slows.
+    r.key.rotation.set(r.key.rotation.x + dt * (busy ? .6 : 4), r.rig ? .7 : 0, 0, 'YXZ');
+    if (r.rig) {
+      const rig = r.rig;
+      const expression = santaPose(m?.kind, busy, r.lean, won, grip?.kind === 'climb');
+      const spring = hipSpring(landed[i], now);
+      r.body.position.y -= spring;
+      rig.head.rotation.y = expression.yaw;
+      rig.aerial.rotation.z = ease(rig.aerial.rotation.z, expression.aerial + spring * 4 + Math.sin(t * 6) * .08, dt, 18);
+      rig.smile.scale.z = ease(rig.smile.scale.z, expression.smile, dt, 16);
+      rig.brows.forEach((brow, k) => {
+        brow.rotation.x = ease(brow.rotation.x, (k ? 1 : -1) * expression.brow, dt, 18);
+        brow.position.y = ease(brow.position.y, SANTA.browY + expression.lift, dt, 18);
+      });
+    }
     // arms: swing for a hit on a wall, up for a boost or a win, out for balance otherwise
     const hit = w.events.length && ['hit', 'smashed', 'whiff'].includes(w.events[w.events.length - 1].kind) ? now - w.events[w.events.length - 1].at : 9999;
     r.swing = hit < 220 ? Math.sin((hit / 220) * Math.PI) : ease(r.swing, 0, dt, 12);
     r.arms.forEach((arm, k) => {
       let a = 0.25 + Math.abs(r.lean) * 0.9 + r.swing * 1.9, out = (k === 0 ? 1 : -1) * (0.25 + Math.abs(r.lean) * 0.5);
       if (m && m.kind === 'boost') a = 3.0;
-      if (m && m.kind === 'jump') a = 2.4;
+      if (m && m.kind === 'jump') a = k === 0 ? 2.4 : 1.62;
       // on a rope both hands are up on it; on a climb they go hand over hand, the hand on the side of the leg that is
       // stepping reaching for the next hold as the other pulls down
-      if (grip?.kind === 'rope') { a = 3.05; out = 0; }
-      if (grip?.kind === 'climb') { const reach = rungLeg === k ? Math.sin(f * Math.PI) : 0, high = (grip.rung + k) % 2 === 0; a = (high ? 2.75 : 2.05) + reach * 0.5 - (rungLeg >= 0 && rungLeg !== k ? Math.sin(f * Math.PI) * 0.35 : 0); out = (k === 0 ? 1 : -1) * 0.12; }
+      if (grip?.kind === 'rope') { a = ROPE.arm; out = 0; }
+      if (grip?.kind === 'climb') {
+        a = climbArm((grip.rung + k) % 2 === 0, rungLeg === k, rungLeg >= 0, f);
+        out = (k === 0 ? 1 : -1) * .12;
+      }
       if (m && m.kind === 'vault') { a = f < 0.6 ? 2.2 : 2.9; out = (k === 0 ? 1 : -1) * 0.4; }
       if (won) { a = 2.9 + Math.sin(t * 9 + k) * 0.15; out = (k === 0 ? 1 : -1) * 0.5; }
       if (busy === 'topple') a = 1.4;
@@ -510,11 +534,20 @@ export function createMechaScene(canvas: HTMLCanvasElement): MechaScene {
     if (colors[0] !== tinted[0] || colors[1] !== tinted[1]) { tint(robots[0], colors[0]); tint(robots[1], colors[1]); tinted = [colors[0], colors[1]]; }
     view.teams.slice(0, 2).forEach((team, i) => {
       const w = team.walker, r = robots[i];
+      const td = touchdown(air[i], w.move, now, w.busy && now < w.busyUntil ? w.busy : null);
+      air[i] = td.air;
+      if (td.landed) landed[i] = td.landed;
       pose(r, w, view, i, now, dt, t);
       // walls come down brick by brick; a boost that is taken is gone
       for (const wall of walls) {
-        const hits = w.hits[wall.id] || 0, bricks = wall.bricks[i], left = Math.ceil(bricks.length * Math.max(0, 1 - hits / team.walk.wallHits));
-        bricks.forEach((b, k) => { b.visible = k < left; });
+        const left = blocksLeft(w.hits[wall.id] || 0, team.walk.wallHits);
+        let impact: number | undefined;
+        const breaking = wall.bricks[i][left]?.brokenAt === -1;
+        for (let j = w.events.length - 1; breaking && j >= 0; j--) {
+          const e = w.events[j];
+          if (e.id === wall.id && (e.kind === 'hit' || e.kind === 'smashed')) { impact = e.at; break; }
+        }
+        updateWall(wall.bricks[i], left, now, impact);
       }
       for (const b of boosts) b.objs[i].visible = !w.taken.includes(b.id);
       // what just happened to this robot
@@ -538,8 +571,6 @@ export function createMechaScene(canvas: HTMLCanvasElement): MechaScene {
       seen[i] = Math.max(seen[i], newest);
       // a foot comes down: the move this screen was watching has landed (a puff of snow under that boot;
       // more snow and a thump after a jump)
-      const td = touchdown(air[i], w.move, now, w.busy && now < w.busyUntil ? w.busy : null);
-      air[i] = td.air;
       if (primed && td.landed) {
         const x = r.root.position.x, z = TRACK_Z[i];
         if (td.landed.kind === 'step') dust(x + 0.25, z + (td.landed.leg === 0 ? -0.3 : 0.3), 5, 0.5, 1.5);
@@ -585,7 +616,7 @@ export function createMechaScene(canvas: HTMLCanvasElement): MechaScene {
       const g = view.teams[i]?.walker.grip;
       const held = g?.kind === 'rope' && g.id === rope.id ? g : null;
       const want = held ? hangAt(swingAt(held, now, view.teams[i].walk)).angle : Math.sin(t * 1.3 + i) * 0.06;
-      rope.pivot.rotation.z = ease(rope.pivot.rotation.z, want, dt, 12);
+      rope.pivot.rotation.z = held ? want : ease(rope.pivot.rotation.z, want, dt, 12);
     });
 
     // the camera: between the two, far enough back to hold both, a little ahead of them. When one is too far

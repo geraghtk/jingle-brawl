@@ -1,4 +1,14 @@
-# Game art: avatars and icons
+# Game art
+
+## Blender characters
+
+Use the [model review guide](../../docs/MODEL_REVIEW.md) for ComfyUI references, variant exports and in-game comparisons. The same guide supports Codex, Claude and manual review.
+
+## Winter skyline
+
+Run `blender --background --factory-startup --python-exit-code 1 --python tools/art/winter_town.py` from the repository root to build `web/public/art/winter-town.glb`. Blender exports a single painted mesh with vertex colours. The strip repeats every 24 world units. Keep that spacing in step with `web/src/ui/winterTown.ts`. Preview the gables, clock and firs behind both Mecha Santa and Knockout. The fir trunks meet a continuous bank of snow. Close each cottage on both sides up to the sloped roof. Check both edges of the frame as the camera passes. Keep the bank level at the tile seam and close the spaces behind the cottages so the sky cannot show under the trees through a rooftop gap.
+
+## Avatars and icons
 
 The sticker avatars (`web/public/art/avatars/`) and icons (`web/public/art/icons/`) are made with
 Flux schnell in a local ComfyUI, then cut out of their plain background.

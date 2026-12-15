@@ -17,6 +17,8 @@ import bpy
 from mathutils import Matrix, Vector
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.dirname(HERE))
+from rider_common import preview_bib  # noqa: E402
 sys.path.insert(0, HERE)
 import wardrobe_fit as W  # noqa: E402
 
@@ -35,7 +37,7 @@ RIDERS = arg('--riders', REVIEW)
 WARDROBE = arg('--wardrobe', os.path.join(REVIEW, 'wardrobe', 'wardrobe.glb'))
 PIECES = [p for p in (arg('--pieces') or (ALONE or '')).split(',') if p]
 if KIND and (not PIECES or PIECES == ['defaults']):                # (what the rider wears by habit)
-    PIECES = list(W.DEFAULTS[KIND].values())
+    PIECES = [p for p in W.DEFAULTS[KIND].values() if p]
 TEAM = arg('--team', '#d8262e')
 PX = int(arg('--px', 640))
 PREFIX = arg('--prefix', '')
@@ -62,6 +64,7 @@ bpy.ops.wm.read_factory_settings(use_empty=True)
 rig = None
 if KIND:
     bpy.ops.import_scene.gltf(filepath=os.path.join(RIDERS, KIND, KIND + '.glb'))
+    preview_bib()
     rig = bpy.data.objects['Rig']
     rig.name = 'CharRig'
 before = set(bpy.data.objects)

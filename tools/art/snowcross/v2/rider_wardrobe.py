@@ -14,9 +14,9 @@ it to the others.
 
 The sheets, piece by piece (red on a sheet is the team colour):
   hat_pom        a knitted beanie: a ribbed dome, a thick ribbed turned-up cuff, a big yarn pom
-  hat_elf        a pointed knit beanie: the same ribbed cuff, a tall smooth cone bending back at the top, a small pom
+  hat_elf        a pointed knit beanie: a pine cuff, cream and honey stripes and a gold pom
   hat_santa      a thick white fur band, a soft red cone drooping back, a white fur pom
-  hat_tophat     a flared top hat: a wide brim, a crown that pinches in at a black band and flares to a puffy top,
+  hat_tophat     a flared top hat: a wide brim, a crown that pinches in at a team-coloured band and flares to a puffy top,
                  a holly sprig on the band
   hat_earmuffs   a thin black band over the head with a padded sleeve on top, fluffy round muffs on hard cups
   hat_helmet     a rounded skate helmet: a smooth shell with a lip over the brow, vents, a dark liner, chin straps
@@ -371,6 +371,10 @@ def cone(name, axis, prof, r_base, mat='team', ne=20, na=40, tip_r=0.016, wrinkl
             row.append(c + (e1 * math.cos(th) + e2 * math.sin(th)) * r)
         rows.append(row)
     tip = axis(1.0) + frames_on(axis, [1.0], HF)[0][1] * tip_r
+    if name == 'ElfCone':
+        return surface(name, rows, (mat, 'oat', 'honey'), lambda i, j: 1 if i in [5, 10] else 2 if i == 6 else 0, pole1=tip, out_from=lambda p: axis(0.5))
+    if name == 'SantaCone':
+        return surface(name, rows, (mat, 'trim'), lambda i, j: int((j + i) % 10 < 3), pole1=tip, out_from=lambda p: axis(0.5))
     return surface(name, rows, (mat,), pole1=tip, out_from=lambda p: axis(0.5))
 
 
@@ -380,7 +384,7 @@ def elf_r_base(th):
 
 elf_cone = cone('ElfCone', cone_axis, cone_prof, elf_r_base, ne=17, na=36)
 etip = cone_axis(1.0)
-elf_pom = blob_ball('ElfPom', etip + (etip - cone_axis(0.96)).normalized() * 0.05, 0.068, 'team', tufts=44, tris=900)
+elf_pom = blob_ball('ElfPom', etip + (etip - cone_axis(0.96)).normalized() * 0.05, 0.081, 'honey', tufts=44, tris=900)
 HAT_CHAIN = [V(p) for p in W.HAT_CHAIN]
 
 
@@ -391,7 +395,7 @@ def weigh_pointed(parts):
     rigid(pm, 'hat3')
 
 
-piece('hat_elf', [cuff('ElfCuff'), elf_cone, elf_pom], weigh_pointed)
+piece('hat_elf', [cuff('ElfCuff', mat='pine'), elf_cone, elf_pom], weigh_pointed)
 
 # ---- Santa's hat: a thick fur band, a soft red cone drooping back, a fur pom
 SANTA_BK = V(W.HAT_BK)
@@ -448,7 +452,7 @@ def top_crown():
     hs = [0.0, 0.025, 0.05, 0.08, 0.11, 0.135, 0.16, 0.19, 0.22, 0.25, 0.28, 0.305, 0.325, 0.343, 0.358, 0.368, 0.376]
     for h in hs:
         rows.append([hat_pt(TAU * j / 36, top_base(TAU * j / 36) * top_k(h), TOP_B + h) for j in range(36)])
-    return surface('TopCrown', rows, ('team',), pole1=HO + HU * (TOP_B + 0.388), out_from=lambda c: HO + HU * (TOP_B + 0.15))
+    return surface('TopCrown', rows, ('indigo','honey'), lambda i, j: int(i == 7), pole1=HO + HU * (TOP_B + 0.388), out_from=lambda c: HO + HU * (TOP_B + 0.15))
 
 
 def top_brim():
@@ -467,7 +471,7 @@ def top_brim():
             r = r0 + x * (top_base(th) * 0.42)
             row.append(hat_pt(th, r, TOP_B + 0.004 + z + 0.022 * x ** 3))
         rows.append(row)
-    return surface('TopBrim', rows, ('team',), loop=True, closed=True)
+    return surface('TopBrim', rows, ('indigo',), loop=True, closed=True)
 
 
 def top_band():
@@ -478,7 +482,7 @@ def top_band():
         dr = 0.006 + 0.006 * math.copysign(abs(c) ** 0.5, c)
         hh = 0.13 + 0.032 * math.copysign(abs(s) ** 0.4, s)
         rows.append([hat_pt(TAU * j / 36, top_base(TAU * j / 36) * top_k(hh) + dr, TOP_B + hh) for j in range(36)])
-    return surface('TopBand', rows, ('dark',), loop=True, closed=True)
+    return surface('TopBand', rows, ('team',), loop=True, closed=True)
 
 
 def leaf(name, c, along, out, length=0.085, width=0.04):
@@ -589,7 +593,7 @@ for s in (1, -1):
         p = c + out * 0.022 + F * (math.cos(a) * 0.058) + U * (math.sin(a) * 0.066)
         fl.ball(p, 0.033 + 0.007 * j)
     fl.ball(c + out * 0.008, 0.034, neg=True)
-    muffs.append(fl.mesh('team', tris=900, smooth=1))
+    muffs.append(fl.mesh('oat', tris=900, smooth=1))
 piece('hat_earmuffs', [band, pad, *muffs], rigid_all('head'))
 
 # ---- the helmet: a smooth shell, its lip over the brow, sides dropping over the temples, vents, liner, chin straps
@@ -645,7 +649,7 @@ def helmet_shell():
         th = TAU * j / NA_
         lip.append(hel_pt(th, hel_rim(th) - 0.035, HEL_T * 0.5))
     rows = list(reversed(inner)) + [lip] + outer
-    return surface('HelmetShell', rows, ('team',), pole0=HEL_C + HU * HCc, pole1=HEL_C + HU * (HCc + HEL_T), closed=True)
+    return surface('HelmetShell', rows, ('team', 'trim','indigo'), lambda i, j: 1 if j % 20 in (0,19) else 2 if j % 20 in (1,18) else 0, pole0=HEL_C + HU * HCc, pole1=HEL_C + HU * (HCc + HEL_T), closed=True)
 
 
 def helmet_liner():
@@ -1245,7 +1249,7 @@ doc = {
               'uses its own entry instead of the slot\'s. Boards are not fitted (bind them as they are).'),
     'materials': ('team: hats, goggle straps, board tops (the side\'s colour). scarf_main: a scarf\'s knit and the '
                   'bandana (red on the sheets); scarf_stripe: a striped scarf\'s stripes (white). trim: white (fur, '
-                  'frames, board graphics); dark; lens, lens_amber: goggle lenses; accent: gold; holly, berry, strap.'),
+                  'frames, board graphics); dark; lens, lens_amber: goggle lenses; accent: gold; holly, berry, strap. Alpine Club accents: indigo, honey, pine, oat.'),
     'fitBones': W.FIT_BONES,
     'pieces': W.PIECES,
     'fit': W.FIT,

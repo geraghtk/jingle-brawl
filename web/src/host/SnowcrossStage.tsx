@@ -10,7 +10,6 @@ import type { CSSProperties } from 'react';
 import { flushSync } from 'react-dom';
 import { metres } from '../core/minigames/snowcross/event';
 import { courseOf } from '../core/minigames/snowcross/course';
-import { snowcrossView } from '../core/minigames/snowcross/view';
 import type { SnowcrossEventView, SnowcrossView } from '../core/minigames/snowcross/view';
 import { nameOf } from '../core/names';
 import type { Game, PlayerId } from '../core/types';
@@ -20,7 +19,7 @@ import { secsLeft } from '../ui/clock';
 import { FitName } from '../ui/FittedName';
 import { Bracket } from '../ui/snowcross/Bracket';
 import { heatTitle, placeWord, resultNotes, rowOutcome, stakeLine, teamTitle, thenLine, timeText } from '../ui/snowcross/eventwords';
-import { bibLanes, bibOf, drawnPanes, kmh, LANE_PITCH, leadsAlone, LEVEL_M, panesKey, platePlaces, POP_WORDS } from '../ui/snowcross/fx';
+import { bibLanes, bibOf, drawnPanes, dressedView, kmh, LANE_PITCH, leadsAlone, LEVEL_M, packTags, panesKey, platePlaces, POP_WORDS } from '../ui/snowcross/fx';
 import type { PackPane } from '../ui/snowcross/fx';
 import { hear } from '../ui/sfx';
 import { SIDE_COLORS, teamColor } from '../ui/teamColors';
@@ -34,7 +33,6 @@ import { useHost } from './HostContext';
 
 const WORD_MS = 1200;
 const css = (vars: Record<string, string | number>) => vars as CSSProperties;
-const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 
 /** A rider's team, by its captain, in the team's colour. */
 function TeamChip({ game, event, id }: { game: Game; event: SnowcrossEventView; id: PlayerId }) {
@@ -137,7 +135,7 @@ export function SnowcrossStage() {
   const ticking = useServerNow(100);
   const av = game.arenaView!;
   const now = av.pausedAt ?? ticking;
-  const v = snowcrossView(av.view);
+  const v = dressedView(av.view, game.players);
   const ev = v.event;
   const course = courseOf(v.seed);
   // the knockout's heat on deck, on the hill or just ridden (after the final: the final)
@@ -156,28 +154,44 @@ export function SnowcrossStage() {
   const drawnKey = useRef('');
   // (a rider called who was not there for a walkover is not stood on the hill)
   const away = v.order.map((id) => !!cur?.lines?.find((l) => l.id === id)?.dns);
-  const live = useRef({ v, offset, pausedAt: av.pausedAt, sides, away });
-  live.current = { v, offset, pausedAt: av.pausedAt, sides, away };
+  const riderNames = v.order.map(id => nameOf(game, id, 'Rider'));
+  const live = useRef({ v, offset, pausedAt: av.pausedAt, sides, away, bibs, riderNames });
+  live.current = { v, offset, pausedAt: av.pausedAt, sides, away, bibs, riderNames };
   const beat = useRef(0);
   const { canvasRef: canvas, failed } = useScene3d(
     (cv) => import('../ui/snowcross/scene3d').then(({ createSnowcrossScene }) => createSnowcrossScene(cv)),
     live,
     (scene, at, l) => {
       scene.resize();
-      const out = scene.frame(l.v, at, l.sides, l.away);
+      const out = scene.frame(l.v, at, l.sides, l.away, l.bibs ?? undefined, l.riderNames);
       stage.current?.classList.toggle('split', out.split);
       shown.current = out.at;
       // (at once, not at React's next turn: an edge a frame behind the picture would cut across it)
       const key = panesKey(out.panes);
       if (key !== drawnKey.current) { drawnKey.current = key; flushSync(() => setDrawn(out.panes)); }
       // the name tags ride over the riders: moved here, every frame, never through a render
-      out.tags.forEach((t, i) => {
-        const el = tagEls.current[i];
-        if (!el) return;
-        el.style.left = `${clamp(t.x, 0.05, 0.95) * 100}%`;
-        el.style.top = `${clamp(t.y, 0.16, 0.9) * 100}%`;
-        el.style.opacity = t.show ? '1' : '0';
-      });
+      if (l.bibs && stage.current) {
+        const { clientWidth: w, clientHeight: h } = stage.current;
+        const boxes = out.tags.map((t, i) => {
+          const el = tagEls.current[i];
+          if (!el || !t.show) return null;
+          const pop = el.querySelector<HTMLElement>('.sx-pop');
+          return { x: t.x * w, y: t.y * h, w: Math.max(el.offsetWidth, (pop?.offsetWidth ?? 0) * 1.15),
+            h: el.offsetHeight + (pop ? pop.offsetHeight + h * 0.025 : 0) };
+        });
+        out.tags.forEach((t, i) => {
+          const el = tagEls.current[i];
+          if (el) el.style.opacity = t.show ? '1' : '0';
+        });
+        for (const pane of out.panes) {
+          const ids = pane.riders.filter(i => boxes[i]).sort((a, b) => a - b);
+          packTags(pane, ids.map(i => boxes[i]!), w, h).forEach((box, j) => {
+            const el = tagEls.current[ids[j]]!;
+            el.style.left = box.x + 'px';
+            el.style.top = box.y + 'px';
+          });
+        }
+      }
       if (at - beat.current > 120) { beat.current = at; setBeat((n) => (n + 1) % 1000); }
     },
   );

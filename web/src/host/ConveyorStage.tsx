@@ -4,6 +4,7 @@
 // The belt's speed is on show: it goes up as the team delivers. Once the game is decided, the creature
 // parade comes up over both lines, one creature at a time. There is no round clock: it shows only if the
 // long stop is close. Sounds on the TV only.
+import { ArenaBanner } from './ArenaBanner';
 import { useEffect, useRef } from 'react';
 import { nameOf } from '../core/names';
 import { conveyorView, paradeTurn } from '../core/minigames/conveyor/view';
@@ -62,9 +63,11 @@ export function ConveyorStage() {
   const timed = v.stage === 'overtime' || secs <= LAST_SECS;
   return (
     <div className={`cv-stage${v.parade ? ' parading' : ''}`} data-testid="conveyor-stage">
-      <div className={`rt-banner${!decided && timed && secs <= 10 ? ' hurry' : ''}`} data-testid="conveyor-clock">
-        {decided ? (v.winner ? `Team ${v.winner} wins!` : 'Level: the host decides') : v.stage === 'overtime' ? `Overtime: first team ahead wins! ${secs}s` : timed ? `Last toys! ${secs}s · most toys wins` : `First to ${v.quota} toys wins`}
-      </div>
+      <ArenaBanner>
+        <div className={`rt-banner${!decided && timed && secs <= 10 ? ' hurry' : ''}`} data-testid="conveyor-clock">
+          {decided ? (v.winner ? `Team ${v.winner} wins!` : 'Level: the host decides') : v.stage === 'overtime' ? `Overtime: first team ahead wins! ${secs}s` : timed ? `Last toys! ${secs}s · most toys wins` : `First to ${v.quota} toys wins`}
+        </div>
+      </ArenaBanner>
       {v.teams.map((t) => <Lane key={t.teamId} v={v} t={t} now={now} />)}
       {v.parade && <ParadePanel v={v} now={now} name={(id) => nameOf(game, id, 'Someone')} />}
     </div>

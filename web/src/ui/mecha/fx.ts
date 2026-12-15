@@ -2,6 +2,49 @@
 // so they can be tested. They read the room's view and decide nothing: a footfall is the moment a move
 // the screen was watching comes down, a camera punch is a bounce that dies away.
 import type { Busy, MoveKind } from '../../core/minigames/engines/walker';
+import { SANTA } from './nodes';
+
+// World-space offsets from the obstacle mark. Leave room for the cab at the
+// ladder and the parcel rack at landing. Ease back onto the course over two units.
+export const STACK = { face: .78, width: .5, cab: 1.34, rack: 1.38 };
+export const WALL_CENTER = 1.24;
+/** Swing the bent grippers between adjacent holds without raising them across the cab. */
+export function climbArm(high: boolean, stepping: boolean, moving: boolean, f: number) {
+  const lift = moving ? Math.sin(f * Math.PI) : 0;
+  return (high ? 2.02 : 1.48) + (stepping ? .16 : -.16) * lift;
+}
+
+export function stackOffset(dx: number, vaultDistance: number): number {
+  const approach = STACK.face - STACK.cab;
+  const landing = STACK.face + STACK.width + STACK.rack;
+  if (dx <= 0) return dx + approach * Math.max(0, 1 + dx / 2);
+  if (dx < vaultDistance) return approach + (Math.max(landing, vaultDistance) - approach) * dx / vaultDistance;
+  return dx + Math.max(0, landing - vaultDistance) * Math.max(0, 1 - (dx - vaultDistance) / 2);
+}
+
+/** Expressive parts of the Blender rig. Positive brow angle raises the inner ends.
+ * Keep the face clear of the near mitten and the helmet out of the chimney. */
+export function santaPose(move: MoveKind | undefined, busy: Busy | null, lean: number, won: boolean, climbing: boolean) {
+  const alarm = !!busy || Math.abs(lean) > .38;
+  const delighted = won || move === 'boost';
+  const focused = move === 'step' || climbing;
+  return {
+    yaw: -(climbing ? 12 : won ? 54 : 35) * Math.PI / 180,
+    brow: delighted ? .12 : alarm ? .42 : focused ? -.28 : 0,
+    lift: delighted || alarm ? .028 : focused ? -.015 : 0,
+    smile: delighted ? 1.38 : alarm ? .5 : 1,
+    aerial: move === 'boost' ? .65 : move === 'jump' ? .4 : lean * .48,
+  };
+}
+
+/** Compress at the hips on contact, then settle. Leave a climber's reach alone. */
+export function hipSpring(landing: Flight | null, now: number): number {
+  if (!landing) return 0;
+  const age = now - landing.lands;
+  if (age < 0 || age >= 360 || landing.kind === 'pull' || landing.kind === 'rung') return 0;
+  const travel = landing.kind === 'step' ? .052 : .155;
+  return travel * Math.sin(2 * Math.PI * age / 360) * Math.exp(-age / 150);
+}
 
 /** A move the screen has seen in the air. */
 export interface Flight { kind: MoveKind; leg: number; at: number; lands: number }
@@ -41,7 +84,10 @@ export const STRIPS: [{ top: number; height: number }, { top: number; height: nu
 
 /** Where a robot hanging on a rope is: the rope hangs from over the middle of the gap and swings through
     `swing` (-1 right back to 1 right forward). In world units, from the pivot. */
-export const ROPE = { length: 3.3, reach: 0.72, pivotY: 5.85, hands: 2.6, tilt: 0.35 };
+// The claw opening sits .24 ahead and 1.30 below its shoulder in the rest pose.
+const hands = (SANTA.hip + SANTA.shoulderY + Math.hypot(.24, 1.3)) * SANTA.scale;
+const ropeLength = 3.3;
+export const ROPE = { length: ropeLength, reach: .72, pivotY: ropeLength + hands - .05, hands, tilt: .22, arm: Math.PI - Math.atan2(.24, 1.3) };
 /** `dx`, `y`: where its feet are (so that its raised hands are on the end of the rope: it hangs tilted `lean`, a
     part of the rope's own `angle`, and the hands are `ROPE.hands` up its body from the feet). */
 export function hangAt(swing: number): { dx: number; y: number; angle: number; lean: number } {

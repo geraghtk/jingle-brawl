@@ -1,6 +1,24 @@
 // North Pole Snowboard Cross, the picture's numbers that are not three.js: which riders share a panel and where the
 // panels are, the places on the plates, the bibs of a heat, and what the riders wear. Kept apart from the scene so they can be tested without a canvas.
+import { DEFAULT_LOOK, RIDER_KINDS, snowcrossView } from '../../core/minigames/snowcross/view';
 import type { RiderLook } from '../../core/minigames/snowcross/view';
+
+/** Deal the default bots different silhouettes in first-round order. Use the same outfit
+ * for the briefing and every later heat, even after a bot changes lanes. */
+export function dressedView(raw: unknown, players?: Record<string, { isBot?: boolean }>) {
+  const v = snowcrossView(raw);
+  const first = v.event?.rounds[0]?.heats.flatMap(h => h.riders) ?? v.order;
+  const kinds = new Map(first.filter(id => players?.[id]?.isBot)
+    .map((id, i) => [id, RIDER_KINDS[(i + 1) % RIDER_KINDS.length]]));
+  const dress = (id: string, look: RiderLook) => {
+    const kind = kinds.get(id);
+    return kind && (Object.keys(DEFAULT_LOOK) as (keyof RiderLook)[]).every(k => look[k] === DEFAULT_LOOK[k])
+      ? { ...look, kind } : look;
+  };
+  v.looks = v.looks.map((look, i) => dress(v.order[i], look));
+  if (v.event) for (const [id, look] of Object.entries(v.event.allLooks)) v.event.allLooks[id] = dress(id, look);
+  return v;
+}
 
 /** Too far apart along the hill for one camera: two riders split past `SPLIT_AT` metres and join again under
  *  `JOIN_AT`. `gap` is the distance between them. (A field is cut into packs by the same two numbers: `packsFor`.) */
@@ -81,6 +99,29 @@ export function panelsFor(packs: number): Pane[] {
 
 /** A panel as it is drawn: where it is, and the riders in it (by index on the hill; one rider: their own panel). */
 export interface PackPane extends Pane { riders: number[] }
+
+/** Bottom-centred labels in stage pixels. A higher lane index yields to a lower one,
+ * so riders trading places don't swap rows at every crossing. Include jump grades. */
+export interface TagBox { x: number; y: number; w: number; h: number }
+export function packTags(pane: Pane, labels: TagBox[], width: number, height: number): TagBox[] {
+  const gap = Math.max(2, height * 0.009);
+  const placed: TagBox[] = [];
+  const top = Math.max(pane.y + 0.01, 0.16) * height;
+  const bottom = Math.min(pane.y + pane.h - 0.01, 0.9) * height;
+  for (const label of labels) {
+    const { w, h } = label;
+    const x = Math.max(pane.x * width + w / 2 + gap, Math.min(label.x, (pane.x + pane.w) * width - w / 2 - gap));
+    const y = Math.max(top + h, Math.min(label.y, bottom));
+    const near = placed.filter(p => Math.abs(p.x - x) < (w + p.w) / 2 + gap);
+    const rows = [y, ...near.map(p => p.y - p.h - gap), ...near.map(p => p.y + gap + h)];
+    const fits = rows.filter(r => r >= top + h && r <= bottom &&
+      near.every(p => r <= p.y - p.h - gap + 0.01 || r >= p.y + gap + h - 0.01));
+    // Prefer leaving the riders' heads clear.
+    const cost = (r: number) => r > y ? 4 * (r - y) : y - r;
+    placed.push({ x, y: fits.sort((a, b) => cost(a) - cost(b))[0] ?? y, w, h });
+  }
+  return placed;
+}
 /** The panels of one frame, in order: what the scene draws the hill into and what the stage draws the edges of.
  *  One list for both, so the two can never disagree: the packs by distance (`packsFor`), with any pack its camera
  *  cannot hold (`held` false) let go into a panel a rider (`drawnPacks`), each in its rectangle (`panelsFor`). */

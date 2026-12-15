@@ -73,7 +73,7 @@ export function createRiderLineup(canvas: HTMLCanvasElement, windows: () => Arra
     spots.forEach((spot, i) => {
       // (a slow turn that lingers on the back, which is the side the race shows)
       spot.turn.rotation.y += dt * 0.7;
-      spot.model?.anim?.mixer.update(dt);
+      spot.model?.anim?.update(dt);
       const win = wins[i];
       if (!win) return;
       const r = win.getBoundingClientRect();

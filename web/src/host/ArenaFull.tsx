@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { duelAppInfo } from '../core/duelgame';
 import { Glyphs } from '../ui/icons';
 import '../ui/arena.css';
+import { BannerSlot } from './ArenaBanner';
 import { ArenaStage } from './ArenaStage';
 import { useHost } from './HostContext';
 
@@ -22,18 +23,20 @@ export function ArenaFull() {
     document.addEventListener('fullscreenchange', on);
     return () => document.removeEventListener('fullscreenchange', on);
   }, []);
+  const [slot, setSlot] = useState<HTMLDivElement | null>(null);
   const lab = !!game.currentTurn?.lab;
   return (
     <div className="arena-full" data-testid="arena-full">
       <header className="arena-full-head">
         <span className="arena-full-title"><Glyphs>{`${info?.emoji ?? '🎮'} ${info?.label ?? 'Mini-game'}`}</Glyphs>{lab && <small> · practice</small>}</span>
+        <div ref={setSlot} className="arena-full-banner" />
         <span className="arena-full-tools">
           {!screenFull && document.fullscreenEnabled && (
             <button type="button" className="arena-full-btn" onClick={() => document.documentElement.requestFullscreen?.().catch(() => {})}>⛶ Fill the screen</button>
           )}
         </span>
       </header>
-      <div className="arena-full-body"><ArenaStage /></div>
+      <div className="arena-full-body"><BannerSlot.Provider value={slot}><ArenaStage /></BannerSlot.Provider></div>
     </div>
   );
 }

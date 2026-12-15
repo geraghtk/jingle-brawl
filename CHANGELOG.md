@@ -4,7 +4,21 @@ What was built and decided, newest first. This is the only place the project's h
 docs describe the code as it is. Dates are when the work was done; "Kevin" is the owner and his calls are
 marked as such. The product was renamed YuleDuel on 2026-11-23 (the repo folder is still `jingle-brawl`).
 
+## 2026-12-14
+
+- Snowboard Cross adds North Star V4 outfits, baked textures and individual ride loops for all six riders, plus freckles, blinks and a winning smile for the elf.
+
+- Snowboard Cross adds alpine lodges, padded nets, amber takeoffs, banked carving, fading tracks, landing spray and a finish camera with a live scoreboard.
+
+## 2026-12-13
+
+- Snowboard Cross gives all six riders distinct silhouettes, matching knockout bib numbers and separated name tags in a pack.
+
+- Mecha Santa gets brick chimneys with brass holds, frosted ice edges, braided swings and snow walls that crack and tumble as teams hit them.
+
 ## 2026-12-12
+
+- A shared Blender village with grounded firs visible through the rooftop gaps in Mecha Santa and behind Knockout, brass and enamel details across the games, brighter factory stations, clearer marching toys and a larger Gremlin. Ring Toss and Conveyor keep the clock clear of names and titles. Mecha Santa uses Workshop Loader with Clockwork V3 as a fallback. Codex and Claude share a model review guide.
 
 - Mecha Santa is blockier (Kevin: "a little more blocky, like a mech"): a cube helmet that keeps his open face, a
   box coat, shoulder pads, box limbs and boots, rebuilt from a new ComfyUI reference. A robot that falls over

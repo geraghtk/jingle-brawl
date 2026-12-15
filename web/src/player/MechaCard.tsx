@@ -40,7 +40,7 @@ export function MechaCard() {
 
   if (!team || !w || !other) {
     return (
-      <ArenaWatch testid="mecha-card" title="Mecha Santa Mayhem" line="Watch the shared screen: two teams, two giant wind-up Santas, one finish line." />
+      <ArenaWatch testid="mecha-card" title="Mecha Santa Mayhem" line="Watch the shared screen: two teams, two giant workshop loaders, one finish line." />
     );
   }
 

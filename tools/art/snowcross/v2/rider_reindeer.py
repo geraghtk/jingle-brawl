@@ -4,11 +4,11 @@
   blender --background --python tools/art/snowcross/v2/rider_reindeer.py -- --out <reindeer.glb> [--shots DIR]
 
 As on the sheet: a big round head with a lighter tan muzzle, a big shiny red nose, big eyes with whites and brows, a
-small smile, pink cheeks; big leaf ears out to the sides; dark brown antlers rising from the upper sides of the head
+small smile, pink cheeks; big leaf ears out to the sides; gold-banded antlers rising from the upper sides of the head
 (clear of the beanie's crown, which sits between them); a slim brown body with a pale belly, a little tail, black
 gloves, tan boots with dark toes under brown fur cuffs; the race bib on the back. Hat, goggles, scarf and board come
 from the wardrobe (the fit is v2/wardrobe_fit.py's). Materials: fur, muzzle, antler, nose, skin (the pale belly),
-boot, cuff, dark, trim, blush, team (the bib).
+boot, cuff, dark, trim, blush, team (the bib), pine, honey.
 """
 import os
 import sys
@@ -17,12 +17,14 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(HERE))
 sys.path.insert(0, HERE)
 from rider_common import *  # noqa: E402,F401,F403
+
 import review  # noqa: E402
+import northstar  # noqa: E402
 import wardrobe_fit as W  # noqa: E402  (v2's: the fit the wardrobe is worn with)
 
-OUT = out_path('reindeer')
+OUT = os.path.abspath(arg('--out', 'REVIEW/reindeer.glb'))
 FIT = {s: W.fit_of('reindeer', s) for s in ('hat', 'scarf', 'goggles')}   # (v2/wardrobe_fit.py)
-begin({'fur': '#8a4b26', 'muzzle': '#c27a44', 'antler': '#6b3a1c', 'nose': '#e3171d', 'skin': '#ece6dc',
+begin({'club_shell': '#ffffff', 'fur': '#8a4b26', 'muzzle': '#c27a44', 'antler': '#6b3a1c', 'nose': '#e3171d', 'skin': '#ece6dc',
        'boot': '#d98b3e', 'cuff': '#5c3520', 'dark': '#24252b', 'blush': '#ff8f8a'})
 
 HEAD = (0.222, 0.24, 0.255)     # depth, width, height
@@ -99,10 +101,11 @@ for s in (1, -1):
     b0 = hp(-0.03, s * 0.15, 0.17)
     beam = [b0, b0 + U * 0.05 + L * s * 0.08, b0 + U * 0.13 + L * s * 0.14, b0 + U * 0.23 + L * s * 0.16 - F * 0.01,
             b0 + U * 0.32 + L * s * 0.13 - F * 0.02]
+    beam = [b0 + (p - b0) * 1.26 for p in beam]
     antlers.append(curve_tube('Antler', beam, 0.034, 'antler', res=2, taper=[1.1, 1.0, 0.9, 0.78, 0.55], resu=5, tris=460))
     for k, (t0, dv, ln) in enumerate(((beam[2] + U * 0.01, -L * s * 0.35 + U * 0.9 + F * 0.05, 0.1),
                                       (beam[3] + U * 0.0, L * s * 0.8 + U * 0.6, 0.085))):
-        tip = t0 + dv.normalized() * ln
+        tip = t0 + dv.normalized() * (ln * 1.35)
         antlers.append(curve_tube('Tine', [t0, t0.lerp(tip, 0.5) + U * 0.01, tip], 0.026, 'antler', res=2,
                                   taper=[1, 0.85, 0.55], resu=3, tris=150))
 
@@ -115,7 +118,7 @@ for s, side in ((1, 'L'), (-1, 'R')):
     sh, el, wr = J['shoulder.' + side], J['elbow.' + side], J['wrist.' + side]
     tb.ball(sh, 0.07)
     tb.tube([sh, el, wr], [0.058, 0.05, 0.045], density=0.3)
-Torso = tb.mesh('fur', tris=2400)
+Torso = tb.mesh('club_shell', tris=2400)
 # the pale belly: an oval cap on the front of the torso
 BELLY_N = rz(V((1, 0, 0)), 16)
 bp_, bn_ = cast(Torso, rz(V((-0.04, 0.0, 0.8)), 14), BELLY_N)
@@ -135,9 +138,9 @@ Legs = legs.mesh('fur', tris=1900)
 tl = Blob('Tail', res=0.006)
 TAIL = rz(V((-0.22, 0.0, 0.66)), 8)
 for k in (-1, 1):
-    tl.ell(TAIL + rz(V((-0.02, k * 0.025, -0.03)), 8), (0.035, 0.03, 0.06))
+    tl.ell(TAIL + rz(V((-0.02, k * 0.025, -0.03)), 8), (0.05, 0.038, 0.076))
 tl.ball(TAIL + V((0.02, 0, 0.02)), 0.035)
-Tail = tl.mesh('fur', tris=300)
+Tail = tl.mesh('skin', tris=300)
 
 # gloves: black, a mitt with a thumb
 gloves = []
@@ -189,9 +192,18 @@ for k, side in enumerate(('L', 'R')):
 for o in bib:
     copy_from(o, Torso)
 
-parts = [Head, Muzzle, EarIn, Nose, *face, *antlers, Torso, Belly, Legs, Tail, *gloves, *feet, *bib]
+bands = []
+for s in [-1, 1]:
+    b0 = hp(-0.03, s * 0.15, 0.17)
+    d, a, b = axes(U * 0.05 + L * s * 0.08)
+    band = curve_tube('Brass', ring_pts(b0 + d * .095, a, b, .038, .038, 14), .016, 'honey', cyclic=True, res=1, resu=2, tris=160)
+    rigid(band,'head')
+    bands.append(band)
+club = northstar.trim_kit(Torso, "reindeer")
+parts = [*club, *racing_cuffs(.046, 'pine', 'honey'), *bands, Head, Muzzle, EarIn, Nose, *face, *antlers, Torso, Belly, Legs, Tail, *gloves, *feet, *bib]
 Deer = join_parts(parts, Torso, 'Reindeer', Rig)
-make_actions(Rig)
+northstar.bake(Deer, "reindeer")
+make_actions(Rig, "reindeer")
 export(Deer, None, Rig, OUT)
 if SHOTS:
     review.render(OUT, SHOTS, FIT, {'hat_pom', 'scarf_striped', 'goggles_classic', 'board_stripe'},

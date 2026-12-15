@@ -38,7 +38,7 @@
 /* the whole screen is the flick surface while you can throw (under the host's tab bar, if they play too) */
 /* (the frame and its top bar are every game's: ui/arenaPhone.css; the bar and the words lie over the flick surface.
    ONE layout all game long: with no ring to throw the ring dims and the hint says what you wait for) */
-.rt-fullpad { background: linear-gradient(#f2f6fa, #dfe8f2); color: #1d2a3a; align-items: center; justify-content: flex-end; padding-bottom: calc(34px + env(safe-area-inset-bottom, 0px)); overflow: hidden; }
+.rt-fullpad { background: linear-gradient(#f2f6fa 0 21%, #f2f6fa88 48%, #eff6ffbb 78%, #eff6ff), url('/art/ringtoss/backdrop.webp') center / cover; color: #1d2a3a; align-items: center; justify-content: flex-end; padding-bottom: calc(34px + env(safe-area-inset-bottom, 0px)); overflow: hidden; }
 .rt-fullpad > .rt-fullpad-info { position: relative; top: auto; left: auto; right: auto; align-self: stretch; margin-bottom: auto; }
 .rt-fullpad .rt-rings { min-height: 26px; }
 .rt-fullpad.idle.disabled .rt-pad-ring { opacity: .25; }
@@ -47,7 +47,9 @@
 .rt-fullpad.disabled .rt-pad-ring { opacity: .45; }
 .rt-pad-surface { position: absolute; inset: 0; touch-action: none; cursor: grab; }
 .rt-fullpad-info { position: absolute; top: 14px; left: 16px; right: 16px; pointer-events: none; text-align: center; }
-.rt-fullpad .rt-pad-ring { position: relative; margin-bottom: 14px; }
+.rt-fullpad .rt-pad-ring { position: relative; margin-bottom: 14px;
+  box-shadow: inset 0 3px 0 #192a5140, 0 5px 0 #192a5140, 0 10px 14px #27396630; }
+.rt-fullpad .rt-pad-ring::after { content: ''; position: absolute; inset: -9px; border-radius: 50%; border-top: 3px solid #ffffffb3; }
 .rt-fullpad .rt-pad-hint { position: relative; top: auto; pointer-events: none; font-weight: 800; color: var(--muted, #6a7180); }
 .rt-feedback.big { margin: 14px 0 0; }
 .rt-escape { pointer-events: auto; position: relative; }
@@ -86,11 +88,13 @@
 /* full screen: the winter backdrop fills the whole game area (the scene's own copy would leave bars) */
 .arena-full .rt-layout { background: url('/art/ringtoss/backdrop.webp') center 60% / cover no-repeat; border-radius: 14px; padding-bottom: 10px; }
 .arena-full .rt-backdrop { display: none; }
-.arena-full .rt-board li { box-shadow: 0 2px 8px rgba(13, 16, 24, .12); }
+.arena-full .rt-board li { border: 1px solid #c4d0e2; }
+.arena-full .rt-board li.duelist { box-shadow: inset 0 0 0 3px var(--accent, #ff3366), var(--enamel); }
+.rt-ring.flying { filter: drop-shadow(0 2px 1px #28355570); }
 .arena-full .rt-scene { background: transparent; }
 
 /* full screen: the clock sits in the top bar, between the title and the buttons */
-.arena-full .rt-banner { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); margin: 0; z-index: 2; white-space: nowrap; }
+.arena-full-banner .rt-banner { margin: 0; padding: .35em .9em; font-size: min(2vw, 3.5vh, 24px); text-align: center; overflow-wrap: anywhere; }
 .arena-full .rt-stage { position: static; }
 
 /* The landing effects start the moment a ring lands. They play whatever the OS motion setting is (the

@@ -6,6 +6,7 @@
 import { armOut, keySpeed, reachAt, SHOULDER_PER_REACH, windmill, windUp } from './fx';
 import { buildArena } from './arena3d';
 import * as THREE from 'three';
+import { addTown } from '../winterTown';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import type { Part } from '../../core/minigames/robots/robots';
@@ -159,7 +160,7 @@ export function createRobotScene(canvas: HTMLCanvasElement): RobotScene {
   const CAM = new THREE.Vector3(0, 1.6, 5.9), LOOK = new THREE.Vector3(0, 1.08, 0);
 
   scene.add(new THREE.HemisphereLight(0xffffff, 0xb9c8dc, 1.5));
-  const sun = new THREE.DirectionalLight(0xffffff, 1.9);
+  const sun = new THREE.DirectionalLight(0xfff1d8, 2);
   sun.position.set(2.5, 6, 4);
   sun.castShadow = true;
   sun.shadow.mapSize.set(1024, 1024);
@@ -171,6 +172,13 @@ export function createRobotScene(canvas: HTMLCanvasElement): RobotScene {
   stage.position.y = -0.18;
   stage.children.forEach((m) => { (m as THREE.Mesh).receiveShadow = true; (m as THREE.Mesh).castShadow = false; });
   scene.add(stage, at(cyl(3.32, 3.32, 0.12, GOLD, 48), 0, -0.36, 0));
+  // Painted rings sit flush on the snowy platform and take the fighters' shadows.
+  for (const [radius, width, color] of [[2.49, .045, 0xc78f4c], [2.4, .018, 0xc78f4c], [.86, .04, 0xbacde2]]) {
+    const stripe = new THREE.Mesh(new THREE.RingGeometry(radius, radius + width, 96), new THREE.MeshStandardMaterial({ color }));
+    stripe.rotation.x = -Math.PI / 2;
+    stripe.receiveShadow = true;
+    scene.add(at(stripe, 0, .003, 0));
+  }
   for (let i = 0; i < 6; i++) {
     const a = (i / 6) * Math.PI * 2 + Math.PI / 6, x = Math.cos(a) * 2.85, z = Math.sin(a) * 2.85;
     if (z > 1.2) continue;                                                              // none between the camera and the fight
@@ -199,6 +207,7 @@ export function createRobotScene(canvas: HTMLCanvasElement): RobotScene {
   scene.add(robots[0].root, robots[1].root);
   let tinted: [string, string] = ['', ''];
   let disposed = false;
+  addTown(scene, 0, () => disposed);
   // the modelled fighters take the shapes' places once the model is in (until then, or if it cannot be had, the shapes fight)
   nutcracker ||= new GLTFLoader().loadAsync(NUTCRACKER_URL);
   nutcracker.then((gltf) => {

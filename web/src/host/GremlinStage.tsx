@@ -110,7 +110,10 @@ export function GremlinStage() {
       })}
 
       {/* the Gremlin: perched on whoever has it, hopping over when it is passed */}
-      <div className="gt-gremlin" style={{ left: `${perch.x}%`, top: `${perch.y}%` }} aria-hidden>
+      <div className="gt-gremlin" style={{
+        left: `min(${perch.x}%, 100% - var(--seat) * 1.42)`,
+        top: `max(${perch.y}%, var(--seat) * 1.43)`,
+      }} aria-hidden>
         <div className={`gt-hop${over || caught ? ' grem-boom' : ''}`} key={v.holder + v.stage}>
           {victim ? <span className="gt-bang">💥</span> : <span className="grem-face"><GremlinFace danger={v.danger} /></span>}
         </div>

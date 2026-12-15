@@ -1,21 +1,32 @@
-// Mecha Santa Mayhem's modelled robot (web/public/art/mecha/mecha_santa.glb, made by tools/art/mecha/santa.py): the
-// names of the nodes the rooftop scene moves, one for each group of the robot built from shapes, at the same pivots.
-// No three.js here: a lookup by name, and the numbers both robots share.
+// Shared rig for the Workshop Loader and Clockwork. Keep Three.js in scene3d.ts.
+export const MECHA_SANTA_URL = '/art/mecha/workshop-loader.glb';
+export const CLOCKWORK_URL = '/art/mecha/mecha_santa.glb';
 
-export const MECHA_SANTA_URL = '/art/mecha/mecha_santa.glb';
+/** Cache only a usable rig. Let the scene retry if neither file can load. */
+export async function loadSanta<T extends { scene: { getObjectByName(name: string): unknown } }>(
+  load: (url: string) => Promise<T>,
+): Promise<T> {
+  const checked = async (url: string) => {
+    const model = await load(url);
+    if (!santaNodes(name => model.scene.getObjectByName(name))) throw new Error('Incomplete Santa rig in ' + url);
+    return model;
+  };
+  return checked(MECHA_SANTA_URL).catch(() => checked(CLOCKWORK_URL));
+}
 
 /** The pivots both robots share (inside `tilt`, before its scale): the hips' height (the body is put back there every
  *  frame), how far apart the legs are, the shoulders' height above the hips, and the whole robot's scale. */
-export const SANTA = { hip: 0.95, legZ: 0.34, shoulderY: 1.04, scale: 0.9 } as const;
+export const SANTA = { hip: 0.95, legZ: 0.34, shoulderY: 1.04, browY: .682 * 1.07, scale: 0.9 } as const;
 
 /** The groups by node name. Index 0 is the far side (three.js z < 0), as in the robot built from shapes. */
 export const SANTA_NODES = {
-  root: 'root', tilt: 'tilt', body: 'body', key: 'key', flame: 'flame',
+  root: 'root', tilt: 'tilt', body: 'body', key: 'key', flame: 'flame', head: 'head', aerial: 'aerial', smile: 'smile', brows: ['brow0', 'brow1'],
   legs: ['leg0', 'leg1'], arms: ['arm0', 'arm1'],
 } as const;
 
 export interface SantaNodes<T> {
   root: T; tilt: T; body: T; key: T; flame: T;
+  head: T; aerial: T; smile: T; brows: [T, T];
   legs: [T, T]; arms: [T, T];
 }
 
@@ -26,6 +37,7 @@ export function santaNodes<T>(find: (name: string) => T | undefined | null): San
     const N = SANTA_NODES;
     return {
       root: need(N.root), tilt: need(N.tilt), body: need(N.body), key: need(N.key), flame: need(N.flame),
+      head: need(N.head), aerial: need(N.aerial), smile: need(N.smile), brows: [need(N.brows[0]), need(N.brows[1])],
       legs: [need(N.legs[0]), need(N.legs[1])], arms: [need(N.arms[0]), need(N.arms[1])],
     };
   } catch {

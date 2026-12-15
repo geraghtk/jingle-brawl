@@ -1,6 +1,6 @@
 # Mecha Santa Mayhem
 
-Two teams each drive one giant wind-up Santa along the same rooftop course. Every player has a job (a leg, the balance or the arms), nothing on the phone says when to press, and the team calls it out. The first robot over the line wins. It supports `captain_teams` only (`supportedModes` in `web/src/core/minigames/mecha/mecha.ts`): the two duelists captain the teams, which are dealt by `web/src/core/minigames/engines/teams.ts`, and they take a job like everyone else.
+Two teams each drive a giant workshop loader with Santa in the cab along the same rooftop course. Every player has a job (a leg, the balance or the arms), nothing on the phone says when to press, and the team calls it out. The first robot over the line wins. It supports `captain_teams` only (`supportedModes` in `web/src/core/minigames/mecha/mecha.ts`): the two duelists captain the teams, which are dealt by `web/src/core/minigames/engines/teams.ts`, and they take a job like everyone else.
 
 Game id: `mecha_santa`. The room settles everything by the clock; nothing is sent per frame.
 
@@ -39,12 +39,14 @@ It holds 8 (`maxPlayers`): two crews of four. At a bigger table a duel is best o
 | `web/src/core/minigames/pace.ts` | The relaxed-pace changes for `mecha_santa` |
 | `web/src/player/MechaCard.tsx` | The phone: the pads for your jobs, what has just happened, the recipe for what is coming |
 | `web/src/host/MechaStage.tsx` | The TV: crews, lean meters, course bar, clock, big words, sounds |
-| `web/src/ui/mecha/scene3d.ts` | The 3D rooftops and both robots (three.js, dynamic import). The robots are built from shapes until the modelled Santa has loaded, then swapped in place; a failed load keeps the shapes |
+| `web/src/ui/mecha/scene3d.ts` | The 3D rooftops and both robots (three.js, dynamic import). The robots are built from shapes until the modelled Santa has loaded, then swapped in place; if both models fail, the shapes keep moving |
 | `web/src/ui/mecha/nodes.ts` | The modelled Santa's node names (`santaNodes`), the pivots both robots share (`SANTA`), the materials by role, and `inkless` (the painted-on face and the flame get no outline) |
-| `web/public/art/mecha/mecha_santa.glb`, `tools/art/mecha/santa.py` | The modelled Santa and the Blender script that makes it from the reference (`tools/art/mecha/compare.py` sets the renders beside it) |
+| `web/public/art/mecha/workshop-loader.glb`, `tools/art/mecha/loader.py` | Workshop Loader, the default for both teams. Santa rides in the open cab. The pompom and rear fan use the aerial and key pivots. The cab stands back from chimney rungs, the rear rack clears the far edge on landing and both claws share a swing bar. These offsets only affect drawing. |
+| `web/public/art/mecha/mecha_santa.glb`, `tools/art/mecha/santa.py` | Clockwork V3 loads if Workshop Loader is unavailable or lacks required nodes. See [the model guide](../MODEL_REVIEW.md) for the comparison workflow. |
 | `web/src/ui/toonModel.ts` | A Blender model in the house look: toon steps and an ink hull |
 | `web/src/ui/mecha/fx.ts` | Pure scene sums: camera punch, touchdown, split picture (`splitFor`, `STRIPS`), rope hang (`hangAt`), vault (`vaultAt`), a fall (`fallLean`: flat on the roof where there is room; against a wall or a stack in the way it falls back off it, never through the bricks) |
 | `web/src/ui/mecha/look.ts` | Colours, job signs, obstacle names and recipes, event and busy words |
+| `web/src/ui/mecha/obstacles.ts` | Three.js course pieces. Brick chimneys have one brass hold per rung. The striped gantry stays fixed while the pulley, twisted rope and handle turn together. A frosted blue lip and icicles mark the slippery stretch. Each snow wall loses blocks from the top down using that team's hit count. |
 | `web/src/ui/toon3d.ts` | The toon look shared with Nutcracker Knockout |
 | `web/src/ui/mecha.css` | Styles, including the strip labels `.ms-strip` |
 | `web/src/sim/mecha-sim.ts`, `web/src/sim/mecha-report.ts` | `npm run analyze:mecha`: races played by the shared simulator (`arena-sim.ts`), with Mecha's own slips and measures |
@@ -132,4 +134,5 @@ The winning team's captain wins the duel, and each member of the winning team ge
 | `web/src/core/minigames/mecha/course.test.ts` | Same numbers give the same course, 500 courses keep the rules with one of each and equal trouble, `courseFaults` names the faults |
 | `web/src/core/minigames/engines/walker.test.ts` | Legs, stride, lean and exact topple time, walls, gaps, boosts, climbs, ropes, ice, `comingUp`, pause, determinism |
 | `web/src/ui/mecha/fx.test.ts` | Camera punch, touchdown fires once, the split picture and its strips, the rope hang, the vault goes over a stack and never through it |
+| `web/src/ui/mecha/obstacles.test.ts` | Rung positions, vault clearance, swing contacts, ice width, wall damage and late arrival |
 | `e2e/mecha.spec.js` | Your job is your pad, legs in turn move the robot on the TV, the same leg twice stumbles, first over the line wins |

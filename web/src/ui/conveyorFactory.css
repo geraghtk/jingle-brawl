@@ -1,6 +1,26 @@
 /* The Great Gift Conveyor on the TV: two factory lines (host/ConveyorStage.tsx, ui/conveyorFactory.tsx). */
 .cv-stage { position: relative; text-align: center; display: grid; gap: 12px; }
-.cv-stage > .rt-banner { justify-self: center; }
+.arena-full .cv-stage { padding: .9vh; gap: 1.6vh; box-sizing: border-box; border-radius: 2vh;
+  background: repeating-linear-gradient(90deg, #384967 0 4vw, #2a3956 4vw 4.4vw); }
+.arena-full .cv-lane { padding: 1vh 1vw 1.4vh; border-radius: 1.6vh; border-left-width: .75vw; }
+.arena-full .cv-lane-head { gap: 1vw; margin-bottom: 1vh; }
+.arena-full .cv-lane-name { font-size: min(2.35vw, 4vh); }
+.arena-full .cv-speed { font-size: min(1.4vw, 2vh); padding: .65vh .8vw; }
+.arena-full .cv-speed i { width: .8vw; height: 2.4vh; }
+.arena-full .cvf-sleigh {
+  background: linear-gradient(#35476a, var(--night));
+  box-shadow: inset 0 0 0 2px var(--brass), inset 0 5px 10px #0c142b99;
+}
+.arena-full .cvf-tally, .arena-full .cvf-tally b { color: #fff3ca; }
+.arena-full :is(.cvf-bin, .cvf-chute) { font-size: min(1.45vw, 2.4vh); gap: .35vw; padding: .45vh .3vw; }
+.arena-full :is(.cvf-bin, .cvf-chute) > span:last-child {
+  display: flex; align-items: center; justify-content: space-between; flex: 1; gap: .2vw;
+  font-size: min(1.17vw, 2.25vh);
+}
+.arena-full :is(.cvf-chute svg, .cvf-bin img) { width: 1.8vw; height: 1.8vw; }
+.arena-full :is(.cvf-chute, .cvf-bin) b { font-size: min(1.6vw, 3vh); }
+.arena-full .cvf-station.waiting .cvf-head { box-shadow: 0 0 0 1cqh #ffe191, 0 2cqh 5cqh #ffa82799; }
+.arena-full .cvf-station.waiting .cvf-sign { background: #fff0bc; }
 .cv-lane { border-radius: 20px; padding: 10px 12px 12px; background: var(--surface, #fff); border-left: 10px solid var(--team); text-align: left; box-shadow: 0 6px 0 rgba(13, 16, 24, .08); transition: opacity .6s, filter .6s; }
 .cv-lane.won { box-shadow: 0 0 0 5px var(--team), 0 6px 0 rgba(13, 16, 24, .08); }
 .cv-lane.lost { opacity: .55; filter: saturate(.5); }
@@ -29,29 +49,32 @@
 /* the line itself: everything inside is sized from its height (cqh), so it is the same picture at any size */
 /* the line itself: everything inside is sized from its height (cqh), so it is the same picture at any size.
    The toys are the biggest thing on it: the signs are slim, the wall is pale, the belt sits low. */
-.cvf { position: relative; container-type: size; min-height: 0; border-radius: 16px; overflow: hidden; box-shadow: inset 0 0 0 3px #1d2a3a; background: #eef2f8; --ink: #1d2a3a; --toy: min(50cqh, 13.5cqw); }
+.cvf { position: relative; container-type: size; min-height: 0; border-radius: 16px; overflow: hidden; box-shadow: inset 0 0 0 3px #1d2a3a; background: #eef2f8; --ink: #1d2a3a; --toy: min(53cqh, 14cqw); }
 /* the workshop wall: a pale picture, washed with the team's colour, a skirting board where it meets the floor */
 .cvf-wall { position: absolute; inset: 0 0 24% 0; background: url(/art/conveyor/wall.webp) center 38% / cover; opacity: .55; }
 .cvf-wall::before { content: ''; position: absolute; inset: 0; background: color-mix(in srgb, var(--team) 16%, #f4f7fb); mix-blend-mode: multiply; }
 .cvf-wall::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 3cqh; background: color-mix(in srgb, var(--team) 45%, #6b7a90); box-shadow: 0 -.6cqh 0 rgba(29, 42, 58, .5); }
 .cvf-floor { position: absolute; inset: 76% 0 0 0; background: linear-gradient(rgba(29, 42, 58, .16), transparent 30%), repeating-linear-gradient(90deg, #dcd3c8 0 15.6cqh, #cfc5b8 15.6cqh 16cqh); }
 /* the rail the signs and the tools hang from */
-.cvf-gantry { position: absolute; left: 0; right: 0; top: 0; height: 3.4cqh; background: #55657c; box-shadow: inset 0 -.8cqh 0 rgba(13, 16, 24, .3), 0 .7cqh 0 var(--ink); z-index: 1; }
+.cvf-gantry { position: absolute; left: 0; right: 0; top: 0; height: 3.4cqh; background: repeating-linear-gradient(90deg, transparent 0 8cqh, #233455 8cqh 9cqh), linear-gradient(#ffe2a0, #bd7d42); box-shadow: inset 0 -.8cqh 0 rgba(13, 16, 24, .3), 0 .7cqh 0 var(--ink); z-index: 1; }
 .cvf-garland { position: absolute; left: 0; top: 2.6cqh; height: 5cqh; display: flex; z-index: 1; opacity: .9; }
 
 /* a station: its sign hanging from the rail (what it is, who works it), the tool under it */
 .cvf-station { position: absolute; top: 0; bottom: 33%; box-sizing: border-box; }
-.cvf-head { position: absolute; left: 3%; right: 3%; top: 2.4cqh; height: 20.5cqh; box-sizing: border-box; border-radius: 2.6cqh; background: var(--team); border: .8cqh solid var(--ink); z-index: 2;
+.cvf-head { position: absolute; left: 3%; right: 3%; top: 2.4cqh; height: 20.5cqh; box-sizing: border-box; border-radius: 2.6cqh;
+  background: radial-gradient(circle at 4% 30%, #ffe4a3 0 1cqh, var(--ink) 1.1cqh 1.5cqh, transparent 1.6cqh),
+    radial-gradient(circle at 96% 30%, #ffe4a3 0 1cqh, var(--ink) 1.1cqh 1.5cqh, transparent 1.6cqh),
+    linear-gradient(#ffffff42, transparent 40%, #0a1d3b55), var(--team); border: .8cqh solid var(--ink); z-index: 2;
   box-shadow: inset 0 -1.2cqh 0 rgba(13, 16, 24, .18), 0 1cqh 0 rgba(13, 16, 24, .18); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .9cqh; padding: .8cqh; overflow: hidden; }
-.cvf-sign { display: flex; align-items: center; gap: 1.2cqh; background: #fff; border: .55cqh solid var(--ink); border-radius: 99cqh; padding: .35cqh 2.2cqh .35cqh 1.2cqh; font: 900 4.8cqh/1 var(--f6-disp, system-ui); text-transform: uppercase; letter-spacing: .06em; color: var(--ink); white-space: nowrap; }
+.cvf-sign { display: flex; align-items: center; gap: 1.2cqh; background: #fff; border: .55cqh solid var(--ink); border-radius: 99cqh; padding: .35cqh 2.2cqh .35cqh 1.2cqh; font: 900 5.5cqh/1 var(--f6-disp, system-ui); text-transform: uppercase; letter-spacing: .06em; color: var(--ink); white-space: nowrap; }
 .cvf-lamp { width: 3.2cqh; height: 3.2cqh; border-radius: 50%; background: #b9c2d0; box-shadow: inset 0 0 0 .55cqh var(--ink); flex: none; }
 .cvf-crew { display: flex; gap: 2cqh; align-items: center; justify-content: center; max-width: 100%; }
-.cvf-worker { display: inline-flex; align-items: center; gap: 1cqh; min-width: 0; color: #fff; font-size: 4.4cqh; line-height: 1; }
+.cvf-worker { display: inline-flex; align-items: center; gap: 1cqh; min-width: 0; color: #fff; font-size: 5.2cqh; line-height: 1; }
 .cvf-worker .f6-avatar { width: 7cqh !important; height: 7cqh !important; flex: none; box-shadow: 0 0 0 .45cqh var(--ink); }
 /* a station with nothing to do stands back; the one whose toy is in reach is lit, its light falling on the belt */
 .cvf-station:not(.waiting) .cvf-head { filter: saturate(.72) brightness(.97); }
 .cvf-cone { position: absolute; left: 8%; right: 8%; top: 22cqh; bottom: -2cqh; z-index: 0; pointer-events: none; clip-path: polygon(30% 0, 70% 0, 100% 100%, 0 100%);
-  background: linear-gradient(rgba(255, 216, 74, .5), rgba(255, 216, 74, .12)); animation: cvf-cone .3s ease-out both; }
+  background: linear-gradient(rgba(255, 216, 74, .7), rgba(255, 216, 74, .18)); animation: cvf-cone .3s ease-out both; }
 @keyframes cvf-cone { from { opacity: 0; } }
 .cvf-arm { position: absolute; left: 50%; top: 21cqh; height: 17cqh; transform: translateX(-50%); z-index: 1; }
 .cvf-arm[data-stamped] { animation: cvf-stamp .42s cubic-bezier(.3, 0, .3, 1); }

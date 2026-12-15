@@ -15,6 +15,8 @@ import bpy
 from mathutils import Matrix, Vector
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.dirname(HERE))
+from rider_common import preview_bib  # noqa: E402
 sys.path.insert(0, HERE)
 import wardrobe_fit as W  # noqa: E402  (v2's)
 
@@ -52,6 +54,7 @@ def slot_of(name):
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.ops.import_scene.gltf(filepath=GLB)
+preview_bib()
 rig = bpy.data.objects['Rig']
 rig.name = 'CharRig'
 before = set(bpy.data.objects)

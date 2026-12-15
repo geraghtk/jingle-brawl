@@ -13,7 +13,20 @@ const walk = (dir: string): string[] => (existsSync(join(ROOT, dir)) ? readdirSy
 
 /** What a new session reads to learn the project: these also carry no dates and no story. */
 const REFERENCE = ['CLAUDE.md', 'README.md', 'ROADMAP.md', ...walk('docs')];
-const DOCS = [...REFERENCE, 'TESTING.md', 'DEPLOY.md', 'ECONOMICS.md', 'AI_ART_CRITIC.md', 'agents/README.md',
+const modelSkills = ['.agents', '.claude'].map(dir => dir + '/skills/review-game-model/SKILL.md');
+
+it('both model review skills share one guide', () => {
+  const entries = modelSkills.map(path => {
+    const file = join(ROOT, path);
+    const entry = readFileSync(file, 'utf8').replace(/\r\n/g, '\n');
+    const target = entry.match(/\]\(([^)]+MODEL_REVIEW\.md)\)/)?.[1];
+    expect(resolve(dirname(file), target ?? '')).toBe(join(ROOT, 'docs/MODEL_REVIEW.md'));
+    return entry;
+  });
+  expect(entries[0]).toBe(entries[1]);
+});
+
+const DOCS = [...REFERENCE, ...modelSkills, 'TESTING.md', 'DEPLOY.md', 'ECONOMICS.md', 'AI_ART_CRITIC.md', 'agents/README.md',
   'tools/art/README.md', 'tools/rl/README.md', '.claude/skills/trace-mechanic/SKILL.md', '.claude/skills/test-game/SKILL.md'];
 
 const read = (f: string) => readFileSync(join(ROOT, f), 'utf8');

@@ -2,7 +2,7 @@
 (Art/yd-3d-review/refs/mecha_santa_blocky.png: a boxy mech, its face kept open and friendly), exported as one GLB whose nodes are the groups the scene animates.
 
 Run:
-  blender --background --python tools/art/mecha/santa.py -- --out <file.glb> [--shots <dir>] [--px 900]
+  blender --background --python tools/art/mecha/santa.py -- --out <file.glb> [--shots <dir>] [--px 900] [--style clockwork|alpine|express]
 
 Axes. Everything is built in the game's axes (three.js): +x forward (the way it walks), +y up, +z towards the
 camera (the side the shared screen sees). `T()` turns a game point into Blender's (x, -z, y); the glTF exporter
@@ -14,8 +14,9 @@ inside `tilt`, which is scaled 0.9):
     tilt                    scale 0.9, everything; leans from the feet
       leg0, leg1            hips at (0, 0.95, -/+0.34); a leg swings about its z
       body                  (0, 0.95, 0): above the hips; bobs and crouches
-        head                the neck (not animated by the scene)
-          face              the painted-on face: eyes, nose, cheeks, moustache, smile (drawn without ink)
+        head                the neck, turned towards the audience
+          face              painted features, with movable brow0, brow1 and smile children
+          aerial            sprung finial, pompom or stack
         arm0, arm1          shoulders; swing about z, out about x
         key                 the wind-up key in the back panel; turns about x
         flame               the booster flame behind; hidden unless boosting, scaled per frame
@@ -38,7 +39,10 @@ def arg(name, default=None):
     return argv[argv.index(name) + 1] if name in argv else default
 
 
-OUT = os.path.abspath(arg('--out', r'C:\Users\Kevin\Art\yd-3d-review\mecha_santa\mecha_santa.glb'))
+STYLE = arg('--style', 'clockwork')
+if STYLE not in ('clockwork', 'alpine', 'express'):
+    raise ValueError('Choose clockwork, alpine or express')
+OUT = os.path.abspath(arg('--out', 'mecha_santa_' + STYLE + '.glb'))
 SHOTS = arg('--shots')
 PX = int(arg('--px', 900))
 V = Vector
@@ -258,37 +262,53 @@ def apply_mods(ob):
 
 
 # ================================================================ the model
+def hinge(g, x, y, z, radius, side):
+    """A brass bearing set into a dark socket, capped with a hex bolt."""
+    for offset, scale, depth, mat, sides in [
+            (0, 1, .062, 'dark', 20), (.032, .83, .04, 'gold', 20), (.057, .4, .024, 'iron', 6)]:
+        cyl(g, (x, y, z + side * offset), radius*scale, radius*scale, depth, mat, axis='z', seg=sides)
+
+
 def build_leg(g, z):
     """A leg of boxes, in tilt space; the hip at (0, HIP, z)."""
     H = HIP
     rbox(g, (0, H - 0.05, z), (0.3, 0.16, 0.3), 'iron', bevel=0.03)                             # hip block
     rbox(g, (0, H - 0.21, z), (0.3, 0.26, 0.3), 'team', bevel=0.04)                             # thigh
-    rbox(g, (0, H - 0.365, z), (0.22, 0.09, 0.24), 'iron', bevel=0.02)                          # knee
-    rbox(g, (0, H - 0.47, z), (0.38, 0.13, 0.38), 'white', bevel=0.04)                          # the fur cuff, a band
-    rbox(g, (0, H - 0.64, z), (0.32, 0.22, 0.32), 'team', bevel=0.04)                           # shin
-    rbox(g, (0, H - 0.765, z), (0.25, 0.05, 0.25), 'iron', bevel=0.012, segs=1)                 # ankle
-    # the boot: a big box with the toe out front, a dark sole under it
-    rbox(g, (0.08, 0.16, z), (0.56, 0.24, 0.38), 'team', bevel=0.05)
-    rbox(g, (0.08, 0.03, z), (0.58, 0.06, 0.4), 'iron', bevel=0.015, segs=1)
+    s = 1 if z > 0 else -1
+    cyl(g, (0, .55, z), .105, .105, .32, 'steel', seg=16)
+    hinge(g, 0, .59, z+s*.15, .125, s)
+    rbox(g, (0, .41, z), (.38, .12, .39), 'white', bevel=.035)
+    rbox(g, (0, .3, z), (.33, .16, .35), 'team', bevel=.035)
+    # A rolled toe, brass welt and rubber sole. The sole stays at zero.
+    rbox(g, (.105, .175, z), (.67, .245, .445), 'team', bevel=.075)
+    rbox(g, (.105, .087, z), (.68, .055, .455), 'gold', bevel=.018, segs=2)
+    rbox(g, (.105, .035, z), (.69, .07, .46), 'dark', bevel=.02, segs=2)
+    rbox(g, (.345, .187, z), (.205, .17, .453), 'iron', bevel=.055)
+    rbox(g, (.02, .204, z+s*.218), (.14, .08, .035), 'gold', bevel=.012, segs=1)
 
 
 def build_arm(g, s, z):
     """An arm of boxes hanging from the shoulder at (0, HIP + 1.04, z) in tilt space; s is the side (+1 near the camera)."""
     sy = HIP + SHOULDER[1]
-    rbox(g, (0, sy + 0.02, z + s * 0.02), (0.38, 0.28, 0.34), 'team', bevel=0.05)              # shoulder pad
-    rbox(g, (0, sy - 0.07, z + s * 0.02), (0.4, 0.05, 0.36), 'iron', bevel=0.012, segs=1)       # its rim
-    for x in (-0.12, 0.12):
-        sphere(g, (x, sy + 0.1, z + s * 0.19), 0.022, 'steel', seg=8, rings=6)                  # its rivets
-    rbox(g, (0, sy - 0.24, z), (0.18, 0.26, 0.18), 'team', bevel=0.03)                          # upper arm
-    rbox(g, (0, sy - 0.415, z), (0.15, 0.09, 0.16), 'iron', bevel=0.02)                         # elbow
-    rbox(g, (0, sy - 0.56, z), (0.22, 0.2, 0.22), 'team', bevel=0.035)                          # forearm
-    rbox(g, (0, sy - 0.685, z), (0.28, 0.1, 0.28), 'white', bevel=0.03)                         # fur cuff
-    rbox(g, (0, sy - 0.77, z), (0.17, 0.06, 0.17), 'steel', bevel=0.012, segs=1)                # wrist
+    if STYLE == 'alpine':
+        sphere(g, (0, sy+.035, z), .263, 'white', scale=(1,.78,1), seg=16, rings=10)
+    if STYLE == 'express':
+        rbox(g, (0, sy+.06, z+s*.04), (.585,.41,.435), 'iron', bevel=.085)
+        rbox(g, (0, sy+.185, z+s*.04), (.56,.105,.45), 'team', bevel=.034)
+    rbox(g, (0, sy+.02, z+s*.035), (.46, .32, .38), 'team', bevel=.075)
+    rbox(g, (0, sy-.083, z+s*.035), (.465, .046, .39), 'gold', bevel=.014, segs=2)
+    hinge(g, 0, sy+.035, z+s*.225, .115, s)
+    cyl(g, (0, sy-.245, z), .103, .103, .29, 'steel', seg=16)
+    cyl(g, (0, sy-.19, z), .128, .128, .12, 'iron', seg=16)
+    hinge(g, 0, sy-.375, z+s*.09, .112, s)
+    rbox(g, (0, sy-.542, z), (.285, .252, .27), 'team', bevel=.046)
+    rbox(g, (0, sy-.67, z), (.33, .115, .335), 'white', bevel=.04)
+    cyl(g, (0, sy-.76, z), .108, .108, .1, 'gold', seg=14)
     # a square mitten: the palm block, three stubby fingers, a thumb forward
-    rbox(g, (0.0, sy - 0.88, z), (0.25, 0.2, 0.2), 'team', bevel=0.05)
-    for fx in (-0.075, 0.0, 0.075):
-        rbox(g, (fx + 0.02, sy - 1.0, z), (0.07, 0.1, 0.18), 'team', bevel=0.025)
-    rbox(g, (0.14, sy - 0.86, z - s * 0.02), (0.08, 0.13, 0.09), 'team', bevel=0.025)
+    rbox(g, (0.0, sy - 0.88, z), (0.31, 0.21, 0.255), 'team', bevel=0.05)
+    for fx in (-0.1, 0.0, 0.1):
+        rbox(g, (fx + 0.02, sy - 1.0, z), (0.087, 0.115, 0.235), 'team', bevel=0.025)
+    rbox(g, (0.17, sy - 0.86, z - s * 0.02), (0.08, 0.13, 0.09), 'team', bevel=0.025)
 
 
 BX, BZ = 0.5, 0.55                                                                              # the coat box's half depth (front to back) and half width
@@ -299,6 +319,16 @@ def build_body(g):
     H = HIP
     rbox(g, (0, H + 0.6, 0), (2 * BX, 1.26, 2 * BZ), 'team', bevel=0.1, segs=3)
     rbox(g, (0, H - 0.02, 0), (0.7, 0.14, 0.9), 'iron', bevel=0.03)                             # the hips' block under it
+    if STYLE == 'alpine':
+        rbox(g, (-.52, H+.78, 0), (.29,.78,.79), 'team', bevel=.115)
+        for side in (-1, 1):
+            rbox(g, (-.57,H+.78,side*.36), (.245,.11,.095), 'gold', bevel=.022)
+    if STYLE == 'express':
+        for side in (-1, 1):
+            rbox(g, (0,H+.94,side*.546), (.925,.51,.09), 'iron', bevel=.044)
+            for x in (-.34,-.24,.24,.34):
+                rbox(g, (x,H+.94,side*.593), (.048,.3,.032), 'gold', bevel=.012, segs=1)
+        rbox(g, (0,H+.4,0), (1.05,.11,1.155), 'gold', bevel=.036)
     # the fur hem: a fat square band around the coat
     rbox(g, (0, H + 0.2, 0), (2 * BX + 0.1, 0.22, 2 * BZ + 0.1), 'white', bevel=0.06)
     # the belt and its gold buckle
@@ -337,7 +367,16 @@ def build_head(g, F='face'):
     C = (ox, oy + 0.5, 0.0)                                                                     # the head ball's centre
     R = 0.44                                                                                    # the helmet cube's half size
     cyl(g, (ox, oy + 0.03, 0), 0.17, 0.17, 0.12, 'iron', seg=16)                                # neck
-    rbox(g, C, (2 * R, 2 * R - 0.02, 2 * R + 0.04), 'team', bevel=0.1, segs=3)                 # the helmet
+    rbox(g, C, (2 * R, 2 * R - 0.02, 2 * R + 0.04), 'iron' if STYLE == 'express' else 'team',
+         bevel=.17 if STYLE == 'alpine' else .1, segs=4)
+    if STYLE == 'express':
+        rbox(g, (ox, oy+.827, 0), (.98,.12,1.02), 'gold', bevel=.042)
+        rbox(g, (ox-.025, oy+.908, 0), (.88,.11,.92), 'team', bevel=.045)
+    if STYLE == 'alpine':
+        rbox(g, (ox, oy+.815, 0), (.99,.185,1.04), 'white', bevel=.086)
+        # Nested sections of the slouching cap follow the silhouette of the helmet.
+        for j, (x, y, r) in enumerate([(0,.93,.46),(-.09,1.04,.37),(-.24,1.115,.265),(-.41,1.105,.16)]):
+            sphere(g, (ox+x, oy+y, 0), r, 'team', scale=(1.08,.62 if j < 3 else .84,1), seg=20, rings=12)
     # the face: a skin panel in the front of the helmet, a fur bar over the brow and down both cheeks
     rbox(g, (C[0] + R - 0.01, C[1] - 0.03, 0), (0.06, 0.56, 0.7), 'skin', bevel=0.03)
     rbox(g, (C[0] + R + 0.02, C[1] + 0.3, 0), (0.12, 0.12, 0.84), 'white', bevel=0.05)
@@ -353,6 +392,7 @@ def build_head(g, F='face'):
                rot=Matrix.Rotation(-s * 0.3, 3, 'Z'))
         sphere(F, (ex + 0.05, ey - 0.005, ez - s * 0.012), 0.072, 'dark', seg=16, rings=10, scale=(0.45, 1, 1))
         sphere(F, (ex + 0.08, ey + 0.03, ez + 0.022), 0.022, 'white', seg=10, rings=6, scale=(0.5, 1, 1))
+        rbox('brow0' if s < 0 else 'brow1', (ex+.042, ey+.132, ez), (.054, .044, .195), 'dark', bevel=.02)
     # the nose and the cheeks
     sphere(F, (C[0] + 0.55, C[1] - 0.08, 0), 0.06, 'nose', seg=14, rings=8)
     for s in (-1, 1):
@@ -376,25 +416,34 @@ def build_head(g, F='face'):
                  ((C[0] + 0.49, C[1] - 0.17, s * 0.15), (0.045, 0.04, 0.06))]
     blob(F, 'moustache', must, 'white', res=0.014, tris=800)
     # the smile under it
-    torus(F, (C[0] + 0.51, C[1] - 0.15, 0), 0.11, 0.022, 'mouth', axis='x', seg=24, ring=6)
-    sm = PARTS[F][-1]                                                     # (only its lower half: a smile)
+    torus('smile', (C[0] + 0.51, C[1] - 0.15, 0), 0.11, 0.022, 'mouth', axis='x', seg=24, ring=6)
+    sm = PARTS['smile'][-1]                                                     # (only its lower half: a smile)
     bm = bmesh.new()
     bm.from_mesh(sm.data)
     bmesh.ops.delete(bm, geom=[v for v in bm.verts if v.co.z > C[1] - 0.19], context='VERTS')
     bm.to_mesh(sm.data)
     bm.free()
-    # the metal ear discs, a bolt in each
+    # A brass ear cap, with a recessed enamel vent behind it.
     for s in (-1, 1):
-        cyl(g, (C[0] - 0.03, C[1] + 0.0, s * (R - 0.01)), 0.15, 0.15, 0.08, 'iron', axis='z', seg=20)
-        cyl(g, (C[0] - 0.03, C[1] + 0.0, s * (R + 0.04)), 0.13, 0.115, 0.04, 'steel', axis='z', seg=20,
-            rot=None if s > 0 else Matrix.Rotation(math.pi, 3, 'X'))
-        sphere(g, (C[0] - 0.03, C[1], s * (R + 0.06)), 0.06, 'steel', seg=12, rings=8, scale=(1, 1, 0.5))
+        hinge(g, C[0]+.025, C[1], s*.466, .178, s)
+        rbox(g, (C[0]-.25, C[1], s*.46), (.148, .23, .022), 'iron', bevel=.01, segs=1)
+        for dy in (-.064, 0, .064):
+            rbox(g, (C[0]-.25, C[1]+dy, s*.48), (.127,.022,.024), 'steel', bevel=.008, segs=1)
     # a couple of rivets on the helmet's back, and the antenna on top
     for s in (-1, 1):
         sphere(F, (C[0] - 0.44, C[1] + 0.05, s * 0.1), 0.018, 'dark', seg=8, rings=6)
-    rbox(g, (C[0], C[1] + R + 0.01, 0), (0.14, 0.06, 0.14), 'iron', bevel=0.015, segs=1)
-    cyl(g, (C[0], C[1] + R + 0.09, 0), 0.022, 0.022, 0.18, 'steel', seg=10)
-    sphere(g, (C[0], C[1] + R + 0.22, 0), 0.075, 'team', seg=16, rings=10)
+    if STYLE == 'alpine':
+        sphere('aerial', (ox-.559,oy+1.012,0), .148, 'white', seg=16, rings=10)
+        cyl(g, (ox-.46,oy+1.047,0), .09,.09,.11,'gold',axis='x',seg=14)
+    elif STYLE == 'express':
+        cyl('aerial', (ox, oy+1.074, 0), .105,.175,.26,'dark',seg=20)
+        cyl('aerial', (ox, oy+1.196, 0), .196,.196,.062,'gold',seg=20)
+        cyl('aerial', (ox, oy+1.23, 0), .146,.146,.014,'iron',seg=20)
+    else:
+        rbox(g, (ox, oy+.95, 0), (.14,.06,.14), 'iron', bevel=.015, segs=1)
+        cyl('aerial', (ox, oy+1.035, 0), .024, .024, .19, 'steel', seg=10)
+        sphere('aerial', (ox, oy+1.15, 0), .093, 'gold', seg=16, rings=10)
+        sphere('aerial', (ox, oy+1.15, 0), .098, 'team', scale=(1,.78,1), seg=16, rings=10)
 
 
 HEAD_SCALE = 1.07                     # (the reference's head is nearly as wide as the coat)
@@ -411,14 +460,11 @@ def build_key(g):
     """The wind-up key out of the keyhole, along -x; it turns about x."""
     bx = -BX - 0.05
     y = HIP + KEY_AT[1]
-    cyl(g, (bx - 0.12, y, 0), 0.04, 0.04, 0.24, 'steel', axis='x', seg=12)
-    cyl(g, (bx - 0.05, y, 0), 0.06, 0.06, 0.04, 'gold', axis='x', seg=14)
-    # the bow: two round wings and a hub, flat in the y-z plane
+    cyl(g, (bx-.2, y, 0), .055, .055, .45, 'gold', axis='x', seg=16)
+    cyl(g, (bx-.06, y, 0), .095, .095, .14, 'iron', axis='x', seg=16)
     for s in (-1, 1):
-        cyl(g, (bx - 0.28, y + s * 0.15, 0), 0.13, 0.13, 0.06, 'gold', axis='x', seg=24,
-            scale=(1, 1.0, 0.85))
-        cyl(g, (bx - 0.28, y + s * 0.17, 0), 0.05, 0.05, 0.075, 'dark', axis='x', seg=14)
-    cyl(g, (bx - 0.28, y, 0), 0.07, 0.07, 0.08, 'gold', axis='x', seg=16)
+        torus(g, (bx-.42, y+s*.184, 0), .156, .046, 'gold', axis='x', seg=24, ring=8)
+    cyl(g, (bx-.42, y, 0), .082, .082, .14, 'gold', axis='x', seg=16)
 
 
 def build_flame(g):
@@ -462,7 +508,7 @@ def build():
         build_leg('leg%d' % k, z)
     build_body('body')
     build_head('head')
-    scale_head('head', 'face')
+    scale_head('head', 'face', 'aerial', 'brow0', 'brow1', 'smile')
     for k, z in enumerate((-SHOULDER[2], SHOULDER[2])):
         build_arm('arm%d' % k, 1 if z > 0 else -1, z)
     build_key('key')
@@ -484,6 +530,13 @@ def build():
     meshes.append(join_into('body', body, (0, HIP, 0)))
     meshes.append(join_into('head', head, (HEAD_AT[0], HIP + HEAD_AT[1], 0)))
     meshes.append(join_into('face', face, (HEAD_AT[0], HIP + HEAD_AT[1], 0)))
+    # Pivots follow the head's scale, but remain in the game's axes.
+    for name, parent, offset in [
+            ('aerial', head, (-.44, 1.076, 0) if STYLE == 'alpine' else (0, .95, 0)), ('smile', face, (.51, .295, 0)),
+            ('brow0', face, (.522, .682, -.155)), ('brow1', face, (.522, .682, .155))]:
+        local = tuple(v*HEAD_SCALE for v in offset)
+        pivot = (HEAD_AT[0]+local[0], HIP+HEAD_AT[1]+local[1], local[2])
+        meshes.append(join_into(name, empty(name, parent, local), pivot))
     meshes.append(join_into('key', key, (KEY_AT[0], HIP + KEY_AT[1], 0)))
     meshes.append(join_into('flame', flame, (FLAME_AT[0], HIP + FLAME_AT[1], 0)))
     tilt.scale = (TILT_SCALE,) * 3
@@ -553,7 +606,7 @@ def toon_materials():
 
 def outlines(meshes, ink, w=0.02):
     for o in meshes:
-        if o.name.startswith('flame'):
+        if o.name.startswith(('flame', 'face', 'brow', 'smile')):
             continue
         c = o.copy()
         bpy.context.scene.collection.objects.link(c)
@@ -671,24 +724,39 @@ def shots(meshes):
     shot('three_quarter_back', PX, PX)
     look((3.0, -1.6, 2.75), (0.1, 0, 2.55), lens=85)
     shot('face', PX, PX)
+    def race_pose(pose, brow=0, grin=1, aerial=0):
+        rig_pose(nodes, pose)
+        bpy.data.objects['head'].rotation_euler.z = -math.radians(35)
+        nodes['key'].rotation_quaternion = Matrix.Rotation(.7, 3, 'Z').to_quaternion()
+        bpy.data.objects['brow0'].rotation_euler.x = -brow
+        bpy.data.objects['brow1'].rotation_euler.x = brow
+        bpy.data.objects['smile'].scale.y = grin
+        bpy.data.objects['aerial'].rotation_euler.y = -aerial
+    race_pose({})
+    look((0, -D, zc), (0, 0, zc), ortho=3.7)
+    shot('race', 512, 768)
     # poses on the game's side view: mid-stride and a jump (the code's angles)
-    rig_pose(nodes, {'tilt': 0.62 * 0.25, 'leg0': -0.35, 'leg1': 0.725, 'root': 0.12,
-                     'arm0': (0.25 + 0.15, 0.3), 'arm1': (0.25 + 0.15, -0.3)})
+    race_pose({'tilt': 0.62 * 0.25, 'leg0': -0.35, 'leg1': 0.725, 'root': 0.12,
+                     'arm0': (0.25 + 0.15, 0.3), 'arm1': (0.25 + 0.15, -0.3)}, brow=-.28)
     look((0.3, -D, 1.75), (0.3, 0, 1.75), ortho=4.4)
     shot('pose_stride', PX, PX)
-    rig_pose(nodes, {'tilt': -0.1, 'leg0': 0.9, 'leg1': -0.54, 'root': 0.0,
-                     'arm0': (2.4, 0.25), 'arm1': (2.4, -0.25)})
+    race_pose({'tilt': -0.1, 'leg0': 0.9, 'leg1': -0.54, 'root': 0.0,
+                     'arm0': (2.4, 0.25), 'arm1': (1.62, -0.25)}, aerial=.4)
     shot('pose_jump', PX, PX)
     flame(True)
-    rig_pose(nodes, {'tilt': 0.2, 'leg0': -0.5, 'leg1': -0.5, 'arm0': (3.0, 0.25), 'arm1': (3.0, -0.25)})
+    race_pose({'tilt': 0.2, 'leg0': -0.5, 'leg1': -0.5, 'arm0': (3.0, 0.25), 'arm1': (3.0, -0.25)}, brow=.12, grin=1.38, aerial=.65)
     look((0.2, -D, 1.75), (0.2, 0, 1.75), ortho=4.6)
     shot('pose_boost', PX, PX)
     flame(False)
     # the other team's colour, to show the recolour
-    rig_pose(nodes, {})
+    race_pose({}, brow=.42, grin=.5)
+    shot('alarm', PX, PX)
+    race_pose({})
     set_team('#18b88a')
     look((9, -9, 3.4), (0, 0, 1.55), lens=120)
     shot('team_green', PX, PX)
+    look((0, -D, zc), (0, 0, zc), ortho=3.7)
+    shot('green_race', 512, 768)
 
 
 if __name__ == '__main__':
