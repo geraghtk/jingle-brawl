@@ -6,6 +6,8 @@ marked as such. The product was renamed YuleDuel on 2026-11-23 (the repo folder 
 
 ## 2026-12-14
 
+- The site's security policy lets a page read the blob: addresses it makes itself, so the riders' baked textures load on the built server and not only in `npm run dev` (found by the full browser suite before the deploy).
+
 - Snowboard Cross adds North Star V4 outfits, baked textures and individual ride loops for all six riders, plus freckles, blinks and a winning smile for the elf.
 
 - Snowboard Cross adds alpine lodges, padded nets, amber takeoffs, banked carving, fading tracks, landing spray and a finish camera with a live scoreboard.

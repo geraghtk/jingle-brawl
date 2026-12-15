@@ -57,7 +57,8 @@ const MAX_BODY = 64_000;
 
 /** On every response. Room codes ride in page URLs, so no Referer leaves the site; framing only by
  *  our own pages (the host's phone shows the console in a tab);
- *  pages run only our own scripts, styles and fonts (drawings are data:/blob: images). */
+ *  pages run only our own scripts, styles and fonts (drawings are data:/blob: images; a model's own
+ *  textures are read from blob: addresses the page made itself, hence blob: in connect-src). */
 function secure(req: IncomingMessage, res: ServerResponse) {
   const host = /^[A-Za-z0-9.:[\]-]+$/.test(req.headers.host || '') ? req.headers.host : null;
   res.setHeader('X-Content-Type-Options', 'nosniff');
@@ -66,7 +67,7 @@ function secure(req: IncomingMessage, res: ServerResponse) {
   res.setHeader('Content-Security-Policy', [
     "default-src 'self'", "script-src 'self'", "style-src 'self' 'unsafe-inline'",
     "font-src 'self'", "img-src 'self' data: blob:", "manifest-src 'self'",
-    `connect-src 'self'${host ? ` ws://${host} wss://${host}` : ''}`,
+    `connect-src 'self' blob:${host ? ` ws://${host} wss://${host}` : ''}`,
     "object-src 'none'", "base-uri 'none'", "form-action 'self'", "frame-ancestors 'self'", "frame-src 'self'",
   ].join('; '));
 }
