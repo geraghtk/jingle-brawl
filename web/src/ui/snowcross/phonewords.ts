@@ -310,7 +310,7 @@ export function knockoutHowTo(plan: BracketPlan): string[] {
     `Two teams, one hill. ${field}`,
     how,
     'The winner of the final takes the duel for their team. Medals earn Party points.',
-    'Tilt your phone to steer, or slide your thumb. Press Jump at the lip of a jump.',
+    'Slide your thumb to steer, or tilt your phone. Press Jump at the lip of a jump.',
   ];
 }
 

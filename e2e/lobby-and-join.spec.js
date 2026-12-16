@@ -19,6 +19,7 @@ test.describe('Lobby and Join', () => {
     await expect(hostPage.locator('#setup-screen')).toBeVisible();
 
     // Click Create New Game (defaults: random tiebreaker, no AI critic)
+    await require('./setup-form').walkSetup(hostPage);   // (through Setup's three steps)
     await hostPage.getByRole('button', { name: /Create New Game/i }).click();
 
     // Wait for game screen and room code

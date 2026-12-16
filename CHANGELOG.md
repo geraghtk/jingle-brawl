@@ -6,6 +6,22 @@ marked as such. The product was renamed YuleDuel on 2026-11-23 (the repo folder 
 
 ## 2026-12-15
 
+- Setup is three steps in order: Set the scene, Pick your games, House rules (Kevin: "they shouldn't be able to create a game before going through the workflow", "'pick your games' as a separate step"). The first asks where the night is played and says how to show the shared screen for that answer (Kevin: "shouldn't the shared screen instructions be on the first step"). Create is off until all three have been seen.
+
+- Room games in Setup start unticked and come in lots (Kevin: "no props needed", then "common household items", then "add your own"; "start with everything unchecked"): five shown, More and Less in place (Kevin: "I don't want a drop down"), a party tested lot for games Kevin has played (Antler Ring Toss so far, no shop links yet), and a "How to play" card for each of the 25 listed games, drafted for Kevin to correct.
+
+- The landing page: "See it in action" is the fourth panel of the facts strip (Kevin, after it was tried as a pill over the hero), and a "Before the party" band under the steps sends a host to set up the shared screen (Kevin: "how to setup the game... prominently linked").
+
+- The film was re-cut: captions typed out with a blinking caret, the scoreboard and Party points, the full list of ten games before four in action, Kevin's picks for the cheeky lines, no red and green border, 97 seconds.
+
+- A walkthrough film on its own page, `/watch.html` (Kevin: "a 'video' that does a walkthrough", "captions only and silent"): a scripted game recorded from the real pages and cut by `tools/video/walkthrough.mjs`, linked from the landing page's bar and its closing band. The server answers `Range` requests so phones can play it.
+
+- The landing page's hero: Try a Duel under the picture with "Find out how bad you are before anyone is watching." (Kevin's pick), "Nothing to install." back beside Host a game, the two columns level, Grandma's bubble at a tilt, and the picture changing between the bidding reveal and three games.
+
+- Measured: a short team with its bot in Elf Tower Wars, against a full team of simulated people (Kevin: "run the fill-in bot test"). It won about a third of games at ordinary tables. Fixed at Kevin's word: a bot that keeps the people's pace now chooses as a middling adult whatever the pace, and speeds up only so far (`BOT_MATCH` in `core/bots.ts`); the short team now wins 43 to 53 in 100 at ordinary tables. The same run for Mecha Santa and the Conveyor found the bot's team winning nine games in ten (Kevin: "could you fix the bot balance for these too"): in those two games such a bot now has a person's hands (`BOT_PERSON`: a reaction before every press, fumbles, looking away), and its team wins 37 to 66 in 100 at every table. Nutcracker Knockout against the bot (Kevin: "did you also check the balance on nutcracker knockout?"; the first game in Try a Duel) was lost 19 fights in 20 by a simulated person: there the bot now also keeps the fight close by who is ahead and gives the person a little (`standing` on the game, `BOT_MATCH.close` and `give`), and a grown-up wins four in five, a child one in three. The simulator can now play the room's own bot.
+
+- Snowboard Cross starts every phone on the slider (Kevin: "default to screen control steering"); tilt is a choice on the Steering tab and on the card.
+
 - Elf Tower Wars on the phone: a button for each launcher in place of Switch, and the pad in five labelled groups (Kevin: "three independent buttons", laid out "by category": Move, Launcher, Big hit, Send toys, Upgrade). The simulated hand goes straight to the launcher it wants.
 
 - Elf Tower Wars opens gently (Kevin, as a new player: "things are happening really quickly before I get familiar with the controls"): the first wave 8 s in, one soldier in each of the first two waves. A team one short always plays with its bot helper (Kevin: "let's remove 'play one short'"), after simulated short teams could not be levelled by one setting of their boost.

@@ -232,6 +232,16 @@ export const robots: GameDefinition<RobotConfig, RobotState, RobotAction> = {
     return [{ kind: 'punch', punch: them.guard || ctx.rng() < 0.25 ? 'heavy' : 'jab' }];
   },
 
+  // rounds won count for most of it, the parts left in this round for the rest
+  standing(raw, who) {
+    const s = whole(raw), i = seat(s, who);
+    if (i == null) return 0;
+    const them = s.order[i === 0 ? 1 : 0];
+    const rounds = ((s.wins[who] || 0) - (s.wins[them] || 0)) / Math.max(1, s.cfg.roundsToWin);
+    const parts = (s.fight.f[i].health - s.fight.f[i === 0 ? 1 : 0].health) / Math.max(1, s.cfg.fight.health);
+    return Math.max(-1, Math.min(1, 0.6 * rounds + 0.6 * parts));
+  },
+
   projectForPlayer: (raw, pid, now) => { const s = whole(raw); return { ...publicView(s, now), me: pid, mySeat: seat(s, pid) }; },
   projectForTv: (s, now) => publicView(whole(s), now),
   projectForHost: (s, now) => publicView(whole(s), now),

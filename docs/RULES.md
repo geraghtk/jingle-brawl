@@ -53,8 +53,8 @@ This is the source text of the rules. The player pages say the same thing: `web/
 - **Under 16.** A player can tick "I'm under 16" when they join and give their age. A duellist under 16 always picks the game, even in a yield duel. Both under 16: the younger picks; the same age: the Defender.
 - **Room duels.** The host lists games to play in the room (Rock, Paper, Scissors; Thumb War; Staring Contest; Odds & Evens; Arm Wrestle; Rhyme Battle, or their own). The host presses the winner.
 - **Games on the phones.** The list also has the app's games (section 5): the ones the host ticked in Setup. To begin with that is every game but AI Art Critic, which needs a judge set up. A team game waits for a table of four. The room starts a phone game by itself, and the game decides the winner. A game that cannot decide (a tie, a failed critic, a cancel) goes back to the host, who picks.
-- **Duels in the room.** The host ticks them in Setup from a list (Rock, Paper, Scissors, Thumb War and more) and can add their own, each with a line on how it is won. The line shows under the game's name when it comes up.
-- **Ideas for more games in the room.** Setup also offers ideas by type, each with what you need in the house; none is on until the host ticks it. A good one is over in about a minute, has a winner the whole room can see, and needs no referee.
+- **Duels in the room.** The host ticks them in Setup and can add their own, each with a line on how it is won. The line shows under the game's name when it comes up. None is ticked to begin with. Setup lists them in lots: no props needed, with things from around the house, party tested (games the makers have played, with what was used), and the host's own. Every listed game has a "How to play" card: two or three steps, what you need, and how it is won.
+- **Ideas for more games in the room.** The games with things from around the house are of these types, each with what you need. A good one is over in about a minute, has a winner the whole room can see, and needs no referee.
   - **One-minute challenges** (a silly task against the clock): Cup Stack, Cookie Face, Candy Cane Hook, Wrap It.
   - **Toss and aim** (take turns, most hits wins): Antler Ring Toss, Sock in the Stocking, Snowball in a Cup.
   - **Steady hands** (whoever brings it down loses): Speed Block Tower, Wobbly Tower, Card House.
@@ -129,7 +129,7 @@ Every game ends on the same card on every screen: the winners and the Party poin
 
 ### North Pole Snowboard Cross (just the two, or teams with 4 or more; needs the shared screen)
 
-- Race down the hill on the shared screen: tilt your phone to steer, or slide your thumb.
+- Race down the hill on the shared screen: slide your thumb to steer, or tilt your phone.
 - Lean into the turns. Lean too far and the board skids and slows.
 - Press Jump right at the lip of a jump to fly higher and further.
 - Just the two: one race, first over the line wins.
@@ -228,7 +228,7 @@ An experiment the host can switch on (`core/scoring.ts`, the pool).
 
 ## 11. Host settings
 
-Set in Setup before the room is made. The defaults are the rules above (`core/settings.ts`, `DEFAULTS`).
+Set in Setup before the room is made. Setup is three steps in order (Set the scene: where you are playing and how to show the shared screen; Pick your games; House rules), and the game can be created once the host has been through all three. The defaults are the rules above (`core/settings.ts`, `DEFAULTS`).
 
 | Setting | In Setup | Default | Options | What it changes |
 |---|---|---|---|---|
@@ -243,7 +243,7 @@ Set in Setup before the room is made. The defaults are the rules above (`core/se
 | `voteWindow` | Calling the winner | Wait up to 30 s | 30 s, 60 s, don't wait | How long a duel waits for the table's calls. |
 | `maxReprisalDepth` | Reprisals | One (no chaining) | None, one, chain to 2, chain to 3 | How many Reprisals can follow each other. |
 | `spectatorBets` | Spectator bets (experiment) | Off | Off, on | Calls stake a chip into the pool (section 10). |
-| `duelGames` | In the room (the ticks) | Six classics | The games Setup lists, and the host's own | The room duels on the list and the wheel. |
+| `duelGames` | In the room (the ticks) | Six classics (Setup starts with none ticked) | The games Setup lists, and the host's own | The room duels on the list and the wheel. |
 | `roomGames` | Add your own game | None | A name, how it is won, works on a video call | The host's notes on their own room duels: the line shown when one comes up, and whether the video-call switch keeps it. |
 | `maxWinnerPayout` | Most a duel winner is paid | 2 chips | 1, 2, 3, no tax | The Santa Tax cap. |
 | `taxThreshold` | Santa Tax threshold | 2+ chips | 2, 3, 4, never | The pot size at which Santa Tax starts. |

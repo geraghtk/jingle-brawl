@@ -73,7 +73,7 @@ At a relaxed pace (`RELAXED` in `web/src/core/minigames/pace.ts`) every toy walk
 | `web/src/ui/towerproto.css` | Styles |
 | `web/src/ui/Briefing.tsx` | `HOW_TO.elf_tower_wars`: the three lines of the briefing (the rule pages carry them word for word) |
 | `web/src/sim/towerproto-sim.ts`, `web/src/sim/towerproto-report.ts`, `web/src/sim/towerproto-matchups.ts` | `npm run analyze:towers`: games played by the shared simulator (`arena-sim.ts`) with the game's own measures; `-- --matchups`: the table of what stops what, a toy past one tower |
-| `web/src/sim/towerproto-balance.ts`, `web/src/sim/towerproto-sizes.balance.ts`, `web/src/sim/towerproto-maps.balance.ts`, `web/src/sim/towerproto-choices.balance.ts` | The bands its balance must stay within (`npm run test:balance`) |
+| `web/src/sim/towerproto-balance.ts`, `web/src/sim/towerproto-fillin.balance.ts` (a short team with its bot against a full team of people), `web/src/sim/towerproto-sizes.balance.ts`, `web/src/sim/towerproto-maps.balance.ts`, `web/src/sim/towerproto-choices.balance.ts` | The bands its balance must stay within (`npm run test:balance`) |
 | `web/src/core/minigames/engines/paths.test.ts`, `web/src/core/minigames/towerproto/towerproto.test.ts`, `web/src/sim/towerproto-sim.test.ts`, `web/src/sim/towerproto-matchups.test.ts`, `web/src/ui/villageArt.test.ts` | Tests |
 | `e2e/towerproto.spec.js` | The game on real pages from the Game Lab |
 

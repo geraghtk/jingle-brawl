@@ -54,7 +54,9 @@ export const MORE_ROOM_GAMES: RoomGame[] = [
 /** Ideas for more games in the room, by type: props, a minute, and a room that watches. None is on unless the
  *  host ticks it. `need` is what has to be in the house; `how` shows under the game's name when it comes up. */
 export type RoomIdeaKind = 'minute' | 'toss' | 'steady' | 'race' | 'daft';
-export interface RoomIdea extends RoomGame { kind: RoomIdeaKind; need: string }
+/** `tested`: one the owner has played at a party with a thing that has to be bought (Setup lists these apart, as
+ *  "Party tested"); `shop`: where to get that thing (a link a host can follow; nothing is sold here). */
+export interface RoomIdea extends RoomGame { kind: RoomIdeaKind; need: string; tested?: boolean; shop?: { label: string; url: string } }
 export const ROOM_IDEA_KINDS: { kind: RoomIdeaKind; label: string; pattern: string }[] = [
   { kind: 'minute', label: 'One-minute challenges', pattern: 'A silly task against the clock.' },
   { kind: 'toss', label: 'Toss and aim', pattern: 'Take turns. Most hits wins.' },
@@ -67,7 +69,7 @@ export const ROOM_IDEAS: RoomIdea[] = [
   { kind: 'minute', name: 'Cookie Face', need: 'A biscuit each', remote: 'fine', why: 'Faces to the camera.', how: 'Forehead to mouth, no hands. First to eat it wins.' },
   { kind: 'minute', name: 'Candy Cane Hook', need: 'A pile of candy canes', remote: 'room', why: 'One pile of canes between the two.', how: 'One cane in your teeth. Most canes hooked in a minute wins.' },
   { kind: 'minute', name: 'Wrap It', need: 'Two boxes, paper, tape and mittens', remote: 'room', why: 'The room has to see both parcels.', how: 'Wrap a box wearing mittens. The room picks the neater one.' },
-  { kind: 'toss', name: 'Antler Ring Toss', need: 'Inflatable antlers and rings', remote: 'room', why: 'Somebody has to wear the antlers.', how: 'Five rings each at the antlers. Most ringed wins.' },
+  { kind: 'toss', name: 'Antler Ring Toss', need: 'Inflatable antlers and rings', tested: true, remote: 'room', why: 'Somebody has to wear the antlers.', how: 'Five rings each at the antlers. Most ringed wins.' },
   { kind: 'toss', name: 'Sock in the Stocking', need: 'Rolled socks and a stocking or a bucket', remote: 'room', why: 'One target between the two.', how: 'Five throws each. Most in wins.' },
   { kind: 'toss', name: 'Snowball in a Cup', need: 'Ping-pong balls and a cup', remote: 'room', why: 'One cup between the two.', how: 'Five bounces each. Most in the cup wins.' },
   { kind: 'steady', name: 'Speed Block Tower', need: 'A tower of stacking blocks', remote: 'room', why: 'One tower between the two.', how: 'Five seconds a turn to pull a block. Topple it and you lose.' },

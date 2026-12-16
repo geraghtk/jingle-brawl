@@ -8,6 +8,7 @@
 import { randomInt } from 'node:crypto';
 import * as A from '../../../web/src/core/actions';
 import { BOT_TICK_MS, botMove, botsBusy, roomPlayed } from '../../../web/src/core/bots';
+import type { BotMind } from '../../../web/src/core/bots';
 import { commitPlan } from '../../../web/src/core/commit';
 import { diff } from '../../../web/src/core/diff';
 import { doorShut, knock } from '../../../web/src/core/door';
@@ -221,6 +222,8 @@ export class RoomActor {
     return changed;
   }
 
+  /** What the room's bots remember between looks (core/bots.ts `BotMind`). In memory only: a restart forgets a reaction under way. */
+  private botMind: BotMind = {};
   /** Practice bots (core/bots.ts): while a game they are in is on, each looks at it every tick and may press something. */
   private scheduleBots(): void {
     if (this.cancelBots || this.closed || !botsBusy(this.game, this.now())) return;
@@ -229,7 +232,7 @@ export class RoomActor {
       let changed = this.runDue();                       // a deadline that has passed comes first, as for a person's press
       for (const id of roomPlayed(this.game)) {
         const seed = this.seed();
-        const plan = botMove(this.game, id, { now: this.now(), rng: rng(seed) });
+        const plan = botMove(this.game, id, { now: this.now(), rng: rng(seed) }, this.botMind);
         if (plan && !plan.error && this.commit(plan, id, 'auto', { bot: true, seed })) changed = true;
       }
       if (changed) this.afterChange();

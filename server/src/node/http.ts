@@ -45,6 +45,7 @@ const TYPES: Record<string, string> = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json',
   '.png': 'image/png', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.jpg': 'image/jpeg', '.woff2': 'font/woff2',
   '.webmanifest': 'application/manifest+json', '.txt': 'text/plain; charset=utf-8', '.xml': 'application/xml; charset=utf-8',
+  '.mp4': 'video/mp4',
 };
 /** Worth compressing: text. (Images and woff2 are compressed already.) */
 const COMPRESSIBLE = new Set(['.html', '.css', '.js', '.json', '.svg', '.webmanifest', '.txt']);
@@ -227,6 +228,17 @@ export function createAppServer({ rooms, staticDir, debugApi, limits, trustProxy
         res.writeHead(status, { ...headers, 'Content-Encoding': enc, 'Content-Length': String(body.length) });
         return res.end(req.method === 'HEAD' ? undefined : body);
       }
+    }
+    // a part of a file (`Range: bytes=a-b`): a phone will not play a film it cannot ask for in pieces
+    headers['Accept-Ranges'] = 'bytes';
+    const range = status === 200 ? /^bytes=(\d*)-(\d*)$/.exec(String(req.headers.range || '')) : null;
+    if (range && (range[1] || range[2])) {
+      const start = range[1] ? Number(range[1]) : Math.max(0, st.size - Number(range[2]));
+      const end = range[1] && range[2] ? Math.min(Number(range[2]), st.size - 1) : st.size - 1;
+      if (start >= st.size || start > end) { res.writeHead(416, { ...headers, 'Content-Range': `bytes */${st.size}`, 'Content-Length': '0' }); return res.end(); }
+      res.writeHead(206, { ...headers, 'Content-Range': `bytes ${start}-${end}/${st.size}`, 'Content-Length': String(end - start + 1) });
+      if (req.method === 'HEAD') return res.end();
+      return void createReadStream(file, { start, end }).pipe(res);
     }
     res.writeHead(status, { ...headers, 'Content-Length': String(st.size) });
     if (req.method === 'HEAD') return res.end();

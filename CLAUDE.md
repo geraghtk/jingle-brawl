@@ -49,6 +49,7 @@ node tools/shots/tv-audit.mjs <out> [--players 15]      # every TV scene at six 
 node tools/shots/lab-shots.mjs <gameId> <out>           # a bots-only mini-game on the TV
 node tools/shots/burst.mjs <gameId> <dir> --from s --to s --every ms   # frames of anything that moves
 node tools/sound/render.mjs <out>                       # every sound cue as a WAV + measurements (listen: /sound-check.html)
+node tools/video/walkthrough.mjs <workDir>              # records a scripted game and cuts the site's film (/watch.html); needs npm run dev and ffmpeg
 ```
 
 Local screens (`npm run dev`):

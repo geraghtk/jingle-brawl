@@ -7,6 +7,7 @@ import { joinPlayer, MAX_PLAYERS } from './actions';
 import { botChoices, botTurnMove } from './botplay';
 import { BOT_NAMES } from './botPools';
 import { doodle } from './doodle';
+import { getDef } from './minigames/registry';
 import { arenaAct, arenaOf, arenaOffers } from './minigames/runtime';
 import { GAMES, whackBounds } from './party';
 import type { PartyGame } from './party';
@@ -88,6 +89,33 @@ export const playsAt = (game: Game, id: PlayerId): number => {
   return matched(game, id) ?? (id === fillInId(game) ? (Math.min(botSkill(game), FILL_IN_SKILL) - 1) / (BOT_SKILLS - 1) : skill01(game));
 };
 
+/** A bot that plays as the people do (`matched`) keeps their PACE, and no more than that: how well it chooses is a
+ *  middling adult's, whatever the pace. (One number for both made a bot that had to slow down for a table also play
+ *  like a beginner, and one that sped up for a quick table play like an expert.) `paceCap`: how far it speeds up. */
+export const BOT_MATCH = { choice: 0.5, paceCap: 0.5, close: 2, give: 0.15 };
+/** How quick a bot is and how well it chooses, each 0 to 1. A practice bot at the host's level, and a bot with no
+ *  people to go by, are both things at that level. */
+export function botPlay(game: Game, id: PlayerId): { pace: number; choice: number; matched: boolean; lean?: number } {
+  const m = isBot(game, id) && levelSet(game) ? null : matched(game, id);
+  if (m == null) { const f = playsAt(game, id); return { pace: f, choice: f, matched: false }; }
+  // a game that can say who is ahead (`standing`): the bot keeps it close instead, a middling adult when level,
+  // easing off as it gets ahead and trying harder behind (`close`: how hard it leans)
+  const a = arenaOf(game), ahead = a ? getDef(a.gameId)?.standing?.(a.state, id) : undefined;
+  if (ahead != null) return { pace: m, choice: BOT_MATCH.choice, matched: true, lean: BOT_MATCH.close * (ahead + BOT_MATCH.give) };
+  return { pace: Math.min(m, BOT_MATCH.paceCap), choice: BOT_MATCH.choice, matched: true };
+}
+
+/** What a bot remembers between looks: when its hand lands, and until when it is looking away. Whoever runs the bots
+ *  keeps one for the room and hands it to `botMove`, which writes in it (the room server; the simulator). */
+export type BotMind = Record<PlayerId, { due?: number; away?: number }>;
+/** A bot that plays as the people do has a person's hands, in the games where a quick hand wins: it sees a thing,
+ *  and its press lands a reaction later (never at once); it fumbles some presses and now and then looks away. A
+ *  middling adult's numbers at a middling pace; a bot slowed right down for a table is as slow and fumbling as a
+ *  small child (each pair: at a middling pace or quicker, at the slowest). Without these the bot's team won nine
+ *  games in ten: it never fumbled, and one look in three it pressed within a tick. */
+export const BOT_PERSON = { react: 700, spread: 0.8, slip: [0.06, 0.22], lapse: [0.01, 0.05], lapseMs: 2000 };
+const LIKE_A_PERSON = new Set(['mecha_santa', 'gift_conveyor', 'nutcracker_knockout']);
+
 /** A new bot in the lobby. */
 export function addBot(game: Game, ctx: { now: number; rng: Rng }): Plan {
   if (game.phase !== 'lobby') return refuse('Practice bots are for the lobby only');
@@ -139,15 +167,35 @@ function knack(id: PlayerId, seed: number): number {
 }
 
 /** What one bot does on this tick, if anything. */
-export function botMove(game: Game, id: PlayerId, ctx: { now: number; rng: Rng }): Plan | null {
+export function botMove(game: Game, id: PlayerId, ctx: { now: number; rng: Rng }, mind?: BotMind): Plan | null {
   if (!isBot(game, id) && !standIns(game).includes(id) && id !== fillInId(game)) return null;
   const a = arenaOf(game);
   if (a?.lifecycle === 'active' && a.participants.includes(id)) {
-    const f = playsAt(game, id);
-    if (ctx.rng() >= (PACE[a.gameId] ?? 0.2) * quick(f)) return null;
-    // (how often it presses the wrong thing is the game's own: its offers() hears the bot's skill)
-    const can = arenaOffers(game, id, ctx.now, ctx.rng, f);
-    if (!can.length || ctx.rng() < dither(f)) return null;
+    const { pace, choice, matched: asPeople, lean } = botPlay(game, id);
+    if (mind && asPeople && LIKE_A_PERSON.has(a.gameId)) {
+      const me = (mind[id] ||= {}), P = BOT_PERSON;
+      // how slow and fumbling it is, 0 (a middling adult or better) to 1; and its reaction against a middling adult's:
+      // by its pace, or in a game that says who is ahead (`lean`), twice as slow for every half it leads by and twice
+      // as quick for every half it trails by (no further than a third of, or three times, an adult's)
+      const slow = Math.max(0, 1 - 2 * pace, Math.min(1, 2 * (lean ?? 0))), between = (x: number[]) => x[0] + (x[1] - x[0]) * slow;
+      const reactX = (quick(0.5) / quick(pace)) * Math.max(1 / 3, Math.min(3, 2 ** (2 * (lean ?? 0))));
+      if (me.away != null && ctx.now < me.away) return null;
+      if (ctx.rng() < (between(P.lapse) * BOT_TICK_MS) / 1000) { me.away = ctx.now + P.lapseMs; delete me.due; return null; }
+      // (a bot only looks every tick: on average it saw the thing half a tick before this look, and its hand lands
+      // half a tick either side of when it is due, so neither rounding makes it slower than the person it stands for)
+      if (me.due != null && ctx.now < me.due - BOT_TICK_MS / 2) return null;     // its hand is on the way: it looks again when it lands
+      const can = arenaOffers(game, id, ctx.now, ctx.rng, choice);
+      if (!can.length) { delete me.due; return null; }
+      if (me.due == null) { me.due = ctx.now - BOT_TICK_MS / 2 + P.react * reactX * (1 - P.spread / 2 + P.spread * ctx.rng()); return null; }
+      delete me.due;
+      if (ctx.rng() < between(P.slip)) return null;
+      const plan = arenaAct(game, id, { action: can[Math.floor(ctx.rng() * can.length)] }, ctx);
+      return plan.error ? null : plan;
+    }
+    if (ctx.rng() >= (PACE[a.gameId] ?? 0.2) * quick(pace)) return null;
+    // (how often it presses the wrong thing is the game's own: its offers() hears how well the bot chooses)
+    const can = arenaOffers(game, id, ctx.now, ctx.rng, choice);
+    if (!can.length || ctx.rng() < dither(choice)) return null;
     const action = can[Math.floor(ctx.rng() * can.length)];
     const plan = arenaAct(game, id, { action }, ctx);
     return plan.error ? null : plan;

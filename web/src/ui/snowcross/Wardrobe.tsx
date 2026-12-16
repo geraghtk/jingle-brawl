@@ -13,8 +13,9 @@ import type { RiderPreview } from './preview3d';
 let chosen: RiderLook = { ...DEFAULT_LOOK };
 /** The rider has chosen something on this page (a page opened afresh knows nothing, and must not undo a look the room has). */
 let picked = false;
-/** Steer with the slider by choice, even where tilt works. */
-let slider = false;
+/** Steer with the slider. It is how every phone starts: it works on any phone, with nothing to switch on. A rider
+ *  who would sooner tilt picks that on the Steering tab (or on the card, mid-race). */
+let slider = true;
 const heard = new Set<() => void>();
 export const myLook = (): RiderLook => chosen;
 export const lookPicked = () => picked;
@@ -36,7 +37,8 @@ type TabId = 'kind' | 'hat' | 'scarf' | 'goggles' | 'board' | 'jacket' | 'steer'
 
 export function Wardrobe({ team, onLook }: { team: string; onLook?: (look: RiderLook) => void }) {
   const { look, slider: bySlider, tilt } = useWardrobe();
-  // tilt is the default: try it as the wardrobe opens (a phone that needs a tap first says so on the button)
+  // the slider is the default; the tilt reader is still woken as the wardrobe opens, so choosing tilt is one tap
+  // (a phone that needs a tap first says so on the button)
   useEffect(() => { if (tiltNow().state === 'off') void startTilt(false); }, []);
   const tap = () => { if (tiltNow().state !== 'on') void startTilt(true); };
   // the rider as chosen, in 3D, turning: three.js is fetched for this when the wardrobe opens, and only then
@@ -90,9 +92,9 @@ export function Wardrobe({ team, onLook }: { team: string; onLook?: (look: Rider
     { id: 'jacket', label: 'Colour', body: () => row('Jacket or scarf colour', JACKETS, look.jacket, JACKET_NAMES, (jacket) => setLook({ jacket }), (v) => JACKET_HEX[v] || team, 'jacket') },
     { id: 'steer', label: 'Steering', body: () => (
       <div className="sx-w-opts" role="radiogroup" aria-label="Steer by" data-testid="snowcross-row-steer">
+        <button type="button" role="radio" aria-checked={!byTilt} className={`sx-w-opt${!byTilt ? ' on' : ''}`} data-testid="snowcross-steer-slider" onClick={() => setWantsSlider(true)}>A slider</button>
         <button type="button" role="radio" aria-checked={byTilt} className={`sx-w-opt${byTilt ? ' on' : ''}`} data-testid="snowcross-steer-tilt" disabled={tilt.state === 'none'}
           onClick={() => { setWantsSlider(false); void startTilt(true); }}>{tilt.state === 'tap' ? 'Tilt (tap to switch on)' : tilt.state === 'asking' ? 'Tilt…' : 'Tilting the phone'}</button>
-        <button type="button" role="radio" aria-checked={!byTilt} className={`sx-w-opt${!byTilt ? ' on' : ''}`} data-testid="snowcross-steer-slider" onClick={() => setWantsSlider(true)}>A slider</button>
         {tilt.state === 'none' && <p className="sx-w-why" role="status" data-testid="snowcross-tilt-why">{TILT_WHY[tilt.why]}</p>}
       </div>
     ) },

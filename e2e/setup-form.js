@@ -17,6 +17,8 @@ const TEAM_GAMES = ['gift_conveyor', 'mecha_santa', 'elf_tower_wars'];
 /** @param {import('@playwright/test').Page} host  @param {string} text */
 async function setRoomGames(host, text) {
   const want = String(text).split('\n').map((x) => x.trim()).filter(Boolean);
+  // (each lot of room games shows a handful: "More" puts the rest in the list)
+  for (const id of ['room-more', 'room-ideas']) { const b = host.getByTestId(id); if ((await b.count()) && (await b.getAttribute('aria-expanded')) === 'false') await b.click(); }
   const boxes = host.locator('[data-room-game]');
   const offered = await boxes.evaluateAll((els) => els.map((e) => e.getAttribute('data-room-game') || ''));
   const has = (name) => offered.find((o) => o.toLowerCase() === name.toLowerCase());
@@ -35,25 +37,51 @@ async function setPhoneGames(host, which) {
   if (which === 'teams') for (const id of TEAM_GAMES) await host.locator(`#setting-duel-app-${id}`).setChecked(true);
 }
 
+/** Setup's three steps, in order (where the party is and its shared screen, the games, the house rules). A step opens once the one before it has been seen, and the game can be made once
+ *  the last has. */
+const STEPS = ['where', 'games', 'rules'];
+/** Show one of Setup's steps, walking through the ones before it if they have not been seen. (A server with the old
+ *  one-page Setup has no steps: nothing to do.)
+ *  @param {import('@playwright/test').Page} host  @param {'where' | 'games' | 'rules'} tab */
+async function showTab(host, tab) {
+  await host.getByTestId('create-game').waitFor();   // Setup is drawn (a page just opened has no tabs yet)
+  const t = host.getByTestId(`setup-tab-${tab}`);
+  if (!(await t.count()) || (await t.getAttribute('aria-selected')) === 'true') return;
+  for (const step of STEPS.slice(0, STEPS.indexOf(tab))) {
+    const s = host.getByTestId(`setup-tab-${step}`);
+    if (await t.isEnabled()) break;
+    await s.click();
+  }
+  await t.click();
+}
+/** Go through every step, so the game can be made; ends on the house rules. */
+const walkSetup = (host) => showTab(host, 'rules');
+/** The step a control is on. @param {import('@playwright/test').Locator} el */
+const stepOf = (el) => el.evaluate((e) => (e.closest('[role=tabpanel]')?.id || '').replace('setup-panel-', '') || 'rules');
+
 /** Open every group and set each control. A control that is not on the screen is skipped when `optional` lists it.
  *  @param {import('@playwright/test').Page} host  @param {Record<string, unknown>} settings  @param {string[]} [optional] */
 async function fillSetup(host, settings, optional = []) {
+  await showTab(host, 'rules');
   if ((await host.getByTestId('setup-open-all').getAttribute('aria-pressed')) !== 'true') await host.getByTestId('setup-open-all').click();
   const entries = Object.entries(settings);
   // the whole lists first, then the single ticks laid over them
   const order = (id) => (id === 'remote' ? -2 : id === 'remote-own' || id === 'remote-shared' ? -1 : id === 'duel-pick' ? 0 : id === 'phone-games' || id === 'duel-table-games' ? 1 : id === 'duel-games' ? 2 : 3);
   entries.sort((a, b) => order(a[0]) - order(b[0]));
   for (const [id, value] of entries) {
+    if (id === 'phone-games' || id === 'duel-table-games' || id === 'duel-games' || id === 'tiebreaker-method') await showTab(host, 'games');
     if (id === 'phone-games' || id === 'duel-table-games') { await setPhoneGames(host, /** @type {any} */ (value)); continue; }
     if (id === 'duel-games') { if (await host.locator('[data-room-game]').count()) await setRoomGames(host, String(value)); continue; }
     if (id === 'tiebreaker-method') { if (value === 'sketch_off' || value === 'whack_elf') await host.locator(`#setting-duel-app-${value}`).setChecked(true); continue; }
     const el = host.locator(`#setting-${id}`);
     if (optional.includes(id) && !(await el.count())) continue;
+    await showTab(host, /** @type {any} */ (await stepOf(el)));
     const kind = await el.evaluate((e) => (e.tagName === 'INPUT' ? /** @type {HTMLInputElement} */ (e).type : e.tagName.toLowerCase()));
     if (kind === 'select') await el.selectOption(String(value));
     else if (kind === 'checkbox' || kind === 'radio') await el.setChecked(value === true || value === 'on');
     else await el.fill(String(value));
   }
+  await walkSetup(host);
 }
 
-module.exports = { fillSetup, setRoomGames, setPhoneGames, TEAM_GAMES };
+module.exports = { fillSetup, showTab, walkSetup, setRoomGames, setPhoneGames, TEAM_GAMES };

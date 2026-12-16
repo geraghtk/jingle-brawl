@@ -316,6 +316,7 @@ test('the host plays too, from one phone: their game and the console are two tab
     phone.on('pageerror', (e) => errors.push(e.message));
     await phone.goto(`${H.BASE}/player.html`);
     await phone.getByTestId('host-a-game').click();                  // from the join screen: host a game
+    await require('./setup-form').walkSetup(phone);   // (through Setup's three steps)
     await phone.getByRole('button', { name: /Create New Game/i }).click();
     await phone.waitForSelector('#game-screen');
     const room = (await phone.locator('#strip-room').textContent()).trim();

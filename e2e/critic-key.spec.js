@@ -4,6 +4,7 @@
 // The test server's critic is the fake one, which refuses exactly one key.
 const { test, expect } = require('@playwright/test');
 const H = require('./helpers');
+const SF = require('./setup-form');
 
 const REFUSED = 'sk-refuse-me';
 
@@ -14,6 +15,7 @@ test('Setup checks the AI critic key as it is entered: refused, then accepted, t
   host.on('pageerror', (e) => errors.push(e.message));
   try {
     await host.goto(`${H.BASE}/host.html`);
+    await SF.walkSetup(host); await SF.showTab(host, 'games');   // (through Setup's three steps, then back to the games)
     await host.getByTestId('setup-group-games').click();
     await host.locator('#setting-duel-app-draw_off').check();
     const key = host.locator('#setting-ai-critic-key'), status = host.getByTestId('ai-critic-key-status');
@@ -26,7 +28,7 @@ test('Setup checks the AI critic key as it is entered: refused, then accepted, t
     await key.blur();
     await expect(status).toContainText('refused that key');
     await expect(key).toHaveAttribute('aria-invalid', 'true');
-    await host.getByTestId('setup-group-chips').click();                       // (the group is closed: Create opens it again)
+    await SF.showTab(host, 'rules');                                           // (on another step: Create comes back to the games)
     await host.getByTestId('create-game').click();
     await expect(key).toBeFocused();
     await expect(host.locator('#setup-screen')).toBeVisible();
@@ -54,6 +56,7 @@ test('a refused key that was never checked is caught by Create itself; with no k
   const host = await ctx.newPage();
   try {
     await host.goto(`${H.BASE}/host.html`);
+    await SF.walkSetup(host); await SF.showTab(host, 'games');   // (through Setup's three steps, then back to the games)
     await host.getByTestId('setup-group-games').click();
     await host.locator('#setting-duel-app-draw_off').check();
     const key = host.locator('#setting-ai-critic-key');

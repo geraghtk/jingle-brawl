@@ -301,7 +301,7 @@ describe('the briefing for the knockout', () => {
         expect(l, l).not.toMatch(/—|\s–\s|\bTV\b/);
       }
       expect(lines.join(' ')).toContain('shared screen');
-      expect(lines.join(' ')).toMatch(/Tilt your phone to steer, or slide your thumb/);
+      expect(lines.join(' ')).toMatch(/Slide your thumb to steer, or tilt your phone/);
       expect(lines.join(' ')).toContain('Jump');
       expect(lines.join(' ')).toContain('takes the duel for their team');
       expect(lines.join(' ')).toContain('Party points');

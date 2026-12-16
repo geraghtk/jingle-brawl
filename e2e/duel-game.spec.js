@@ -2,6 +2,7 @@
 // (on the TV and every phone, landing on the same duel); an in-app game settles the duel itself.
 const { test, expect } = require('@playwright/test');
 const H = require('./helpers');
+const SF = require('./setup-form');
 
 const NAMES = ['Alice', 'Bob', 'Charlie'];
 
@@ -272,12 +273,13 @@ test('Setup, the games on phones: every one but AI Art Critic is ticked to begin
   const host = await ctx.newPage();
   try {
     await host.goto(`${H.BASE}/host.html`);
+    await SF.walkSetup(host); await SF.showTab(host, 'games');   // (through Setup's three steps, then back to the games)
     await host.getByTestId('setup-group-games').click();                  // the settings are in groups: this one holds the games
     const box = (id) => host.locator(`#setting-duel-app-${id}`);
     const ALL = ['whack_elf', 'sketch_off', 'pass_the_gremlin', 'reindeer_ring_toss', 'gift_conveyor', 'mecha_santa', 'elf_tower_wars', 'north_pole_snowboard_cross', 'nutcracker_knockout'];
     for (const id of ALL) await expect(box(id), id).toBeChecked();
     await expect(box('draw_off')).not.toBeChecked();                          // needs a judge set up: never automatic
-    await expect(host.getByTestId('setup-summary-games')).toContainText('6 in the room · 9 on your phones');
+    await expect(host.getByTestId('setup-summary-games')).toContainText('0 in the room · 9 on your phones');
     // grouped by who plays, so a first-time host can tell them apart
     await expect(host.locator('[data-kind="everyone"] input[type=checkbox]')).toHaveCount(4);
     await expect(host.locator('[data-kind="teams"] input[type=checkbox]')).toHaveCount(4);
@@ -310,14 +312,35 @@ test('Setup, the duels in the room: ticked from a list, and your own added, chan
   host.on('pageerror', (e) => errors.push(e.message));
   try {
     await host.goto(`${H.BASE}/host.html`);
+    await SF.walkSetup(host); await SF.showTab(host, 'games');   // (through Setup's three steps, then back to the games)
     await host.getByTestId('setup-group-games').click();
     const tick = (name) => host.locator(`[data-room-game="${name}"]`);
-    for (const name of ['Rock, Paper, Scissors', 'Thumb War', 'Staring Contest', 'Odds & Evens', 'Arm Wrestle', 'Rhyme Battle']) await expect(tick(name), name).toBeChecked();
-    for (const name of ['Tongue Twister', 'Dance-Off', 'Trivia Showdown', 'Paper Plane Throw']) await expect(tick(name), name).not.toBeChecked();
+    // none is ticked to begin with: a host picks their own. Each lot shows five, and "More" adds the rest to the list
+    for (const name of ['Rock, Paper, Scissors', 'Thumb War', 'Staring Contest', 'Odds & Evens', 'Arm Wrestle']) await expect(tick(name), name).not.toBeChecked();
+    await expect(tick('Dance-Off')).toHaveCount(0);
+    await host.getByTestId('room-more').click();
+    await expect(host.getByTestId('room-more')).toHaveText('Less');
+    for (const name of ['Rhyme Battle', 'Tongue Twister', 'Dance-Off', 'Trivia Showdown']) await expect(tick(name), name).not.toBeChecked();
+    await expect(tick('Paper Plane Throw')).not.toBeChecked();                // (with the things from around the house)
+    await expect(host.getByTestId('room-games-tested')).toContainText('Antler Ring Toss');   // (and the ones played with a thing that is bought)
     await expect(host.getByTestId('room-games')).toContainText('Pin the other thumb for a count of three.');   // each says how it is won
+    // and has a card that says how to play it; a thing it needs is on the card too
+    await host.getByTestId('room-game-how-thumb-war').click();
+    await expect(host.getByTestId('room-sheet')).toContainText('I declare a thumb war');
+    await expect(host.getByTestId('room-sheet')).toContainText('Hold their thumb down for a count of three.');
+    await host.getByTestId('room-sheet-close').click();
+    await expect(host.getByTestId('room-sheet')).toHaveCount(0);
+    await expect(tick('Thumb War')).not.toBeChecked();                        // (opening the card did not tick it)
+    await host.getByTestId('room-game-how-antler-ring-toss').click();
+    await expect(host.getByTestId('room-sheet')).toContainText('Inflatable antlers and rings');
+    await host.keyboard.press('Escape');
+    await expect(host.getByTestId('room-sheet')).toHaveCount(0);
     // only Thumb War and one of the extra ones tonight
-    for (const name of ['Rock, Paper, Scissors', 'Staring Contest', 'Odds & Evens', 'Arm Wrestle', 'Rhyme Battle']) await tick(name).uncheck();
+    await tick('Thumb War').check();
     await tick('Dance-Off').check();
+    await host.getByTestId('room-more').click();                              // ("Less": a ticked one stays in view)
+    await expect(tick('Dance-Off')).toBeVisible();
+    await expect(tick('Tongue Twister')).toHaveCount(0);
 
     // your own: a card, not a text box
     await host.getByTestId('room-game-add').click();
@@ -341,7 +364,7 @@ test('Setup, the duels in the room: ticked from a list, and your own added, chan
     await host.getByTestId('room-game-how').fill('The bigger half of the cracker wins');
     await host.getByTestId('room-game-call').check();
     await host.getByTestId('room-game-save').click();
-    await expect(host.getByTestId('room-games')).toContainText('The bigger half of the cracker wins');
+    await expect(host.getByTestId('room-games-own')).toContainText('The bigger half of the cracker wins');
     await host.getByTestId('room-game-add').click();
     await host.getByTestId('room-game-name').fill('Never Mind');
     await host.keyboard.press('Escape');
@@ -431,9 +454,9 @@ test('Setup, the game cards: a whole kind of game goes in or out in one press, a
   host.on('pageerror', (e) => errors.push(String(e)));
   try {
     await host.goto(`${H.BASE}/host.html`);
+    await SF.walkSetup(host); await SF.showTab(host, 'games');   // (through Setup's three steps, then back to the games)
     const box = (id) => host.locator(`#setting-duel-app-${id}`);
     await expect(host.locator('[data-testid^=preset-]')).toHaveCount(0);
-    await host.getByTestId('setup-open-all').click();
     await expect(host.locator('[data-game-card]')).toHaveCount(10);
     for (const card of await host.locator('[data-game-card]').all()) {
       await expect(card.locator('.gc-pic')).toHaveJSProperty('complete', true);

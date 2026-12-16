@@ -87,6 +87,10 @@ export interface GameDefinition<C = unknown, S = unknown, A = unknown> {
   /** A team one short always plays with its bot: its captain is not offered playing one short (runtime.ts: `arenaFill`).
    *  For a game that is not level between teams of different sizes. */
   alwaysFill?: boolean;
+  /** How far ahead `who` is right now: -1 (losing badly) to 1 (winning easily), 0 level. A bot that plays as the
+   *  people do uses it to keep a game close: it eases off when ahead and tries harder behind (core/bots.ts `botPlay`).
+   *  For a game where counting presses says little about who is winning. */
+  standing?(state: S, who: PlayerId): number;
   /** Its free-for-all gives every player a score, so it can settle a tied bid between any number (core/tiegame.ts). */
   ranksAll?: boolean;
   /** A prototype: not one of the registered games (`registered()` leaves it out, so Setup, the wheel, the duel lists and

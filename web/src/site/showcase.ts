@@ -24,6 +24,26 @@ export function revealSteps(doc: Document = document, IO: typeof IntersectionObs
   for (const a of arts) seen.observe(a);
 }
 
+/** How long the hero's picture holds before it changes to the next (the bidding reveal, then the games). */
+export const HERO_HOLD_MS = 5000;
+/** The hero's picture changes: the shared screen, the phone and the line under them move on together, round and
+ *  round. It holds while a pointer is over it or the page is hidden. Without JS the first picture simply stays. */
+export function heroShow(doc: Document = document, every: (fn: () => void, ms: number) => unknown = (fn, ms) => setInterval(fn, ms)): void {
+  const fig = doc.querySelector<HTMLElement>('.hm-show');
+  if (!fig) return;
+  const groups = ['.hm-tv', '.hm-phone', '.hm-cap'].map((s) => [...fig.querySelectorAll<HTMLElement>(`${s} .hm-slide`)]);
+  const n = Math.min(...groups.map((g) => g.length));
+  if (n < 2) return;
+  let at = 0, held = false;
+  fig.addEventListener('pointerenter', () => { held = true; });
+  fig.addEventListener('pointerleave', () => { held = false; });
+  every(() => {
+    if (held || doc.hidden) return;
+    at = (at + 1) % n;
+    for (const g of groups) g.forEach((el, k) => { el.classList.toggle('is-on', k === at); if (k === at) el.removeAttribute('aria-hidden'); else el.setAttribute('aria-hidden', 'true'); });
+  }, HERO_HOLD_MS);
+}
+
 type Observer = new (cb: IntersectionObserverCallback, opts?: IntersectionObserverInit) => Pick<IntersectionObserver, 'observe'>;
 
 /** The top bar is tall with the full logo while the page is at its top, and slim (.hm-small: the small mark and

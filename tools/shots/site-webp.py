@@ -1,4 +1,5 @@
-# The landing page uses tv-reveal, phone-bid, wheel-rim and game-ringtoss. It no longer shows
+# The landing page uses tv-reveal, phone-bid, wheel-rim and game-ringtoss, and the hero's three games (JOBS below:
+# hero-tv-* and hero-phone-*, whole frames, from site-shots.mjs --only lab). It no longer shows
 # tv-wheel, tv-ringtoss, tv-knockout or tv-mecha (its game cards are sticker tiles): do not add those to web/public/site.
 """The landing page's pictures: crops and shrinks the PNGs tools/shots/site-shots.mjs made into
 web/public/site/*.webp.
@@ -20,6 +21,12 @@ JOBS = [
     # (source, out, crop or None, width)
     ('tv-reveal.png', 'tv-reveal.webp', None, 1280),
     ('phone-bid.png', 'phone-bid.webp', None, 780),
+    ('north_pole_snowboard_cross-tv-12.png', 'hero-tv-snowcross.webp', None, 1280),
+    ('north_pole_snowboard_cross-phone-12.png', 'hero-phone-snowcross.webp', None, 780),
+    ('mecha_santa-tv-6.png', 'hero-tv-mecha.webp', None, 1280),
+    ('mecha_santa-phone-6.png', 'hero-phone-mecha.webp', None, 780),
+    ('elf_tower_wars-tv-50.png', 'hero-tv-towers.webp', None, 1280),
+    ('elf_tower_wars-phone-50.png', 'hero-phone-towers.webp', None, 780),
     ('reindeer_ring_toss-tv-16.png', 'tv-ringtoss.webp', LAB, 1280),
     ('wheel-5.png', 'tv-wheel.webp', None, 1280),   # the duel wheel landed on the host's own list (site-shots.mjs main)
     ('nutcracker_knockout-tv-12.png', 'tv-knockout.webp', LAB, 1280),

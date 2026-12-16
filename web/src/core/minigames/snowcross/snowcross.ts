@@ -124,7 +124,7 @@ export function handSteer(race: Race, i: number, c: Course, p: SlopeParams, skil
 
 export const snowcross: GameDefinition<SnowcrossConfig, SnowcrossState, SnowcrossAction> = {
   id: SNOWCROSS_ID, version: '1', label: 'North Pole Snowboard Cross', emoji: '🏂',
-  rules: 'Race down the hill on the shared screen. Tilt your phone to steer (or slide your thumb): lean a little to carve, and lean too far and the board skids and slows. Press Jump right at the lip of a jump to fly higher and further. As a duel, the two duellists race and the first over the line wins. As a team knockout, everyone rides for one of the duellists: heat by heat the fastest go through, and the team of the rider who wins the final takes the duel. Gold, silver and bronze earn Party points.',
+  rules: 'Race down the hill on the shared screen. Slide your thumb to steer (or tilt your phone): lean a little to carve, and lean too far and the board skids and slows. Press Jump right at the lip of a jump to fly higher and further. As a duel, the two duellists race and the first over the line wins. As a team knockout, everyone rides for one of the duellists: heat by heat the fastest go through, and the team of the rider who wins the final takes the duel. Gold, silver and bronze earn Party points.',
   categories: ['real_time_action', 'physical_coordination', 'cross_device', 'team_based'],
   supportedModes: ['captain_teams', 'direct_duel'],
   maxPlayers: MAX_ENTRANTS,

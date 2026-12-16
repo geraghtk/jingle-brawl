@@ -9,6 +9,8 @@
 // `npm run analyze:game` prints them for any game. A game's own measures live in its own file beside this
 // (`gremlin-sim.ts`, `mecha-sim.ts`, `towerproto-sim.ts`), which plays it here with a way of playing
 // (`choose`) and a `watch` on every change.
+import { BOT_TICK_MS, botMove } from '../core/bots';
+import type { BotMind } from '../core/bots';
 import { rng as makeRng } from '../core/rng';
 import type { Rng } from '../core/rng';
 import { apply, NOW, table } from '../core/testkit';
@@ -117,12 +119,15 @@ const personOf = (o: SimOptions, seat: number, id: PlayerId, team: 0 | 1 | null,
 export function playArena(game: Game, o: {
   ids: PlayerId[]; people: Record<PlayerId, Person>; teamOf: (id: PlayerId) => 0 | 1 | null; rng: Rng; who: Rng;
   choose?: SimOptions['choose']; watch?: SimOptions['watch']; note?: (now: number, plan: { events?: { text: string }[] }) => void; maxMs?: number;
+  /** Seats the room itself plays (a short team's bot): each looks every `BOT_TICK_MS`, as the room server has it (core/bots.ts `botMove`). */
+  bots?: PlayerId[];
 }): { game: Game; now: number; presses: Record<PlayerId, number>; refused: number; fumbles: number } {
   let g = game;
   const r = o.rng, who = o.who, { ids, people, teamOf } = o, note = o.note ?? (() => {});
   const ctx = (now: number) => ({ now, rng: r });
   const pressAt: Record<PlayerId, number> = {}, awayUntil: Record<PlayerId, number> = {}, presses: Record<PlayerId, number> = Object.fromEntries(ids.map((id) => [id, 0]));
   let refused = 0, fumbles = 0, now = NOW;
+  const mind: BotMind = {};
   const STEP = 100, maxMs = o.maxMs ?? 600_000;
   for (; now < NOW + maxMs && !arenaOf(g)!.result; now += STEP) {
     // phones that drop out and come back
@@ -162,6 +167,12 @@ export function playArena(game: Game, o: {
       const was = g;
       g = apply(g, plan);
       o.watch?.({ at: now, who: id, action, before: arenaOf(was)!.state, after: arenaOf(g)!.state });
+    }
+    if (o.bots?.length && (now - NOW) % BOT_TICK_MS < STEP && !arenaOf(g)!.result) {
+      for (const id of o.bots) {
+        const plan = botMove(g, id, { now, rng: makeRng(Math.floor(who() * 2 ** 31) || 1) }, mind);
+        if (plan && !plan.error) { note(now, plan); g = apply(g, plan); }
+      }
     }
   }
   return { game: g, now, presses, refused, fumbles };

@@ -34,7 +34,7 @@ function Entry() {
   return <main className="practice-card"><img className="duel-art" src="/site/game-knockout.webp" alt="" />
     <h1>Try a Duel</h1><p>A practice duel against bots, no party needed. You need two screens: one to watch, and your phone to play on.</p>
     <ol className="practice-steps">
-      <li><b>Start on the shared screen.</b> Open {location.host}/duel.html on a laptop, a monitor, or a TV on an HDMI cable. Casting shows the picture late. <a href="/play-anywhere.html#room">Which screens work</a></li>
+      <li><b>Start on the shared screen.</b> Open {location.host}/duel.html on a laptop, a monitor, or a TV on an HDMI cable. Casting shows the picture with a delay. <a href="/play-anywhere.html#room">Which screens work</a></li>
       <li><b>Press “This is the shared screen”.</b> A code comes up.</li>
       <li><b>Scan the code with your phone.</b> Your phone becomes the controller.</li>
       <li><b>Pick a game and press Start.</b> Watch the shared screen, play on your phone.</li>

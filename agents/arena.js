@@ -94,6 +94,7 @@ class Arena {
     await this.host.goto(`${H.BASE}/host.html`);
     // The referee calls duels once the agents have voted, so no vote window (unless asked)
     await H.fillSetup(this.host, { 'vote-window': '0', ...this.settings }, ['vote-window', 'duel-pick']);
+    for (const step of ['where', 'games', 'rules']) { const t = this.host.getByTestId(`setup-tab-${step}`); if (await t.count()) await t.click(); }   // (Setup's three steps, in order: the game can be made once the last is seen)
     await this.host.getByRole('button', { name: /Create New Game/i }).click();
     await this.host.waitForSelector('#game-screen', { state: 'visible' });
     this.room = (await this.host.locator('#room-code-display').textContent()).trim();

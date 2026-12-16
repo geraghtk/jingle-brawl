@@ -11,7 +11,7 @@ const SITE = 'https://yuleduel.com';
 const PUBLIC: Record<string, string> = {
   'web/index.html': '/', 'web/public/rules.html': '/rules.html', 'web/public/quick-reference.html': '/quick-reference.html',
   'web/public/play-anywhere.html': '/play-anywhere.html', 'web/player.html': '/join', 'web/contact.html': '/contact.html',
-  'web/public/privacy.html': '/privacy.html', 'web/public/terms.html': '/terms.html',
+  'web/public/privacy.html': '/privacy.html', 'web/public/terms.html': '/terms.html', 'web/public/watch.html': '/watch.html',
 };
 
 describe('the site can be found', () => {

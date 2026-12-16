@@ -4,6 +4,7 @@ const out = process.argv[2], base = 'http://localhost:5173';
 const b = await chromium.launch();
 const host = await (await b.newContext({ viewport: { width: 1440, height: 900 } })).newPage();
 await host.goto(`${base}/host.html`);
+for (const step of ['where', 'games', 'rules']) { const t = host.getByTestId(`setup-tab-${step}`); if (await t.count()) await t.click(); }   // (Setup's three steps, in order: the game can be made once the last is seen)
 await host.getByRole('button', { name: /Create New Game/i }).click();
 await host.waitForSelector('#game-screen');
 const room = (await host.locator('#room-code-display').textContent()).trim();

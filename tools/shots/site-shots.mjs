@@ -110,6 +110,8 @@ async function lab(gameId) {
   await tv.goto(`${BASE}/tv.html?room=${room}&mascots=0`);
   const phone = await joinPhone(room, 'Holly', 0, 2);
   await host.locator('#lobby-roster-list .roster-row').first().waitFor();
+  // (the picture is of a game at a party: without the Game Lab's "practice" tag or the browser's full-screen button)
+  await tv.addStyleTag({ content: '.arena-full-btn, .arena-full-title small { display: none !important; }' });
   await host.getByTestId('lab-open').click();
   const bots = gameId === 'nutcracker_knockout' ? 1 : 5;   // (a game for two: the Lab wants exactly two players)
   for (let i = 0; i < bots; i++) { await host.getByTestId('lab-add-bot').click(); await host.waitForTimeout(250); }
@@ -128,7 +130,7 @@ async function lab(gameId) {
     await phone.getByTestId('briefing-ready').or(phone.getByTestId('party-ready-btn')).first().click().catch(() => {});
     await brief.first().waitFor({ state: 'detached', timeout: 15000 }).catch(() => {});
   }
-  const at = { reindeer_ring_toss: [8, 16], nutcracker_knockout: [5, 12], mecha_santa: [6, 14], pass_the_gremlin: [5, 12], elf_tower_wars: [6, 30], gift_conveyor: [10, 20] }[gameId] || [6, 14];
+  const at = { reindeer_ring_toss: [8, 16], nutcracker_knockout: [5, 12], mecha_santa: [6, 14, 22], pass_the_gremlin: [5, 12], elf_tower_wars: [22, 36, 50], gift_conveyor: [10, 20], north_pole_snowboard_cross: [12, 20, 28, 36] }[gameId] || [6, 14];
   const t0 = Date.now();
   // Knockout and Ring Toss: the phone does something, so the TV is not two robots standing still
   let busy = true;

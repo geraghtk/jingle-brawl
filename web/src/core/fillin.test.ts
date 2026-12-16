@@ -1,9 +1,9 @@
 // Uneven teams: the short team's captain chooses, while the instructions are up, between a bot to make up the
 // numbers and playing one short. The bot is in that game only: never a player at the table.
 import { describe, expect, it } from 'vitest';
-import { botMove, botsBusy, FILL_IN_SKILL, fillInId, matched, playsAt, roomPlayed } from './bots';
+import { BOT_MATCH, BOT_PERSON, botMove, botPlay, botsBusy, FILL_IN_SKILL, fillInId, matched, playsAt, roomPlayed } from './bots';
 import * as G from './duelgame';
-import { arenaBegin, arenaDeadline, arenaForReal, arenaOf, startArena } from './minigames/runtime';
+import { arenaBegin, arenaDeadline, arenaForReal, arenaOf, arenaOffers, startArena } from './minigames/runtime';
 import { Tx } from './tx';
 import { projectGame } from './projection';
 import { rng } from './rng';
@@ -53,6 +53,42 @@ describe('a bot for the short team', () => {
     expect(offers(g, cap, NOW)).toEqual([{ type: 'arena_ready' }]);
     expect(press(g, cap, { type: 'arena_fill', bot: false }).error).toBeTruthy();
     expect(sizes(g)).toEqual([3, 3]);
+  });
+
+  it('a bot that keeps the people\'s pace chooses as a middling adult does, however quick or slow the table is', () => {
+    const g0 = teamDuel(5), a0 = arenaOf(g0)!, bot = a0.fill!.bot!.id;
+    const people = a0.participants.filter((p) => p !== bot);
+    const withPresses = (theirs: number, own: number) => ({ ...g0, arena: { ...a0, lifecycle: 'active' as const, pressed: { ...Object.fromEntries(people.map((p) => [p, theirs])), [bot]: own } } });
+    const behind = withPresses(40, 4), ahead = withPresses(10, 40), level = withPresses(20, 20);
+    expect(matched(behind, bot)).toBe(1);                                   // far behind the people: as quick as it gets,
+    expect(botPlay(behind, bot)).toMatchObject({ pace: BOT_MATCH.paceCap, choice: BOT_MATCH.choice });   // but no quicker than the cap, and no expert
+    expect(matched(ahead, bot)).toBe(0);                                    // far ahead: it slows right down,
+    expect(botPlay(ahead, bot)).toMatchObject({ pace: 0, choice: BOT_MATCH.choice });                     // and does not turn into a beginner
+    expect(botPlay(level, bot)).toMatchObject({ pace: 0.5, choice: 0.5, matched: true });
+    // a practice bot whose level the host set is that level in both
+    const lab = { ...table(3), botSkill: 5, players: { ...table(3).players, p3: { ...table(3).players!.p3, isBot: true } } };
+    expect(botPlay(lab, 'p3')).toMatchObject({ pace: 1, choice: 1, matched: false });
+  });
+
+  it('in Mecha Santa a bot that plays as the people do has a person\'s hands: its press never lands at once, and some never land', () => {
+    const g1 = teamDuel(5, 'mecha_santa', { readyCheck: false }), a1 = arenaOf(g1)!, bot = a1.fill!.bot!.id;
+    expect(a1.lifecycle).toBe('active');
+    // (the bot is given the first leg, so it has something to press from the first moment)
+    type Crewed = { teams: { members: string[]; crew: string[][] }[] };
+    const st = a1.state as Crewed;
+    const teams = st.teams.map((t) => (t.members.includes(bot) ? { ...t, crew: t.crew.map((c, k) => (k === 0 ? [bot] : c.filter((x) => x !== bot))) } : t));
+    const g: Game = { ...g1, arena: { ...a1, state: { ...st, teams } } };
+    expect(arenaOffers(g, bot, NOW + 150, rng(1), 0.5).length).toBeGreaterThan(0);
+    // forty bots without a memory and forty with: without one, some press on their very first looks; with one, a
+    // bot first notices, and its press lands a reaction later at the soonest
+    const soonest = BOT_PERSON.react * (1 - BOT_PERSON.spread / 2);
+    const first = (seed: number, mind?: Record<string, { due?: number; away?: number }>) => {
+      for (let i = 1; i <= 200; i++) if (botMove(g, bot, { now: NOW + i * 150, rng: rng(seed * 1000 + i) }, mind)) return i * 150;
+      return Infinity;
+    };
+    const seeds = Array.from({ length: 40 }, (_, k) => k + 1);
+    expect(Math.min(...seeds.map((k) => first(k)))).toBeLessThan(soonest);
+    expect(Math.min(...seeds.map((k) => first(k, {})))).toBeGreaterThanOrEqual(soonest);
   });
 
   it('even teams: no bot, and nothing to choose', () => {

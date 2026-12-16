@@ -899,6 +899,7 @@ test.describe('Regressions (2026-10 review)', () => {
     const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
     const host = await ctx.newPage();
     await host.goto(`${H.BASE}/host.html?mascots=0`);
+    await require('./setup-form').walkSetup(host);   // (through Setup's three steps)
     await host.getByRole('button', { name: /Create New Game/i }).click();
     await host.waitForSelector('#game-screen', { state: 'visible' });
     const roomCode = (await host.locator('#room-code-display').textContent()).trim();

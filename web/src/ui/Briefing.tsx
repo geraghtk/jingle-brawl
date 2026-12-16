@@ -55,7 +55,7 @@ export const HOW_TO: Record<string, string[]> = {
   ],
   // the race of two; the team knockout's lines come from its plan (ui/snowcross/phonewords.ts `knockoutHowTo`)
   north_pole_snowboard_cross: [
-    'Race down the hill on the shared screen: tilt your phone to steer, or slide your thumb.',
+    'Race down the hill on the shared screen: slide your thumb to steer, or tilt your phone.',
     'Lean into the turns. Lean too far and the board skids and slows.',
     'Press Jump right at the lip of a jump to fly higher and further.',
   ],

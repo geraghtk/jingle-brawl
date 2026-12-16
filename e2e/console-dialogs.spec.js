@@ -3,6 +3,7 @@
 // alert box, and the setup screen keeps its settings in groups with Create always in reach.
 const { test, expect } = require('@playwright/test');
 const H = require('./helpers');
+const SF = require('./setup-form');
 
 const NAMES = ['Alice', 'Bob', 'Charlie'];
 
@@ -162,8 +163,9 @@ test.describe('Setup: the settings in groups', () => {
       const host = await ctx.newPage();
       try {
         await host.goto(`${H.BASE}/host.html`);
+        await SF.walkSetup(host);                                   // (through Setup's three steps, to the house rules)
         const create = host.getByTestId('create-game');
-        const groups = ['games', 'duels', 'chips', 'winnings'];
+        const groups = ['duels', 'chips', 'winnings'];               // (the games are a step of their own, always open)
         await expect(create).toBeInViewport({ ratio: 1 });
         for (const g of groups) {
           await expect(host.getByTestId(`setup-group-${g}`)).toHaveAttribute('aria-expanded', 'false');
@@ -186,7 +188,7 @@ test.describe('Setup: the settings in groups', () => {
         for (const g of groups) {
           await host.getByTestId(`setup-group-${g}`).click();
           await expect(host.getByTestId(`setup-group-${g}`)).toHaveAttribute('aria-expanded', 'true');
-          await expect(host.locator('.sg.open')).toHaveCount(1);
+          await expect(host.locator('#setup-panel-rules .sg.open')).toHaveCount(1);   // (the games' own step is always open: not one of these)
           await host.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
           await expect(create).toBeInViewport({ ratio: 1 });
           await host.evaluate(() => window.scrollTo(0, 0));
@@ -200,8 +202,11 @@ test.describe('Setup: the settings in groups', () => {
           'max-payout', 'tax-threshold', 'loser-dividend', 'ready-check', 'practice-round', 'pace', 'party-prize',
           'duel-app-whack_elf', 'duel-app-sketch_off', 'duel-app-draw_off', 'duel-app-pass_the_gremlin', 'duel-app-reindeer_ring_toss', 'duel-app-gift_conveyor',
           'duel-app-nutcracker_knockout', 'duel-app-mecha_santa', 'duel-app-elf_tower_wars']) {
-          await expect(host.locator(`#setting-${id}`), id).toBeVisible();
+          const el = host.locator(`#setting-${id}`);
+          await SF.showTab(host, await el.evaluate((e) => (e.closest('[role=tabpanel]')?.id || '').replace('setup-panel-', '')));   // (the games' settings are on the games' step)
+          await expect(el, id).toBeVisible();
         }
+        await SF.showTab(host, 'games');
         await host.locator('#setting-duel-app-pass_the_gremlin').check();
         await expect(host.locator('#setting-gremlin-challenges')).toBeVisible();
         await host.locator('#setting-duel-app-draw_off').check();
@@ -211,6 +216,8 @@ test.describe('Setup: the settings in groups', () => {
         const rows = host.locator('.sg-game:not(.sg-idea)');
         // (an idea for a room game has a second line, what you need in the house: still short)
         const ideas = host.locator('.sg-game.sg-idea');
+        expect(await ideas.count()).toBe(5);                             // (four from around the house and one party tested, until "More")
+        await host.getByTestId('room-more').click(); await host.getByTestId('room-ideas').click();
         expect(await ideas.count()).toBeGreaterThan(10);
         for (let i = 0; i < await ideas.count(); i++) expect((await ideas.nth(i).boundingBox()).height).toBeLessThanOrEqual(size.width > 600 ? 64 : 128);   // (on a phone its two lines each wrap once)
         for (let i = 0; i < await rows.count(); i++) expect((await rows.nth(i).boundingBox()).height).toBeLessThanOrEqual(size.width > 600 ? 46 : 76);
@@ -233,6 +240,7 @@ test.describe('Setup: the settings in groups', () => {
     const host = await ctx.newPage();
     try {
       await host.goto(`${H.BASE}/host.html`);
+      await SF.walkSetup(host); await SF.showTab(host, 'games');   // (through Setup's three steps, then back to the games)
       await host.getByTestId('create-game').click();
       await host.waitForSelector('#game-screen', { state: 'visible' });
       const room = (await host.locator('#room-code-display').textContent()).trim();
@@ -242,9 +250,9 @@ test.describe('Setup: the settings in groups', () => {
         readyCheck: true, practiceRound: true, pace: 'normal', duelPick: 'defender', taxThreshold: 2, baseCost: 1,
         partyPrize: 'points_chips',
       });
-      // every game on phones but AI Art Critic, the six room duels, and no setting of its own for a tie
+      // every game on phones but AI Art Critic, no room duel (a host ticks their own), and no setting of its own for a tie
       expect([...s.duelAppGames].sort()).toEqual(['elf_tower_wars', 'gift_conveyor', 'mecha_santa', 'north_pole_snowboard_cross', 'nutcracker_knockout', 'pass_the_gremlin', 'reindeer_ring_toss', 'sketch_off', 'whack_elf']);
-      expect(s.duelGames.split('\n')).toHaveLength(6);
+      expect(s.duelGames).toBe('');
       expect(s.tiebreakerMethod).toBeUndefined();
       expect(s.startingChips ?? null).toBeNull();
       expect(!!s.publicChips).toBe(false);
@@ -261,11 +269,13 @@ test('"We\'re playing on a video call" asks how everyone sees the shared screen,
   host.on('pageerror', (e) => errors.push(e.message));
   try {
     await host.goto(`${H.BASE}/host.html`);
+    await SF.walkSetup(host); await SF.showTab(host, 'games');   // (through Setup's three steps, then back to the games)
     await host.getByTestId('setup-group-games').click();
     const box = (id) => host.locator(`#setting-duel-app-${id}`);
     const LIVE = ['reindeer_ring_toss', 'mecha_santa', 'elf_tower_wars', 'north_pole_snowboard_cross', 'nutcracker_knockout'];   // played by watching the shared screen
     const PHONE = ['whack_elf', 'sketch_off', 'pass_the_gremlin', 'gift_conveyor'];
     await expect(host.getByTestId('remote-screens')).toHaveCount(0);                      // the question only comes with the switch
+    await SF.showTab(host, 'where');                                           // (where the party is: the first step)
     await host.getByTestId('remote-switch').check();
     // first answer (the careful one): one person shares their screen through the call
     await expect(host.locator('#setting-remote-shared')).toBeChecked();

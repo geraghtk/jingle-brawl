@@ -5,11 +5,12 @@
 // It also shows the one-time notice about what this device keeps (site/notice.ts).
 import { cleanCode, CODE_LEN } from '../core/roomcode';
 import { showNotice } from './notice';
-import { brandBar, revealSteps } from './showcase';
+import { brandBar, heroShow, revealSteps } from './showcase';
 
 showNotice();
 revealSteps();
 brandBar();
+heroShow();
 
 const form = document.querySelector<HTMLFormElement>('#join-form');
 const input = document.querySelector<HTMLInputElement>('#join-code');

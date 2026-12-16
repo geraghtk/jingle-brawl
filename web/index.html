@@ -40,6 +40,7 @@
             <a href="#games">The games</a>
             <a href="#anywhere">Play anywhere</a>
             <a href="/rules.html">Rules</a>
+            <a href="/watch.html">Watch</a>
             <a class="hm-bar-join" href="#join-form">Join</a>
             <a class="pg-join hm-bar-host" href="/host.html">Host a game</a>
         </nav>
@@ -61,7 +62,6 @@
             <div class="hm-actions">
                 <div class="hm-host-row">
                     <a class="btn btn-primary hm-host" href="/host.html"><img src="/art/icons/crown.webp" alt="" width="160" height="160">Host a game</a>
-                    <a class="btn hm-try" href="/duel.html">Try a Duel</a>
                     <p class="hm-free">Nothing to install.</p>
                 </div>
                 <form class="hm-join" id="join-form" action="/join" method="get" novalidate>
@@ -78,13 +78,25 @@
             <div class="hm-device">
                 <div class="hm-stage" aria-hidden="true"><span class="hm-corner red">Red corner</span><span class="hm-corner green">Green corner</span></div>
                 <div class="hm-tv">
-                    <img src="/site/tv-reveal.webp" alt="The shared screen during a turn: the bids on the light-up llama slippers are revealed, Holly's 3 chips on top" width="1280" height="720" fetchpriority="high">
+                    <img class="hm-slide is-on" src="/site/tv-reveal.webp" alt="The shared screen during a turn: the bids on the light-up llama slippers are revealed, Holly's 3 chips on top" width="1280" height="720" fetchpriority="high">
+                    <img class="hm-slide" src="/site/hero-tv-snowcross.webp" alt="The shared screen in North Pole Snowboard Cross: three riders drop out of the start gate" width="1280" height="720" loading="lazy" decoding="async" aria-hidden="true">
+                    <img class="hm-slide" src="/site/hero-tv-mecha.webp" alt="The shared screen in Mecha Santa Mayhem: one robot Santa vaults a chimney while the other marches up to it" width="1280" height="720" loading="lazy" decoding="async" aria-hidden="true">
+                    <img class="hm-slide" src="/site/hero-tv-towers.webp" alt="The shared screen in Elf Tower Wars: wind-up toys march down a village street between the elves' towers" width="1280" height="720" loading="lazy" decoding="async" aria-hidden="true">
                 </div>
                 <div class="hm-phone">
-                    <img src="/site/phone-bid.webp" alt="Holly's phone: a sealed bid of 3 chips on the llama slippers" width="390" height="844">
+                    <img class="hm-slide is-on" src="/site/phone-bid.webp" alt="Holly's phone: a sealed bid of 3 chips on the llama slippers" width="390" height="844">
+                    <img class="hm-slide" src="/site/hero-phone-snowcross.webp" alt="Holly's phone in the race: a bar to slide for steering and a big Jump button" width="390" height="844" loading="lazy" decoding="async" aria-hidden="true">
+                    <img class="hm-slide" src="/site/hero-phone-mecha.webp" alt="Holly's phone in Mecha Santa Mayhem: Step, Jump, Smash and Grab buttons" width="390" height="844" loading="lazy" decoding="async" aria-hidden="true">
+                    <img class="hm-slide" src="/site/hero-phone-towers.webp" alt="Holly's phone in Elf Tower Wars: hop, launcher, Big One, send and level up buttons" width="390" height="844" loading="lazy" decoding="async" aria-hidden="true">
                 </div>
             </div>
-            <figcaption class="hm-cap"><span class="hm-scrawl">Poker face on.</span> The drama is on the shared screen. The scheming is on your device.</figcaption>
+            <figcaption class="hm-cap">
+                <span class="hm-slide is-on"><span class="hm-scrawl">Poker face on.</span> The drama is on the shared screen. The scheming is on your device.</span>
+                <span class="hm-slide" aria-hidden="true"><span class="hm-scrawl">North Pole Snowboard Cross.</span> Race down the hill on the shared screen. Steer from your phone.</span>
+                <span class="hm-slide" aria-hidden="true"><span class="hm-scrawl">Mecha Santa Mayhem.</span> One robot Santa, a whole team driving: a leg each, the balance and the arms.</span>
+                <span class="hm-slide" aria-hidden="true"><span class="hm-scrawl">Elf Tower Wars.</span> Your elf throws by itself. You pick the launcher and send the toys.</span>
+            </figcaption>
+            <p class="hm-try-row"><a class="btn hm-try" href="/duel.html">Try a Duel</a><span>Find out how bad you are before anyone is watching.</span></p>
         </figure>
     </div>
 </section>
@@ -95,6 +107,7 @@
         <li><img src="/art/icons/phone.webp" alt="" width="160" height="160"><div><b>No app, no account</b><span>Scan the code with a phone or tablet, pick an avatar, play.</span></div></li>
         <li><img src="/art/icons/crown.webp" alt="" width="160" height="160"><div><b>The host plays too</b><span>The game keeps the score and manages the turns.</span></div></li>
         <li><img src="/art/icons/gift.webp" alt="" width="160" height="160"><div><b>Real gifts. Real grudges.</b><span>Everyone brings one wrapped. Nobody's is safe.</span></div></li>
+        <li class="hm-fact-film"><a class="hm-play" href="/watch.html" data-testid="hero-play"><i aria-hidden="true"></i><div><b>See it in action</b><span>The whole game in a minute and a half.</span></div></a></li>
     </ul>
 </section>
 
@@ -105,6 +118,11 @@
             <h2 id="how-h">How a YuleDuel plays</h2>
             <p class="hm-sub">One screen everyone can see, and a phone or tablet in every hand. Unwrap, bid, duel, repeat, until every gift has a home.</p>
         </div>
+        <a class="hm-setup" href="/play-anywhere.html#room" data-testid="setup-link">
+            <img src="/art/icons/screen.webp" alt="" width="160" height="160" loading="lazy">
+            <span><b>Before the party: set up the shared screen</b>A TV on a cable, a laptop or a big tablet all do the job. Here is how.</span>
+            <i aria-hidden="true">Set it up</i>
+        </a>
         <ol class="hm-steps">
             <li class="hm-step s-join">
                 <span class="hm-n" aria-hidden="true">1</span>
@@ -363,6 +381,7 @@
         </div>
         <div class="hm-close-actions">
             <a class="btn btn-primary" href="/host.html">Host a game</a>
+            <a class="btn hm-ghost" href="/watch.html">Watch how it plays</a>
             <a class="btn hm-ghost" href="/rules.html">Read the rules</a>
         </div>
     </div>

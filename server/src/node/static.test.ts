@@ -143,3 +143,36 @@ describe('static compression and caching', () => {
     expect((await get(port, '/fonts/v1/f.woff2')).headers['content-type']).toBe('font/woff2');
   });
 });
+
+describe('a part of a file', () => {
+  const FILM = Buffer.from(Array.from({ length: 1000 }, (_, i) => i % 251));
+  it('a film is video/mp4, says it takes ranges, and comes whole when no part is asked for', async () => {
+    const port = await boot(site({ 'index.html': BIG, 'site/film.mp4': FILM }));
+    const all = await get(port, '/site/film.mp4');
+    expect(all.status).toBe(200);
+    expect(all.headers['content-type']).toBe('video/mp4');
+    expect(all.headers['accept-ranges']).toBe('bytes');
+    expect(all.body.equals(FILM)).toBe(true);
+  });
+  it('Range: the bytes asked for, 206 with Content-Range; an open end, and the last so many', async () => {
+    const port = await boot(site({ 'index.html': BIG, 'site/film.mp4': FILM }));
+    const mid = await get(port, '/site/film.mp4', { Range: 'bytes=100-199' });
+    expect(mid.status).toBe(206);
+    expect(mid.headers['content-range']).toBe('bytes 100-199/1000');
+    expect(mid.body.equals(FILM.subarray(100, 200))).toBe(true);
+    const open = await get(port, '/site/film.mp4', { Range: 'bytes=990-' });
+    expect(open.headers['content-range']).toBe('bytes 990-999/1000');
+    expect(open.body.equals(FILM.subarray(990))).toBe(true);
+    const tail = await get(port, '/site/film.mp4', { Range: 'bytes=-10' });
+    expect(tail.body.equals(FILM.subarray(990))).toBe(true);
+    const past = await get(port, '/site/film.mp4', { Range: 'bytes=0-5000' });                 // (past the end: to the end)
+    expect(past.headers['content-range']).toBe('bytes 0-999/1000');
+  });
+  it('a part that is not there is 416; a range it cannot read is the whole file', async () => {
+    const port = await boot(site({ 'index.html': BIG, 'site/film.mp4': FILM }));
+    const beyond = await get(port, '/site/film.mp4', { Range: 'bytes=2000-' });
+    expect(beyond.status).toBe(416);
+    expect(beyond.headers['content-range']).toBe('bytes */1000');
+    expect((await get(port, '/site/film.mp4', { Range: 'lines=1-2' })).status).toBe(200);
+  });
+});

@@ -7,8 +7,8 @@ four events in a winter-games competition for two teams; the other three events 
 
 ## What it is
 
-Riders race one course down a hill on the shared screen. Each steers from a phone by tilting it, or by sliding
-a thumb where tilt cannot be had, and presses Jump at the lip of a jump. It has two forms:
+Riders race one course down a hill on the shared screen. Each steers from a phone by sliding a thumb, or by
+tilting it if they choose to, and presses Jump at the lip of a jump. It has two forms:
 
 - **The duel** (`direct_duel`): the two duelists ride one race. First over the line wins; the other has 8 s to
   finish; a race nobody finishes is called at a long stop (150 s) for whoever is further down.
@@ -152,8 +152,8 @@ heat on deck, a result after each heat, and a card on every phone that says wher
   `web/src/ui/tilt.ts`; where the page is not secure, there is no sensor, permission is refused or nothing
   arrives, the gauge becomes a slider and says why. Arrow keys and Space work on a laptop.
 - Before the start, in the briefing on a rider's phone: `web/src/ui/snowcross/Wardrobe.tsx`: who they ride as (six
-  kinds, built in `web/src/ui/snowcross/riders.ts`), a jacket or scarf colour, a board, and tilt or slider. The
-  choice lives in the page only. The board is always the side's colour.
+  kinds, built in `web/src/ui/snowcross/riders.ts`), a jacket or scarf colour, a board, and slider or tilt. Every phone starts on
+  the slider (it works on any phone with nothing to switch on); tilt is a choice. The choice lives in the page only. The board is always the side's colour.
 - The riders and the wardrobe are Blender models (`web/public/art/snowcross/`: one GLB per kind, and
   `wardrobe.glb` with `wardrobe.json`, where each piece sits on each kind). Each is made by a script in
   `tools/art/snowcross/v2/` from a ComfyUI reference; `wardrobe_fit.py` places the pieces and `wardrobe_check.py`

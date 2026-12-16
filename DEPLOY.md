@@ -88,6 +88,8 @@ split a party across two servers).
   debug and metrics paths are disallowed; the host and TV pages are also `noindex`).
 - An unknown path asked for by a browser (it accepts `text/html`, and is not under `/api`, `/ws`,
   `/debug`, `/assets`) gets `404.html` with status 404; anything else gets the JSON 404.
+- `/watch.html` plays the walkthrough film (`web/public/site/walkthrough.mp4`, made by `tools/video/walkthrough.mjs`).
+  A file can be asked for in parts (`Range: bytes=`, answered `206`): a phone will not play a film otherwise.
 - Text files (html, css, js, json, svg, webmanifest, txt) are sent gzip or brotli when the client asks,
   compressed once per file version and kept in memory; images and fonts are sent as they are.
 - Cache: `/assets/*` (hashed) and `/fonts/v1/*` a year, immutable (a changed font goes in `v2/`);

@@ -15,6 +15,7 @@ const watch = (page, who) => { page.on('pageerror', (e) => errors.push(`${who}: 
 const host = await (await quiet(await browser.newContext({ viewport: { width: 1440, height: 900 } }))).newPage();
 watch(host, 'host');
 await host.goto(`${base}/host.html`);
+for (const step of ['where', 'games', 'rules']) { const t = host.getByTestId(`setup-tab-${step}`); if (await t.count()) await t.click(); }   // (Setup's three steps, in order: the game can be made once the last is seen)
 await host.getByRole('button', { name: /Create New Game/i }).click();
 await host.waitForSelector('#game-screen', { state: 'visible', timeout: 20000 });
 const room = (await host.locator('#room-code-display').textContent()).trim();

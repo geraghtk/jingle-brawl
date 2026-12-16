@@ -18,6 +18,7 @@ test.describe('Bidding and Duel', () => {
     const hostPage = await hostContext.newPage();
 
     await hostPage.goto(`${BASE}/host.html`);
+    await require('./setup-form').walkSetup(hostPage);   // (through Setup's three steps)
     await hostPage.getByRole('button', { name: /Create New Game/i }).click();
 
     await expect(hostPage.locator('#game-screen')).toBeVisible();

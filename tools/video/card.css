@@ -1,0 +1,38 @@
+/* A 1920 x 1080 card of the walkthrough film: the frames of the two windows and the caption (a scene), a title, or
+   the list of the games. It is recorded while its words are typed out (card.js); the two windows are then laid over
+   it by ffmpeg, at the places tools/video/walkthrough.mjs names. */
+html, body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; }
+body { background: #eceef2; color: #0d1018; font-family: 'Manrope', system-ui, sans-serif; position: relative; }
+/* (a thin dark edge round each window, 5 px: the film is itself shown in a frame, and two thick ones are too many) */
+.tv { position: absolute; left: 65px; top: 55px; width: 1418px; height: 802px; border-radius: 14px; background: #0d1018; box-shadow: 0 26px 54px rgba(13, 16, 24, .24); }
+.phone { position: absolute; left: 1547px; top: 145px; width: 310px; height: 659px; border-radius: 22px; background: #0d1018; box-shadow: 0 22px 44px rgba(13, 16, 24, .28); }
+.say { position: absolute; left: 70px; right: 330px; top: 900px; margin: 0; font: 700 46px/1.2 'Space Grotesk', system-ui, sans-serif; letter-spacing: -0.01em; }
+/* words being typed: what is still to come keeps its place (so a line never jumps), unseen; a caret rides the end */
+.todo { visibility: hidden; }
+.caret { display: inline-block; width: .07em; height: .95em; margin-left: .06em; vertical-align: -0.12em; background: #ff3366; }
+.caret.rest { visibility: hidden; }
+.caret.blink { animation: blink 0.9s steps(1) infinite; }
+@keyframes blink { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0; } }
+.mark { position: absolute; right: 64px; bottom: 44px; height: 150px; }
+.title { display: none; position: absolute; inset: 0; flex-direction: column; align-items: center; justify-content: center; gap: 26px; text-align: center; }
+.title .logo { height: 300px; }
+.title h1 { margin: 0; font: 700 92px/1.05 'Space Grotesk', system-ui, sans-serif; letter-spacing: -0.02em; }
+.title .sub { margin: 0; font: 500 44px/1.3 'Manrope', system-ui, sans-serif; color: #4a5263; min-height: 1.3em; }
+.games { display: none; list-style: none; margin: 14px 0 6px; padding: 0; grid-template-columns: repeat(5, 300px); gap: 22px; }
+.games li { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; height: 232px; padding: 14px; box-sizing: border-box; border-radius: 26px; background: #fff; box-shadow: 0 0 0 3px #0d1018, 0 8px 0 #0d1018; font: 700 27px/1.15 'Space Grotesk', system-ui, sans-serif; opacity: 0; transform: translateY(16px) scale(.94); transition: opacity .25s ease, transform .25s ease; }
+.games li:nth-child(odd) { rotate: -1.2deg; } .games li:nth-child(even) { rotate: 1.2deg; }
+.games li.in { opacity: 1; transform: none; }
+.games img { height: 118px; width: auto; max-width: 200px; object-fit: contain; }
+/* the mask (?kind=mask): laid over the two windows, on nothing. Each is a hole with rounded corners and a dark ring
+   round it, so a window's square corners are covered and its picture is rounded as its frame is. */
+.hole { display: none; position: absolute; border-radius: 9px; box-shadow: 0 0 0 5px #0d1018; }
+.hole.for-tv { left: 70px; top: 60px; width: 1408px; height: 792px; }
+.hole.for-phone { left: 1552px; top: 150px; width: 300px; height: 649px; border-radius: 17px; }
+body.mask { background: transparent; }
+body.mask > * { display: none; }
+body.mask .hole { display: block; }
+body.card .tv, body.card .phone, body.card .say, body.card .mark { display: none; }
+body.card .title { display: flex; }
+body.list .logo { display: none; }
+body.list .games { display: grid; }
+body.list .title h1 { font-size: 80px; }

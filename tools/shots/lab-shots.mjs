@@ -18,6 +18,7 @@ const browser = await chromium.launch();
 const host = await (await browser.newContext({ viewport: { width: 1440, height: 900 } })).newPage();
 host.on('pageerror', (e) => console.log('HOST ERROR', e.message));
 await host.goto(`${base}/host.html`);
+for (const step of ['where', 'games', 'rules']) { const t = host.getByTestId(`setup-tab-${step}`); if (await t.count()) await t.click(); }   // (Setup's three steps, in order: the game can be made once the last is seen)
 await host.getByRole('button', { name: /Create New Game/i }).click();
 await host.waitForSelector('#game-screen', { state: 'visible' });
 const room = (await host.locator('#room-code-display').textContent()).trim();

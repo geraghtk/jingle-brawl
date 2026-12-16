@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { brandBar, REVEAL, revealSteps } from './showcase';
+import { brandBar, HERO_HOLD_MS, heroShow, REVEAL, revealSteps } from './showcase';
 
 /** A class list and a document just big enough for brandBar. */
 function fakeEl() {
@@ -133,5 +133,51 @@ describe('the score band under the four steps', () => {
     expect(rules).toMatch(/half a point per right call/);
     expect(rules).toMatch(/3, 2 and 1 Party points/);
     expect(band).not.toMatch(/calling it right|—|\bTV\b/);
+  });
+});
+
+describe('the hero picture changes: the bidding reveal, then three games', () => {
+  /** A slide: a class list and its aria-hidden. */
+  function slide(on: boolean) {
+    const set = new Set<string>(on ? ['is-on'] : []); const attrs: Record<string, string> = on ? {} : { 'aria-hidden': 'true' };
+    return { set, attrs, classList: { toggle: (c: string, yes: boolean) => (yes ? set.add(c) : set.delete(c)) }, setAttribute: (k: string, v: string) => { attrs[k] = v; }, removeAttribute: (k: string) => { delete attrs[k]; } };
+  }
+  function page(n = 4) {
+    const groups: Record<string, ReturnType<typeof slide>[]> = { '.hm-tv .hm-slide': [], '.hm-phone .hm-slide': [], '.hm-cap .hm-slide': [] };
+    for (const g of Object.values(groups)) for (let i = 0; i < n; i++) g.push(slide(i === 0));
+    const on: Record<string, () => void> = {};
+    const fig = { querySelectorAll: (s: string) => groups[s] || [], addEventListener: (e: string, f: () => void) => { on[e] = f; } };
+    const doc = { hidden: false, querySelector: (s: string) => (s === '.hm-show' ? fig : null) };
+    let tick = () => {}, ms = 0;
+    heroShow(doc as unknown as Document, (fn, every) => { tick = fn; ms = every; });
+    const shown = () => Object.values(groups).map((g) => g.findIndex((x) => x.set.has('is-on')));
+    return { doc, groups, on, tick: () => tick(), ms: () => ms, shown };
+  }
+  it('the shared screen, the phone and the line move on together, one at a time, and round again', () => {
+    const p = page();
+    expect(p.ms()).toBe(HERO_HOLD_MS);
+    expect(p.shown()).toEqual([0, 0, 0]);
+    p.tick(); expect(p.shown()).toEqual([1, 1, 1]);
+    for (const g of Object.values(p.groups)) expect(g.map((x) => x.attrs['aria-hidden'])).toEqual(['true', undefined, 'true', 'true']);   // (only the one showing is read out)
+    p.tick(); p.tick(); expect(p.shown()).toEqual([3, 3, 3]);
+    p.tick(); expect(p.shown()).toEqual([0, 0, 0]);
+  });
+  it('it holds while a pointer is over it, and while the page is hidden', () => {
+    const p = page();
+    p.on.pointerenter(); p.tick(); expect(p.shown()).toEqual([0, 0, 0]);
+    p.on.pointerleave(); p.tick(); expect(p.shown()).toEqual([1, 1, 1]);
+    p.doc.hidden = true; p.tick(); expect(p.shown()).toEqual([1, 1, 1]);
+  });
+  it('the page has four pictures of each kind, the first showing, and every picture is one the site has', () => {
+    const html = readFileSync('web/index.html', 'utf8');
+    const fig = html.slice(html.indexOf('<figure class="hm-show">'), html.indexOf('</figure>'));
+    const part = (cls: string) => fig.slice(fig.indexOf(`class="${cls}"`)).split('</div>')[0].split('</figcaption>')[0];
+    for (const cls of ['hm-tv', 'hm-phone', 'hm-cap']) {
+      const slides = part(cls).match(/class="hm-slide[^"]*"/g) || [];
+      expect(slides, cls).toHaveLength(4);
+      expect(slides[0], cls).toContain('is-on');
+      expect(slides.slice(1).some((x) => x.includes('is-on')), cls).toBe(false);
+    }
+    for (const src of fig.match(/\/site\/[a-z-]+\.webp/g) || []) expect(() => readFileSync('web/public' + src), src).not.toThrow();
   });
 });

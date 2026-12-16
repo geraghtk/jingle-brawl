@@ -4,11 +4,12 @@ import { CRITIC_IDS, criticInfo, criticWhere } from '../core/critics';
 import type { CriticId, CustomCritic } from '../core/critics';
 import { checkCriticKey, serverInfo } from '../net/api';
 import type { ReactNode } from 'react';
-import { DEFAULT_DUEL_GAMES, remotePreset, ROOM_GAME_HOW, ROOM_GAME_NAME, MAX_ROOM_NOTES } from '../core/settings';
-import { MORE_ROOM_GAMES, REMOTE_GAMES, remoteFitness, ROOM_GAMES, ROOM_IDEA_KINDS, ROOM_IDEAS, roomGameFitness } from '../core/minigames/remote';
+import { remotePreset, ROOM_GAME_HOW, ROOM_GAME_NAME, MAX_ROOM_NOTES } from '../core/settings';
+import { MORE_ROOM_GAMES, REMOTE_GAMES, remoteFitness, ROOM_GAMES, ROOM_IDEAS, roomGameFitness } from '../core/minigames/remote';
 import { GAMES } from '../core/party';
 import type { PartyType } from '../core/party';
 import type { RemoteFitness } from '../core/minigames/remote';
+import { ROOM_HOW_TO } from '../core/minigames/roomHowTo';
 import { tableGames, TEAM_TABLE } from '../core/duelgame';
 import type { DuelApp } from '../core/duelgame';
 import { registered } from '../core/minigames/registry';
@@ -38,6 +39,13 @@ const slug = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, '-').re
 const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
 /** The room duels Setup offers by name (the host adds their own beside them). */
 const SAMPLES = [...ROOM_GAMES, ...MORE_ROOM_GAMES];
+/** The room games that need a thing from around the house (they sit with the ideas that do, not under "No props needed"). */
+const NEEDS_A_THING = ['Paper Plane Throw'];
+/** How many of a lot of room games show before "More" (a ticked one always shows). */
+const SHOWN = 5;
+const noProps = SAMPLES.filter((g) => !NEEDS_A_THING.includes(g.name));
+/** The ideas played with what a house has, and the ones the owner has played with a thing that is bought for it. */
+const HOUSE_IDEAS = ROOM_IDEAS.filter((g) => !g.tested), TESTED_IDEAS = ROOM_IDEAS.filter((g) => g.tested);
 const NL = '\n'; // the duel list is one per line
 
 function Select({ id, label, hint, value, onChange, options }: {
@@ -145,6 +153,27 @@ function GameSheet({ id, name, how, facts, onClose }: { id: string; name: string
   );
 }
 
+/** A room game's card: what you need, how to play it in a few steps, and how it is won. */
+function RoomSheet({ name, need, onClose }: { name: string; need?: string; onClose: () => void }) {
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.preventDefault(); onClose(); } };
+    document.addEventListener('keydown', key);
+    return () => document.removeEventListener('keydown', key);
+  }, [onClose]);
+  const card = ROOM_HOW_TO[name];
+  return (
+    <div className="dlg dlg-game" role="dialog" aria-modal="true" aria-label={`How to play ${name}`} data-testid="room-sheet">
+      <h2 className="dlg-title">{name}</h2>
+      <ol className="dlg-game-how dlg-room-how">{card.steps.map((h) => <li key={h}>{h}</li>)}</ol>
+      <dl className="dlg-game-facts">
+        {need && <div><dt>You need</dt><dd>{need}</dd></div>}
+        <div><dt>How it is won</dt><dd>{card.won}</dd></div>
+      </dl>
+      <div className="dlg-actions"><button type="button" className="btn btn-primary" data-testid="room-sheet-close" onClick={onClose}>Got it</button></div>
+    </div>
+  );
+}
+
 /** "Add your own game": its name, how it is won, and whether it works on a call. */
 function RoomGameCard({ game, taken, onSave, onClose }: { game: RoomGameNote | null; taken: string[]; onSave: (g: RoomGameNote) => void; onClose: () => void }) {
   const [name, setName] = useState(game?.name ?? '');
@@ -182,6 +211,20 @@ function RoomGameCard({ game, taken, onSave, onClose }: { game: RoomGameNote | n
 /** What the provider said about the key in the field. `unsure`: the check could not be made (the game can still be created; the room asks again). */
 type KeyState = { s: 'idle' } | { s: 'checking' } | { s: 'ok'; of: string } | { s: 'bad'; of: string; error: string } | { s: 'unsure'; of: string; error: string };
 
+type SetupTab = 'where' | 'games' | 'rules';
+const TABS: [SetupTab, string][] = [['where', 'Set the scene'], ['games', 'Pick your games'], ['rules', 'House rules']];
+/** Ways to put up the shared screen in one room, each with why (the guide has the long version: play-anywhere.html). */
+const ROOM_SCREENS: [string, string][] = [
+  // (each says what to do, then who it is best for)
+  ['A computer plugged into a TV', 'Run an HDMI cable from a laptop or a desktop to it. Best for a big room.'],
+  ['A smart TV\'s own browser', 'Open the link in its browser, if it has one. Best when there is no cable to hand.'],
+  ['A projector', 'Run an HDMI cable from a computer to the projector, and dim the lights a little. Best for a crowd.'],
+  ['A computer and a monitor', 'Open the link on a monitor everyone can see. Best for a small room.'],
+  ['A laptop', 'Turn the laptop to face the room. Best for a handful of players sitting close.'],
+  ['A big tablet', 'Prop the tablet up on the table. Best for a small table.'],
+  ['A tablet and an HDMI adapter', 'Plug the tablet into the big screen with a USB-C to HDMI adapter. Best for a big room with no computer.'],
+];
+
 export function Setup({ onCreate, error }: { onCreate: (settings: Settings, criticKey: string) => void; error?: string }) {
   const [s, setS] = useState({
     'reprisal-depth': '1', 'max-bid': '4', 'max-payout': '2', 'starting-chips': '', 'loser-dividend': 'defenders',
@@ -191,10 +234,13 @@ export function Setup({ onCreate, error }: { onCreate: (settings: Settings, crit
   const [publicChips, setPublicChips] = useState(false);
   const [joinApproval, setJoinApproval] = useState(false);
   // the duels played in the room: the ones ticked (Setup's own, and the host's), and what the host said of theirs
-  const [roomOn, setRoomOn] = useState<string[]>(DEFAULT_DUEL_GAMES);
+  // the room's own duels start unticked: a host picks the ones their table would play (the phone games start ticked)
+  const [roomOn, setRoomOn] = useState<string[]>([]);
   const [own, setOwn] = useState<RoomGameNote[]>([]);
   const [card, setCard] = useState<null | { index: number | null }>(null);
   const [sheet, setSheet] = useState<DuelApp | null>(null);
+  // a room game's "How to play" card (its name and what it needs)
+  const [roomSheet, setRoomSheet] = useState<{ name: string; need?: string } | null>(null);
   const isOn = (name: string) => roomOn.some((x) => same(x, name));
   const toggleRoom = (name: string) => setRoomOn((x) => (x.some((y) => same(y, name)) ? x.filter((y) => !same(y, name)) : [...x, name]));
   /** Tonight's room duels, in the order the screen lists them. */
@@ -269,7 +315,7 @@ export function Setup({ onCreate, error }: { onCreate: (settings: Settings, crit
   const create = async () => {
     // a key its provider refuses does not go into a game: the host fixes it here, or clears the field and judges by hand
     if (duelApps.includes('draw_off') && criticTakesKey && critic.key.trim() && (await checkKey()).s === 'bad') {
-      setOpen(['games']);
+      setOpen(['games']); setTab('games');
       setTimeout(() => document.getElementById('setting-ai-critic-key')?.focus(), 0);
       return;
     }
@@ -302,6 +348,14 @@ export function Setup({ onCreate, error }: { onCreate: (settings: Settings, crit
   };
 
   // which groups are open: none to begin with (each row says what is chosen); opening one closes the others
+  // three steps, as tabs, taken in order: where the party is (and the screen everyone watches there), the games, the house rules.
+  // A step opens once the one before it has been seen, and the game can be made once the last has (`reached`).
+  const [tab, setTab] = useState<SetupTab>('where');
+  const [reached, setReached] = useState(0);
+  // the room games' two lots: a handful each, or all of them ("More" / "Less")
+  const [more, setMore] = useState({ plain: false, things: false });
+  const go = (to: SetupTab) => { const i = TABS.findIndex(([id]) => id === to); if (i > reached + 1) return; setTab(to); setReached((r) => Math.max(r, i)); };
+  const ready = reached >= TABS.length - 1;
   const [open, setOpen] = useState<GroupId[]>([]);
   const allOpen = open.length === GROUPS.length;
   const toggle = (g: GroupId) => setOpen((x) => (x.includes(g) ? x.filter((y) => y !== g) : x.length === GROUPS.length ? x : [g]));
@@ -361,7 +415,7 @@ export function Setup({ onCreate, error }: { onCreate: (settings: Settings, crit
     ];
     return <GameSheet key={a} id={a} name={appName(a)} how={HOW_TO[a] ?? [rules]} facts={facts} onClose={() => setSheet(null)} />;
   };
-  const roomRow = (name: string, how: string | undefined, fit: ReturnType<typeof roomGameFitness>, mine: number | null, need?: string) => (
+  const roomRow = (name: string, how: string | undefined, fit: ReturnType<typeof roomGameFitness>, mine: number | null, need?: string, shop?: { label: string; url: string }) => (
     <div key={name} className={`sg-game sg-room${mine != null ? ' mine' : ''}${need ? ' sg-idea' : ''}`}>
       <label className="sg-room-tick">
         <input type="checkbox" id={`setting-room-game-${slug(name)}`} data-room-game={name} checked={isOn(name)} onChange={() => toggleRoom(name)} />
@@ -369,6 +423,8 @@ export function Setup({ onCreate, error }: { onCreate: (settings: Settings, crit
         <span className="sg-game-line">{how}</span>
         {need && <span className="sg-game-need">You need: {need.charAt(0).toLowerCase() + need.slice(1)}.</span>}
       </label>
+      {ROOM_HOW_TO[name] && mine == null && <button type="button" className="sg-link sg-howto" data-testid={`room-game-how-${slug(name)}`} aria-label={`How to play ${name}`} onClick={() => setRoomSheet({ name, need })}>How to play</button>}
+      {shop && <a className="sg-link sg-shop" href={shop.url} target="_blank" rel="noreferrer noopener" data-testid={`room-game-shop-${slug(name)}`}>{shop.label}</a>}
       {remote && fit && <span className={`sg-tag sg-remote ${fit}`} data-remote={fit}>{REMOTE_TAG[fit]}</span>}
       {mine != null && (
         <span className="sg-room-acts">
@@ -392,37 +448,50 @@ export function Setup({ onCreate, error }: { onCreate: (settings: Settings, crit
 
       <div className="setup-go">
         {error && <p className="setup-error" role="alert" data-testid="create-error">{error}</p>}
-        <button type="button" className="btn btn-primary" data-testid="create-game" onClick={create}>🎮 Create New Game</button>
+        <button type="button" className="btn btn-primary" data-testid="create-game" disabled={!ready} onClick={create}>🎮 Create New Game</button>
       </div>
       <p className="setup-foot">
-        The house rules are ready to play as they are. Games are deleted two hours after they end. <a href="privacy.html" target="_blank" rel="noreferrer" data-testid="privacy-link">Privacy</a>
+        {ready ? 'The house rules are ready to play as they are.' : <span data-testid="setup-steps-left">Three quick steps first: you are on step {TABS.findIndex(([id]) => id === tab) + 1} of {TABS.length}.</span>} Games are deleted two hours after they end. <a href="privacy.html" target="_blank" rel="noreferrer" data-testid="privacy-link">Privacy</a>
       </p>
       </div>
 
       <div className="setup-groups" data-testid="setup-groups">
-        <div className="setup-groups-head">
-          <h2 className="setup-groups-title">House rules</h2>
-          <button type="button" className="setup-all" data-testid="setup-open-all" aria-pressed={allOpen} onClick={() => setOpen(allOpen ? [] : GROUPS)}>{allOpen ? 'Close all' : 'Show all'}</button>
+        <div className="setup-tabs" role="tablist" aria-label="Setting up">
+          {TABS.map(([id, label], i) => (
+            <button key={id} type="button" role="tab" id={`setup-tab-${id}`} aria-selected={tab === id} aria-controls={`setup-panel-${id}`} className={`setup-tab${tab === id ? ' on' : ''}${i <= reached ? ' seen' : ''}`} data-testid={`setup-tab-${id}`} disabled={i > reached + 1} onClick={() => go(id)}>
+              <span className="setup-tab-n" aria-hidden="true">{i + 1}</span>{label}
+            </button>
+          ))}
         </div>
 
+        <div className="setup-panel" id="setup-panel-where" role="tabpanel" aria-labelledby="setup-tab-where" hidden={tab !== 'where'}>
+        <h2 className="setup-groups-title">Where are you playing?</h2>
+        <div className="setup-where">
+          <button type="button" className={`setup-where-opt${remote ? '' : ' on'}`} aria-pressed={!remote} data-testid="where-room" onClick={() => toggleRemote(false)}>
+            <span className="setup-where-dot" aria-hidden="true" />
+            <span className="setup-remote-text">
+              <span className="setup-remote-title">In one room</span>
+              <span className="setup-remote-line">Everyone round one shared screen, with the gifts on the table.</span>
+            </span>
+          </button>
         <div className={`setup-remote${remote ? ' on' : ''}`}>
           <label className="setup-remote-row" htmlFor="setting-remote">
+            <input type="checkbox" role="switch" id="setting-remote" className="setup-where-dot" data-testid="remote-switch" aria-label="We're playing on a video call" checked={!!remote} onChange={(e) => toggleRemote(e.target.checked)} />
             <span className="setup-remote-text">
-              <span className="setup-remote-title">We're playing on a video call</span>
-              <span className="setup-remote-line">Gifts are entered on the phones and unwrapped on screen, the duels are ones that work apart, and everyone gets a little more time.</span>
+              <span className="setup-remote-title">On a video call</span>
+              <span className="setup-remote-line">Everyone enters their gift on their phone, the duels are ones that work apart, and everyone gets a little more time.</span>
             </span>
-            <input type="checkbox" role="switch" id="setting-remote" className="setup-switch" data-testid="remote-switch" checked={!!remote} onChange={(e) => toggleRemote(e.target.checked)} />
           </label>
           {remote && (
             <fieldset className="setup-remote-q" data-testid="remote-screens">
               <legend>How will everyone see the shared screen?</legend>
               <label className={`setup-remote-opt${remote.ownScreens ? '' : ' on'}`}>
                 <input type="radio" name="remote-screens" id="setting-remote-shared" checked={!remote.ownScreens} onChange={() => layRemote(remote.before, false)} />
-                <span><b>One person shares it through the call</b><small>A call shows it a moment late, so the games you play by watching it are left out.</small></span>
+                <span><b>One person shares it on the call</b><small>The call adds a delay, so the games you play by watching the screen are left out.</small></span>
               </label>
               <label className={`setup-remote-opt${remote.ownScreens ? ' on' : ''}`}>
                 <input type="radio" name="remote-screens" id="setting-remote-own" checked={remote.ownScreens} onChange={() => layRemote(remote.before, true)} />
-                <span><b>Every home opens it on a screen of its own</b><small>It runs live in each home, so every game plays as it does in one room.</small></span>
+                <span><b>Each home opens it on its own screen</b><small>No delay, so every game works as it does in one room.</small></span>
               </label>
             </fieldset>
           )}
@@ -436,33 +505,61 @@ export function Setup({ onCreate, error }: { onCreate: (settings: Settings, crit
             </div>
           )}
         </div>
+        </div>
+          <h2 className="setup-groups-title setup-screen-h" data-testid="setup-screens">The shared screen</h2>
+          <p className="setup-screen-lead">{remote
+            ? (remote.ownScreens ? 'Each home needs its own screen. Any of these will do.' : 'One person puts the shared screen up one of these ways, then shares that window on the call.')
+            : 'Pick one screen the whole room can see. After you create the game, you get a link to open on that screen.'}</p>
+          <ul className="setup-ways">
+            {ROOM_SCREENS.map(([name, why]) => <li key={name}><b>{name}</b><span>{why}</span></li>)}
+          </ul>
+          <p className="setup-ways-not" data-testid="setup-not-casting"><b>Avoid casting or mirroring.</b> Casting a tab, AirPlay and screen mirroring all show the picture with a delay. In the games you steer from a phone, the screen lags behind your hands.</p>
+          <p className="setup-screen-more"><a href={remote ? 'play-anywhere.html#call' : 'play-anywhere.html#room'} target="_blank" rel="noreferrer" data-testid="setup-screen-guide">The whole guide to setting it up</a></p>
+        <button type="button" className="btn btn-secondary setup-next" data-testid="setup-next-games" onClick={() => go('games')}>Next: pick your games</button>
+        </div>
 
-        <Group id="games" title="🎮 Games" summary={sum.games} open={open.includes('games')} onToggle={() => toggle('games')}>
+        <div className="setup-panel" id="setup-panel-games" role="tabpanel" aria-labelledby="setup-tab-games" hidden={tab !== 'games'}>
+          <h2 className="setup-groups-title">Pick your games</h2>
+        <Group id="games" title="🎮 Games" summary={sum.games} open onToggle={() => {}}>
           <p className="sg-lead" data-testid="setup-games-lead">
-            {duelsOn ? 'When two players duel for a gift, the duel is one of these. Tick what is in.'
+            {duelsOn ? 'A duel for a gift is settled by one of these games. Tick the ones you want in.'
               : 'Picking the duel is off (see Duels): the two players agree on a game themselves. The games on phones still settle tied bids.'}
           </p>
 
           {duelsOn && (
             <section className="sg-part" id="duel-games-setting" aria-labelledby="sg-room-h">
               <div className="sg-part-head">
-                <h3 className="sg-part-title" id="sg-room-h">In the room</h3>
-                <span className="sg-part-note">No phones needed: the two play, the host says who won.</span>
+                <h3 className="sg-part-title" id="sg-room-h">In the room: no props needed</h3>
+                <span className="sg-part-note">The two play, the host says who won.</span>
               </div>
+              {/* a handful to begin with (and whatever is ticked); "More" adds the rest to the same list, "Less" takes them away */}
               <div className="sg-games" data-testid="room-games">
-                {SAMPLES.map((g) => roomRow(g.name, g.how, g.remote, null))}
-                {own.map((g, i) => roomRow(g.name, g.how, roomGameFitness(g.name, own), i))}
+                {noProps.filter((g, i) => more.plain || i < SHOWN || isOn(g.name)).map((g) => roomRow(g.name, g.how, g.remote, null))}
               </div>
-              <details className="sg-ideas" data-testid="room-ideas">
-                <summary>More ideas, with things from around the house <span className="sg-ideas-n">{ROOM_IDEAS.filter((g) => isOn(g.name)).length || ''}</span></summary>
-                <p className="sg-ideas-tip">A good one is over in about a minute, has a winner the whole room can see, and needs no referee.</p>
-                {ROOM_IDEA_KINDS.map((k) => (
-                  <div key={k.kind} className="sg-ideas-kind" data-idea-kind={k.kind}>
-                    <h4 className="sg-ideas-h">{k.label} <small>{k.pattern}</small></h4>
-                    <div className="sg-games">{ROOM_IDEAS.filter((g) => g.kind === k.kind).map((g) => roomRow(g.name, g.how, g.remote, null, g.need))}</div>
-                  </div>
-                ))}
-              </details>
+              {noProps.length > SHOWN && <button type="button" className="sg-link sg-more" data-testid="room-more" aria-expanded={more.plain} onClick={() => setMore((m) => ({ ...m, plain: !m.plain }))}>{more.plain ? 'Less' : 'More'}</button>}
+              <div className="sg-part-head sg-part-sub">
+                <h3 className="sg-part-title">In the room: with things from around the house</h3>
+                <span className="sg-part-note">A sheet of paper, a spoon, a pair of socks.</span>
+              </div>
+              <div className="sg-games" data-testid="room-games-things">
+                {SAMPLES.filter((g) => NEEDS_A_THING.includes(g.name)).map((g) => roomRow(g.name, g.how, g.remote, null))}
+                {HOUSE_IDEAS.filter((g, i) => more.things || i < SHOWN - 1 || isOn(g.name)).map((g) => roomRow(g.name, g.how, g.remote, null, g.need))}
+              </div>
+              <button type="button" className="sg-link sg-more" data-testid="room-ideas" aria-expanded={more.things} onClick={() => setMore((m) => ({ ...m, things: !m.things }))}>{more.things ? 'Less' : 'More'}</button>
+              {TESTED_IDEAS.length > 0 && <>
+                <div className="sg-part-head sg-part-sub">
+                  <h3 className="sg-part-title">In the room: party tested</h3>
+                  <span className="sg-part-note">Played at real parties. Each needs one thing worth buying.</span>
+                </div>
+                <div className="sg-games" data-testid="room-games-tested">
+                  {TESTED_IDEAS.map((g) => roomRow(g.name, g.how, g.remote, null, g.need, g.shop))}
+                </div>
+              </>}
+              <div className="sg-part-head sg-part-sub">
+                <h3 className="sg-part-title">In the room: your own</h3>
+                <span className="sg-part-note">A family tradition, or something you made up this morning.</span>
+              </div>
+              {own.length > 0 && <div className="sg-games" data-testid="room-games-own">{own.map((g, i) => roomRow(g.name, g.how, roomGameFitness(g.name, own), i))}</div>}
               <button type="button" className="btn btn-secondary sg-add" data-testid="room-game-add" disabled={own.length >= MAX_ROOM_NOTES} onClick={() => setCard({ index: null })}>+ Add your own game</button>
             </section>
           )}
@@ -471,11 +568,12 @@ export function Setup({ onCreate, error }: { onCreate: (settings: Settings, crit
             <div className="sg-part-head">
               <h3 className="sg-part-title" id="sg-phone-h">On your phones</h3>
               <span className="sg-part-note">Mini-games, with the shared screen as the stage.</span>
-              <span className="sg-part-acts">
-                <button type="button" className="sg-link" data-testid="phone-games-all" onClick={() => setDuelApps((x) => [...ALL_PHONE_GAMES(), ...x.filter((a) => a === 'draw_off')])}>Tick all</button>
-                <button type="button" className="sg-link" data-testid="phone-games-none" onClick={() => setDuelApps([])}>Clear</button>
-              </span>
             </div>
+            {/* every game at once, in words of its own and at the left: each kind below has its own All and None at the right */}
+            <p className="sg-every">
+              <button type="button" className="sg-link" data-testid="phone-games-all" onClick={() => setDuelApps((x) => [...ALL_PHONE_GAMES(), ...x.filter((a) => a === 'draw_off')])}>Tick every game</button>
+              <button type="button" className="sg-link" data-testid="phone-games-none" onClick={() => setDuelApps([])}>Clear every game</button>
+            </p>
             {PHONE_GROUPS.map((grp) => (
               <div key={grp.id} className="sg-kind" data-kind={grp.id} role="group" aria-label={grp.title}>
                 <div className="sg-kind-head">
@@ -545,6 +643,14 @@ export function Setup({ onCreate, error }: { onCreate: (settings: Settings, crit
               options={[['normal', 'Normal'], ['relaxed', 'Relaxed (more time)']]} />
           </div>
         </Group>
+          <button type="button" className="btn btn-secondary setup-next" data-testid="setup-next-rules" onClick={() => go('rules')}>Next: the house rules</button>
+        </div>
+
+        <div className="setup-panel" id="setup-panel-rules" role="tabpanel" aria-labelledby="setup-tab-rules" hidden={tab !== 'rules'}>
+        <div className="setup-groups-head">
+          <h2 className="setup-groups-title">House rules</h2>
+          <button type="button" className="setup-all" data-testid="setup-open-all" aria-pressed={allOpen} onClick={() => setOpen(allOpen ? [] : GROUPS)}>{allOpen ? 'Close all' : 'Show all'}</button>
+        </div>
 
         <Group id="duels" title="⚔️ Duels" summary={sum.duels} open={open.includes('duels')} onToggle={() => toggle('duels')}>
           <div className="sg-grid">
@@ -599,9 +705,10 @@ export function Setup({ onCreate, error }: { onCreate: (settings: Settings, crit
             </div>
           </div>
         </Group>
+        </div>
       </div>
       <Notice side="left" />
-      <Modal content={card ? <RoomGameCard key={card.index ?? 'new'} game={card.index == null ? null : own[card.index]} taken={[...SAMPLES.map((g) => g.name), ...own.filter((_g, i) => i !== card.index).map((g) => g.name)]} onSave={saveOwn} onClose={() => setCard(null)} /> : sheet ? sheetOf(sheet) : null} onClose={() => { setCard(null); setSheet(null); }} />
+      <Modal content={card ? <RoomGameCard key={card.index ?? 'new'} game={card.index == null ? null : own[card.index]} taken={[...SAMPLES.map((g) => g.name), ...own.filter((_g, i) => i !== card.index).map((g) => g.name)]} onSave={saveOwn} onClose={() => setCard(null)} /> : sheet ? sheetOf(sheet) : roomSheet ? <RoomSheet key={roomSheet.name} name={roomSheet.name} need={roomSheet.need} onClose={() => setRoomSheet(null)} /> : null} onClose={() => { setCard(null); setSheet(null); setRoomSheet(null); }} />
     </div>
   );
 }
