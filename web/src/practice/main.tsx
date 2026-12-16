@@ -1,3 +1,4 @@
+import { CupBoard } from './CupBoard';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { cleanCode, CODE_LEN, isCode } from '../core/roomcode';
@@ -18,6 +19,7 @@ const Controls = lazy(() => import('./Controls'));
 const games = labGames();
 const knockout = 'nutcracker_knockout';
 const params = new URLSearchParams(location.search);
+const hostingCup = params.has('cup');
 const seatKey = (code: string) => 'jb_practice_seat_' + code;
 type Seat = { pid: string; token: string };
 
@@ -27,10 +29,14 @@ function Entry() {
   async function create() {
     setBusy(true);
     try {
-      const { code } = await createPractice();
-      location.assign('?screen=' + code);
+      const { code } = await createPractice(hostingCup);
+      location.assign((hostingCup ? '?cup&screen=' : '?screen=') + code);
     } catch (e) { setError((e as Error).message); setBusy(false); }
   }
+  if (hostingCup) return <main className="practice-card"><img className="duel-art" src="/art/icons/trophy.webp" alt="" />
+    <h1>Host a cup</h1><p>Play three mini-games for the cup. Open this page on a shared screen, then scan its code with each player’s phone. The first phone chooses the games.</p>
+    <button className="btn btn-primary" disabled={busy} onClick={create}>This is the shared screen</button>
+    <a href="?cup&controller">Join from my phone</a><p role="alert">{error}</p></main>;
   return <main className="practice-card"><img className="duel-art" src="/site/game-knockout.webp" alt="" />
     <h1>Try a Duel</h1><p>A practice duel against bots, no party needed. You need two screens: one to watch, and your phone to play on.</p>
     <ol className="practice-steps">
@@ -49,10 +55,14 @@ function Shared({ code }: { code: string }) {
   useWakeLock(true);
   const origin = useJoinOrigin();
   const address = origin();
-  const url = address + '/duel.html?controller=' + code;
+  const url = address + '/duel.html?' + (game?.cup ? 'cup&' : '') + 'controller=' + code;
   const qr = useQrSvg(url, { margin: 16 });
   if (fatal) return <Recovery />;
   if (!game) return <ConnectionBanner status={status} loaded={false} />;
+  if (game.cup && game.cup.phase !== 'playing') return <CupBoard game={game} client={client} pairing={<>
+    <p>Scan with each phone or enter this code in the homepage Join box.</p>
+    <a className="practice-qr" href={url} aria-label="Join the cup" dangerouslySetInnerHTML={{ __html: qr }} /><strong className="practice-code">{code}</strong>
+  </>} />;
   const player = Object.values(game.players || {}).find(p => !p.isBot);
   if (game.currentTurn?.lab) return <OffsetProvider offset={offset}><ConnectionBanner status={status} loaded /><Suspense fallback={<p>Opening the shared screen…</p>}><Stage room={code} game={game} client={client} /></Suspense></OffsetProvider>;
   return <main className="practice-card">
@@ -70,6 +80,7 @@ function Recovery() {
 
 function Controller() {
   const initial = (params.get('controller') || '').toUpperCase();
+  const [name, setName] = useState('');
   const [code, setCode] = useState(initial);
   const [seat, setSeat] = useState<Seat | null>(null);
   const [error, setError] = useState('');
@@ -79,21 +90,22 @@ function Controller() {
     setBusy(true); setError('');
     try {
       const saved = localStorage.getItem(seatKey(value));
-      const paired: Seat = saved ? JSON.parse(saved) : await pairPractice(value);
+      const paired: Seat = saved ? JSON.parse(saved) : await pairPractice(value, name);
       localStorage.setItem(seatKey(value), JSON.stringify(paired));
-      history.replaceState(null, '', '?controller=' + value);
+      history.replaceState(null, '', (hostingCup ? '?cup&controller=' : '?controller=') + value);
       setCode(value); setSeat(paired);
     } catch (e) { setError((e as Error).message + ' Check the shared screen, or open Try a Duel there for a fresh code.'); }
     finally { setBusy(false); }
   }
   useEffect(() => {
-    if (!started.current && isCode(initial)) { started.current = true; void pair(initial); }
+    if (!started.current && isCode(initial) && (!hostingCup || localStorage.getItem(seatKey(initial)))) { started.current = true; void pair(initial); }
   }, [initial]);
   if (seat) return <Match code={code} seat={seat} />;
-  return <main className="practice-card"><h1>Connect your controller</h1>
-    <p>Open {location.host}/duel.html on the screen you will watch and press “This is the shared screen”. Then scan its code, or type the six characters here.</p>
+  return <main className="practice-card"><h1>{hostingCup ? 'Join the cup' : 'Connect your controller'}</h1>
+    {hostingCup ? <p>Use the code on the shared screen.</p> : <p>Open {location.host}/duel.html on the screen you will watch and press “This is the shared screen”. Then scan its code, or type the six characters here.</p>}
     <form onSubmit={e => { e.preventDefault(); if (!busy && isCode(code)) void pair(code); }}>
-      <label htmlFor="practice-code">Practice code</label><input id="practice-code" className="input" autoCapitalize="characters" autoComplete="off" spellCheck={false} maxLength={CODE_LEN} value={code} onChange={e => setCode(cleanCode(e.target.value))} />
+      {hostingCup && <label>Your name<input value={name} maxLength={24} onChange={e => setName(e.target.value)} /></label>}
+      <label htmlFor="practice-code">{hostingCup ? 'Cup code' : 'Practice code'}</label><input id="practice-code" className="input" autoCapitalize="characters" autoComplete="off" spellCheck={false} maxLength={CODE_LEN} value={code} onChange={e => setCode(cleanCode(e.target.value))} />
       <button className="btn btn-primary" disabled={busy || !isCode(code)}>Pair controller</button>
     </form><p role="alert">{error}</p><a href="/duel.html">Choose a different screen</a></main>;
 }
@@ -116,7 +128,8 @@ function Match({ code, seat }: { code: string; seat: Seat }) {
   }
   const info = games.find(g => g.id === selected)!;
   const banner = <ConnectionBanner status={status} loaded />;
-  if (lab && !over) return <OffsetProvider offset={offset}>{banner}<Suspense fallback={<p>Getting your controls ready…</p>}>
+  if (game.cup && game.cup.phase !== 'playing') return <CupBoard game={game} client={client} me={seat.pid} />;
+  if (lab && (!over || game.cup)) return <OffsetProvider offset={offset}>{banner}<Suspense fallback={<p>Getting your controls ready…</p>}>
     <Controls room={code} me={seat.pid} game={game} client={client} /></Suspense></OffsetProvider>;
   return <main className="practice-card">{banner}<h1>{over ? 'Duel complete' : 'Controller connected'}</h1>
     {over && !pick ? <><p>See the result on the shared screen.</p><button className="btn btn-primary" disabled={busy} onClick={() => start(lab!.gameId)}>Rematch</button></> :
@@ -126,6 +139,11 @@ function Match({ code, seat }: { code: string; seat: Seat }) {
     <small>Your phone + shared screen · {practiceSeats(selected) - 1} {practiceSeats(selected) === 2 ? 'bot' : 'bots'}</small>
     <button className="btn btn-primary" disabled={busy} onClick={() => start(selected)}>Start {info.label}</button></>}
     {!pick && <button className="btn btn-secondary" onClick={() => setPick(true)}>Try another game</button>}
+    {over && <button className="btn btn-secondary" disabled={busy} onClick={async () => {
+      setBusy(true); const ack = await client.send({ type: 'cup_open' });
+      if (!ack.ok) setError(ack.error || 'Please try again.');
+      setBusy(false);
+    }}>Start a cup with this phone</button>}
     {over && <a href="/host.html">Host a gift exchange</a>}<p role="alert">{error}</p></main>;
 }
 

@@ -3,6 +3,7 @@
 // deals who will open whose (nobody their own). When a name is drawn the gift is unwrapped on every screen
 // (the turn's `unwrapping` step) instead of the player typing what they found, and bidding opens by itself.
 // Who gave what is nobody's to see until the night has ended (core/projection.ts).
+import { endClassicOpen, isClassic } from './classic';
 import { BOT_GIFTS } from './botPools';
 import type { Rng } from './rng';
 import { shuffle } from './rng';
@@ -83,12 +84,12 @@ export function pledgeToOpen(game: Game, opener: PlayerId): PlayerId | null {
  *  made yet (the gift, and whose it now is, come when the paper is off: `finishUnwrap`), so no list of gifts can
  *  give it away while the box is still wrapped. False: there is no gift for them to unwrap (the caller falls back
  *  to naming one). */
-export function startUnwrap(tx: Tx, opener: PlayerId, now: number): boolean {
+export function startUnwrap(tx: Tx, opener: PlayerId, now: number, quiet = false): boolean {
   const game = tx.game;
   const giver = pledgeToOpen(game, opener);
   if (!giver) return false;
-  tx.set('currentTurn', { phase: 'unwrapping', activePlayerId: opener, openerId: opener, unwrapAt: now, unwrap: { giver } })
-    .event(`🎅 ${nameOf(game, opener, 'Someone')} drawn from the bag!`, 'gift');
+  tx.set('currentTurn', { phase: 'unwrapping', activePlayerId: opener, openerId: opener, unwrapAt: now, unwrap: { giver } });
+  if (!quiet) tx.event(`🎅 ${nameOf(game, opener, 'Someone')} drawn from the bag!`, 'gift');
   return true;
 }
 
@@ -113,6 +114,11 @@ export function finishUnwrap(game: Game, giftId: string, now: number, byHost = f
     .set(`givers/${giftId}`, giver)
     .set(`pledges/${giver}`, { name: pledge.name, opened: true });
   if (pledge.photo) tx.set(`giftPhotos/${giftId}`, pledge.photo);
+  if (isClassic(game)) {   // nothing to bid on: the gift is theirs and the turn is over
+    tx.event(`📦 ${nameOf(game, opener, 'Someone')} opened "${pledge.name}"`, 'gift');
+    endClassicOpen(tx);
+    return tx.plan();
+  }
   return tx.set('currentTurn', { phase: 'bidding', activePlayerId: opener, openerId: opener, giftId })
     .event(`📦 Opened "${pledge.name}" - Bidding is open!`, 'gift').plan();
 }

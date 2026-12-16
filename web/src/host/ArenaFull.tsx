@@ -28,7 +28,7 @@ export function ArenaFull() {
   return (
     <div className="arena-full" data-testid="arena-full">
       <header className="arena-full-head">
-        <span className="arena-full-title"><Glyphs>{`${info?.emoji ?? '🎮'} ${info?.label ?? 'Mini-game'}`}</Glyphs>{lab && <small> · practice</small>}</span>
+        <span className="arena-full-title"><Glyphs>{`${info?.emoji ?? '🎮'} ${info?.label ?? 'Mini-game'}`}</Glyphs>{lab && <small>{game.cup ? ' · Cup round ' + game.cup.round + ' of 3' : ' · practice'}</small>}</span>
         <div ref={setSlot} className="arena-full-banner" />
         <span className="arena-full-tools">
           {!screenFull && document.fullscreenEnabled && (

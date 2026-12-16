@@ -145,7 +145,7 @@ test('the front door, the terms and the 404 page: clean under the CSP, and the w
     await expect.poll(async () => (await bar.boundingBox()).height).toBeLessThan(tall - 10);
     await home.evaluate(() => scrollTo(0, 0));
     await expect(bar).not.toHaveClass(/hm-small/);
-    await home.locator('.hm-hero').getByRole('link', { name: 'Host a game' }).click();
+    await home.locator('.hm-hero').getByRole('link', { name: 'Host a gift exchange' }).click();
     await home.waitForURL(/\/host\.html$/);
 
     const terms = await ctx.newPage();

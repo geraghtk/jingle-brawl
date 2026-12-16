@@ -2,6 +2,7 @@
 // wrapped box bobs while the room waits, then the paper is off and the gift's name and photo land. The same on the
 // shared screen and the phones, timed by the room's clock so every screen opens it together. Nobody
 // types anything: bidding opens by itself when it has played.
+import { isClassic } from '../core/classic';
 import { useEffect, useRef } from 'react';
 import { UNWRAP_REVEAL_MS } from '../core/pledge';
 import type { Game, Turn } from '../core/types';
@@ -46,7 +47,7 @@ export function Unwrap({ game, t, now, where }: { game: Game; t: Turn; now: numb
           {photo && <img className="gift-photo unw-photo mo-pop" src={photo} alt="" draggable={false} data-testid="gift-photo" />}
           <div className="unw-name f6-disp mo-slam" data-testid="unwrap-gift">{gift?.name || 'A gift'}</div>
           {gift?.about && <div className="unw-about mo-up" data-testid="unwrap-about">{gift.about}</div>}
-          <div className="unw-next mo-fade">The bidding opens in a moment</div>
+          <div className="unw-next mo-fade">{isClassic(game) ? `It is ${who}'s, for now` : 'The bidding opens in a moment'}</div>
         </div>
       )}
     </div>

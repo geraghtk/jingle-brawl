@@ -1,5 +1,6 @@
 // The console's own dialogs (no native prompt / confirm / alert boxes): a confirm, a notice, and
 // the gift's name, asked every turn. They are shown in the host's modal (Modal.tsx).
+import { isClassic } from '../core/classic';
 import { giftsAhead } from '../core/pledge';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { FormEvent, ReactNode, RefObject } from 'react';
@@ -133,7 +134,7 @@ export function useDrawGift(): () => void {
   return () => {
     const seed = Date.now() ^ Math.floor(Math.random() * 1e9);
     // gifts entered beforehand: there is nothing to type, the drawn player's gift is unwrapped on screen
-    if (giftsAhead(game)) { void send({ type: 'draw', seed }); return; }
+    if (giftsAhead(game) || isClassic(game)) { void send({ type: 'draw', seed }); return; }   // (no gift to name yet: it is unwrapped on screen, or the one drawn may steal instead)
     setModal(<GiftDialog key={seed} pid={pick(giftless(game), rng(seed))} seed={seed} onClose={() => setModal(null)} />);
   };
 }

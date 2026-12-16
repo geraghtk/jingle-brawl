@@ -211,7 +211,9 @@ A checklist before calling a screen done:
 ## The Setup screen
 
 - Setup is three steps in order, shown as tabs: Set the scene, Pick your games, House rules. A step opens once the one before it has been seen, and Create is off until all three have been (it says which step the host is on). A host who changes nothing can press through.
-- Set the scene asks one thing, where the night is played (in one room, or on a video call), and under it says how to show the shared screen for that answer: the ways with no delay, each with what to do and who it is best for, a warning off casting and mirroring, and a link to the guide.
+- Set the scene asks two things: which game (YuleDuel; Classic, with duels; Classic), then where it is played (in one room, or on a video call), and under them says how to show the shared screen for that answer: the ways with no delay, each with what to do and who it is best for, a warning off casting and mirroring, and a link to the guide.
+- A classic game changes the other two steps: plain Classic has no duels, so Pick your games says so and shows nothing to tick; House rules gains a Stealing group (when a gift freezes, steals in a turn, the last swap) and drops Chips and bids and Winnings (and, for plain Classic, Duels).
+- A screen leaves out what a classic game does not have: no chip count on a phone, no pot on a verdict, no Naughty Level on a gift, and for plain Classic no Party Score card and no podium (the ending lists who takes home what).
 - Pick your games is the Games group, always open. House rules is three groups, closed until opened, each with a one-line summary: Duels, Chips and bids, Winnings.
 - Games is organised by when a game is played, because a first-time host cannot tell a "mini-game" from a "tie" setting: what a duel can be (in the room, on your phones), then one note on what settles a tied bid.
 - Games are ticked, never typed. A host's own room duel is added through a card (name, how it is won, works on a video call), not a text box.

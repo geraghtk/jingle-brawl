@@ -8,7 +8,7 @@ test('homepage practice pairs two screens, accepts a punch and reuses the phone'
   let creates = 0;
   phone.on('request', r => { if (r.method() === 'POST' && new URL(r.url()).pathname === '/api/rooms') creates++; });
   await page.goto('/');
-  await page.getByRole('link', { name: 'Try a Duel', exact: true }).first().click();
+  await page.getByRole('link', { name: 'Try a duel', exact: true }).first().click();
   // the page says how before it asks which screen this is
   await expect(page.locator('.practice-steps li')).toHaveCount(4);
   await expect(page.getByRole('link', { name: 'Which screens work' })).toHaveAttribute('href', '/play-anywhere.html#room');
@@ -19,7 +19,7 @@ test('homepage practice pairs two screens, accepts a punch and reuses the phone'
   const qr = new URL(await page.getByRole('link', { name: 'Open the controller' }).getAttribute('href'));
   expect(qr.searchParams.get('controller')).toBe(code);
   await phone.goto(new URL('/', page.url()).href);
-  await phone.getByRole('link', { name: 'Try a Duel', exact: true }).first().click();
+  await phone.getByRole('link', { name: 'Try a duel', exact: true }).first().click();
   await phone.getByText('This is my phone').click();
   await shot(phone, 'phone-entry');
   await phone.getByLabel('Practice code').fill('ZZZZZZ');
@@ -48,6 +48,10 @@ test('homepage practice pairs two screens, accepts a punch and reuses the phone'
   await phone.getByLabel('Choose a game').selectOption('sketch_off');
   await phone.getByRole('button', { name: 'Start Sketch-Off' }).click();
   await expect.poll(async () => (await H.dbGet(code, 'currentTurn/lab')).gameId).toBe('sketch_off');
+  await H.dbPut(code, 'minigame/phase', 'results');
+  await phone.getByRole('button', { name: 'Start a cup with this phone' }).click();
+  await expect(page.locator('.practice-code')).toHaveText(code);
+  await expect(phone.getByRole('button', { name: 'Start cup' })).toBeVisible();
   expect(creates).toBe(0);
   await mobile.close();
 });

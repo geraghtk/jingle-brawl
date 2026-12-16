@@ -1,6 +1,7 @@
 // The TV's main game, a scene per moment (host/TvStage.tsx picks one): the lobby, between turns, sealed
 // bids, the reveal, who faces whom, a player deciding, AI Art Critic. Each fills the picture's middle;
 // nothing here has a control, and everything comes from the public view the TV is sent.
+import { keepsScore } from '../core/classic';
 import { giftsAhead, sendList } from '../core/pledge';
 import { GiftPhoto, Unwrap } from '../ui/Unwrap';
 import type { ReactNode } from 'react';
@@ -198,6 +199,8 @@ export function EndedScene() {
   const { game } = useHost();
   const sent = sendList(game).filter((r) => r.to && r.to !== r.from);
   const who = (id: PlayerId | null) => nameOf(game, id);
+  // plain classic has no podium: its ending is who holds what (a video-call game lists who sends what instead)
+  const held = keepsScore(game) || sent.length ? [] : Object.entries(game.gifts || {}).filter(([, g]) => g.ownerId !== 'misfit' && !!game.players?.[g.ownerId]);
   return (
     <div className="tvs-spot">
       <div className="tvs-spot-txt wide center">
@@ -210,6 +213,14 @@ export function EndedScene() {
               {sent.slice(0, SEND_ROWS).map((r) => <li key={r.giftId}><strong>{who(r.from)}</strong> sends {r.gift} to <strong>{who(r.to)}</strong></li>)}
             </ul>
             {sent.length > SEND_ROWS && <p className="tvs-send-more">and {sent.length - SEND_ROWS} more: each phone says where its gift goes</p>}
+          </>
+        )}
+        {held.length > 0 && (
+          <>
+            <ul className="tvs-send" aria-label="Who got what" data-testid="tv-held-list">
+              {held.slice(0, SEND_ROWS).map(([id, g]) => <li key={id}><strong>{who(g.ownerId)}</strong> takes home {g.name}</li>)}
+            </ul>
+            {held.length > SEND_ROWS && <p className="tvs-send-more">and {held.length - SEND_ROWS} more</p>}
           </>
         )}
       </div>

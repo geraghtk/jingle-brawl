@@ -70,6 +70,23 @@ describe('logs and metrics', () => {
     expect(text).not.toContain('op-secret');
   });
 
+  it('the local critic is offered only where the server is the PC of whoever runs it: not behind a proxy, and a room that asks for it there gets none', async () => {
+    let { base } = await boot();
+    expect(((await (await fetch(`${base}/api/info`)).json()) as { critics?: unknown }).critics).toEqual({ local: true });
+    close?.();
+    ({ base } = await boot({ trustProxy: true }));
+    expect(((await (await fetch(`${base}/api/info`)).json()) as { critics?: unknown }).critics).toBeUndefined();
+    const critic = (r: Rooms, asked: string) => (r.get(r.create({ aiCriticBackend: asked as never }).code) as unknown as { game: { settings?: { aiCriticBackend?: string } } }).game.settings?.aiCriticBackend;
+    const here = new Rooms(new MemoryStore(), new FakeClock(), { secret: 'test' });
+    const pub = new Rooms(new MemoryStore(), new FakeClock(), { secret: 'test', localCritic: false });
+    try {
+      expect(critic(here, 'local')).toBe('local');
+      expect(critic(pub, 'local')).toBeUndefined();
+      expect(critic(pub, 'ollama')).toBeUndefined();
+      expect(critic(pub, 'openai')).toBe('openai');
+    } finally { here.close(); pub.close(); }
+  });
+
   it('the metrics token is compared whole and in constant time: a near miss of any length is a miss, never an error', async () => {
     expect(sameSecret('Bearer s3cret', 'Bearer s3cret')).toBe(true);
     for (const miss of ['Bearer s3creT', 'Bearer s3cre', 'Bearer s3cret ', 'bearer s3cret', 's3cret', '', 'Bearer s3crét', 'Bearer s3creé', undefined, ['Bearer s3cret'], 7]) {

@@ -5,6 +5,7 @@ import { pick } from './rng';
 import { dividendFor, giftless, misfitPile, naughtyAfterDuel, potAndTax, reprisalAllowed, reprisalTargets, stealTargets } from './rules';
 import { betLine, callPoints, callWorth, settleBets } from './scoring';
 import { giftMoves } from './handover';
+import { afterClassicDuel } from './classic';
 import { nameOf } from './names';
 import { refuse, SERVER_TIME, Tx } from './tx';
 import type { Game, Gift, Plan, Player, PlayerId, Turn } from './types';
@@ -49,9 +50,10 @@ export function resolveDuel(game: Game, winnerId: PlayerId, now: number): Plan {
   const pot = t.pot || 0;
   if (pot > 0) tx.add(`players/${winnerId}/chips`, pot).event(`${name(game, winnerId)} wins pot of ${pot} chips!`, 'bid');
 
-  const dividend = dividendFor(cfg, t, loserId);
+  const classicDuel = !!(t.isClassicSteal || t.isClassicFinal);   // a classic steal or last swap: no chips, no Naughty Level, no Reprisal
+  const dividend = classicDuel ? 0 : dividendFor(cfg, t, loserId);
   if (dividend) tx.add(`players/${loserId}/chips`, dividend).event(`${name(game, loserId)} receives +1 Loser's Dividend`, 'bid');
-  else if (!t.isYieldDuel && !t.isMisfitDuel && !t.isTiebreak && cfg.loserDividendRule === 'defenders') {
+  else if (!classicDuel && !t.isYieldDuel && !t.isMisfitDuel && !t.isTiebreak && cfg.loserDividendRule === 'defenders') {
     tx.event(`${name(game, loserId)} attacked and lost - no dividend!`, 'bid');
   }
 
@@ -66,7 +68,7 @@ export function resolveDuel(game: Game, winnerId: PlayerId, now: number): Plan {
   });
 
   const gift = t.giftId ? game.gifts?.[t.giftId] : undefined;
-  if (gift && t.giftId) {
+  if (gift && t.giftId && !classicDuel) {
     const level = naughtyAfterDuel(gift, t);
     if ((gift.naughtyLevel || 0) === 0 && t.bids && level > 0) tx.event(`🔥 Gift starts at Naughty ${level} (highest bid)`, 'bid');
     tx.set(`gifts/${t.giftId}/naughtyLevel`, level);
@@ -141,6 +143,7 @@ export function resolveDuel(game: Game, winnerId: PlayerId, now: number): Plan {
   settleVotes(tx, t, winnerId, cfg.spectatorBets > 0);
 
   if (redraw) { tx.set('currentTurn', null); return tx.plan('drawEndgamePlayer'); }
+  if (classicDuel) { afterClassicDuel(tx, t, winnerId, now); return tx.plan(); }
 
   if (reprisalAllowed(cfg, t)) {
     const after = tx.get<Game>('') as Game;

@@ -90,6 +90,15 @@ export function choose(game: Game, id: PlayerId, can: Offer[], rng: Rng): Offer 
   if (paths.length) return paths.find((p) => p.path === 'steal' && rng() < 0.5) || paths.find((p) => p.path === 'auction') || paths[0];
   if (of('steal').length) return [...of('steal')].sort((x, y) => taste(id, `gift|${y.giftId}`) - taste(id, `gift|${x.giftId}`))[0];
   if (of('nobids_defender').length) return any(of('nobids_defender'));
+  // a classic exchange: steal a gift it likes, some of the time, else open a new one; the last swap the same way
+  if (of('classic_open').length) {
+    const liked = of('classic_steal').filter((r) => taste(id, `gift|${r.giftId}`) > 0.55);
+    return liked.length && rng() < 0.6 ? any(liked) : of('classic_open')[0];
+  }
+  if (of('classic_keep').length) {
+    const liked = of('classic_swap').filter((r) => taste(id, `gift|${r.giftId}`) > 0.6);
+    return liked.length && rng() < 0.5 ? any(liked) : of('classic_keep')[0];
+  }
   // drawn from the sack: it says what it unwrapped
   if (of('name_gift').length) return { type: 'name_gift', name: botGift(game, rng) };
   // AI Art Critic: a scribble

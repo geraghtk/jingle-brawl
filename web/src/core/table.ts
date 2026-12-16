@@ -11,11 +11,13 @@
 import { finishUnwrap, giftsAhead, pledgeGift } from './pledge';
 import { arenaOver } from './tiegame';
 import * as A from './actions';
+import { classicKeep, classicOpen, classicSteal, classicSwap, stealable, swappable } from './classic';
 import * as D from './duel';
 import * as DO from './drawoff';
 import type { DrawOff } from './drawoff';
 import { chooseDuelGame, duelAppWinner, duelGameStep, duelOptions, duelPicker, SPIN_MS, spinDuelGame, startDuelApp } from './duelgame';
 import { arenaAct, arenaCountdown, arenaFill, arenaForReal, arenaOf, arenaOffers, arenaPause, arenaReady, arenaResume, arenaStop, canAct, fillOpen } from './minigames/runtime';
+import { openCup, playCup } from './minigames/cup';
 import { endLab, inLab, startLab, practiceSeats } from './minigames/lab';
 import { addBot, removeBots, setBotSkill } from './bots';
 import { canStart } from './botplay';
@@ -51,6 +53,11 @@ export type Offer =
   | { type: 'path'; path: 'steal' | 'auction' }
   | { type: 'steal'; giftId: string }
   | { type: 'cancel_steal' }
+  // a classic exchange (core/classic.ts): the one drawn or robbed opens a new gift or steals an open one; the first player's last swap
+  | { type: 'classic_open' }
+  | { type: 'classic_steal'; giftId: string }
+  | { type: 'classic_keep' }
+  | { type: 'classic_swap'; giftId: string }
   | { type: 'nobids_defender'; playerId: PlayerId }
   | { type: 'duel_ready' }
   | { type: 'pledge_gift'; name: string; photo?: string; about?: string }   // the lobby, gifts entered beforehand: what this player is giving
@@ -86,6 +93,7 @@ export type Offer =
   | { type: 'arena_start_now' }  // the host: start the countdown without waiting for the rest
   | { type: 'arena_continue' }   // a finished mini-game's ending is on screen: on to the duel now, without waiting it out
   | { type: 'arena_skip_practice' }   // the host: enough practice, start the real game now
+  | { type: 'cup_open' } | { type: 'cup_play'; index: number; lineup?: string[] }
   | { type: 'practice_start'; gameId: string }
   | { type: 'lab_start'; gameId: string; players: PlayerId[]; mode?: string; duelists?: PlayerId[] } | { type: 'lab_end' } | { type: 'lab_add_bot' } | { type: 'lab_remove_bots' }   // the Game Lab (lobby)
   | { type: 'bot_skill'; level: number }   // the host: how well the bots play (core/bots.ts)
@@ -157,6 +165,8 @@ function phoneOffers(game: Game, me: PlayerId, now: number): Offer[] {
       out.push({ type: 'skip_reprisal' });
       return out;
     }
+    case 'classic_choice': return t.activePlayerId === me ? classicChoice(game) : [];
+    case 'classic_final': return t.activePlayerId === me ? classicFinal(game) : [];
     case 'endgame_choice':
       if (t.activePlayerId !== me) return [];
       if (stealTargets(game, me).length) out.push({ type: 'path', path: 'steal' });
@@ -202,6 +212,17 @@ function phoneOffers(game: Game, me: PlayerId, now: number): Offer[] {
   }
 }
 
+/** What the chooser of a classic turn may press: open a new gift, or steal one of the gifts open to them. */
+const classicChoice = (game: Game): Offer[] => [
+  { type: 'classic_open' },
+  ...stealable(game, game.currentTurn!.activePlayerId!).map(([id]): Offer => ({ type: 'classic_steal', giftId: id })),
+];
+/** The first player's last swap: keep what they have, or swap for another. */
+const classicFinal = (game: Game): Offer[] => [
+  { type: 'classic_keep' },
+  ...swappable(game, game.currentTurn!.activePlayerId!).map(([id]): Offer => ({ type: 'classic_swap', giftId: id })),
+];
+
 function hostOffers(game: Game, now: number): Offer[] {
   const t = game.currentTurn;
   if (game.phase === 'lobby') {
@@ -236,6 +257,8 @@ function hostOffers(game: Game, now: number): Offer[] {
       return n === 1 ? [{ type: 'start_duel' }] : [{ type: 'fight' }, { type: 'yield' }];
     }
     case 'yield_choice': return [{ type: 'fight' }, { type: 'yield' }];
+    case 'classic_choice': return classicChoice(game);   // (for a player who cannot use their phone)
+    case 'classic_final': return classicFinal(game);
     case 'reprisal': return [
       ...affordable(game, t.reprisalPlayerId!, reprisalTargets(game, t.excludedGiftId, t.reprisalPlayerId!)).map((id): Offer => ({ type: 'reprisal', giftId: id })),
       { type: 'skip_reprisal' },
@@ -284,7 +307,9 @@ export const HAND_FILLED = ['score', 'final', 'drawing', 'giftName', 'seed', 'na
 
 /** Is this offer one of `who`'s right now? (Fields a player fills in aren't compared.) */
 export function isOffered(game: Game, who: Who, offer: Offer, now: number): boolean {
-  if (offer.type === 'practice_start') return !!game.settings?.practiceOnly && !!game.players?.[who] && !game.players[who].isBot && game.phase === 'lobby';
+  if (offer.type === 'cup_open') return !!game.settings?.practiceOnly && !game.cup && (who === HOST || !!game.players?.[who] && !game.players[who].isBot);
+  if (offer.type === 'cup_play') return !!game.cup && game.cup.host === who;
+  if (offer.type === 'practice_start') return !game.cup && !!game.settings?.practiceOnly && !!game.players?.[who] && !game.players[who].isBot && game.phase === 'lobby';
   if (offer.type === 'arena') return who !== HOST && canAct(game, who);   // the game itself checks the action
   if (offer.type === 'lab_start' || offer.type === 'lab_end' || offer.type === 'lab_add_bot' || offer.type === 'lab_remove_bots') return who === HOST && game.phase === 'lobby';   // the lab checks the rest (not in offers(): the simulated host never wanders in)
   if (offer.type === 'bot_skill') return who === HOST;   // setBotSkill checks the level
@@ -327,6 +352,10 @@ export function perform(game: Game, who: Who, offer: Offer, ctx: { now: number; 
     case 'path': return offer.path === 'steal' ? D.chooseSteal(game) : D.startAuction(game);
     case 'steal': return D.executeSteal(game, offer.giftId);
     case 'cancel_steal': return D.cancelSteal(game);
+    case 'classic_open': return classicOpen(game, ctx.now);
+    case 'classic_steal': return classicSteal(game, offer.giftId, ctx.now);
+    case 'classic_keep': return classicKeep(game);
+    case 'classic_swap': return classicSwap(game, offer.giftId);
     case 'nobids_defender': return D.noBidsDuel(game, offer.playerId);
     case 'party_ready': return partyReady(game, who as PlayerId, ctx.now);
     case 'whack': return reportWhack(game, who, Math.round(Number(offer.score) || 0), !!offer.final, ctx.now);
@@ -372,6 +401,8 @@ export function perform(game: Game, who: Who, offer: Offer, ctx: { now: number; 
     case 'arena_start_now': return arenaCountdown(game, ctx.now, true);
     case 'arena_continue': return arenaOver(game, ctx);
     case 'arena_skip_practice': return arenaForReal(game, ctx, true);
+    case 'cup_open': return openCup(game, who === HOST ? undefined : who);
+    case 'cup_play': return playCup(game, offer.index, offer.lineup, ctx);
     case 'practice_start': {
       const bots = Object.keys(game.players || {}).filter((id) => game.players?.[id]?.isBot);
       const count = practiceSeats(offer.gameId);

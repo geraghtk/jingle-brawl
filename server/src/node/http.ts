@@ -15,6 +15,7 @@ import { extname, join, normalize, resolve, sep } from 'node:path';
 import { getPath } from '../../../web/src/core/tx';
 import { avatarOf } from '../../../web/src/core/avatars';
 import type { JoinReq, LobbyRes } from '../../../web/src/net/protocol';
+import { CUP_SIZE, humans } from '../../../web/src/core/minigames/cup';
 import { ServerFull } from '../room/rooms';
 import type { Rooms } from '../room/rooms';
 import { Limiter, clientIp } from './limits';
@@ -264,7 +265,9 @@ export function createAppServer({ rooms, staticDir, debugApi, limits, trustProxy
       // this machine, never its address)
       if (url.pathname === '/api/info') {
         const { custom } = rooms.criticOffer();
-        return json(res, 200, { ips: trustProxy ? [] : lanAddresses(), ...(custom ? { critics: { custom } } : {}) });
+        // the local critic runs on the PC running the game: a server behind a proxy (the public site) is nobody's PC, so it is not offered there
+        const critics = { ...(custom ? { custom } : {}), ...(trustProxy ? {} : { local: true as const }) };
+        return json(res, 200, { ips: trustProxy ? [] : lanAddresses(), ...(Object.keys(critics).length ? { critics } : {}) });
       }
       if (url.pathname === '/metrics') {
         if (!mayReadMetrics(req)) return json(res, 404, { error: 'not found' });
@@ -315,12 +318,12 @@ export function createAppServer({ rooms, staticDir, debugApi, limits, trustProxy
         if (parts.length === 2 && req.method === 'POST') {
           const wait = over('create', req);
           if (wait) return tooMany(res, wait);
-          const b = (await body(req)) as { settings?: unknown; practice?: boolean } | null;
+          const b = (await body(req)) as { settings?: unknown; practice?: boolean; cup?: boolean } | null;
           const settings = b?.settings && typeof b.settings === 'object' && !Array.isArray(b.settings) ? b.settings : {};
-          const made = rooms.create(settings as Record<string, unknown>, b?.practice === true);
+          const made = rooms.create(settings as Record<string, unknown>, b?.practice === true || b?.cup === true, b?.cup === true);
           metrics.inc('jb_rooms_created_total');
           log.info('room.created', { room: made.code });
-          return json(res, 200, b?.practice === true ? { code: made.code } : made);
+          return json(res, 200, b?.practice === true || b?.cup === true ? { code: made.code } : made);
         }
         const room = parts[2] ? rooms.get(parts[2]) : null;
         if (parts[3] === 'lobby' && req.method === 'GET') {
@@ -331,7 +334,7 @@ export function createAppServer({ rooms, staticDir, debugApi, limits, trustProxy
           if (!room) { missed(req); return json(res, 200, { exists: false } satisfies LobbyRes); }
           const g = room.state.game;
           return json(res, 200, {
-            exists: true, phase: g.phase,
+            exists: true, phase: g.phase, ...(g.cup ? { cup: true } : {}),
             avatars: Object.values(g.players || {}).map((p) => avatarOf(p.name, p.avatar).id),
           } satisfies LobbyRes);
         }
@@ -347,10 +350,12 @@ export function createAppServer({ rooms, staticDir, debugApi, limits, trustProxy
             missed(req);
             return json(res, 404, { error: pairing ? 'No practice session with that code.' : 'Use Try a Duel to join this practice session.' });
           }
-          if (pairing && Object.values(room.state.game.players || {}).some((p) => !p.isBot)) {
+          const cup = room.state.game.cup;
+          if (cup && (cup.phase !== 'lobby' || humans(room.state.game).length >= CUP_SIZE)) return json(res, 409, { error: 'This cup has started or is full.' });
+          if (pairing && !cup && Object.values(room.state.game.players || {}).some((p) => !p.isBot)) {
             return json(res, 409, { error: 'A controller is already paired. Choose Try a Duel on the shared screen for a new code.' });
           }
-          const out = room.join(pairing ? { name: 'Challenger' } : (reqBody || {}) as JoinReq);
+          const out = room.join(pairing ? { name: cup ? (reqBody as JoinReq)?.name || 'Player ' + (humans(room.state.game).length + 1) : 'Challenger' } : (reqBody || {}) as JoinReq);
           if ('error' in out) return json(res, 400, out);
           metrics.inc('jb_joins_total');
           return json(res, 200, { pid: out.pid, token: rooms.token({ room: room.code, born: room.born, role: 'player', pid: out.pid }), ...(out.waiting ? { waiting: true } : {}) });

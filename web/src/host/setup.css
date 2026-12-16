@@ -302,3 +302,7 @@
   .sg-room .sg-game-name { padding-right: 92px; }
   .sg-room .sg-shop { margin-left: 0; }
 }
+
+/* Which game (the first question of step 1): three choices in the look of "Where are you playing?". */
+.setup-style { margin-bottom: 4px; }
+.setup-plain-note { padding: 14px 16px; border-radius: var(--radius-md, 12px); background: var(--surface); border: 1px solid var(--line); }

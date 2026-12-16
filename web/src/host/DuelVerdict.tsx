@@ -1,6 +1,7 @@
 // The TV's big moment after every duel: the winner's corner colour floods the screen, the pot
 // arcs from the loser to the winner (their count ticks up as each chip lands), Santa's cut drops
 // into the North Pole Fund, and the people who called it get named.
+import { usesChips } from '../core/classic';
 import { useEffect, useRef, useState } from 'react';
 import { giftOnTable } from '../core/turn';
 import type { LastDuel, Turn } from '../core/types';
@@ -97,16 +98,16 @@ function VerdictStage({ v, onClose }: { v: Verdict; onClose: () => void }) {
           <div className="purse-tile loser" ref={loser} data-duel-corner={duel.loserId}>
             <Avatar name={name(duel.loserId)} avatar={game.players?.[duel.loserId]?.avatar} size={56} />
             <div className="purse-name"><FitName name={name(duel.loserId)} chars={19} lines={2} /></div>
-            <div className="purse-note">
+            {usesChips(game) && <div className="purse-note">
               {duel.loserPaid > 0 ? `paid ${duel.loserPaid}` : 'defended for free'}
               {duel.dividend > 0 && <> · +{duel.dividend} back</>}
-            </div>
+            </div>}
           </div>
           <div className="purse-arc" aria-hidden />
           <div className="purse-tile winner" ref={winner} data-duel-corner={duel.winnerId}>
             <Avatar name={name(duel.winnerId)} avatar={game.players?.[duel.winnerId]?.avatar} size={56} />
             <div className="purse-name"><FitName name={name(duel.winnerId)} chars={19} lines={2} /></div>
-            <div className="purse-chips f6-num" data-testid="verdict-winner-chips"><span className="jb-chip" />{v.chipsBefore == null ? `+${chips}` : chips}</div>
+            {usesChips(game) && <div className="purse-chips f6-num" data-testid="verdict-winner-chips"><span className="jb-chip" />{v.chipsBefore == null ? `+${chips}` : chips}</div>}
           </div>
         </div>
 

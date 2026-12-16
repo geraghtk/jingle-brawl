@@ -621,3 +621,13 @@ td.num, th.num { text-align: center; font-family: var(--f6-disp); font-weight: 7
   .pg-film-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .pg-film-next { padding: 22px 18px; } .pg-film-next .btn { flex: 1 1 auto; justify-content: center; }
 }
+
+/* The guides (written by tools/site/guides.py): the rules of a gift exchange by the name people know it by. */
+.pg-guide-kind { font: 700 0.8rem/1 var(--f6-disp); letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent); margin-bottom: 10px; }
+.pg-guide .card > p + p { margin-top: var(--space-md); }
+.pg-guide-band { margin-bottom: var(--space-xl); }
+.pg-guide-band > div { flex: 1 1 22em; }
+.pg-guide-band-p { display: block; margin-top: 8px; color: rgba(255, 255, 255, 0.82); max-width: 38em; }
+.pg-guide-more { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; margin-bottom: 48px; font-size: var(--pg-t-small); }
+.pg-guide-more b { font-family: var(--f6-disp); color: var(--ink); }
+.pg-guide-more a { color: var(--accent); font-weight: 600; }

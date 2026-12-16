@@ -16,6 +16,10 @@ when it is done; what was done is in `CHANGELOG.md`. How the system works is in 
   of the 25 "How to play" cards for room games (`web/src/core/minigames/roomHowTo.ts`), drafted without having
   played them to the owner's rules. The party tested lot has three games with shop links; the names
   "Robot Rumble" and "One-Minute Challenge" and their rules are drafts.
+- The classic games (`web/src/core/classic.ts`; Setup's "Which game?"): play both with people. The names and lines
+  of the three choices, and the words on the open-or-steal screens, are drafts. Not built: counting owners in place
+  of steals, a Yankee swap turn (open first, then swap), a simulated classic table for the balance suite. The four
+  guides (`tools/site/guides.py`) are held back until this ships; their band can then offer the classic rules.
 - The film (`web/public/watch.html`), watched at speed; the word "Watch" in the landing page's bar; and the second
   line of the landing page's "Before the party" band.
 - North Pole Snowboard Cross (`docs/games/snowcross.md`), a registered game, as a duel race and as a

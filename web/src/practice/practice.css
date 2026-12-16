@@ -36,6 +36,14 @@ body:has(.practice-card) { margin: 0; background: var(--bg); color: var(--ink); 
 .duel-art { width: min(10rem, 35vw); justify-self: center; border-radius: 1rem; }
 .practice-qr { width: min(15rem, 100%); justify-self: center; background: white; }
 .practice-qr svg { display: block; width: 100%; }
+.cup-standings { padding: 0; list-style: none; }
+.cup-standings li { display: grid; grid-template-columns: 2rem 1fr auto; align-items: center; gap: .5rem; padding: .55rem; text-align: left; border-bottom: 1px solid var(--line); }
+.cup-trophy { width: 4rem; justify-self: center; }
+.cup-shared { width: min(92vw, 54rem); margin: 2vh auto; gap: min(1.4vh, 1rem); padding: min(3vh, 2rem); }
+.cup-shared h1 { font-size: clamp(1.8rem, 4vw, 3.5rem); }
+.cup-shared .practice-qr { width: min(22vh, 14rem); }
+.cup-shared .cup-standings li { font-size: clamp(1rem, 2.4vw, 1.8rem); padding: min(.9vh, .6rem); }
+.cup-standings li.cup-first { background: #ffedb5; }
 .practice-code { font: bold clamp(2rem, 8vw, 3rem) monospace; letter-spacing: .14em; }
 .practice-steps { margin: 0; padding: 0; list-style: none; counter-reset: step; display: grid; gap: .75rem; text-align: left; }
 .practice-steps li { counter-increment: step; position: relative; padding-left: 2.75rem; min-height: 2rem; line-height: 1.45; }

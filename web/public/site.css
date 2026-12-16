@@ -98,7 +98,7 @@ html {
 
 /* ---------- the hero ---------- */
 .hm-hero { max-width: var(--hm-max); margin: 0 auto; padding: var(--s-6) var(--pg-gutter) var(--hm-hero-b); }
-.hm-hero-in { display: grid; grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr); gap: var(--s-7); align-items: stretch; }
+.hm-hero-in { display: grid; grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr); column-gap: var(--s-7); row-gap: var(--s-5); align-items: stretch; }
 .hm-copy { display: flex; flex-direction: column; align-items: flex-start; }
 .hm-title {
   font-family: var(--f6-disp); font-weight: 700; color: var(--ink);
@@ -146,21 +146,26 @@ html {
 .hm-free { font-family: var(--f6-mark); color: var(--pink-ink); font-size: 1.12rem; transform: rotate(-2deg); }
 
 /* a practice duel: under the picture of the game, in outline, with a line beside it */
-.hm-try-row { position: relative; margin-top: var(--s-4); display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2) var(--s-4); font-size: var(--hm-t-small); color: var(--muted-bg); }
-.hm-try-row .btn { flex: none; white-space: nowrap; }
-.hm-try { min-height: 56px; padding: 12px 20px; font-size: var(--hm-t-read); border-radius: var(--hm-r-s); background-color: var(--surface); color: var(--ink); border: 2px solid var(--ink); position: relative;
-  /* once, as the page settles: a gold glint crosses it and two sparks pop at its corners */
-  background-image: linear-gradient(110deg, transparent 38%, rgba(255, 194, 26, 0.55) 50%, transparent 62%); background-size: 260% 100%; background-repeat: no-repeat; background-position: 130% 0;
-  animation: hm-glint 0.9s ease-out 1.15s 1 both;
+.hm-mini-card {
+  display: grid; grid-template-columns: minmax(0, 1.5fr) 1fr 1fr; align-items: center;
+  grid-column: 1 / -1; gap: var(--s-4); padding: var(--s-4) var(--s-5);
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--hm-r-m);
 }
-.hm-try::before, .hm-try::after {
-  content: ''; position: absolute; pointer-events: none; background: #ffc21a; filter: drop-shadow(0 0 1px rgba(13, 16, 24, 0.7));
-  clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
-  transform: scale(0); animation: hm-spark 0.75s ease-out 1.25s 1 both;
+.hm-mini-intro { display: flex; align-items: center; gap: var(--s-3); }
+.hm-mini-intro img { width: 50px; height: 50px; object-fit: contain; flex: none; }
+.hm-mini-card h2 { font: 700 1.35rem/1.2 var(--f6-disp); color: var(--ink); }
+.hm-mini-card p, .hm-mini-card a span { font-size: .9rem; line-height: 1.4; color: var(--muted-bg); }
+.hm-mini-card a { display: grid; position: relative; gap: 2px; padding: .5rem 2rem .5rem 1.25rem; border-left: 1px solid var(--line); color: var(--ink); text-decoration: none; }
+.hm-mini-card a strong { font: 700 1.1rem/1.35 var(--f6-disp); }
+.hm-mini-card a::after { content: '→'; position: absolute; right: .3rem; top: 50%; transform: translateY(-50%); color: var(--pink-ink); }
+.hm-mini-card a:hover strong { text-decoration: underline; }
+@media (max-width: 640px) {
+  .hm-hero-in .hm-show { order: 1; }
+  .hm-mini-card { grid-template-columns: 1fr; gap: 0; padding: var(--s-4); }
+  .hm-mini-card a { border-left: 0; border-top: 1px solid var(--line); padding: .7rem 2rem .7rem 0; }
+  .hm-mini-intro { padding-bottom: .8rem; }
 }
-.hm-try::before { width: 22px; height: 22px; top: -12px; right: -9px; }
-.hm-try::after { width: 14px; height: 14px; bottom: -8px; left: -6px; animation-delay: 1.5s; }
-.hm-try:hover { color: var(--ink); background: var(--bg2); transform: translateY(-1px); }
+
 
 /* join with a code */
 .hm-join {
@@ -693,6 +698,9 @@ html {
 }
 @media (max-width: 640px) {
   .hm-hero { padding-top: var(--s-5); }
+  .hm-bar .hm-bar-host { display: none; }
+  .hm-bar .pg-links .hm-bar-join, .hm-bar nav .hm-bar-join { display: inline-flex; font-weight: 800; }
+  .hm-join { scroll-margin-top: 8rem; }
   /* a phone: the tall bar has two lines, the logo with Host a game, then the tagline under them, all on the white;
      once the page scrolls the bar is slim and the line is gone. The headline carries no tagline here. */
   .home { --bar-tall: 118px; --bar-h: 64px; }
@@ -753,3 +761,9 @@ html {
   .home .yd-notice-link { min-height: 32px; padding: 0 10px; font-size: 13px; }
   .home .yd-notice-ok { min-height: 44px; }
 }
+
+/* The footer's second row: the guides to the classic games, apart from the site's own pages. */
+.pg-foot-in .hm-foot-guides { flex: 1 0 100%; margin-left: 0; justify-content: flex-end; align-items: center; border-top: 1px solid var(--line); }
+.hm-foot-guides b { font: 700 0.72rem/1 var(--f6-disp); letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+.hm-foot-guides a { font-weight: 500; }
+@media (max-width: 720px) { .pg-foot-in .hm-foot-guides { justify-content: flex-start; padding-top: 8px; } .hm-foot-guides b { flex: 1 0 100%; } }

@@ -237,6 +237,10 @@ Set in Setup before the room is made. Setup is three steps in order (Set the sce
 | `startingChips` | Starting chips | By the number of players | 8, 10, 12, 15, 20 | A fixed number for everyone instead of 10 or 12 by table size. |
 | `maxBid` | Highest bid | 4 chips | 3, 4, 5, unlimited | The most one sealed bid can be. |
 | `baseCost` | Cost of a challenge | 1 + Naughty | 0, 1, 2 or 3 + Naughty | The Minimum Cost. |
+| `style` | Which game? | YuleDuel | YuleDuel; Classic, with duels; Classic | Which game is played: the rules above, or a classic exchange (section 15). |
+| `stealLimit` | A gift is frozen after (classic) | 3 steals | 2, 3, 4, never | A gift stolen this often stays where it is. |
+| `stealsPerTurn` | Steals in one turn (classic) | 3 | 1, 2, 3, no cap | After this many steals in a turn, the next player robbed has to open a new gift. |
+| `finalSwap` | The first player may swap at the end (classic) | On | On, off | Whether the first player drawn gets a last swap once every gift is open. |
 | `autoDraw` | Each turn | The room draws the next name | The room draws, the host presses Draw | Who draws and names the gift, and who ends the game. |
 | `giftsAhead` | We're playing on a video call | Off | Off, on (with the video-call switch) | Everyone enters their gift on their phone before the start, and each one is unwrapped on screen when a name is drawn. The switch also asks how everyone sees the shared screen: through one person's shared screen (the games played by watching it are unticked) or on a screen in every home (they stay ticked). |
 | `duelPick` | Who picks the duel | The defender (or a spin) | Always the wheel; off (the duellists agree) | How a duel's game is chosen. |
@@ -258,11 +262,12 @@ Set in Setup before the room is made. Setup is three steps in order (Set the sce
 | `pace` | Pace | Normal | Normal, relaxed | More time in every game. |
 | `partyPrize` | Prizes in whole-table games | Party points + Elf Bonus | Points only, no prizes | What Whack-an-Elf and Sketch-Off pay. |
 
-With AI Art Critic ticked, Setup also asks for the critic: Claude (Anthropic), OpenAI or Google Gemini, or under More services OpenRouter, Groq, Together AI or Mistral AI (each with the host's own key); the local critic on the PC running the game; or the server's own AI, when its operator has set one up. Setup says which company the drawings go to; OpenRouter passes them on to the model's maker.
+With AI Art Critic ticked, Setup also asks for the critic: Claude (Anthropic), OpenAI or Google Gemini, or under More services OpenRouter, Groq, Together AI or Mistral AI (each with the host's own key); the local critic on the PC running the game (offered only where the game runs on the host's own computer, never on the public site); or the server's own AI, when its operator has set one up. Setup says which company the drawings go to; OpenRouter passes them on to the model's maker.
 
 ## 12. Playing alone, or trying a game
 
 - **Bots.** In the lobby the host can add up to 8 bots (Bot Tinsel, Bot Pepper and friends) to try a game in the Game Lab. They play like a guest who is still learning, and the host sets how well, from beginner (1) to expert (5). Bots leave when the game starts, so a game needs two real people. (A server whose operator sets `JB_FULL_BOTS=1` keeps them for the whole game: they bid, say what they unwrapped, call duels and duel. A duel with a bot in it only offers the phone games, or a coin toss, and a bot is always ready.)
+- **Mini-game Cup.** Pair up to eight phones with a shared screen for three rounds. The first phone hosts. Solo play includes a bot. First, second and third place award 3, 2 and 1 Cup points. Tied places and teammates earn equal points. Highest total wins, with shared places for ties.
 - **The Game Lab.** In the lobby the host can try any game with chosen players, mode and duellists. It is practice: nothing is won, and the result stays up until the host plays again or goes back.
 - **Play again.** When the game is over, the host can send everyone back to the lobby. Seats and avatars are kept; gifts, chips and scores start again.
 
@@ -304,3 +309,27 @@ With AI Art Critic ticked, Setup also asks for the critic: Claude (Anthropic), O
 **Someone's phone died. Are they out?** No. Bids, Ready and calls are not waited for. In a team game the room plays their part until they are back. The host can press any of their buttons for them.
 
 **Can someone join after the game has started?** Yes, if the host lets them in. A new name waits on their phone until the host presses Let in on the console. The host can also remove a player, in the lobby or between turns; a removed player's gift goes to the Misfit pile.
+
+## 15. The classic games
+
+Setup's first question is which game to play. "YuleDuel" is everything above. The other two are the gift exchange people already know (a white elephant), run by the room (`core/classic.ts`).
+
+**Classic.** No chips, no bids, no duels, no Party Score.
+
+1. The room draws a name. The first player drawn has nothing to steal, so they open a gift and type what it is.
+2. Every player drawn after that chooses on their phone: open a new gift, or steal one already open. A steal moves the gift at once.
+3. Whoever is robbed chooses in turn: steal from somebody else, or open a new gift. They may not take back the gift just taken from them.
+4. The turn ends when somebody opens a new gift. So a game is one turn a player.
+5. A gift stolen three times is frozen: it stays where it is (`stealLimit`). A turn holds three steals at most; after the third, the player robbed has to open (`stealsPerTurn`).
+6. When every gift is open, the first player drawn may keep their gift or swap it with anyone's that is not frozen (`finalSwap`). Then the game is over.
+7. The ending says who takes home what. There are no standings.
+
+**Classic, with duels.** The same turn, but a steal has to be won.
+
+- Choosing a gift to steal starts a duel with its holder, picked and played as any duel is (section 4). No chips are in it.
+- The thief wins: the gift is theirs, it counts as one steal, and the player robbed has their go.
+- The thief loses: nothing moves, it does not count as a steal, and the thief opens a new gift. The turn is over.
+- The last swap is a duel too: won, the two gifts change hands; lost, nothing does.
+- Everyone not duelling calls the winner, and Party Score, the standings and the awards are kept as in the full game (section 6). There are no chips, so no pot, no Loser's Dividend and no spectator bets.
+
+Neither classic game has sealed bids, the Naughty Level, Grump's Gambit, the Reindeer Reprisal or the Misfit Lottery. Both play on a video call: the gifts are entered beforehand and unwrapped on screen (section 13).

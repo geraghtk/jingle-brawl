@@ -20,6 +20,14 @@ export type GremlinChallenges = 'mixed' | 'quick_math' | 'memory_flash' | 'perfe
 export interface RoomGameNote { name: string; how?: string; call?: boolean }
 
 export interface Settings {
+  /** Which game is played: the full one (bids and duels), or a classic exchange, plain or with a duel for every steal (core/classic.ts). */
+  style?: import('./classic').Style;
+  /** Classic: a gift stolen this often stays where it is (0: never). */
+  stealLimit?: number;
+  /** Classic: how many steals one turn may hold before somebody has to open (0: no cap). */
+  stealsPerTurn?: number;
+  /** Classic: the first player drawn may swap with anyone once every gift is open. */
+  finalSwap?: boolean;
   practiceOnly?: boolean; // set only by the public practice room factory
   publicChips?: boolean;
   /** The host lets each new name in, in the lobby too (after the start that is always so: core/door.ts). */
@@ -99,6 +107,8 @@ export interface Gift {
   naughtyLevel: number;
   misfitOrder?: number;
   createdAt?: number;
+  /** Classic: how many times it has been stolen (core/classic.ts). */
+  steals?: number;
 }
 
 /** A sealed bid; in a projection, someone else's bid before the reveal is { amount: 0, sealed: true }. */
@@ -108,6 +118,7 @@ export interface DuelVote { playerId?: PlayerId; votedFor: PlayerId; stake?: num
 export type TurnPhase =
   | 'naming' | 'unwrapping' | 'bidding' | 'reveal' | 'yield_choice' | 'duel_pending' | 'yield_pending' | 'tiebreaker_pending'
   | 'duel' | 'reprisal' | 'minigame_party' | 'minigame_draw_off' | 'minigame_arena'
+  | 'classic_choice' | 'classic_final'
   | 'endgame_choice' | 'endgame_steal_select' | 'endgame_bidding' | 'endgame_reveal' | 'endgame_nobids';
 
 /** One turn record; which fields are set depends on `phase` (mirrors what the pages write). */
@@ -176,6 +187,11 @@ export interface Turn {
   // double-tap guards (claimTurn)
   duelStartedBy?: PlayerId;
   resolvedBy?: PlayerId;
+  // a classic exchange (core/classic.ts): the steals this turn has had and the gift its chooser may not take back;
+  // a duel for a steal, or for the first player's last swap
+  classic?: { steals: number; barred?: GiftId };
+  isClassicSteal?: boolean;
+  isClassicFinal?: boolean;
   // reprisal offer
   reprisalPlayerId?: PlayerId;
   excludedGiftId?: GiftId;
@@ -207,6 +223,7 @@ export interface LastDuel {
 }
 
 export interface Game {
+  cup?: import('./minigames/cup').Cup;
   hostId?: string;
   hostUid?: string;
   createdAt?: number;
@@ -242,6 +259,9 @@ export interface Game {
   giftPhotos?: Record<GiftId, string> | null;
   givers?: Record<GiftId, PlayerId> | null;
   arenaView?: import('./minigames/runtime').ArenaView | null;
+  /** Classic: who was drawn first (the last swap is theirs), and that the last swap has been offered. */
+  classicFirst?: PlayerId | null;
+  classicSwapped?: boolean | null;
 }
 
 /** RTDB server timestamp placeholder ({".sv": "timestamp"} is what serverTimestamp() sends). */

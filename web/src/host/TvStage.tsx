@@ -8,6 +8,7 @@ import type { ReactNode } from 'react';
 import { arenaBadge, arenaInfo, partyBadge, partyInfo, tiebreakLabel } from '../core/labels';
 import { reprisalTargets, stealTargets, wrappedGifts } from '../core/rules';
 import { giftOnTable } from '../core/turn';
+import { isClassic, stealable, styleOf, swappable } from '../core/classic';
 import type { Game, PlayerId } from '../core/types';
 import { Glyphs } from '../ui/icons';
 import { fitText } from '../ui/tvLayout';
@@ -40,7 +41,7 @@ function sceneOf(game: Game, tiebreakLabel: string): Scene {
       return {
         key: `naming|${t.openerId}`, badge: '🎁 UNWRAPPING', focus: [t.openerId],
         body: <SpotScene who={t.openerId} kicker={screenLine('drawnKicker', game).toUpperCase()} title={`${nm(t.openerId)} is unwrapping a gift`}
-          sub="What is it? They type it on their device, then the bidding opens." wait={<>{nm(t.openerId)} is naming it on their device</>} />,
+          sub={isClassic(game) ? 'What is it? They type it on their device.' : 'What is it? They type it on their device, then the bidding opens.'} wait={<>{nm(t.openerId)} is naming it on their device</>} />,
       };
     case 'bidding':
       return { key: `bidding|${t.giftId}`, badge: '🎯 SEALED BIDS', body: <BiddingScene t={t} />, focus: [t.openerId] };
@@ -77,6 +78,27 @@ function sceneOf(game: Game, tiebreakLabel: string): Scene {
         ? { key: 'tiebreak-duel', badge: '⚖️ TIEBREAK', body: <TiebreakDuelScene t={t} />, focus: [t.challengerId, t.defenderId] }
         : { key: 'duel', badge: '⚔️ DUEL', focus: [t.challengerId, t.defenderId],     // the duel itself lies over this (DuelModal)
           body: <VersusScene a={t.challengerId} b={t.defenderId} kicker="DUEL" foot={fightingFor} /> };
+    case 'classic_choice': {
+      const duels = styleOf(game) === 'classic_duels', robbed = (t.classic?.steals || 0) > 0;
+      const targets = stealable(game, t.activePlayerId!, t);
+      return {
+        key: `classic|${t.activePlayerId}|${t.classic?.steals || 0}`, badge: '🎁 OPEN OR STEAL', focus: [t.activePlayerId],
+        body: <SpotScene who={t.activePlayerId} kicker={robbed ? 'ROBBED' : 'UP NEXT'} title={`${nm(t.activePlayerId)}: open or steal?`}
+          sub={!targets.length ? 'A new gift from the pile.' : duels ? 'A new gift from the pile, or a duel for one of these.' : 'A new gift from the pile, or one of these.'}
+          wait={<>{nm(t.activePlayerId)} is choosing on their device</>}>
+          <GiftTiles gifts={targets} />
+        </SpotScene>,
+      };
+    }
+    case 'classic_final':
+      return {
+        key: 'classic_final', badge: '🔄 THE LAST SWAP', focus: [t.activePlayerId],
+        body: <SpotScene who={t.activePlayerId} kicker="THE LAST SWAP" title={`${nm(t.activePlayerId)}: keep or swap?`}
+          sub={styleOf(game) === 'classic_duels' ? 'They went first, so they may duel for any one of these.' : 'They went first, so they may swap with anyone.'}
+          wait={<>{nm(t.activePlayerId)} is choosing on their device</>}>
+          <GiftTiles gifts={swappable(game, t.activePlayerId!)} />
+        </SpotScene>,
+      };
     case 'reprisal':
       return {
         key: 'reprisal', badge: '🦌 REPRISAL', focus: [t.reprisalPlayerId],

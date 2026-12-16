@@ -185,6 +185,7 @@ export class RoomActor {
     // they join "away" until their phone's socket arrives
     const tx = new Tx(this.game);
     for (const [k, v] of Object.entries(plan.updates)) tx.set(k, v);
+    if (this.game.cup && !this.game.cup.host) tx.set('cup/host', pid);
     tx.set(`players/${pid}/connected`, false);
     // logged as the join took it (trimmed and cut like the player's name), never the request's raw value
     this.commit(tx.plan(), pid, 'system', { join: { name: A.cleanName(String(req.name ?? '')) } });

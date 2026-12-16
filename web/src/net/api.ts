@@ -10,12 +10,12 @@ async function call<T>(path: string, init?: RequestInit): Promise<T> {
 }
 
 export const createRoom = (settings: Settings) => call<CreateRoomRes>('/api/rooms', { method: 'POST', body: JSON.stringify({ settings }) });
-export const createPractice = () => call<{ code: string }>('/api/rooms', { method: 'POST', body: JSON.stringify({ practice: true }) });
-export const pairPractice = (code: string) => call<JoinRes>(`/api/rooms/${encodeURIComponent(code)}/pair`, { method: 'POST', body: '{}' });
+export const createPractice = (cup = false) => call<{ code: string }>('/api/rooms', { method: 'POST', body: JSON.stringify({ practice: true, cup }) });
+export const pairPractice = (code: string, name?: string) => call<JoinRes>(`/api/rooms/${encodeURIComponent(code)}/pair`, { method: 'POST', body: JSON.stringify({ name }) });
 export const lobby = (room: string) => call<LobbyRes>(`/api/rooms/${encodeURIComponent(room)}/lobby`);
 /** This machine's Wi-Fi addresses (so the TV can show phones a link that reaches it), and the AI critics this server
  *  offers beyond the fixed list (its operator's own endpoint, by name). */
-export const serverInfo = () => call<{ ips: string[]; critics?: { custom?: import('../core/critics').CustomCritic } }>('/api/info');
+export const serverInfo = () => call<{ ips: string[]; critics?: { custom?: import('../core/critics').CustomCritic; local?: true } }>('/api/info');
 export const joinRoom = (room: string, req: JoinReq) => call<JoinRes>(`/api/rooms/${encodeURIComponent(room)}/join`, { method: 'POST', body: JSON.stringify(req) });
 /** Is this key good for this critic? The room server asks the provider once and keeps nothing. */
 export type KeyCheck = { ok: true } | { ok: false; refused: boolean; error: string };

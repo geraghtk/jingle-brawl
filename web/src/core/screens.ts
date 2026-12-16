@@ -3,6 +3,7 @@
 // reveal, a phone shows its own chips (everyone's only with public chips on), the tied names
 // stay hidden until the party game settles them. (The live-app driver reads the real pages'
 // text instead.)
+import { isClassic } from './classic';
 import { projectGame } from './projection';
 import { duelGameStep, duelPicker, SPIN_MS } from './duelgame';
 import { HANDOVER_SHOW_MS, handoverLines, handoverOf, myHandover } from './handover';
@@ -48,7 +49,7 @@ export function tvScreen(full: Game, now: number): Screen {
   const mg = game.minigame as PartyGame | undefined;
   switch (t.phase) {
     case 'unwrapping':
-      return { title: `${nm(game, t.openerId)} is unwrapping a gift`, lines: [...lines, 'The bidding opens when it is unwrapped', ...holdings] };
+      return { title: `${nm(game, t.openerId)} is unwrapping a gift`, lines: [...lines, ...(isClassic(game) ? [] : ['The bidding opens when it is unwrapped']), ...holdings] };
     case 'bidding': {
       const { sitter, bidders, sealed } = bidProgress(game, t);
       return { title: `${nm(game, sitter)} opened ${tableGift(game, t)}`, lines: [...lines, `Sealed bids: ${sealed.length} of ${bidders.length} in`, ...holdings] };
@@ -94,6 +95,10 @@ export function tvScreen(full: Game, now: number): Screen {
       if (v.round === 'sudden_death') lines.push('Sudden death: just the duellists');
       return { title: 'Pass the Gremlin', lines };
     }
+    case 'classic_choice':
+      return { title: `${nm(game, t.activePlayerId)}: open or steal?`, lines: [...lines, ...holdings] };
+    case 'classic_final':
+      return { title: `The last swap: ${nm(game, t.activePlayerId)} keeps or swaps`, lines: [...lines, ...holdings] };
     case 'endgame_choice': case 'endgame_steal_select': case 'endgame_nobids':
       return { title: 'Misfit Lottery', lines: [...lines, `${nm(game, t.activePlayerId)} draws the Misfit ${t.misfitName || ''}`.trim()] };
     case 'endgame_bidding': case 'endgame_reveal':
@@ -154,6 +159,10 @@ export function phoneScreen(full: Game, me: PlayerId, now: number): Screen {
       if (v.holder !== me) return { title: 'Pass the Gremlin', lines: [...lines, `${nm(game, v.holder)} has the Gremlin (it looks ${v.danger})`] };
       return { title: 'You have the Gremlin!', lines: [...lines, v.stage === 'pass_ready' ? 'Solved: pass it on!' : `Solve: ${v.prompt} = ?`] };
     }
+    case 'classic_choice':
+      return t.activePlayerId === me ? { title: 'Your go', lines: [...lines, 'Open a new gift, or steal one already open'] } : { title: 'Open or steal', lines: [...lines, `${nm(game, t.activePlayerId)} is choosing`] };
+    case 'classic_final':
+      return t.activePlayerId === me ? { title: 'The last swap is yours', lines: [...lines, 'Keep your gift, or swap it for another'] } : { title: 'The last swap', lines: [...lines, `${nm(game, t.activePlayerId)} is choosing`] };
     case 'endgame_choice': case 'endgame_steal_select': case 'endgame_nobids':
       return t.activePlayerId === me ? { title: 'Your Misfit Lottery turn', lines: [...lines, `The Misfit: ${t.misfitName || ''}`] } : { title: 'Misfit Lottery', lines: [...lines, `${nm(game, t.activePlayerId)} is choosing`] };
     default:

@@ -1,6 +1,7 @@
 // The winner's and the loser's headline (`verdictWin` / `verdictLose` in ui/quips/screenPools.ts) — shown to the two duellists when the host publishes a result.
 // Chips always fly loser → winner: into my count from "from X", or out to "to X";
 // a Loser's Dividend then flies in from the Bank.
+import { usesChips } from '../core/classic';
 import { useEffect, useRef, useState } from 'react';
 import { flyChips } from '../ui/chips';
 import { screenLine } from '../ui/quips/pick';
@@ -66,18 +67,18 @@ export function VerdictModal() {
             <div className="f6-cap" style={{ color: 'rgba(255,255,255,0.75)' }}>Verdict</div>
             <h2 className="verdict-title f6-disp fz-riso" data-testid="verdict-title">{v.title}</h2>
             <span className="f6-chip verdict-chip" data-testid="verdict-chip">{v.chip}</span>
-            {(v.won || v.amount > 0) && (
+            {usesChips(game) && (v.won || v.amount > 0) && (
               <div className="duel-result-amount f6-disp f6-num">{v.won ? '+' : '−'}{v.amount} <span className="f6-coin" /></div>
             )}
             {v.opponent && v.amount > 0 && (
               <span className="verdict-party" id="verdict-party" ref={partyRef}>{v.won ? 'from' : 'to'} {v.opponent}</span>
             )}
-            <div className="verdict-stats">
+            {usesChips(game) && <div className="verdict-stats">
               <div className="vstat"><div className="v f6-disp f6-num" id="verdict-chips" ref={chipsRef}>{v.won ? v.chips - v.amount : v.chips - v.dividend}</div><div className="k">chips now</div></div>
               {v.won
                 ? <div className="vstat"><div className="v f6-disp f6-num">+{v.amount}</div><div className="k">pot won</div></div>
                 : v.dividend > 0 && <div className="vstat" id="verdict-dividend" ref={dividendRef}><div className="v f6-disp f6-num">+{v.dividend}</div><div className="k">dividend</div></div>}
-            </div>
+            </div>}
           </>
         )}
       </div>

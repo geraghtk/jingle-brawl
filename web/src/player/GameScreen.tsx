@@ -1,4 +1,5 @@
 // The phone's game screen: header, the card for the current moment, my gift, the table.
+import { frozen, keepsScore, usesChips } from '../core/classic';
 import { useEffect } from 'react';
 import type { ComponentType } from 'react';
 import { Avatar, avatarColor } from '../ui/avatar';
@@ -67,7 +68,7 @@ function ArenaPractice() {
 function Finale() {
   const { game, me } = usePlayer();
   const now = useServerNow(500);
-  return finaleDue(game, now) ? <Recap game={game} me={me} where="phone" /> : null;
+  return finaleDue(game, now) && keepsScore(game) ? <Recap game={game} me={me} where="phone" /> : null;
 }
 
 /** The party's moments that are this player's own (ui/partySound.ts), and the soft tap of a button. Its own component:
@@ -135,7 +136,7 @@ export function GameScreen({ onLeave }: { onLeave: () => void }) {
           <div className="player-name" id="display-name"><FitName name={player.name} chars={13} lines={2} min={0.6} /></div>
         </div>
         <SoundToggle variant="icon" />
-        <div className="chip-count" aria-label={`${player.chips} chips`}><span className="jb-chip" /><span id="chip-display">{player.chips}</span></div>
+        {usesChips(game) && <div className="chip-count" aria-label={`${player.chips} chips`}><span className="jb-chip" /><span id="chip-display">{player.chips}</span></div>}
       </div>
 
       {/* the mascots' own place (ui/mascots.ts): in the page's flow, so a bubble never lies over a button */}
@@ -163,10 +164,10 @@ export function GameScreen({ onLeave }: { onLeave: () => void }) {
               <span className="table-row-k">Your gift</span>
               <GiftBox tag="span" mini hidden color={avatarColor(gift.name)} />
               <span className="table-row-v" id="your-gift-name">{gift.name}</span>
-              <span className="naughty-dots" title={`Naughty ${gift.naughtyLevel ?? 0}`}>
+              {usesChips(game) ? <span className="naughty-dots" title={`Naughty ${gift.naughtyLevel ?? 0}`}>
                 <span className="sr-only">Naughty </span><span id="your-gift-naughty" className="sr-only">{gift.naughtyLevel ?? 0}</span>
                 <span aria-hidden><NaughtyDots level={gift.naughtyLevel} /></span>
-              </span>
+              </span> : frozen(cfg, gift) && <span className="table-row-frozen" data-testid="gift-frozen">Frozen</span>}
             </div>
           )}
           {game.phase !== 'lobby' && (

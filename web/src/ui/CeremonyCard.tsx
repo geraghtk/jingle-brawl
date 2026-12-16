@@ -167,7 +167,7 @@ export function CeremonyCard({ c, game, where, mine = 'watched', me, practice = 
           </>
         )}
         {where === 'phone' && myPoints > 0 && <p className="cer-my-points mo-pop" style={{ ['--i']: 6 } as CSSProperties} data-testid="ceremony-my-points">+{myPoints} Party {myPoints === 1 ? 'point' : 'points'} for you</p>}
-        {practice && <p className="cer-practice mo-fade" style={{ ['--i']: 6 } as CSSProperties}>Practice: nothing won, nothing lost.</p>}
+        {practice && <p className="cer-practice mo-fade" style={{ ['--i']: 6 } as CSSProperties}>{game.cup ? 'Cup standings follow this round.' : 'Practice: nothing won, nothing lost.'}</p>}
       </div>
     </div>
   );

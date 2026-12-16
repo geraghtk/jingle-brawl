@@ -1,4 +1,5 @@
 // The setup screen: house settings, then "Create New Game".
+import type { Style } from '../core/classic';
 import { useEffect, useRef, useState } from 'react';
 import { CRITIC_IDS, criticInfo, criticWhere } from '../core/critics';
 import type { CriticId, CustomCritic } from '../core/critics';
@@ -85,7 +86,7 @@ const GAME_LINE: Record<string, string> = {
 };
 const firstSentence = (text: string) => (text.match(/^[^.!?:]+/)?.[0] || text).trim();
 
-type GroupId = 'games' | 'duels' | 'chips' | 'winnings';
+type GroupId = 'games' | 'duels' | 'chips' | 'winnings' | 'classic';
 const GROUPS: GroupId[] = ['games', 'duels', 'chips', 'winnings'];
 
 /** A group of settings: closed, it is one row that says what is chosen. */
@@ -212,6 +213,12 @@ function RoomGameCard({ game, taken, onSave, onClose }: { game: RoomGameNote | n
 type KeyState = { s: 'idle' } | { s: 'checking' } | { s: 'ok'; of: string } | { s: 'bad'; of: string; error: string } | { s: 'unsure'; of: string; error: string };
 
 type SetupTab = 'where' | 'games' | 'rules';
+/** The three games Setup offers (core/classic.ts), with the line under each. */
+const STYLE_CHOICES: [Style, string, string][] = [
+  ['yuleduel', 'YuleDuel', 'Everyone bids in secret and the top bidder duels for the gift. The full game.'],
+  ['classic_duels', 'Classic, with duels', 'Open a gift or steal one, as you know it. But a steal has to be won in a duel.'],
+  ['classic', 'Classic', 'Open a gift or steal one, by the rules you know. No chips and no duels.'],
+];
 const TABS: [SetupTab, string][] = [['where', 'Set the scene'], ['games', 'Pick your games'], ['rules', 'House rules']];
 /** Ways to put up the shared screen in one room, each with why (the guide has the long version: play-anywhere.html). */
 const ROOM_SCREENS: [string, string][] = [
@@ -232,6 +239,10 @@ export function Setup({ onCreate, error }: { onCreate: (settings: Settings, crit
     'gremlin-challenges': 'mixed', 'ready-check': 'on', 'practice-round': 'on', 'auto-draw': 'on', 'pace': 'normal',
   });
   const [publicChips, setPublicChips] = useState(false);
+  // which game: the full one, or a classic exchange, plain or with a duel for every steal (core/classic.ts)
+  const [style, setStyle] = useState<Style>('yuleduel');
+  const [classic, setClassic] = useState({ limit: '3', perTurn: '3', swap: true });
+  const plain = style === 'classic', full = style === 'yuleduel';
   const [joinApproval, setJoinApproval] = useState(false);
   // the duels played in the room: the ones ticked (Setup's own, and the host's), and what the host said of theirs
   // the room's own duels start unticked: a host picks the ones their table would play (the phone games start ticked)
@@ -288,7 +299,9 @@ export function Setup({ onCreate, error }: { onCreate: (settings: Settings, crit
   const [critic, setCritic] = useState<{ backend: CriticId; key: string }>({ backend: 'openai', key: '' });
   // the operator's own endpoint is offered only when this server says it is set up (it never takes an address from here)
   const [custom, setCustom] = useState<CustomCritic | null>(null);
-  useEffect(() => { let on = true; serverInfo().then((i) => { if (on) setCustom(i.critics?.custom ?? null); }).catch(() => {}); return () => { on = false; }; }, []);
+  // the local critic is offered only where the server says it runs on somebody's own PC (never on the public site)
+  const [localOk, setLocalOk] = useState(false);
+  useEffect(() => { let on = true; serverInfo().then((i) => { if (on) { setCustom(i.critics?.custom ?? null); setLocalOk(!!i.critics?.local); } }).catch(() => {}); return () => { on = false; }; }, []);
   const criticTakesKey = criticInfo(critic.backend).takesKey;
   // the key is checked with its provider where it is typed (leaving the field, the Check button, or Create), so a
   // mistyped key is found here and not in the middle of a duel. `of`: the service and key the answer is about
@@ -320,6 +333,7 @@ export function Setup({ onCreate, error }: { onCreate: (settings: Settings, crit
       return;
     }
     const settings: Settings = {
+      ...(full ? {} : { style, stealLimit: parseInt(classic.limit), stealsPerTurn: parseInt(classic.perTurn), finalSwap: classic.swap }),
       publicChips,
       joinApproval,
       maxReprisalDepth: parseInt(s['reprisal-depth']),
@@ -361,7 +375,7 @@ export function Setup({ onCreate, error }: { onCreate: (settings: Settings, crit
   const toggle = (g: GroupId) => setOpen((x) => (x.includes(g) ? x.filter((y) => y !== g) : x.length === GROUPS.length ? x : [g]));
   const duelsOn = s['duel-pick'] !== 'off';
   const inRoom = roomList().length;
-  const sum: Record<GroupId, string> = {
+  const sum: Record<Exclude<GroupId, 'classic'>, string> = {
     games: [
       duelsOn ? `${inRoom} in the room` : 'The duellists agree in the room',
       `${duelApps.length} on your phones`,
@@ -465,7 +479,19 @@ export function Setup({ onCreate, error }: { onCreate: (settings: Settings, crit
         </div>
 
         <div className="setup-panel" id="setup-panel-where" role="tabpanel" aria-labelledby="setup-tab-where" hidden={tab !== 'where'}>
-        <h2 className="setup-groups-title">Where are you playing?</h2>
+        <h2 className="setup-groups-title">Which game?</h2>
+        <div className="setup-where setup-style" role="radiogroup" aria-label="Which game" data-testid="setup-style">
+          {STYLE_CHOICES.map(([id, title, line]) => (
+            <button key={id} type="button" role="radio" aria-checked={style === id} className={`setup-where-opt${style === id ? ' on' : ''}`} data-testid={`style-${id}`} onClick={() => setStyle(id)}>
+              <span className="setup-where-dot" aria-hidden="true" />
+              <span className="setup-remote-text">
+                <span className="setup-remote-title">{title}</span>
+                <span className="setup-remote-line">{line}</span>
+              </span>
+            </button>
+          ))}
+        </div>
+        <h2 className="setup-groups-title setup-screen-h">Where are you playing?</h2>
         <div className="setup-where">
           <button type="button" className={`setup-where-opt${remote ? '' : ' on'}`} aria-pressed={!remote} data-testid="where-room" onClick={() => toggleRemote(false)}>
             <span className="setup-where-dot" aria-hidden="true" />
@@ -520,6 +546,8 @@ export function Setup({ onCreate, error }: { onCreate: (settings: Settings, crit
 
         <div className="setup-panel" id="setup-panel-games" role="tabpanel" aria-labelledby="setup-tab-games" hidden={tab !== 'games'}>
           <h2 className="setup-groups-title">Pick your games</h2>
+          {plain && <p className="sg-lead setup-plain-note" data-testid="setup-no-games">Classic has no duels, so there is nothing to pick here. A steal is a steal. Change your mind? Go back to step 1 and choose a game with duels.</p>}
+        <div hidden={plain}>
         <Group id="games" title="🎮 Games" summary={sum.games} open onToggle={() => {}}>
           <p className="sg-lead" data-testid="setup-games-lead">
             {duelsOn ? 'A duel for a gift is settled by one of these games. Tick the ones you want in.'
@@ -601,7 +629,7 @@ export function Setup({ onCreate, error }: { onCreate: (settings: Settings, crit
                       <optgroup label="More services">
                         {CRITIC_IDS.filter((id) => criticInfo(id).more).map((id) => <option key={id} value={id}>{criticInfo(id).label}, your API key</option>)}
                       </optgroup>
-                      <option value="local">{criticInfo('local').label}</option>
+                      {localOk && <option value="local">{criticInfo('local').label}</option>}
                       {custom && <option value="custom">{custom.name.charAt(0).toUpperCase() + custom.name.slice(1)} (set up on this server)</option>}
                     </select>
                     {criticTakesKey ? <>
@@ -643,7 +671,8 @@ export function Setup({ onCreate, error }: { onCreate: (settings: Settings, crit
               options={[['normal', 'Normal'], ['relaxed', 'Relaxed (more time)']]} />
           </div>
         </Group>
-          <button type="button" className="btn btn-secondary setup-next" data-testid="setup-next-rules" onClick={() => go('rules')}>Next: the house rules</button>
+          </div>
+        <button type="button" className="btn btn-secondary setup-next" data-testid="setup-next-rules" onClick={() => go('rules')}>Next: the house rules</button>
         </div>
 
         <div className="setup-panel" id="setup-panel-rules" role="tabpanel" aria-labelledby="setup-tab-rules" hidden={tab !== 'rules'}>
@@ -652,6 +681,34 @@ export function Setup({ onCreate, error }: { onCreate: (settings: Settings, crit
           <button type="button" className="setup-all" data-testid="setup-open-all" aria-pressed={allOpen} onClick={() => setOpen(allOpen ? [] : GROUPS)}>{allOpen ? 'Close all' : 'Show all'}</button>
         </div>
 
+        {!full && (
+          <Group id="classic" title="🎁 Stealing" summary={`A gift freezes after ${classic.limit === '0' ? 'no number of' : classic.limit} steals, ${classic.perTurn === '0' ? 'any number' : `up to ${classic.perTurn}`} a turn, ${classic.swap ? 'the first player swaps last' : 'no last swap'}`} open={open.includes('classic')} onToggle={() => toggle('classic')}>
+            <div className="sg-grid">
+              <Select id="steal-limit" label="A gift is frozen after" hint={plain ? 'Once a gift has been stolen this often it stays where it is' : 'Only a steal that wins its duel counts. Once a gift has been stolen this often it stays where it is'} value={classic.limit} onChange={(v) => setClassic((c) => ({ ...c, limit: v }))}
+                options={[['2', '2 steals'], ['3', '3 steals (the usual)'], ['4', '4 steals'], ['0', 'Never']]} />
+              <Select id="steals-per-turn" label="Steals in one turn" hint="After this many, the next player robbed has to open a new gift" value={classic.perTurn} onChange={(v) => setClassic((c) => ({ ...c, perTurn: v }))}
+                options={[['1', '1'], ['2', '2'], ['3', '3'], ['0', 'No cap']]} />
+              <div className="form-group sg-check">
+                <label className="label">
+                  <input type="checkbox" id="setting-final-swap" checked={classic.swap} onChange={(e) => setClassic((c) => ({ ...c, swap: e.target.checked }))} />
+                  <span><Icon name="swap" /> The first player may swap at the end</span>
+                </label>
+              </div>
+              {plain && <>
+                <Select id="auto-draw" label="Each turn" hint="The next name is drawn when a turn is over" value={s['auto-draw']} onChange={set('auto-draw')}
+                  options={[['on', 'The room draws the next name'], ['off', 'The host presses Draw']]} />
+                <div className="form-group sg-check">
+                  <label className="label">
+                    <input type="checkbox" id="setting-join-approval" checked={joinApproval} onChange={(e) => setJoinApproval(e.target.checked)} />
+                    <span><Icon name="lock" /> Ask me before anyone joins</span>
+                  </label>
+                </div>
+              </>}
+            </div>
+          </Group>
+        )}
+
+        <div hidden={plain}>
         <Group id="duels" title="⚔️ Duels" summary={sum.duels} open={open.includes('duels')} onToggle={() => toggle('duels')}>
           <div className="sg-grid">
             <Select id="duel-pick" label="Who chooses the game" value={s['duel-pick']} onChange={set('duel-pick')}
@@ -659,12 +716,23 @@ export function Setup({ onCreate, error }: { onCreate: (settings: Settings, crit
               options={[['defender', 'The player defending the gift (or they spin)'], ['wheel', 'Always the wheel'], ['off', 'Nobody: the two agree between themselves']]} />
             <Select id="vote-window" label="Calling the winner" hint="Everyone watching calls who will win. The duel waits until they all have, or this runs out" value={s['vote-window']} onChange={set('vote-window')}
               options={[['30', 'Wait for calls (up to 30s)'], ['60', 'Wait for calls (up to 60s)'], ['0', "Don't wait"]]} />
-            <Select id="reprisal-depth" label="Reprisals" hint="A player who loses a duel can strike straight back at another gift. How many times that can set off another" value={s['reprisal-depth']} onChange={set('reprisal-depth')}
-              options={[['0', 'None'], ['1', 'One (no chaining)'], ['2', 'Chain once (2 max)'], ['3', 'Chain twice (3 max)']]} />
-            <Select id="spectator-bets" label="Spectator bets (experiment)" hint="With four or more watching, each call stakes 1 chip into a pool (plus 1 from the North Pole Fund and the duel's Santa Tax). The winner's backers share it, up to 3 back per chip; nobody right, stakes go back. Correct calls always add to the Party Score." value={s['spectator-bets']} onChange={set('spectator-bets')}
-              options={[['0', 'Off: calling is free'], ['1', 'On: a call stakes 1 chip']]} />
+            {full && <Select id="reprisal-depth" label="Reprisals" hint="A player who loses a duel can strike straight back at another gift. How many times that can set off another" value={s['reprisal-depth']} onChange={set('reprisal-depth')}
+              options={[['0', 'None'], ['1', 'One (no chaining)'], ['2', 'Chain once (2 max)'], ['3', 'Chain twice (3 max)']]} />}
+            {full && <Select id="spectator-bets" label="Spectator bets (experiment)" hint="With four or more watching, each call stakes 1 chip into a pool (plus 1 from the North Pole Fund and the duel's Santa Tax). The winner's backers share it, up to 3 back per chip; nobody right, stakes go back. Correct calls always add to the Party Score." value={s['spectator-bets']} onChange={set('spectator-bets')}
+              options={[['0', 'Off: calling is free'], ['1', 'On: a call stakes 1 chip']]} />}
+            {!full && !plain && <Select id="auto-draw" label="Each turn" hint="The next name is drawn when a turn is over" value={s['auto-draw']} onChange={set('auto-draw')}
+              options={[['on', 'The room draws the next name'], ['off', 'The host presses Draw']]} />}
+            {!full && !plain && <div className="form-group sg-check">
+              <label className="label">
+                <input type="checkbox" id="setting-join-approval" checked={joinApproval} onChange={(e) => setJoinApproval(e.target.checked)} />
+                <span><Icon name="lock" /> Ask me before anyone joins</span>
+              </label>
+            </div>}
           </div>
         </Group>
+        </div>
+
+        {full && <>
 
         <Group id="chips" title="🪙 Chips and bids" summary={sum.chips} open={open.includes('chips')} onToggle={() => toggle('chips')}>
           <div className="sg-grid">
@@ -705,6 +773,7 @@ export function Setup({ onCreate, error }: { onCreate: (settings: Settings, crit
             </div>
           </div>
         </Group>
+        </>}
         </div>
       </div>
       <Notice side="left" />

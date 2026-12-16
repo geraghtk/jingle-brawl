@@ -1158,3 +1158,13 @@ button.callit-corner:focus-visible { outline: 3px solid var(--ink); outline-offs
 .header .sound-icon[aria-pressed="false"] { opacity: .65; }
 /* (a narrow phone: the icon gives way so a long name keeps its place) */
 @media (max-width: 360px) { .header .sound-icon { width: 32px; height: 32px; margin-right: 4px; font-size: 15px; } .header .player-info { gap: 8px; } .header .player-name { font-size: 17px; } }
+
+/* A classic exchange (player/ClassicCard.tsx): open a new gift, or take one of the gifts listed under it. */
+.cl-open { width: 100%; margin-top: 1rem; }
+.cl-list { display: grid; gap: .5rem; margin-top: .75rem; text-align: left; }
+.cl-take { display: flex; align-items: center; justify-content: space-between; gap: .75rem; width: 100%; min-height: 56px; padding: .7rem .9rem; border-radius: 12px; border: 1px solid var(--line, rgba(13, 16, 24, .12)); background: var(--bg-card-hover); color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.cl-take-txt { display: grid; gap: 2px; min-width: 0; }
+.cl-take-txt b { font-weight: 700; overflow-wrap: anywhere; }
+.cl-take-txt span { font-size: .85rem; color: var(--text-secondary); }
+.cl-take-go { flex: none; font-weight: 700; color: var(--accent, #ff2d6f); white-space: nowrap; }
+.table-row-frozen { margin-left: auto; padding: 2px 8px; border-radius: 999px; background: var(--bg-card-hover); font-size: .78rem; font-weight: 700; color: var(--text-secondary); }

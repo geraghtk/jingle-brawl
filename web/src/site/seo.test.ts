@@ -12,6 +12,8 @@ const PUBLIC: Record<string, string> = {
   'web/index.html': '/', 'web/public/rules.html': '/rules.html', 'web/public/quick-reference.html': '/quick-reference.html',
   'web/public/play-anywhere.html': '/play-anywhere.html', 'web/player.html': '/join', 'web/contact.html': '/contact.html',
   'web/public/privacy.html': '/privacy.html', 'web/public/terms.html': '/terms.html', 'web/public/watch.html': '/watch.html',
+  'web/public/white-elephant.html': '/white-elephant.html', 'web/public/yankee-swap.html': '/yankee-swap.html',
+  'web/public/dirty-santa.html': '/dirty-santa.html', 'web/public/virtual-gift-exchange.html': '/virtual-gift-exchange.html',
 };
 
 describe('the site can be found', () => {
@@ -67,5 +69,33 @@ describe('what AI assistants and IndexNow read', () => {
     expect(keys).toHaveLength(1);
     expect(read(`web/public/${keys[0]}`)).toBe(keys[0].slice(0, -4));
     expect(read('tools/indexnow.mjs')).toContain("sitemap.xml");
+  });
+});
+
+describe('the guides: the rules of a gift exchange by the name people search for', () => {
+  const GUIDES = ['white-elephant', 'yankee-swap', 'dirty-santa', 'virtual-gift-exchange'];
+  const band = (h: string) => h.match(/<section class="pg-film-next pg-guide-band"[\s\S]*?<\/section>/)![0];
+  it.each(GUIDES)('%s.html is a guide and not a second front door: one heading, the game in one band that leads home', (g) => {
+    const html = read(`web/public/${g}.html`);
+    expect(html.match(/<h1[ >]/g)).toHaveLength(1);
+    expect(band(html)).toContain('href="/"');
+    expect(html).not.toMatch(/href="\/host\.html"|href="\/duel\.html"|pg-note/);
+    for (const other of GUIDES.filter((o) => o !== g)) expect(html).toContain(`href="${other}.html"`);
+    // the game is named in the band (and its title and footer); only the video-call guide says more
+    const body = html.slice(html.indexOf('<main'), html.indexOf('<section class="pg-film-next'));
+    if (g === 'virtual-gift-exchange') expect(body).toContain('YuleDuel'); else expect(body).not.toContain('YuleDuel');
+  });
+  it('the band says the same thing on every guide', () => {
+    const bands = GUIDES.map((g) => band(read(`web/public/${g}.html`)));
+    expect(new Set(bands).size).toBe(1);
+  });
+  it('the landing page lists them under Guides', () => {
+    const foot = read('web/index.html').match(/<nav class="hm-foot-guides"[\s\S]*?<\/nav>/)![0];
+    for (const g of GUIDES) expect(foot).toContain(`href="/${g}.html"`);
+  });
+  it('the written pages are what the generator holds', () => {
+    const src = read('tools/site/guides.py');
+    for (const g of GUIDES) expect(src).toContain(`'${g}.html'`);
+    expect(read('web/public/dirty-santa.html')).toContain('Three steals and it is dead');
   });
 });

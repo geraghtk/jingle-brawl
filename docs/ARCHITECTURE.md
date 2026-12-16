@@ -84,6 +84,7 @@ An **action** is a function `(game, ...) => Plan`. A `Plan` is a set of path upd
 | `duel.ts` | `resolveDuel` (the one place a duel moves chips and gifts), yields, the Misfit Lottery |
 | `duelgame.ts`, `duelready.ts`, `voting.ts` | which game a duel is, the wheel, Ready from both duellists, the table's call |
 | `party.ts`, `partyflow.ts` | Sketch-Off and Whack-an-Elf |
+| `classic.ts` | the classic exchange: open or steal, a steal that is a duel (`classic_duels`), frozen gifts, the first player's last swap; `afterClassicDuel` is what `resolveDuel` does in place of a Reprisal |
 | `pledge.ts` | a video-call night's gifts (`settings.giftsAhead`): entered in the lobby (`pledgeGift`), dealt at the start so nobody opens their own (`dealPledges`), unwrapped on every screen when a name is drawn (the `unwrapping` step, then `finishUnwrap`), and who gave what kept from every view until the end (`projection.ts`) |
 | `tiegame.ts` | which of the night's phone games settles a tied bid, and the way from its ending to the duel |
 | `roster.ts`, `series.ts` | who plays a game that holds fewer than the table, and a duel played best of three with a new crew each round |
@@ -110,6 +111,8 @@ lobby → main ─┬─ (draw) → naming (or unwrapping: gifts entered beforeh
               └─ every gift open, someone without one → endgame (endgame_choice → steal duel | endgame_bidding → endgame_reveal)
         → ended  (→ lobby again with "play again")
 ```
+
+A classic game (`settings.style`, `core/classic.ts`) has its own, shorter turn: `(draw) → classic_choice ─┬─ open: naming (or unwrapping) → turn over` `└─ steal: the gift moves (or, with duels, duel → it moves if the thief wins, else the thief opens) → classic_choice for the player robbed`, and after the last gift `classic_final` (the first player's swap). It never enters `bidding`, `reprisal` or `endgame`. `isClassic`, `usesChips` and `keepsScore` say what a screen should leave out.
 
 `game.phase` is `lobby | main | endgame | ended`; `game.currentTurn.phase` is the step inside it. `currentTurn` is
 absent between turns: `betweenTurns(game)` in `turn.ts` says what comes next (`draw`, `endgame` or `done`).

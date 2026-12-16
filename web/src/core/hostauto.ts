@@ -3,6 +3,7 @@
 // runs the same steps on its virtual clock, so both wait for the table by the same rules.
 // A step's key changes when the state it waits on changes, so a timer is re-armed rather
 // than fired twice; every plan is claimed, so a step racing a button can't apply twice.
+import { cupRoundOver, scoreCup } from './minigames/cup';
 import { finishUnwrap, UNWRAP_MS } from './pledge';
 import { arenaOver } from './tiegame';
 import { arenaBegin, arenaCountdown, arenaDeadline, arenaForReal, arenaOf, awaited, PRACTICE_END_MS, RESULT_HOLD_MS } from './minigames/runtime';
@@ -45,6 +46,11 @@ const GRACE_MS = 250;
 const wheelDone = (spunAt: number) => spunAt + SPIN_MS + WHEEL_HOLD_MS;
 
 export function hostAuto(game: Game): AutoStep[] {
+  if (cupRoundOver(game)) {
+    const arena = arenaOf(game);
+    const at = arena ? (arena.endedAt ?? 0) + RESULT_HOLD_MS : (game.minigame as PartyGame).phaseEndsAt;
+    return [{ key: 'cup-score-' + game.cup!.round, at, quiet: true, run: scoreCup }];
+  }
   const out: AutoStep[] = [];
   const t = game.currentTurn;
   const mg = game.minigame as PartyGame | undefined;

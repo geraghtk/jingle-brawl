@@ -1,5 +1,6 @@
 // The console's turn panel: what is happening now, in words, and the host's buttons for it. A game, a duel or an
 // unwrap is shown on the shared screen; here it is a status card (NowPlaying.tsx).
+import { isClassic, stealable, styleOf, swappable, usesChips } from '../core/classic';
 import { giftsAhead, missingPledges } from '../core/pledge';
 import { MAX_BOTS } from '../core/bots';
 import { canStart } from '../core/botplay';
@@ -322,14 +323,14 @@ function usePanel(host: ReturnType<typeof useHost>, setModal: ReturnType<typeof 
       return {
         badge: '🎁 UNWRAPPING', badgeClass: 'bidding',
         action: <>{nm(game, t.openerId)} was drawn from the sack</>,
-        details: <>Their gift is being unwrapped on the shared screen and the phones. The bidding opens by itself.</>,
-        buttons: <button className="btn btn-secondary" data-testid="skip-unwrap" onClick={() => send({ type: 'skip_unwrap' })}>On to the bids</button>,
+        details: <>Their gift is being unwrapped on the shared screen and the phones. {isClassic(game) ? 'Then their go is over.' : 'The bidding opens by itself.'}</>,
+        buttons: <button className="btn btn-secondary" data-testid="skip-unwrap" onClick={() => send({ type: 'skip_unwrap' })}>{isClassic(game) ? 'Move on' : 'On to the bids'}</button>,
       };
     case 'naming':
       return {
         badge: '🎁 UNWRAPPING', badgeClass: 'bidding',
         action: <>{nm(game, t.openerId)} was drawn from the sack</>,
-        details: <>They name the gift they unwrapped on their phone, then the bidding opens.</>,
+        details: <>They name the gift they unwrapped on their phone{isClassic(game) ? '.' : ', then the bidding opens.'}</>,
         buttons: <Waiting who="Player" what={`${nm(game, t.openerId)} is naming the gift on their device`} override={<NameForThem />} />,
       };
     case 'bidding':
@@ -454,6 +455,23 @@ function usePanel(host: ReturnType<typeof useHost>, setModal: ReturnType<typeof 
           <DuelNow />
         </>,
         buttons: <DuelButtons t={t} />,
+      };
+    }
+
+    case 'classic_choice': case 'classic_final': {
+      const who = nm(game, t.activePlayerId), last = t.phase === 'classic_final';
+      const duels = styleOf(game) === 'classic_duels';
+      const gifts = last ? swappable(game, t.activePlayerId!) : stealable(game, t.activePlayerId!, t);
+      const verb = last ? 'swap' : 'steal';
+      return {
+        badge: last ? '🔄 LAST SWAP' : '🎁 OPEN OR STEAL', badgeClass: 'bidding',
+        action: last ? `${who} went first: the last swap is theirs` : `${who}: open or steal`,
+        details: <span style={{ color: 'var(--accent-green)' }}><Icon name="wait" /> Waiting for {who} to choose on their device...</span>,
+        buttons: <Waiting who="Player" what={`${who} is choosing on their device`} override={<>
+          <button className="btn btn-secondary" data-testid={last ? 'override-classic-keep' : 'override-classic-open'} onClick={() => send({ type: last ? 'classic_keep' : 'classic_open' })}>{last ? 'They keep theirs' : 'They open a new gift'}</button>
+          {gifts.length > 0 && <button className="btn btn-gold" data-testid="override-classic-take" onClick={() => setModal(<OptionList title={last ? 'Swap for which gift?' : 'Steal which gift?'} intro={duels ? `They duel its holder for the ${verb}.` : `Pick the gift they ${verb}.`} onCancel={close}
+            options={gifts.map(([id, g]) => ({ key: id, title: g.name, desc: `${nm(game, g.ownerId)} has it`, onPick: () => { close(); send({ type: last ? 'classic_swap' : 'classic_steal', giftId: id }); } }))} />)}><Icon name="target" /> Choose a gift for them</button>}
+        </>} />,
       };
     }
 
@@ -633,7 +651,7 @@ function finalTally(game: Game): Panel {
             <div className="who"><div className="nm">{p.name}{top(p) && <> <Icon name="goat" /></>}</div><div className="sub">{p.gift}</div></div>
             <div className="stat">
               {p.score > 0 && <div className="big"><Icon name="medal" /> {p.score} party score</div>}
-              <div className="sub"><span className="f6-coin" /> {p.chips} chips left</div>
+              {usesChips(game) && <div className="sub"><span className="f6-coin" /> {p.chips} chips left</div>}
             </div>
           </div>
         ))}

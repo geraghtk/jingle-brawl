@@ -108,5 +108,7 @@ log marks the result as a host decision.
 
 ## The local critic
 
+Setup offers the local critic only where the server says it runs on somebody's own machine: `/api/info` adds `critics.local` unless the server is behind a proxy (`JB_TRUST_PROXY=1`, as the public site is), and such a server drops `local` from a room that asks for it, so that room has no critic and the host judges.
+
 `ai_art_critic.py` (Flask on :5050, Ollama `llava`): `/critique` scores one drawing,
 `/witty-verdict` writes the verdict, `/health`. It listens on `127.0.0.1:5050` only (`PORT` and `CRITIC_HOST=0.0.0.0` change that, for a room server on another PC; anyone who can reach it can then use the `OPENAI_API_KEY` it falls back to). `OLLAMA_VISION_MODEL` (default `llava`) and `OLLAMA_HOST` choose the model and the Ollama address. Only the room server calls it, never a browser. Unit tests: `python -m unittest discover -s tests`.

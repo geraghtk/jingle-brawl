@@ -15,6 +15,10 @@
 - [Rules](https://yuleduel.com/rules.html): the full rules, the mini-games and every setting
 - [Quick reference](https://yuleduel.com/quick-reference.html): the rules on one page
 - [Play anywhere](https://yuleduel.com/play-anywhere.html): setting up the shared screen, and playing on a video call
+- [White elephant rules](https://yuleduel.com/white-elephant.html): a guide to the classic game
+- [Yankee swap rules](https://yuleduel.com/yankee-swap.html): a guide to the classic game
+- [How to play Dirty Santa](https://yuleduel.com/dirty-santa.html): a guide to the classic game
+- [A gift exchange on a video call](https://yuleduel.com/virtual-gift-exchange.html): a guide to running one apart, with or without YuleDuel
 - [Join a game](https://yuleduel.com/join): where a guest enters a room code
 - [Contact](https://yuleduel.com/contact.html)
 - [Privacy](https://yuleduel.com/privacy.html): no cookies, no tracking, games deleted two hours after they end

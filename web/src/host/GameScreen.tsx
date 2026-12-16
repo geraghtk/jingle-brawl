@@ -1,5 +1,6 @@
 // The host's console: top strip, turn panel, players / gifts / records, and the sidebar. The TV (tv.html)
 // gets its own stage for the main game instead (host/TvStage.tsx); the overlays below are shared.
+import { keepsScore } from '../core/classic';
 import { Door } from './Door';
 import { useState } from 'react';
 import { ArenaFull } from './ArenaFull';
@@ -34,7 +35,7 @@ import { usePartySound, useTapSound } from '../ui/usePartySound';
 function Finale() {
   const { game, tv } = useHost();
   const now = useServerNow(500);
-  return finaleDue(game, now) ? <Recap game={game} where={tv ? 'tv' : 'console'} /> : null;
+  return finaleDue(game, now) && keepsScore(game) ? <Recap game={game} where={tv ? 'tv' : 'console'} /> : null;   // (plain classic keeps no score: no podium, only who got what)
 }
 
 /** The shared screen hears the table's party moments (ui/partySound.ts); the console hears only its own button taps.
@@ -53,6 +54,7 @@ function ConsoleTaps() {
 const PHASE_WORDS: Record<string, string> = {
   main: 'Between turns', ended: 'Game over', endgame: 'Misfit Lottery', bidding: 'Sealed bids', reveal: 'Bids revealed', yield_choice: 'Fight or yield', duel_pending: 'Duel coming',
   yield_pending: 'Yield duel coming', tiebreaker_pending: 'A tie', duel: 'Duel', reprisal: 'Reprisal', minigame_party: 'Party game', minigame_draw_off: 'AI Art Critic', minigame_arena: 'Mini-game',
+  classic_choice: 'Open or steal', classic_final: 'The last swap',
   endgame_choice: 'Steal or auction', endgame_steal_select: 'Picking a gift to steal', endgame_bidding: 'Auction bids', endgame_reveal: 'Auction revealed', endgame_nobids: 'No bids',
 };
 
@@ -177,7 +179,7 @@ function GiftsCard() {
 /** The overall leaderboard: Party Score (party points + correct duel calls + duels fought); the top is the Party MVP. */
 function PartyScoreCard() {
   const { game } = useHost();
-  if (game.phase === 'lobby' || game.phase === 'ended') return null;
+  if (game.phase === 'lobby' || game.phase === 'ended' || !keepsScore(game)) return null;   // (plain classic keeps no score)
   const table = partyStandings(game.players);
   if (!table.length) return null;
   const leader = table[0].score > 0;

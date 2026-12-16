@@ -1,5 +1,7 @@
 // The phone's status card: what's happening and — when it's my move — my options.
 import { giftsAhead, sendList } from '../core/pledge';
+import { isClassic } from '../core/classic';
+import { ClassicChoice, ClassicFinal } from './ClassicCard';
 import { useServerNow } from '../net/hooks';
 import { GiftPhoto, Unwrap } from '../ui/Unwrap';
 import { PledgeCard } from './PledgeCard';
@@ -63,12 +65,14 @@ export function StatusCard() {
   if (pendingDuel(game)?.duelists.includes(me)) return <DuelReady t={t} />;
   switch (t.phase) {
     case 'unwrapping': return <Unwrapping t={t} />;
-    case 'naming': return t.openerId === me ? <NameYourGift /> : <Simple icon="🎁" title={`${nm(game, t.openerId)} is unwrapping a gift`} desc="Bids open as soon as they say what it is." />;
+    case 'naming': return t.openerId === me ? <NameYourGift /> : <Simple icon="🎁" title={`${nm(game, t.openerId)} is unwrapping a gift`} desc={isClassic(game) ? 'Their go is over as soon as they say what it is.' : 'Bids open as soon as they say what it is.'} />;
     case 'bidding': return t.openerId === me ? <OpenerWaiting t={t} /> : null;
     case 'reveal': return <Reveal t={t} />;
     case 'yield_choice': return <YieldChoice t={t} />;
     case 'duel': return <Duel t={t} />;
     case 'reprisal': return <ReprisalWatch t={t} />;
+    case 'classic_choice': return <ClassicChoice t={t} />;
+    case 'classic_final': return <ClassicFinal t={t} />;
     case 'endgame_choice': return <EndgameChoice t={t} />;
     case 'endgame_steal_select': return <StealSelect t={t} />;
     case 'endgame_nobids': return <NoBids t={t} />;
@@ -97,7 +101,7 @@ function NameYourGift() {
       <div className="status-desc">Pick a gift from the pile, unwrap it, and tell everyone what it is.</div>
       <form style={{ display: 'grid', gap: '.6rem', marginTop: '1rem' }} onSubmit={(e) => { e.preventDefault(); go(); }}>
         <input className="ph-field" style={{ marginBottom: 0 }} data-testid="name-gift-input" maxLength={40} placeholder="What did you unwrap?" value={name} onChange={(e) => setName(e.target.value)} autoFocus />
-        <button className="btn btn-primary" data-testid="name-gift-submit" disabled={!name.trim()} type="submit"><Icon name="gift" /> That's it: open the bidding</button>
+        <button className="btn btn-primary" data-testid="name-gift-submit" disabled={!name.trim()} type="submit"><Icon name="gift" /> {isClassic(game) ? "That's it" : "That's it: open the bidding"}</button>
       </form>
     </Card>
   );

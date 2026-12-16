@@ -31,7 +31,8 @@ export class Rooms {
 
   readonly maxLive: number;
 
-  constructor(readonly store: Store, readonly clock: Clock, opts: { secret?: string; seed?: () => number; critics?: CriticSource; maxLive?: number; fullBots?: boolean; previewGames?: boolean } = {}) {
+  constructor(readonly store: Store, readonly clock: Clock, opts: { secret?: string; seed?: () => number; critics?: CriticSource; maxLive?: number; fullBots?: boolean; previewGames?: boolean; localCritic?: boolean } = {}) {
+    this.localCritic = opts.localCritic !== false;
     this.maxLive = opts.maxLive ?? MAX_LIVE_ROOMS;
     this.secret = opts.secret || store.meta('token_secret') || (() => { const s = newSecret(); store.setMeta('token_secret', s); return s; })();
     this.seedFn = opts.seed;
@@ -40,6 +41,8 @@ export class Rooms {
     this.critics = opts.critics;
   }
   private seedFn?: () => number;
+  /** Rooms made here may be judged by the local critic on this machine. Off on a public server (behind a proxy): there is no such PC, so a room that asks for it gets no critic and the host judges. */
+  readonly localCritic: boolean;
   /** Rooms made here keep their bots for the whole night (the operator's switch: `JB_FULL_BOTS=1`, or the debug API). */
   readonly fullBots: boolean;
   /** Rooms made here list the prototype games in the Game Lab (the operator's switch: `JB_PREVIEW_GAMES=1`, or the debug API). */
@@ -64,16 +67,19 @@ export class Rooms {
   }
 
   /** A new room with a fresh code (or ServerFull: rooms already playing keep working). */
-  create(settings: Settings, practice = false): { code: string; token: string } {
+  create(settings: Settings, practice = false, cup = false): { code: string; token: string } {
     if (this.live.size >= this.maxLive) throw new ServerFull();
     for (let tries = 0; tries < 50; tries++) {
       const code = newCode(randomInt);
-      const room = RoomActor.create(code, { ...(practice ? { practiceOnly: true, readyCheck: false, practiceRound: false } : sanitizeSettings(settings)), ...(this.fullBots ? { fullBots: true } : {}), ...(this.previewGames ? { previewGames: true } : {}) }, this.deps());
+      const asked = practice ? { practiceOnly: true, readyCheck: false, practiceRound: false } : sanitizeSettings(settings);
+      if (!this.localCritic && (asked.aiCriticBackend === 'local' || asked.aiCriticBackend === 'ollama')) delete asked.aiCriticBackend;
+      const room = RoomActor.create(code, { ...asked, ...(this.fullBots ? { fullBots: true } : {}), ...(this.previewGames ? { previewGames: true } : {}) }, this.deps());
       if (!room) continue;
       this.live.set(code, room);
       if (practice) {
         for (let i = 0; i < 3; i++) room.handle('host', `practice-bot-${i}`, { type: 'lab_add_bot' });
       }
+      if (cup) room.handle('host', 'open-cup', { type: 'cup_open' });
       return { code, token: this.token({ room: code, born: room.born, role: 'host' }) };
     }
     throw new Error('no free room code');

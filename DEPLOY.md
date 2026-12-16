@@ -88,6 +88,7 @@ split a party across two servers).
   debug and metrics paths are disallowed; the host and TV pages are also `noindex`).
 - An unknown path asked for by a browser (it accepts `text/html`, and is not under `/api`, `/ws`,
   `/debug`, `/assets`) gets `404.html` with status 404; anything else gets the JSON 404.
+- Four guides for people arriving from a search (`/white-elephant.html`, `/yankee-swap.html`, `/dirty-santa.html`, `/virtual-gift-exchange.html`): the classic rules of each. A guide is not a second front door: it names the game once, in one band that is the same on all four and leads to the landing page (the video-call guide also says how the game handles the gifts). They are written by `python tools/site/guides.py` from the text in that file; change the text there, not in the pages.
 - `llms.txt` describes the game and lists the public pages for AI assistants. A 32-character `.txt` file at the root is the IndexNow key; after a deploy, `node tools/indexnow.mjs` tells Bing and the engines that share its list that the pages in the sitemap changed.
 - `/watch.html` plays the walkthrough film (`web/public/site/walkthrough.mp4`, made by `tools/video/walkthrough.mjs`).
   A file can be asked for in parts (`Range: bytes=`, answered `206`): a phone will not play a film otherwise.

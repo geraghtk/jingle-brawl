@@ -6,7 +6,13 @@ marked as such. The product was renamed YuleDuel on 2026-11-23 (the repo folder 
 
 ## 2026-12-16
 
-- The landing page's Before the party line is Kevin's pick: "The hardest part of hosting, and it takes two minutes." Party tested has his three games with where to get the props (Kevin's links): Antler Ring Toss, Robot Rumble (fighting robots) and One-Minute Challenge (a box of challenge cards). For search (Kevin: "get my site indexed by Google, OpenAI etc"): `llms.txt`, an IndexNow key and `tools/indexnow.mjs`.
+- The local critic is no longer offered on the public site (Kevin: it "should not be available in the live site"): Setup lists it only where the server runs on somebody's own machine, and a server behind a proxy refuses it.
+
+- Two classic games beside the full one (Kevin: "we could also support vanilla rules too right?", then "classic and classic with duels"): Setup asks which game first. Classic is open or steal with no chips, duels or scores; Classic, with duels makes a steal a duel. His calls: a thief who loses opens a new gift, only a steal that succeeds counts toward freezing a gift, Party points stay in the duels game, and the four search guides wait for this to ship.
+
+- The homepage Mini-games card opens practice duels and a three-round Cup with phone pairing and shared standings.
+
+- The landing page's Before the party line is Kevin's pick: "The hardest part of hosting, and it takes two minutes." Party tested has his three games with where to get the props (Kevin's links): Antler Ring Toss, Robot Rumble (fighting robots) and One-Minute Challenge (a box of challenge cards). For search (Kevin: "get my site indexed by Google, OpenAI etc"): `llms.txt`, an IndexNow key and `tools/indexnow.mjs`, and four guides to the classic games (white elephant, Yankee swap, Dirty Santa, a gift exchange on a video call) written by `tools/site/guides.py`. They were first built as landing pages pitching the game; Kevin: "the issue I have is that they are alternates to the main landing page", so they are guides that name the game in one band.
 
 ## 2026-12-15
 

@@ -5,6 +5,11 @@ import { ON_CAMERA_ROOM_GAMES, REMOTE_GAMES, remoteFitness, remoteLabel, roomGam
 import type { DividendRule, DuelTableGames, GremlinChallenges, PartyPrize, RoomGameNote, Settings } from './types';
 
 export interface Config {
+  /** Which game is played (core/classic.ts). */
+  style: import('./classic').Style;
+  stealLimit: number;
+  stealsPerTurn: number;
+  finalSwap: boolean;
   publicChips: boolean;
   joinApproval: boolean;
   fullBots: boolean;
@@ -45,6 +50,10 @@ export interface Config {
 export const DEFAULT_DUEL_GAMES = ['Rock, Paper, Scissors', 'Thumb War', 'Staring Contest', 'Odds & Evens', 'Arm Wrestle', 'Rhyme Battle'];
 
 export const DEFAULTS: Config = {
+  style: 'yuleduel',
+  stealLimit: 3,
+  stealsPerTurn: 3,
+  finalSwap: true,
   publicChips: false,
   joinApproval: false,
   fullBots: false,
@@ -78,7 +87,7 @@ export const DEFAULTS: Config = {
  *  setting from the network is clamped to these: an absurd one once made the room list a billion bids. */
 export const LIMITS = {
   startingChips: [1, 99], maxReprisalDepth: [0, 10], maxBid: [0, 99], maxWinnerPayout: [0, 99], taxThreshold: [0, 99],
-  baseCost: [0, 99], spectatorBets: [0, 9], voteWindow: [0, 600],
+  baseCost: [0, 99], spectatorBets: [0, 9], voteWindow: [0, 600], stealLimit: [0, 9], stealsPerTurn: [0, 9],
 } as const;
 type Numeric = keyof typeof LIMITS;
 const within = (key: Numeric, v: unknown): number | undefined => {
@@ -103,6 +112,9 @@ export function sanitizeSettings(raw: unknown): Settings {
     const n = within(k, r[k]);
     if (n !== undefined) out[k] = n;
   }
+  const style = oneOf(r.style, ['yuleduel', 'classic', 'classic_duels'] as const);
+  if (style) out.style = style;
+  if (typeof r.finalSwap === 'boolean') out.finalSwap = r.finalSwap;
   const rule = oneOf(r.loserDividendRule, ['everyone', 'defenders', 'nobody'] as const);
   if (rule) out.loserDividendRule = rule;
   const prize = oneOf(r.partyPrize, ['points_chips', 'points', 'none'] as const);
@@ -162,8 +174,13 @@ export const gremlinKinds = (c: GremlinChallenges): string[] => (c === 'mixed' ?
 /** The settings in force for a game (`??`, never `||`: 0 is a real value, e.g. "0 + Naughty"). */
 export function config(settings: Settings | undefined): Config {
   const s = settings || {};
+  const style = (['classic', 'classic_duels'] as const).find((x) => x === s.style) ?? DEFAULTS.style;
   return {
-    publicChips: s.publicChips ?? DEFAULTS.publicChips,
+    style,
+    stealLimit: within('stealLimit', s.stealLimit) ?? DEFAULTS.stealLimit,
+    stealsPerTurn: within('stealsPerTurn', s.stealsPerTurn) ?? DEFAULTS.stealsPerTurn,
+    finalSwap: s.finalSwap ?? DEFAULTS.finalSwap,
+    publicChips: style === 'yuleduel' ? s.publicChips ?? DEFAULTS.publicChips : false,   // (a classic game has no chips to show)
     joinApproval: s.joinApproval ?? DEFAULTS.joinApproval,
     fullBots: s.fullBots === true,
     previewGames: s.previewGames === true,
@@ -177,7 +194,7 @@ export function config(settings: Settings | undefined): Config {
     taxThreshold: within('taxThreshold', s.taxThreshold) ?? DEFAULTS.taxThreshold,
     baseCost: within('baseCost', s.baseCost) ?? DEFAULTS.baseCost,
     partyPrize: s.partyPrize ?? DEFAULTS.partyPrize,
-    spectatorBets: within('spectatorBets', s.spectatorBets) ?? DEFAULTS.spectatorBets,
+    spectatorBets: style === 'yuleduel' ? within('spectatorBets', s.spectatorBets) ?? DEFAULTS.spectatorBets : 0,   // (a classic game has no chips to stake)
     voteWindow: within('voteWindow', s.voteWindow) ?? DEFAULTS.voteWindow,
     // Stored as text, one per line ("" = none); older games / RTDB may hand back an array or object
     duelGames: (typeof s.duelGames === 'string' ? s.duelGames.split('\n') : s.duelGames ? Object.values(s.duelGames) : DEFAULTS.duelGames)

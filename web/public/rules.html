@@ -74,6 +74,7 @@
                 <li><a href="#endgame"><img src="art/icons/teddy.webp" alt="">Misfit Lottery</a></li>
                 <li><a href="#costs"><img src="art/icons/moneybag.webp" alt="">Minimum cost</a></li>
                 <li><a href="#bets"><img src="art/icons/dice.webp" alt="">Spectator bets</a></li>
+                <li><a href="#classic"><img src="art/icons/gift.webp" alt="">The classic games</a></li>
                 <li><a href="#settings"><img src="art/icons/scales.webp" alt="">Host settings</a></li>
                 <li><a href="#solo"><img src="art/icons/tent.webp" alt="">Bots and the Game Lab</a></li>
                 <li><a href="#apart"><img src="art/icons/party.webp" alt="">Playing apart</a></li>
@@ -496,6 +497,39 @@
             </section>
 
             <!-- Host settings -->
+            <!-- The classic games -->
+            <section class="sec" id="classic" aria-labelledby="classic-h">
+                <div class="sec-head"><img src="art/icons/gift.webp" alt=""><h2 id="classic-h">The classic games</h2></div>
+                <p class="sec-lede">Setup's first question is which game to play. YuleDuel is everything above. The other two are the gift exchange you already know, run by the room.</p>
+                <div class="split">
+                    <div class="card">
+                        <h3><img src="art/icons/gift.webp" alt="">Classic</h3>
+                        <p>No chips, no bids, no duels, no Party Score.</p>
+                        <ul class="ticks">
+                            <li>The first player drawn opens a gift and types what it is.</li>
+                            <li>Every player after that chooses on their phone: <b>open</b> a new gift, or <b>steal</b> one already open. A steal moves the gift at once.</li>
+                            <li>Whoever is robbed chooses in turn. They may not take back the gift just taken from them.</li>
+                            <li>The turn ends when somebody opens a new gift.</li>
+                            <li>A gift stolen <b>three times</b> is frozen. A turn holds three steals at most.</li>
+                            <li>When every gift is open, the first player drawn may swap with anyone whose gift is not frozen.</li>
+                            <li>The ending says who takes home what.</li>
+                        </ul>
+                    </div>
+                    <div class="card">
+                        <h3><img src="art/icons/duel.webp" alt="">Classic, with duels</h3>
+                        <p>The same turn, but a steal has to be won.</p>
+                        <ul class="ticks">
+                            <li>Choosing a gift to steal starts a <a href="#duel">duel</a> with its holder. No chips are in it.</li>
+                            <li><b>The thief wins</b>: the gift is theirs, it counts as one steal, and the player robbed has their go.</li>
+                            <li><b>The thief loses</b>: nothing moves, it is no steal, and the thief opens a new gift.</li>
+                            <li>The last swap is a duel too.</li>
+                            <li>Everyone watching calls the winner, and Party Score, the standings and the awards are kept.</li>
+                        </ul>
+                    </div>
+                </div>
+                <p class="callout">Neither classic game has sealed bids, the Naughty Level, Grump's Gambit, the Reindeer Reprisal or the Misfit Lottery. Both play on a video call.</p>
+            </section>
+
             <section class="sec" id="settings" aria-labelledby="settings-h">
                 <div class="sec-head"><img src="art/icons/scales.webp" alt=""><h2 id="settings-h">Host settings</h2></div>
                 <p class="sec-lede">The host sets these in Setup before the room is made. Setup is three steps: set the scene (where you are playing and how to show the shared screen), pick your games, then the house rules. The defaults are the rules on this page.</p>
@@ -506,6 +540,10 @@
                             <tr data-setting="startingChips"><td><span class="lbl">Starting chips</span><span class="key">startingChips</span></td><td data-label="Default" class="def">By table size</td><td data-label="Options">8, 10, 12, 15 or 20</td><td>A fixed number for everyone instead of 10 or 12.</td></tr>
                             <tr data-setting="maxBid"><td><span class="lbl">Highest bid</span><span class="key">maxBid</span></td><td data-label="Default" class="def">4 chips</td><td data-label="Options">3, 4, 5, unlimited</td><td>The most one sealed bid can be.</td></tr>
                             <tr data-setting="baseCost"><td><span class="lbl">Cost of a challenge</span><span class="key">baseCost</span></td><td data-label="Default" class="def">1 + Naughty</td><td data-label="Options">0, 1, 2 or 3 + Naughty</td><td>The Minimum Cost.</td></tr>
+                            <tr data-setting="style"><td><span class="lbl">Which game?</span><span class="key">style</span></td><td data-label="Default" class="def">YuleDuel</td><td data-label="Options">YuleDuel; Classic, with duels; Classic</td><td>Which game is played: the rules on this page, or a <a href="#classic">classic exchange</a>.</td></tr>
+                            <tr data-setting="stealLimit"><td><span class="lbl">A gift is frozen after (classic)</span><span class="key">stealLimit</span></td><td data-label="Default" class="def">3 steals</td><td data-label="Options">2, 3, 4, never</td><td>A gift stolen this often stays where it is.</td></tr>
+                            <tr data-setting="stealsPerTurn"><td><span class="lbl">Steals in one turn (classic)</span><span class="key">stealsPerTurn</span></td><td data-label="Default" class="def">3</td><td data-label="Options">1, 2, 3, no cap</td><td>After this many steals in a turn, the next player robbed has to open a new gift.</td></tr>
+                            <tr data-setting="finalSwap"><td><span class="lbl">The first player may swap at the end (classic)</span><span class="key">finalSwap</span></td><td data-label="Default" class="def">On</td><td data-label="Options">On, off</td><td>Whether the first player drawn gets a last swap once every gift is open.</td></tr>
                             <tr data-setting="autoDraw"><td><span class="lbl">Each turn</span><span class="key">autoDraw</span></td><td data-label="Default" class="def">The room draws</td><td data-label="Options">The room draws, or the host presses Draw</td><td>Who draws the next name and names the gift, and who ends the game.</td></tr>
                             <tr data-setting="giftsAhead"><td><span class="lbl">We're playing on a video call</span><span class="key">giftsAhead</span></td><td data-label="Default" class="def">Off</td><td data-label="Options">Off, on (with the video-call switch)</td><td>Everyone enters their gift on their phone before the start, and each one is unwrapped on screen when a name is drawn.</td></tr>
                             <tr data-setting="publicChips"><td><span class="lbl">Show everyone's chip counts</span><span class="key">publicChips</span></td><td data-label="Default" class="def">Off</td><td data-label="Options">On, off</td><td>Every phone and the shared screen show all chip counts.</td></tr>
@@ -531,9 +569,10 @@
                         </tbody>
                     </table>
                 </div>
-                <p class="callout"><b>Who judges AI Art Critic.</b> With AI Art Critic ticked, Setup also asks for the critic: Claude (Anthropic), OpenAI or Google Gemini, or under More services OpenRouter, Groq, Together AI or Mistral AI, each with the host's own key (kept in the server's memory for that game only, never saved); or the local critic on the PC running the game; or, when the server's operator has set one up, the server's own AI. Setup says where the drawings go: with a company, the two drawings and the prompt are sent to that company only (OpenRouter passes them on to the model's maker), never the players' names.</p>
+                <p class="callout"><b>Who judges AI Art Critic.</b> With AI Art Critic ticked, Setup also asks for the critic: Claude (Anthropic), OpenAI or Google Gemini, or under More services OpenRouter, Groq, Together AI or Mistral AI, each with the host's own key (kept in the server's memory for that game only, never saved); or the local critic on the PC running the game (offered only when the game runs on your own computer, not on the public site); or, when the server's operator has set one up, the server's own AI. Setup says where the drawings go: with a company, the two drawings and the prompt are sent to that company only (OpenRouter passes them on to the model's maker), never the players' names.</p>
             </section>
 
+            <section><h2>Mini-game Cup</h2><p>Pair one to eight phones with the shared screen. The first phone hosts three rounds. Solo play includes a bot. First place earns 3 Cup points, second earns 2 and third earns 1. Teammates and tied places earn equal points. Highest total wins.</p></section>
             <!-- Bots, Game Lab, play again -->
             <section class="sec" id="solo" aria-labelledby="solo-h">
                 <div class="sec-head"><img src="art/icons/tent.webp" alt=""><h2 id="solo-h">Bots, the Game Lab and Play again</h2></div>

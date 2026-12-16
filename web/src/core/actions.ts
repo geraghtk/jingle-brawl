@@ -1,6 +1,7 @@
 // Every game action as a pure function: (game, …) → Plan (one atomic write + log lines).
 // The room server runs these for every screen (core/intents.ts dispatch) and applies the plan.
 // Ported rule-for-rule from the original host.html / player.html.
+import { beginClassicTurn, endClassicOpen, isClassic } from './classic';
 import { avatarOf, freeAvatar, isAvatar } from './avatars';
 import { config, minCost, variableStartingChips } from './settings';
 import type { Config } from './settings';
@@ -111,7 +112,7 @@ export function playAgain(game: Game): Plan {
   const ids = Object.keys(game.players || {});
   const chips = cfg.startingChips ?? variableStartingChips(ids.length);
   const tx = new Tx(game);
-  for (const key of ['gifts', 'currentTurn', 'minigame', 'arena', 'lastDuel', 'betPool', 'undo', 'teamPairs', 'triedGames', 'satOut', 'pledges', 'pledgeFor', 'giftPhotos', 'givers', 'knocks'] as const) tx.set(key, null);
+  for (const key of ['gifts', 'currentTurn', 'minigame', 'arena', 'lastDuel', 'betPool', 'undo', 'teamPairs', 'triedGames', 'satOut', 'pledges', 'pledgeFor', 'giftPhotos', 'givers', 'knocks', 'classicFirst', 'classicSwapped'] as const) tx.set(key, null);
   for (const id of ids) {
     const p = game.players![id];
     const fresh: Player = { name: p.name, chips, connected: p.connected !== false, ...(p.joinedAt != null ? { joinedAt: p.joinedAt } : {}), ...(p.ownerUid ? { ownerUid: p.ownerUid } : {}),
@@ -129,7 +130,7 @@ export function drawGift(game: Game, giftName: string, giftId: string, ctx: Ctx)
   if (game.currentTurn) return refuse('Finish the current turn first');
   const nm = giftName.trim();
   if (!nm) return refuse('Name the gift');
-  if (giftsAhead(game)) return drawPlayer(game, ctx);   // the gift is already known: it is unwrapped on screen
+  if (giftsAhead(game) || isClassic(game)) return drawPlayer(game, ctx);   // the gift is already known: it is unwrapped on screen (or, in a classic game, the one drawn may steal instead)
   const opener = pick(bag, ctx.rng);
   return new Tx(game)
     .set(`gifts/${giftId}`, { name: nm, naughtyLevel: 0, ownerId: opener, createdAt: ctx.now })
@@ -147,6 +148,7 @@ export function drawPlayer(game: Game, ctx: Ctx): Plan {
   if (!bag.length) return refuse('No players left in the bag!');
   if (game.currentTurn) return refuse('Finish the current turn first');
   const opener = pick(bag, ctx.rng);
+  if (isClassic(game)) { const tx = new Tx(game); beginClassicTurn(tx, opener, ctx.now); return tx.plan(); }
   if (giftsAhead(game)) {
     const tx = new Tx(game);
     if (startUnwrap(tx, opener, ctx.now)) return tx.plan();
@@ -162,10 +164,15 @@ export function nameGift(game: Game, giftName: string, giftId: string, now: numb
   const nm = giftName.trim().slice(0, 40);
   if (!nm) return refuse('Name the gift');
   const opener = t.openerId;
-  return new Tx(game)
+  const tx = new Tx(game)
     .set(`gifts/${giftId}`, { name: nm, naughtyLevel: 0, ownerId: opener, createdAt: now })
-    .set(`players/${opener}/giftId`, giftId)
-    .set('currentTurn', { phase: 'bidding', activePlayerId: opener, openerId: opener, giftId })
+    .set(`players/${opener}/giftId`, giftId);
+  if (isClassic(game)) {   // nothing to bid on: the gift is theirs and the turn is over
+    tx.event(`📦 ${name(game, opener)} opened "${nm}"`, 'gift');
+    endClassicOpen(tx);
+    return tx.plan();
+  }
+  return tx.set('currentTurn', { phase: 'bidding', activePlayerId: opener, openerId: opener, giftId })
     .event(`📦 Opened "${nm}" - Bidding is open!`, 'gift')
     .plan();
 }
