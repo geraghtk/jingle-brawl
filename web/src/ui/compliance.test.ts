@@ -50,6 +50,7 @@ const NOT_A_REQUEST = new Set([
   'localhost', '127.0.0.1', '0.0.0.0',   // this machine: the dev server and the simulator's own pages
   'www.w3.org',                          // the SVG and XML namespaces: names, never fetched
   'yuleduel.com',                        // the site's own address, in its canonical links and link previews (web/src/site/seo.test.ts)
+  'www.amazon.com',                      // where to buy a party tested game's props (Setup): a link the host may follow in a new tab, never fetched
   'schema.org',                          // the vocabulary of the landing page's structured data: a name, never fetched
 ]);
 

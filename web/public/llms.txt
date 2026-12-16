@@ -1,0 +1,21 @@
+# YuleDuel
+
+> YuleDuel is a free party game for a gift exchange (a white elephant, Yankee swap or Dirty Santa). Everyone bids in secret on their own phone or tablet, and the top bidder duels the gift's opener for it, in a game in the room or a mini-game on the phones with one shared screen as the stage. Nothing to install: it runs in a browser.
+
+- For 4 to 15 players, in one room or on a video call.
+- Each player needs a phone or tablet. One screen everyone can see is the shared screen: a computer on a cable to a television, a laptop, a projector or a big tablet.
+- A host makes a game at https://yuleduel.com/host.html and guests join with a room code or by scanning a code. No app and no account.
+- Ten mini-games are built in, and a host can add duels of their own to play in the room.
+- The standings are by Party points, earned in duels, by calling a duel's winner and in the games.
+
+## Pages
+
+- [Home](https://yuleduel.com/): what the game is and how a game goes
+- [See it played](https://yuleduel.com/watch.html): a silent film of a whole game in a minute and a half
+- [Rules](https://yuleduel.com/rules.html): the full rules, the mini-games and every setting
+- [Quick reference](https://yuleduel.com/quick-reference.html): the rules on one page
+- [Play anywhere](https://yuleduel.com/play-anywhere.html): setting up the shared screen, and playing on a video call
+- [Join a game](https://yuleduel.com/join): where a guest enters a room code
+- [Contact](https://yuleduel.com/contact.html)
+- [Privacy](https://yuleduel.com/privacy.html): no cookies, no tracking, games deleted two hours after they end
+- [Terms](https://yuleduel.com/terms.html)

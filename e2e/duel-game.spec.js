@@ -322,7 +322,10 @@ test('Setup, the duels in the room: ticked from a list, and your own added, chan
     await expect(host.getByTestId('room-more')).toHaveText('Less');
     for (const name of ['Rhyme Battle', 'Tongue Twister', 'Dance-Off', 'Trivia Showdown']) await expect(tick(name), name).not.toBeChecked();
     await expect(tick('Paper Plane Throw')).not.toBeChecked();                // (with the things from around the house)
-    await expect(host.getByTestId('room-games-tested')).toContainText('Antler Ring Toss');   // (and the ones played with a thing that is bought)
+    await expect(host.getByTestId('room-games-tested')).toContainText('Antler Ring Toss');
+    await expect(host.getByTestId('room-games-tested')).toContainText('Robot Rumble');
+    await expect(host.getByTestId('room-game-shop-antler-ring-toss')).toHaveAttribute('href', 'https://www.amazon.com/dp/B07YR3ZZSF');   // (with where to get the thing, opened apart from the game)
+    await expect(host.getByTestId('room-game-shop-antler-ring-toss')).toHaveAttribute('target', '_blank');   // (and the ones played with a thing that is bought)
     await expect(host.getByTestId('room-games')).toContainText('Pin the other thumb for a count of three.');   // each says how it is won
     // and has a card that says how to play it; a thing it needs is on the card too
     await host.getByTestId('room-game-how-thumb-war').click();

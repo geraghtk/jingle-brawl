@@ -52,3 +52,20 @@ describe('the site can be found', () => {
     expect(read('fly.toml')).toMatch(/JB_CANONICAL_HOST = "yuleduel\.com"/);
   });
 });
+
+describe('what AI assistants and IndexNow read', () => {
+  it('llms.txt names every public page by its one address, and nothing that is not public', () => {
+    const txt = read('web/public/llms.txt');
+    expect(txt.startsWith('# YuleDuel\n')).toBe(true);
+    const linked = [...txt.matchAll(/\]\((https:\/\/[^)]+)\)/g)].map((m) => m[1]).sort();
+    expect(linked).toEqual(Object.values(PUBLIC).map((p) => SITE + p).sort());
+    expect(txt).not.toMatch(/tv\.html|\/api\/|—/);
+  });
+  it('the IndexNow key file is named by its key, and the ping sends the sitemap', () => {
+    const { readdirSync } = require('node:fs') as typeof import('node:fs');
+    const keys = readdirSync(resolve(ROOT, 'web/public')).filter((f) => /^[0-9a-f]{32}\.txt$/.test(f));
+    expect(keys).toHaveLength(1);
+    expect(read(`web/public/${keys[0]}`)).toBe(keys[0].slice(0, -4));
+    expect(read('tools/indexnow.mjs')).toContain("sitemap.xml");
+  });
+});

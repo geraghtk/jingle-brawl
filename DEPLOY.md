@@ -88,6 +88,7 @@ split a party across two servers).
   debug and metrics paths are disallowed; the host and TV pages are also `noindex`).
 - An unknown path asked for by a browser (it accepts `text/html`, and is not under `/api`, `/ws`,
   `/debug`, `/assets`) gets `404.html` with status 404; anything else gets the JSON 404.
+- `llms.txt` describes the game and lists the public pages for AI assistants. A 32-character `.txt` file at the root is the IndexNow key; after a deploy, `node tools/indexnow.mjs` tells Bing and the engines that share its list that the pages in the sitemap changed.
 - `/watch.html` plays the walkthrough film (`web/public/site/walkthrough.mp4`, made by `tools/video/walkthrough.mjs`).
   A file can be asked for in parts (`Range: bytes=`, answered `206`): a phone will not play a film otherwise.
 - Text files (html, css, js, json, svg, webmanifest, txt) are sent gzip or brotli when the client asks,

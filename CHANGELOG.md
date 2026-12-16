@@ -4,6 +4,10 @@ What was built and decided, newest first. This is the only place the project's h
 docs describe the code as it is. Dates are when the work was done; "Kevin" is the owner and his calls are
 marked as such. The product was renamed YuleDuel on 2026-11-23 (the repo folder is still `jingle-brawl`).
 
+## 2026-12-16
+
+- The landing page's Before the party line is Kevin's pick: "The hardest part of hosting, and it takes two minutes." Party tested has his three games with where to get the props (Kevin's links): Antler Ring Toss, Robot Rumble (fighting robots) and One-Minute Challenge (a box of challenge cards). For search (Kevin: "get my site indexed by Google, OpenAI etc"): `llms.txt`, an IndexNow key and `tools/indexnow.mjs`.
+
 ## 2026-12-15
 
 - Setup is three steps in order: Set the scene, Pick your games, House rules (Kevin: "they shouldn't be able to create a game before going through the workflow", "'pick your games' as a separate step"). The first asks where the night is played and says how to show the shared screen for that answer (Kevin: "shouldn't the shared screen instructions be on the first step"). Create is off until all three have been seen.

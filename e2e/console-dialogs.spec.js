@@ -216,10 +216,10 @@ test.describe('Setup: the settings in groups', () => {
         const rows = host.locator('.sg-game:not(.sg-idea)');
         // (an idea for a room game has a second line, what you need in the house: still short)
         const ideas = host.locator('.sg-game.sg-idea');
-        expect(await ideas.count()).toBe(5);                             // (four from around the house and one party tested, until "More")
+        expect(await ideas.count()).toBe(7);                             // (four from around the house and three party tested, until "More")
         await host.getByTestId('room-more').click(); await host.getByTestId('room-ideas').click();
         expect(await ideas.count()).toBeGreaterThan(10);
-        for (let i = 0; i < await ideas.count(); i++) expect((await ideas.nth(i).boundingBox()).height).toBeLessThanOrEqual(size.width > 600 ? 64 : 128);   // (on a phone its two lines each wrap once)
+        for (let i = 0; i < await ideas.count(); i++) expect((await ideas.nth(i).boundingBox()).height).toBeLessThanOrEqual((size.width > 600 ? 64 : 128) + (await ideas.nth(i).locator('.sg-shop').count() ? 24 : 0));   // (on a phone its two lines each wrap once; where to get the thing is a line more)
         for (let i = 0; i < await rows.count(); i++) expect((await rows.nth(i).boundingBox()).height).toBeLessThanOrEqual(size.width > 600 ? 46 : 76);
 
         await create.click();

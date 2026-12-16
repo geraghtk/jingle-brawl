@@ -14,7 +14,8 @@ when it is done; what was done is in `CHANGELOG.md`. How the system works is in 
   tied bid settled by one of the ticked phone games instead of a setting of its own.
 - Setup as three steps (Set the scene, Pick your games, House rules): the name of the first step, and the wording
   of the 25 "How to play" cards for room games (`web/src/core/minigames/roomHowTo.ts`), drafted without having
-  played them to the owner's rules. The party tested lot has one game and no shop links: the owner's list is wanted.
+  played them to the owner's rules. The party tested lot has three games with shop links; the names
+  "Robot Rumble" and "One-Minute Challenge" and their rules are drafts.
 - The film (`web/public/watch.html`), watched at speed; the word "Watch" in the landing page's bar; and the second
   line of the landing page's "Before the party" band.
 - North Pole Snowboard Cross (`docs/games/snowcross.md`), a registered game, as a duel race and as a
