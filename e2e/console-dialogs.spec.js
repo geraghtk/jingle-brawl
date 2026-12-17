@@ -338,3 +338,28 @@ test('the console shows no game: a phone game is a card that says what is on, wi
     await hostCtx.close();
   }
 });
+
+// Kevin, 2026-12-16: "the next buttons in the setup disappear under the fold and don't really scream 'button'", then of
+// a Next that floated over the step: "odd". So there is one main button, always in the window: the next step, then Create.
+for (const size of [{ width: 1366, height: 768 }, { width: 390, height: 844 }]) {
+  test(`Setup at ${size.width}x${size.height}: one main button stays inside the window: the next step twice, then Create`, async ({ browser }) => {
+    const ctx = await H.quietNotice(await browser.newContext({ viewport: size }));
+    try {
+      const host = await ctx.newPage();
+      await host.goto(`${H.BASE}/host.html`);
+      const inWindow = async (el) => { const box = await el.boundingBox(); expect(box.y).toBeGreaterThanOrEqual(0); expect(box.y + box.height).toBeLessThanOrEqual(size.height); };
+      const next = host.getByTestId('setup-go-next');
+      for (const label of ['Next: pick your games', 'Next: the house rules']) {
+        await expect(next).toHaveText(label);
+        await expect(next).toHaveClass(/btn-primary/);
+        await expect(host.getByTestId('create-game')).toHaveCount(0);   // (not offered, greyed out, before it can be pressed)
+        await inWindow(next);
+        await next.click();
+        await expect.poll(async () => (await host.locator('.setup-tabs').boundingBox()).y).toBeLessThan(size.height / 2);   // (the next step from its top)
+      }
+      await expect(next).toHaveCount(0);
+      await expect(host.getByTestId('create-game')).toBeEnabled();
+      await inWindow(host.getByTestId('create-game'));
+    } finally { await ctx.close(); }
+  });
+}

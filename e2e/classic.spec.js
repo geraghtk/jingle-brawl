@@ -11,7 +11,7 @@ async function classicGame(browser, style, names) {
   const errors = [];
   host.on('pageerror', (e) => errors.push(`HOST: ${e.message}`));
   await host.goto(`${H.BASE}/host.html`);
-  await host.getByTestId('create-game').waitFor();
+  await host.locator('.setup-tabs').waitFor();
   await expect(host.getByTestId('style-yuleduel')).toHaveAttribute('aria-checked', 'true');   // (the full game unless the host says otherwise)
   await host.getByTestId(`style-${style}`).click();
   await SF.showTab(host, 'games');

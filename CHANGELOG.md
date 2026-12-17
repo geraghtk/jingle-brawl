@@ -6,6 +6,8 @@ marked as such. The product was renamed YuleDuel on 2026-11-23 (the repo folder 
 
 ## 2026-12-16
 
+- The landing page's mini-games card is headed "Just here for the games?" (Kevin's line) with two new icons, and the Host button's line is his pick, "Classic rules or full chaos: your call." Setup has one main button that is always in view: the next step, then Create (Kevin found the Next buttons below the fold, then a floating one "odd"). A Mini-game Cup's host picks one to eight rounds, and a cup needs two people: no bots (Kevin: "the cup is for multiple players").
+
 - The local critic is no longer offered on the public site (Kevin: it "should not be available in the live site"): Setup lists it only where the server runs on somebody's own machine, and a server behind a proxy refuses it.
 
 - Two classic games beside the full one (Kevin: "we could also support vanilla rules too right?", then "classic and classic with duels"): Setup asks which game first. Classic is open or steal with no chips, duels or scores; Classic, with duels makes a steal a duel. His calls: a thief who loses opens a new gift, only a steal that succeeds counts toward freezing a gift, Party points stay in the duels game, and the four search guides wait for this to ship.

@@ -267,7 +267,7 @@ With AI Art Critic ticked, Setup also asks for the critic: Claude (Anthropic), O
 ## 12. Playing alone, or trying a game
 
 - **Bots.** In the lobby the host can add up to 8 bots (Bot Tinsel, Bot Pepper and friends) to try a game in the Game Lab. They play like a guest who is still learning, and the host sets how well, from beginner (1) to expert (5). Bots leave when the game starts, so a game needs two real people. (A server whose operator sets `JB_FULL_BOTS=1` keeps them for the whole game: they bid, say what they unwrapped, call duels and duel. A duel with a bot in it only offers the phone games, or a coin toss, and a bot is always ready.)
-- **Mini-game Cup.** Pair up to eight phones with a shared screen for three rounds. The first phone hosts. Solo play includes a bot. First, second and third place award 3, 2 and 1 Cup points. Tied places and teammates earn equal points. Highest total wins, with shared places for ties.
+- **Mini-game Cup.** Pair up to eight phones with a shared screen for a cup of rounds. The first phone hosts and picks how many (three unless they change it, one to eight). It needs at least two players; there are no bots in a cup. First, second and third place award 3, 2 and 1 Cup points. Tied places and teammates earn equal points. Highest total wins, with shared places for ties.
 - **The Game Lab.** In the lobby the host can try any game with chosen players, mode and duellists. It is practice: nothing is won, and the result stays up until the host plays again or goes back.
 - **Play again.** When the game is over, the host can send everyone back to the lobby. Seats and avatars are kept; gifts, chips and scores start again.
 

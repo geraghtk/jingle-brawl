@@ -17,11 +17,12 @@ export interface Cup {
 }
 
 export const CUP_SIZE = 8;
+/** How many rounds a cup may have: the host chooses (three unless they say otherwise). */
+export const CUP_ROUNDS = { min: 1, max: 8, usual: 3 } as const;
 export const humans = (g: Game) => Object.keys(g.players || {}).filter(id => !g.players![id].isBot);
+/** Who plays the cup: the people who have joined, never a bot (a cup is for a group; one person alone has Try a Duel). */
 export function cupRoster(g: Game) {
-  const ids = humans(g); // An accepted seat belongs to the cup even while its socket reconnects.
-  const bot = Object.keys(g.players || {}).find(id => g.players![id].isBot);
-  return ids.length === 1 && bot ? [...ids, bot] : ids;
+  return humans(g); // An accepted seat belongs to the cup even while its socket reconnects.
 }
 export function cupGames(n: number) {
   return labGames().filter(({ id }) => {
@@ -44,7 +45,8 @@ export function playCup(g: Game, round: number, picks: string[] | undefined, ctx
   if (!cup || round !== cup.round || !['lobby', 'standings'].includes(cup.phase)) return refuse('This round has already moved on');
   const lineup = cup.lineup ?? picks;
   const players = cup.players ?? cupRoster(g);
-  if (players.length < 2 || !lineup || lineup.length !== 3 || !lineup.every(id => cupGames(players.length).some(d => d.id === id))) return refuse('Choose three games that fit the players here');
+  if (players.length < 2) return refuse('A cup needs at least two players');
+  if (!lineup || lineup.length < CUP_ROUNDS.min || lineup.length > CUP_ROUNDS.max || !lineup.every(id => cupGames(players.length).some(d => d.id === id))) return refuse(`Choose ${CUP_ROUNDS.min} to ${CUP_ROUNDS.max} games that fit the players here`);
   const gameId = lineup[round];
   const mode = players.length > 2 && getDef(gameId)?.supportedModes.includes('free_for_all') ? 'free_for_all' : undefined;
   const plan = startLab(g, { gameId, players, mode }, ctx);

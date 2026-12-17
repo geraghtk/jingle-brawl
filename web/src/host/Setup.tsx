@@ -219,6 +219,10 @@ const STYLE_CHOICES: [Style, string, string][] = [
   ['classic_duels', 'Classic, with duels', 'Open a gift or steal one, as you know it. But a steal has to be won in a duel.'],
   ['classic', 'Classic', 'Open a gift or steal one, by the rules you know. No chips and no duels.'],
 ];
+/** The main button before the game can be made: on to the step after the one showing. */
+const NEXT_STEP: Record<SetupTab, { to: SetupTab; label: string }> = {
+  where: { to: 'games', label: 'Next: pick your games' }, games: { to: 'rules', label: 'Next: the house rules' }, rules: { to: 'rules', label: 'Next: the house rules' },
+};
 const TABS: [SetupTab, string][] = [['where', 'Set the scene'], ['games', 'Pick your games'], ['rules', 'House rules']];
 /** Ways to put up the shared screen in one room, each with why (the guide has the long version: play-anywhere.html). */
 const ROOM_SCREENS: [string, string][] = [
@@ -370,6 +374,8 @@ export function Setup({ onCreate, error }: { onCreate: (settings: Settings, crit
   const [more, setMore] = useState({ plain: false, things: false });
   const go = (to: SetupTab) => { const i = TABS.findIndex(([id]) => id === to); if (i > reached + 1) return; setTab(to); setReached((r) => Math.max(r, i)); };
   const ready = reached >= TABS.length - 1;
+  /** The Next button: on to the step, and back to its top (the button rides the foot of the window, so the page may be scrolled far down). */
+  const next = (to: SetupTab) => { go(to); requestAnimationFrame(() => document.querySelector('.setup-tabs')?.scrollIntoView({ block: 'start' })); };
   const [open, setOpen] = useState<GroupId[]>([]);
   const allOpen = open.length === GROUPS.length;
   const toggle = (g: GroupId) => setOpen((x) => (x.includes(g) ? x.filter((y) => y !== g) : x.length === GROUPS.length ? x : [g]));
@@ -462,7 +468,10 @@ export function Setup({ onCreate, error }: { onCreate: (settings: Settings, crit
 
       <div className="setup-go">
         {error && <p className="setup-error" role="alert" data-testid="create-error">{error}</p>}
-        <button type="button" className="btn btn-primary" data-testid="create-game" disabled={!ready} onClick={create}>🎮 Create New Game</button>
+        {/* one main button, always in view (the side column, or the bar at the foot of a phone): the next step until all three have been seen, then Create */}
+        {ready
+          ? <button type="button" className="btn btn-primary" data-testid="create-game" onClick={create}>🎮 Create New Game</button>
+          : <button type="button" className="btn btn-primary" data-testid="setup-go-next" onClick={() => next(NEXT_STEP[tab].to)}>{NEXT_STEP[tab].label}</button>}
       </div>
       <p className="setup-foot">
         {ready ? 'The house rules are ready to play as they are.' : <span data-testid="setup-steps-left">Three quick steps first: you are on step {TABS.findIndex(([id]) => id === tab) + 1} of {TABS.length}.</span>} Games are deleted two hours after they end. <a href="privacy.html" target="_blank" rel="noreferrer" data-testid="privacy-link">Privacy</a>
@@ -541,7 +550,7 @@ export function Setup({ onCreate, error }: { onCreate: (settings: Settings, crit
           </ul>
           <p className="setup-ways-not" data-testid="setup-not-casting"><b>Avoid casting or mirroring.</b> Casting a tab, AirPlay and screen mirroring all show the picture with a delay. In the games you steer from a phone, the screen lags behind your hands.</p>
           <p className="setup-screen-more"><a href={remote ? 'play-anywhere.html#call' : 'play-anywhere.html#room'} target="_blank" rel="noreferrer" data-testid="setup-screen-guide">The whole guide to setting it up</a></p>
-        <button type="button" className="btn btn-secondary setup-next" data-testid="setup-next-games" onClick={() => go('games')}>Next: pick your games</button>
+        <button type="button" className="btn btn-secondary setup-next" data-testid="setup-next-games" onClick={() => next('games')}>Next: pick your games</button>
         </div>
 
         <div className="setup-panel" id="setup-panel-games" role="tabpanel" aria-labelledby="setup-tab-games" hidden={tab !== 'games'}>
@@ -672,7 +681,7 @@ export function Setup({ onCreate, error }: { onCreate: (settings: Settings, crit
           </div>
         </Group>
           </div>
-        <button type="button" className="btn btn-secondary setup-next" data-testid="setup-next-rules" onClick={() => go('rules')}>Next: the house rules</button>
+        <button type="button" className="btn btn-secondary setup-next" data-testid="setup-next-rules" onClick={() => next('rules')}>Next: the house rules</button>
         </div>
 
         <div className="setup-panel" id="setup-panel-rules" role="tabpanel" aria-labelledby="setup-tab-rules" hidden={tab !== 'rules'}>

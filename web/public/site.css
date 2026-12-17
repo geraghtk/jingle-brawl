@@ -140,30 +140,40 @@ html {
 .hm-lede { margin-top: var(--s-4); max-width: 31em; font-size: var(--hm-t-lead); line-height: 1.45; color: var(--ink2); animation: hm-rise 0.6s var(--mo-out) 0.22s both; }
 /* (the two ways in sit at the foot of the column, level with the foot of the picture's column) */
 .hm-actions { margin-top: auto; padding-top: var(--s-5); width: 100%; display: flex; flex-direction: column; align-items: flex-start; gap: var(--s-4); animation: hm-rise 0.6s var(--mo-out) 0.28s both; }
-.hm-host-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3) var(--s-5); }
-.hm-host { min-height: 56px; padding: 12px 28px; font-size: var(--hm-t-read); border-radius: var(--hm-r-s); }
+.hm-host-row { display: flex; align-items: center; gap: var(--s-3) var(--s-4); max-width: 100%; }   /* the button, and its handwritten line beside it */
+.hm-host { flex: none; min-height: 56px; padding: 12px 26px; font-size: var(--hm-t-read); border-radius: var(--hm-r-s); }
 .hm-host img { width: 26px; height: 26px; }
-.hm-free { font-family: var(--f6-mark); color: var(--pink-ink); font-size: 1.12rem; transform: rotate(-2deg); }
+.hm-free { flex: 0 1 13.5em; min-width: 0; font-family: var(--f6-mark); color: var(--pink-ink); font-size: 1.12rem; line-height: 1.25; text-wrap: balance; transform: rotate(-2deg); }
 
 /* a practice duel: under the picture of the game, in outline, with a line beside it */
 .hm-mini-card {
   display: grid; grid-template-columns: minmax(0, 1.5fr) 1fr 1fr; align-items: center;
   grid-column: 1 / -1; gap: var(--s-4); padding: var(--s-4) var(--s-5);
-  background: var(--surface); border: 1px solid var(--line); border-radius: var(--hm-r-m);
+  background: #f4f5f8; border: 1px solid var(--line); border-radius: var(--hm-r-m);
 }
 .hm-mini-intro { display: flex; align-items: center; gap: var(--s-3); }
 .hm-mini-intro img { width: 50px; height: 50px; object-fit: contain; flex: none; }
 .hm-mini-card h2 { font: 700 1.35rem/1.2 var(--f6-disp); color: var(--ink); }
 .hm-mini-card p, .hm-mini-card a span { font-size: .9rem; line-height: 1.4; color: var(--muted-bg); }
-.hm-mini-card a { display: grid; position: relative; gap: 2px; padding: .5rem 2rem .5rem 1.25rem; border-left: 1px solid var(--line); color: var(--ink); text-decoration: none; }
-.hm-mini-card a strong { font: 700 1.1rem/1.35 var(--f6-disp); }
-.hm-mini-card a::after { content: '→'; position: absolute; right: .3rem; top: 50%; transform: translateY(-50%); color: var(--pink-ink); }
+.hm-mini-card a { display: grid; grid-template-columns: 52px minmax(0, 1fr); column-gap: 12px; align-items: center; position: relative; row-gap: 2px; padding: .5rem 2.9rem .5rem 1.25rem; border-left: 1px solid var(--line); color: var(--ink); text-decoration: none; }
+.hm-mini-card a img { grid-row: 1 / span 2; width: 52px; height: 52px; object-fit: contain; }
+.hm-mini-card a strong { font: 700 1.1rem/1.35 var(--f6-disp); align-self: end; }
+.hm-mini-card a span { align-self: start; }
+/* the way in: a round ink button with a chevron drawn from two borders (no arrow glyph: fonts draw it thin and uneven) */
+.hm-mini-card a::after { content: ''; position: absolute; right: .2rem; top: 50%; width: 30px; height: 30px; margin-top: -15px; border-radius: 50%; background: var(--ink); transition: transform .15s ease, background .15s ease; }
+.hm-mini-card a::before { content: ''; position: absolute; z-index: 1; right: calc(.2rem + 12px); top: 50%; width: 8px; height: 8px; margin-top: -4px; border-top: 2.5px solid #fff; border-right: 2.5px solid #fff; transform: rotate(45deg); box-sizing: border-box; transition: right .15s ease; }
+.hm-mini-card a:hover::after { background: var(--accent); transform: scale(1.08); }
+.hm-mini-card a:hover::before { right: calc(.2rem + 10px); }
 .hm-mini-card a:hover strong { text-decoration: underline; }
 @media (max-width: 640px) {
   .hm-hero-in .hm-show { order: 1; }
   .hm-mini-card { grid-template-columns: 1fr; gap: 0; padding: var(--s-4); }
-  .hm-mini-card a { border-left: 0; border-top: 1px solid var(--line); padding: .7rem 2rem .7rem 0; }
+  .hm-mini-card a { border-left: 0; border-top: 1px solid var(--line); padding: .7rem 2.9rem .7rem 0; }
   .hm-mini-intro { padding-bottom: .8rem; }
+  /* the heading stays on one line down to the narrowest phone */
+  .hm-mini-card h2 { font-size: clamp(.9rem, 4.5vw, 1.2rem); white-space: nowrap; }
+  .hm-mini-intro { gap: 12px; }
+  .hm-mini-intro img { width: 52px; height: 52px; }   /* (in line with the icons of the two rows under it) */
 }
 
 

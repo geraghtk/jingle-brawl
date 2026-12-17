@@ -32,13 +32,30 @@ it('locks the lineup and roster, awards tied places once, and finishes after thr
   expect(start(g, 3).error).toBeTruthy();
 });
 
-it('fits the lineup to the group and seats one bot for a solo host', () => {
+it('fits the lineup to the group, and a cup is for people: no bot is seated, and one person alone cannot start', () => {
   const g = lobby();
   g.players!.p2.connected = false;
   expect(cupRoster(g)).toEqual(['p1','p2','p3']);
   g.players!.p2.isBot = true;
   g.players!.p3.isBot = true;
-  expect(cupRoster(g)).toEqual(['p1','p2']);
+  expect(cupRoster(g)).toEqual(['p1']);
+  expect(start(g, 0).error).toMatch(/two players/);
   expect(cupGames(2).map(d => d.id)).toContain('nutcracker_knockout');
   expect(cupGames(3).map(d => d.id)).not.toContain('nutcracker_knockout');
+});
+
+it('the host picks how many rounds: one to eight, and the cup ends after the last of them', () => {
+  const play = (g: Game, index: number, lineup?: string[]) => dispatch(g, 'p1', { type: 'cup_play', index, ...(lineup ? { lineup } : {}) }, ctx);
+  expect(play(lobby(), 0, []).error).toBeTruthy();
+  expect(play(lobby(), 0, Array(9).fill('whack_elf')).error).toBeTruthy();
+  for (const n of [1, 2, 5, 8]) {
+    let g = apply(lobby(), play(lobby(), 0, Array(n).fill('whack_elf')));
+    for (let round = 1; round <= n; round++) {
+      Object.assign(g.minigame!, { phase: 'results', results: { scoreOf: { p1: 3, p2: 2, p3: 1 } } });
+      g = apply(g, hostAuto(g).find(s => s.key === 'cup-score-' + round)!.run(g, ctx));
+      expect(g.cup!.phase).toBe(round === n ? 'finished' : 'standings');
+      if (round < n) g = apply(g, play(g, round));
+    }
+    expect(g.cup!.scores).toEqual({ p1: 3 * n, p2: 2 * n, p3: n });
+  }
 });

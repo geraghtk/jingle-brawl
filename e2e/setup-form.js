@@ -44,7 +44,7 @@ const STEPS = ['where', 'games', 'rules'];
  *  one-page Setup has no steps: nothing to do.)
  *  @param {import('@playwright/test').Page} host  @param {'where' | 'games' | 'rules'} tab */
 async function showTab(host, tab) {
-  await host.getByTestId('create-game').waitFor();   // Setup is drawn (a page just opened has no tabs yet)
+  await host.locator('.setup-tabs').waitFor();   // Setup is drawn (a page just opened has no tabs yet)
   const t = host.getByTestId(`setup-tab-${tab}`);
   if (!(await t.count()) || (await t.getAttribute('aria-selected')) === 'true') return;
   for (const step of STEPS.slice(0, STEPS.indexOf(tab))) {

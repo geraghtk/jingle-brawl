@@ -268,7 +268,7 @@
 /* (the mark of the one chosen: a ring, filled when it is. On the video call's row it is the tick box itself.) */
 .setup-where-dot { flex: none; appearance: none; -webkit-appearance: none; width: 24px; height: 24px; margin: 0; border-radius: 50%; border: 2px solid color-mix(in srgb, var(--ink) 35%, transparent); background: var(--surface); cursor: pointer; }
 .setup-where-opt.on .setup-where-dot, input.setup-where-dot:checked { border-color: var(--accent2); background: radial-gradient(circle, var(--accent2) 0 46%, var(--surface) 52%); }
-.setup-next { align-self: flex-end; width: auto; }
+.setup-next { align-self: flex-end; width: auto; }   /* (at the end of a step too, for whoever scrolls down to it; the main one is in .setup-go) */
 .setup-screen-h { margin-top: 14px; }
 .setup-screen-lead { margin: 0; padding: 0 4px; font-size: .95rem; line-height: 1.45; color: var(--ink2, var(--ink)); }
 .setup-ways { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }

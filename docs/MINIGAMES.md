@@ -4,7 +4,7 @@ A mini-game is a short game inside a duel or a tiebreak. This page explains how 
 
 **Try a Duel** opens a dedicated practice room from the homepage. A laptop or TV shows the game and its six-character pairing code. One phone scans or types the code, then chooses a game, starts it and requests rematches. The phone keeps a separate seat for each practice code. Practice uses Game Lab rules and bots. AI Art Critic requires a critic configured for a hosted exchange.
 
-**Mini-game Cup** uses the same pairing and Game Lab engines. The first phone hosts, chooses three games for the group and starts each round. One to eight people can enter before the first round. A solo player gets a bot opponent. The room fixes the roster and lineup at the start, saves Cup standings after each round and shows a shared podium after the third.
+**Mini-game Cup** uses the same pairing and Game Lab engines. The first phone hosts, chooses how many rounds (`CUP_ROUNDS`: one to eight, three to begin with) and the game for each and starts each round. Two to eight people enter before the first round: a cup is for a group and seats no bot (one person alone is pointed to Try a Duel). The room fixes the roster and lineup at the start, saves Cup standings after each round and shows a shared podium after the last.
 
 There are three kinds of game, built differently:
 

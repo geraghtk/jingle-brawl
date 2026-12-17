@@ -34,7 +34,7 @@ function Entry() {
     } catch (e) { setError((e as Error).message); setBusy(false); }
   }
   if (hostingCup) return <main className="practice-card"><img className="duel-art" src="/art/icons/trophy.webp" alt="" />
-    <h1>Host a cup</h1><p>Play three mini-games for the cup. Open this page on a shared screen, then scan its code with each player’s phone. The first phone chooses the games.</p>
+    <h1>Host a cup</h1><p>A few rounds of mini-games for two to eight players, with a cup at the end. Open this page on a shared screen, then scan its code with each player’s phone. The first phone chooses the games.</p>
     <button className="btn btn-primary" disabled={busy} onClick={create}>This is the shared screen</button>
     <a href="?cup&controller">Join from my phone</a><p role="alert">{error}</p></main>;
   return <main className="practice-card"><img className="duel-art" src="/site/game-knockout.webp" alt="" />

@@ -5,7 +5,7 @@ const shot = H.shotter('CUP_SHOTS');
 test('two phones join a cup, keep their seats and see the same final podium', async ({ browser, page }) => {
   test.setTimeout(90000);
   await page.goto('/');
-  await expect(page.locator('.hm-mini-card')).toContainText('Mini-games');
+  await expect(page.locator('.hm-mini-card')).toContainText('Just here for the games');
   const notice = page.getByRole('button', { name: 'OK', exact: true });
   if (await notice.isVisible()) await notice.click();
   const card = page.locator('.hm-mini-card');
@@ -31,6 +31,12 @@ test('two phones join a cup, keep their seats and see the same final podium', as
   }
   const [host, guest] = phones;
   await expect(guest.getByRole('button', { name: 'Start cup' })).toHaveCount(0);
+  // the host picks how many rounds: three to begin with, and the list of rounds follows the number
+  await expect(host.getByTestId('cup-rounds')).toHaveValue('3');
+  await host.getByTestId('cup-rounds').selectOption('5');
+  await expect(host.getByLabel('Round 5')).toBeVisible();
+  await host.getByTestId('cup-rounds').selectOption('3');
+  await expect(host.getByLabel('Round 4')).toHaveCount(0);
   for (let i = 1; i <= 3; i++) await host.getByLabel('Round ' + i).selectOption('whack_elf');
   await host.getByRole('button', { name: 'Start cup' }).click();
   const roster = (await H.dbGet(code, 'cup')).players;
