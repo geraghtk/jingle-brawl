@@ -33,11 +33,11 @@ function Entry() {
       location.assign((hostingCup ? '?cup&screen=' : '?screen=') + code);
     } catch (e) { setError((e as Error).message); setBusy(false); }
   }
-  if (hostingCup) return <main className="practice-card"><img className="duel-art" src="/art/icons/trophy.webp" alt="" />
+  if (hostingCup) return <main className="practice-card"><a className="home-link" href="/" data-testid="home-link"><img src="/ydmark.png" alt="" width="22" height="22" />YuleDuel home</a><img className="duel-art" src="/art/icons/minicup.webp" alt="" />
     <h1>Host a cup</h1><p>A few rounds of mini-games for two to eight players, with a cup at the end. Open this page on a shared screen, then scan its code with each player’s phone. The first phone chooses the games.</p>
     <button className="btn btn-primary" disabled={busy} onClick={create}>This is the shared screen</button>
     <a href="?cup&controller">Join from my phone</a><p role="alert">{error}</p></main>;
-  return <main className="practice-card"><img className="duel-art" src="/site/game-knockout.webp" alt="" />
+  return <main className="practice-card"><a className="home-link" href="/" data-testid="home-link"><img src="/ydmark.png" alt="" width="22" height="22" />YuleDuel home</a><img className="duel-art" src="/site/game-knockout.webp" alt="" />
     <h1>Try a Duel</h1><p>A practice duel against bots, no party needed. You need two screens: one to watch, and your phone to play on.</p>
     <ol className="practice-steps">
       <li><b>Start on the shared screen.</b> Open {location.host}/duel.html on a laptop, a monitor, or a TV on an HDMI cable. Casting shows the picture with a delay. <a href="/play-anywhere.html#room">Which screens work</a></li>
@@ -101,7 +101,7 @@ function Controller() {
     if (!started.current && isCode(initial) && (!hostingCup || localStorage.getItem(seatKey(initial)))) { started.current = true; void pair(initial); }
   }, [initial]);
   if (seat) return <Match code={code} seat={seat} />;
-  return <main className="practice-card"><h1>{hostingCup ? 'Join the cup' : 'Connect your controller'}</h1>
+  return <main className="practice-card"><a className="home-link" href="/" data-testid="home-link"><img src="/ydmark.png" alt="" width="22" height="22" />YuleDuel home</a><h1>{hostingCup ? 'Join the cup' : 'Connect your controller'}</h1>
     {hostingCup ? <p>Use the code on the shared screen.</p> : <p>Open {location.host}/duel.html on the screen you will watch and press “This is the shared screen”. Then scan its code, or type the six characters here.</p>}
     <form onSubmit={e => { e.preventDefault(); if (!busy && isCode(code)) void pair(code); }}>
       {hostingCup && <label>Your name<input value={name} maxLength={24} onChange={e => setName(e.target.value)} /></label>}

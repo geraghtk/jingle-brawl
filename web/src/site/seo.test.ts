@@ -79,7 +79,8 @@ describe('the guides: the rules of a gift exchange by the name people search for
     const html = read(`web/public/${g}.html`);
     expect(html.match(/<h1[ >]/g)).toHaveLength(1);
     expect(band(html)).toContain('href="/"');
-    expect(html).not.toMatch(/href="\/host\.html"|href="\/duel\.html"|pg-note/);
+    // (the site's own menu has Host a gift exchange, as on every page: it is the page itself that makes no second pitch)
+    expect(html.slice(html.indexOf('<main'), html.indexOf('</main>'))).not.toMatch(/href="\/host\.html"|href="\/duel\.html"|pg-note/);
     for (const other of GUIDES.filter((o) => o !== g)) expect(html).toContain(`href="${other}.html"`);
     // the game is named in the band (and its title and footer); only the video-call guide says more
     const body = html.slice(html.indexOf('<main'), html.indexOf('<section class="pg-film-next'));
@@ -97,5 +98,25 @@ describe('the guides: the rules of a gift exchange by the name people search for
     const src = read('tools/site/guides.py');
     for (const g of GUIDES) expect(src).toContain(`'${g}.html'`);
     expect(read('web/public/dirty-santa.html')).toContain('Three steals and it is dead');
+  });
+});
+
+describe('one menu on every page', () => {
+  const PAGES = ['web/public/rules.html', 'web/public/quick-reference.html', 'web/public/play-anywhere.html', 'web/public/watch.html', 'web/public/privacy.html', 'web/public/terms.html',
+    'web/contact.html', 'web/404.html', 'web/public/white-elephant.html', 'web/public/yankee-swap.html', 'web/public/dirty-santa.html', 'web/public/virtual-gift-exchange.html'];
+  const menu = (html: string) => [...html.match(/<nav class="pg-links"[\s\S]*?<\/nav>/)![0].matchAll(/<a [^>]*>([^<]+)<\/a>/g)].map((m) => m[1]);
+  const LABELS = ['How it works', 'The games', 'Play anywhere', 'Rules', 'Watch', 'Join', 'Host a gift exchange'];
+  it('the landing page and every other page list the same things in the same order', () => {
+    expect(menu(read('web/index.html'))).toEqual(LABELS);
+    for (const f of PAGES) expect(menu(read(f)), f).toEqual(LABELS);
+  });
+  it.each(PAGES)('%s: the logo goes home, and the menu reaches the landing page, Join and Host', (f) => {
+    const html = read(f);
+    expect(html).toMatch(/<a class="pg-home" href="\/">/);
+    const nav = html.match(/<nav class="pg-links"[\s\S]*?<\/nav>/)![0];
+    for (const href of ['/#how', '/#games', '/#anywhere', '/rules.html', '/watch.html', '/join', '/host.html']) expect(nav).toContain(`href="${href}"`);
+  });
+  it('the screens with no menu have a way home: Setup, Try a Duel and a cup, and the join screen', () => {
+    for (const f of ['web/src/host/Setup.tsx', 'web/src/practice/main.tsx', 'web/src/player/App.tsx']) expect(read(f)).toMatch(/href="\/" data-testid="home-link"/);
   });
 });

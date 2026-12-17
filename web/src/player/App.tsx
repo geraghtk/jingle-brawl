@@ -148,7 +148,7 @@ function Join({ onJoin }: { onJoin: (room: string, name: string, age: number | n
         )}
         <button className="btn btn-primary" data-testid="join" disabled={young && !age} onClick={() => onJoin(room, name, ageValue, avatar)}>🎮 Join Game</button>
       </div>
-      <p style={{ marginTop: '2rem', color: 'var(--text-muted)', fontSize: '0.85rem' }}>Ask the host for the room code, or <a href="host.html" data-testid="host-a-game">host a new game</a></p>
+      <p style={{ marginTop: '2rem', color: 'var(--text-muted)', fontSize: '0.85rem' }}>Ask the host for the room code, or <a href="host.html" data-testid="host-a-game">host a new game</a>. <a href="/" data-testid="home-link">YuleDuel home</a></p>
       <p style={{ color: 'var(--text-muted)', fontSize: '0.8rem' }}>No accounts, nothing kept after the party. <a href="rules.html" target="_blank" rel="noreferrer" data-testid="rules-link">Rules</a> · <a href="privacy.html" target="_blank" rel="noreferrer" data-testid="privacy-link">Privacy</a> · <a href="terms.html" target="_blank" rel="noreferrer" data-testid="terms-link">Terms</a></p>
       <Notice />
     </div>

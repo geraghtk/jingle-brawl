@@ -19,7 +19,15 @@ async function classicGame(browser, style, names) {
   else await SF.setRoomGames(host, 'Thumb War');
   await SF.walkSetup(host);
   // (the room draws by hand here; where the setting sits depends on the game: plain classic has no Duels group)
-  await host.locator('#setup-panel-rules').getByText(style === 'classic' ? 'Stealing' : 'Duels').first().click();
+  // Show all opens every group this game has, and Close all shuts them (it used to do nothing in a classic game)
+  const all = host.getByTestId('setup-open-all');
+  await expect(host.locator('#setting-steal-limit')).toBeHidden();
+  await all.click();
+  await expect(all).toHaveText('Close all');
+  await expect(host.locator('#setting-steal-limit')).toBeVisible();
+  await all.click();
+  await expect(host.locator('#setting-steal-limit')).toBeHidden();
+  await all.click();
   await host.locator('#setting-auto-draw').selectOption('off');
   if (style !== 'classic') { await host.locator('#setting-vote-window').selectOption('0'); await host.locator('#setting-duel-pick').selectOption('off'); }
   await host.getByTestId('create-game').click();

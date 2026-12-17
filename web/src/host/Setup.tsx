@@ -87,7 +87,8 @@ const GAME_LINE: Record<string, string> = {
 const firstSentence = (text: string) => (text.match(/^[^.!?:]+/)?.[0] || text).trim();
 
 type GroupId = 'games' | 'duels' | 'chips' | 'winnings' | 'classic';
-const GROUPS: GroupId[] = ['games', 'duels', 'chips', 'winnings'];
+/** The groups of the House rules step in the full game (Show all opens these). */
+const RULE_GROUPS: GroupId[] = ['duels', 'chips', 'winnings'];
 
 /** A group of settings: closed, it is one row that says what is chosen. */
 function Group({ id, title, summary, open, onToggle, children }: {
@@ -377,8 +378,10 @@ export function Setup({ onCreate, error }: { onCreate: (settings: Settings, crit
   /** The Next button: on to the step, and back to its top (the button rides the foot of the window, so the page may be scrolled far down). */
   const next = (to: SetupTab) => { go(to); requestAnimationFrame(() => document.querySelector('.setup-tabs')?.scrollIntoView({ block: 'start' })); };
   const [open, setOpen] = useState<GroupId[]>([]);
-  const allOpen = open.length === GROUPS.length;
-  const toggle = (g: GroupId) => setOpen((x) => (x.includes(g) ? x.filter((y) => y !== g) : x.length === GROUPS.length ? x : [g]));
+  // the house-rule groups this game has (a classic game has Stealing, and no chips to set)
+  const shown: GroupId[] = full ? RULE_GROUPS : plain ? ['classic'] : ['classic', 'duels'];
+  const allOpen = shown.every((g) => open.includes(g));
+  const toggle = (g: GroupId) => setOpen((x) => (x.includes(g) ? x.filter((y) => y !== g) : [g]));
   const duelsOn = s['duel-pick'] !== 'off';
   const inRoom = roomList().length;
   const sum: Record<Exclude<GroupId, 'classic'>, string> = {
@@ -460,7 +463,7 @@ export function Setup({ onCreate, error }: { onCreate: (settings: Settings, crit
       <div className="setup-side">
       <div className="setup-hero">
         {/* the logo's tag says the name: it is the heading, and the name is not written again under it */}
-        <h1 className="logo-wrap"><img src="ydlogo3.png" alt="YuleDuel" /></h1>
+        <h1 className="logo-wrap"><a href="/" data-testid="home-link" aria-label="YuleDuel home" title="Back to the YuleDuel home page"><img src="ydlogo3.png" alt="YuleDuel" /></a></h1>   {/* the way back: nothing is lost by leaving, no game has been made yet */}
         <div className="setup-tagline" id="setup-tagline">
           A game of <span style={{ color: 'var(--accent)', fontWeight: 700 }}>high stakes</span>, <span style={{ color: 'var(--accent)', fontWeight: 700 }}>low blows</span>, and <span style={{ color: 'var(--accent)', fontWeight: 700 }}>questionable gifts</span>.
         </div>
@@ -550,7 +553,6 @@ export function Setup({ onCreate, error }: { onCreate: (settings: Settings, crit
           </ul>
           <p className="setup-ways-not" data-testid="setup-not-casting"><b>Avoid casting or mirroring.</b> Casting a tab, AirPlay and screen mirroring all show the picture with a delay. In the games you steer from a phone, the screen lags behind your hands.</p>
           <p className="setup-screen-more"><a href={remote ? 'play-anywhere.html#call' : 'play-anywhere.html#room'} target="_blank" rel="noreferrer" data-testid="setup-screen-guide">The whole guide to setting it up</a></p>
-        <button type="button" className="btn btn-secondary setup-next" data-testid="setup-next-games" onClick={() => next('games')}>Next: pick your games</button>
         </div>
 
         <div className="setup-panel" id="setup-panel-games" role="tabpanel" aria-labelledby="setup-tab-games" hidden={tab !== 'games'}>
@@ -681,13 +683,12 @@ export function Setup({ onCreate, error }: { onCreate: (settings: Settings, crit
           </div>
         </Group>
           </div>
-        <button type="button" className="btn btn-secondary setup-next" data-testid="setup-next-rules" onClick={() => next('rules')}>Next: the house rules</button>
         </div>
 
         <div className="setup-panel" id="setup-panel-rules" role="tabpanel" aria-labelledby="setup-tab-rules" hidden={tab !== 'rules'}>
         <div className="setup-groups-head">
           <h2 className="setup-groups-title">House rules</h2>
-          <button type="button" className="setup-all" data-testid="setup-open-all" aria-pressed={allOpen} onClick={() => setOpen(allOpen ? [] : GROUPS)}>{allOpen ? 'Close all' : 'Show all'}</button>
+          <button type="button" className="setup-all" data-testid="setup-open-all" aria-pressed={allOpen} onClick={() => setOpen(allOpen ? [] : shown)}>{allOpen ? 'Close all' : 'Show all'}</button>
         </div>
 
         {!full && (

@@ -126,3 +126,9 @@ h1.logo-wrap { margin: 0; font-size: inherit; line-height: 0; }
 .device-cue { display: inline-flex; align-items: center; gap: .5em; }
 .device-glyph { flex: none; display: inline-grid; place-items: end center; width: .78em; height: 1.2em; border: .13em solid currentColor; border-radius: .22em; transform-origin: 50% 90%; }
 .device-glyph i { display: block; width: .22em; height: .09em; margin-bottom: .1em; border-radius: 1em; background: currentColor; }
+
+/* The way back to the landing page from a screen with no site menu (Setup, Try a Duel, a cup's first screens). */
+.home-link { align-self: flex-start; justify-self: start; width: fit-content; display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 4px 12px 4px 6px; margin-bottom: 8px; border-radius: 999px; background: var(--surface, #fff); border: 1px solid var(--line, #d5dde8); color: var(--ink2, #3a4152); font: 700 .82rem/1 var(--f6-body, inherit); text-decoration: none; }
+.home-link::before { content: ''; width: 7px; height: 7px; margin-left: 6px; border-left: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg); }
+.home-link img { width: 22px; height: 22px; }
+.home-link:hover { color: var(--ink, #0d1018); border-color: var(--ink, #0d1018); }
