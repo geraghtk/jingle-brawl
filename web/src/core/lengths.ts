@@ -16,3 +16,18 @@ export function aboutLength(app: DuelApp): string {
   const minutes = Math.round(secs / 60);
   return minutes === 1 ? 'About 1 minute' : `About ${minutes} minutes`;
 }
+
+/** One line on each game on phones, as Setup's cards and an invitation say it (a game without one: the first
+ *  sentence of its rules). */
+export const GAME_LINE: Record<string, string> = {
+  whack_elf: 'Everyone whacks elves, the best score wins',
+  sketch_off: 'Everyone draws, everyone votes',
+  draw_off: 'The two duellists draw, an AI critic judges',
+  pass_the_gremlin: 'Hot potato with a puzzle to solve',
+  reindeer_ring_toss: 'Flick rings onto the reindeer',
+  gift_conveyor: 'Two teams build toys on a factory belt',
+  nutcracker_knockout: 'The duellists box wind-up robots',
+  mecha_santa: 'Each team drives one giant Santa',
+  elf_tower_wars: 'Two teams of elves stop toys stealing presents',
+  north_pole_snowboard_cross: 'Race down the hill: two teams ride a knockout',
+};

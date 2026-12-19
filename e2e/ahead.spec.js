@@ -41,7 +41,7 @@ test('a game set up for another day: the invitation, the host link, the waiting 
     const { pages, contexts: phones } = await H.joinPlayers(browser, room, ['Ann']);
     contexts.push(...phones);
     await expect(pages.Ann.getByTestId('lobby-day')).toContainText(words);
-    await expect(pages.Ann.getByTestId('lobby-playlist')).toContainText('Bid in secret');
+    await expect(pages.Ann.getByTestId('lobby-invite-poll')).toContainText('Which games do you fancy?');   // (the games on offer, to tag: e2e/invite.spec.js)
 
     // the same guest on another device: asked first, then the host lets them take the seat
     const otherCtx = await H.quietNotice(await browser.newContext({ viewport: { width: 390, height: 844 } }));

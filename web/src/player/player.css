@@ -1174,3 +1174,8 @@ button.callit-corner:focus-visible { outline: 3px solid var(--ink); outline-offs
 .lobby-playlist { text-align: left; margin-top: 4px; }
 .lobby-playlist p { margin: 4px 0 0; font-size: .9rem; line-height: 1.4; color: var(--text-secondary); }
 .lobby-playlist .lobby-kind { color: inherit; }
+
+/* The invitation, before a guest has a seat (player/App.tsx). */
+.invite-card { text-align: left; margin: 0 0 16px; }
+.invite-card .invite-day { margin: 4px 0 8px; font: 800 1.5rem/1.15 var(--f6-disp, inherit); }
+.invite-card .invite-line { margin: 0 0 8px; font-size: .92rem; line-height: 1.4; color: var(--text-secondary); }

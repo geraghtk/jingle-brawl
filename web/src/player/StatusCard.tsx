@@ -2,6 +2,8 @@
 import { giftsAhead, sendList } from '../core/pledge';
 import { isClassic, styleOf } from '../core/classic';
 import { dayWords, waitingFor } from '../core/ahead';
+import { catalogue, likesOf } from '../core/invite';
+import { GamePoll } from '../ui/GamePoll';
 import { duelApps } from '../core/duelgame';
 import { ClassicChoice, ClassicFinal } from './ClassicCard';
 import { useServerNow } from '../net/hooks';
@@ -140,6 +142,21 @@ function DuelReady({ t }: { t: Turn }) {
   );
 }
 
+/** A game made ahead: the games on offer, for this guest to tag, with how many have tagged each (core/invite.ts). */
+function InvitePoll() {
+  const { game, me, send } = usePlayer();
+  const poll = game.poll || {};
+  const games = catalogue(game).map((g) => ({ key: g.key, kind: g.kind, label: g.label, line: g.line, likes: poll[g.key] || 0 }));
+  const mine = likesOf(game, me);
+  return (
+    <div className="lobby-playlist" data-testid="lobby-invite-poll">
+      <div className="f6-cap lineup-label">Which games do you fancy?</div>
+      <p className="lobby-kind">Pick the ones you would like to play. Your host sees what everyone picked and chooses the games on the day.</p>
+      <GamePoll games={games} mine={mine} onLike={(key, on) => { void send({ type: 'like', game: key, on }, { quiet: true }); }} />
+    </div>
+  );
+}
+
 /** What will be played, for a guest in the lobby: the game itself, the games on phones and the duels in the room. */
 function Playlist() {
   const { game, cfg } = usePlayer();
@@ -171,7 +188,7 @@ function Lobby() {
       </div>
       {waitingFor(game) != null && <p className="lobby-day" data-testid="lobby-day">The party is on <b>{dayWords(waitingFor(game)!)}</b>. You are in: come back to this page on the day.</p>}
       {giftsAhead(game) && <PledgeCard />}
-      <Playlist />
+      {waitingFor(game) != null && catalogue(game).length > 0 ? <InvitePoll /> : <Playlist />}
       <div className="f6-cap lineup-label">Lineup</div>
       <div className="lineup">
         {/* (the lineup always holds this phone's own player, so there is no "just you" line to show) */}

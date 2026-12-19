@@ -1,4 +1,5 @@
 // The setup screen: house settings, then "Create New Game".
+import { GAME_LINE } from '../core/lengths';
 import { AHEAD_MAX_MS } from '../core/ahead';
 import { LENGTH_CHOICES } from '../core/bonus';
 import type { Style } from '../core/classic';
@@ -74,18 +75,6 @@ function needs(d: { supportedModes: string[]; compatibility: { displayRole: stri
 }
 
 /** One line per game on the setup screen (the whole of its rules is the row's tooltip, and the briefing before it starts). */
-const GAME_LINE: Record<string, string> = {
-  whack_elf: 'Everyone whacks elves, the best score wins',
-  sketch_off: 'Everyone draws, everyone votes',
-  draw_off: 'The two duellists draw, an AI critic judges',
-  pass_the_gremlin: 'Hot potato with a puzzle to solve',
-  reindeer_ring_toss: 'Flick rings onto the reindeer',
-  gift_conveyor: 'Two teams build toys on a factory belt',
-  nutcracker_knockout: 'The duellists box wind-up robots',
-  mecha_santa: 'Each team drives one giant Santa',
-  elf_tower_wars: 'Two teams of elves stop toys stealing presents',
-  north_pole_snowboard_cross: 'Race down the hill: two teams ride a knockout',
-};
 const firstSentence = (text: string) => (text.match(/^[^.!?:]+/)?.[0] || text).trim();
 
 type GroupId = 'games' | 'duels' | 'chips' | 'winnings' | 'classic';

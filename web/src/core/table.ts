@@ -11,6 +11,7 @@
 import { finishUnwrap, giftsAhead, pledgeGift } from './pledge';
 import { arenaOver } from './tiegame';
 import * as A from './actions';
+import { hideOnInvite, like, setGames } from './invite';
 import { bonusGame, cancelBonus, inBonus, queueBonus, setBonusLength } from './bonus';
 import { classicKeep, classicOpen, classicSteal, classicSwap, stealable, swappable } from './classic';
 import * as D from './duel';
@@ -99,6 +100,8 @@ export type Offer =
   | { type: 'lab_start'; gameId: string; players: PlayerId[]; mode?: string; duelists?: PlayerId[] } | { type: 'lab_end' } | { type: 'lab_add_bot' } | { type: 'lab_remove_bots' }   // the Game Lab (lobby)
   // bonus rounds (core/bonus.ts): the host changes what the game aims to last (minutes; 0 off, -1 automatic), asks for a round, or stops one
   | { type: 'bonus_length'; minutes: number } | { type: 'bonus_now'; gameId?: string } | { type: 'bonus_cancel' }
+  // the invitation (core/invite.ts): a guest tags a game they fancy; the host sets the game list or takes a game off the invitation
+  | { type: 'like'; game: string; on: boolean } | { type: 'set_games'; apps: string[]; room: string[] } | { type: 'invite_hide'; game: string; off: boolean }
   | { type: 'bot_skill'; level: number }   // the host: how well the bots play (core/bots.ts)
   | { type: 'auction_duel' }
   | { type: 'end' };
@@ -316,6 +319,8 @@ export function isOffered(game: Game, who: Who, offer: Offer, now: number): bool
   if (offer.type === 'arena') return who !== HOST && canAct(game, who);   // the game itself checks the action
   if (offer.type === 'lab_start' || offer.type === 'lab_end' || offer.type === 'lab_add_bot' || offer.type === 'lab_remove_bots') return who === HOST && game.phase === 'lobby';   // the lab checks the rest (not in offers(): the simulated host never wanders in)
   if (offer.type === 'bot_skill') return who === HOST;   // setBotSkill checks the level
+  if (offer.type === 'like') return who !== HOST && game.phase === 'lobby' && !!game.players?.[who] && !game.currentTurn;   // (the action checks the game)
+  if (offer.type === 'set_games' || offer.type === 'invite_hide') return who === HOST && game.phase === 'lobby';
   if (offer.type === 'bonus_length' || offer.type === 'bonus_now') return who === HOST && bonusGame(game) && game.phase === 'main';   // (the action checks the rest)
   if (offer.type === 'bonus_cancel') return who === HOST && inBonus(game);
   if (offer.type === 'sketch_live') return who !== HOST && game.currentTurn?.phase === 'minigame_party';   // sketchLive checks the rest
@@ -419,6 +424,9 @@ export function perform(game: Game, who: Who, offer: Offer, ctx: { now: number; 
     case 'lab_add_bot': return addBot(game, ctx);
     case 'lab_remove_bots': return removeBots(game);
     case 'bot_skill': return setBotSkill(game, offer.level);
+    case 'like': return like(game, who as PlayerId, offer.game, offer.on);
+    case 'set_games': return setGames(game, offer.apps, offer.room);
+    case 'invite_hide': return hideOnInvite(game, offer.game, offer.off);
     case 'bonus_length': return setBonusLength(game, offer.minutes);
     case 'bonus_now': return queueBonus(game, offer.gameId, ctx);
     case 'bonus_cancel': return cancelBonus(game, ctx.now);

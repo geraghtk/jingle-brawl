@@ -17,8 +17,7 @@ when it is done; what was done is in `CHANGELOG.md`. How the system works is in 
   played them to the owner's rules. The party tested lot has five games with shop links; the names
   "Robot Rumble" and "One-Minute Challenge" and their rules are drafts.
 - A game made ahead of its party (`web/src/core/ahead.ts`): try it across real days and devices. The wording of the
-  invitation, the "Is that you?" card and the privacy page's paragraph are drafts. Not built: a vote on the games
-  (what a vote does is the owner's to say); changing the games after the game is made; an AI Art Critic key does not
+  invitation, the "Is that you?" card and the privacy page's paragraph are drafts. The invitation and its poll (`web/src/core/invite.ts`) are built: its wording is a draft. Not built: changing the games after the game is made; an AI Art Critic key does not
   survive the wait (the room forgets it after two idle hours), so a dated game with that game ticked is judged by the
   host unless the key is given again.
 - Bonus rounds (`web/src/core/bonus.ts`): play a quiet game with people and say whether the room adds too many (the

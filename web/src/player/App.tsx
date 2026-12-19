@@ -1,6 +1,9 @@
 // Phone app: join, then the game screen for this player. Joining returns a session token from the
 // room server; a reload goes straight back to the seat with it (no question, unless the address
 // names another room: player/resume.ts).
+import { dayWords } from '../core/ahead';
+import type { InviteView } from '../core/invite';
+import { GamePoll } from '../ui/GamePoll';
 import { useEffect, useState } from 'react';
 import { cleanName, NAME_MAX } from '../core/actions';
 import { AVATARS } from '../core/avatars';
@@ -114,10 +117,12 @@ function Join({ onJoin }: { onJoin: (room: string, name: string, age: number | n
   const [avatar, setAvatar] = useState<string | null>(null);
   // avatars already at the table (once the room code is in): one each, so they're greyed out
   const [taken, setTaken] = useState<Set<string>>(new Set());
+  // a game made ahead of its party: its invitation (the day, the games on offer and how they are polling)
+  const [invite, setInvite] = useState<null | { playOn: number; view: InviteView }>(null);
   useEffect(() => {
-    if (room.trim().length !== CODE_LEN) { setTaken(new Set()); return; }
+    if (room.trim().length !== CODE_LEN) { setTaken(new Set()); setInvite(null); return; }
     let live = true;
-    lobby(room.trim()).then((l) => l.avatars || []).then((list) => {
+    lobby(room.trim()).then((l) => { if (live) setInvite(l.invite && l.playOn ? { playOn: l.playOn, view: l.invite } : null); return l.avatars || []; }).then((list) => {
       if (!live) return;
       const ids = new Set(list);
       setTaken(ids);
@@ -131,6 +136,17 @@ function Join({ onJoin }: { onJoin: (room: string, name: string, age: number | n
   return (
     <div id="join-screen" className="join-screen">
       <Hero />
+      {invite && (
+        <div className="card invite-card" data-testid="invite-card">
+          <div className="f6-cap">You are invited</div>
+          <h2 className="invite-day">{dayWords(invite.playOn)}</h2>
+          <p className="invite-line">A YuleDuel gift exchange{invite.view.apart ? ', played apart on a video call' : ''}. {invite.view.guests === 0 ? 'Be the first one in.' : `${invite.view.guests} ${invite.view.guests === 1 ? 'guest is' : 'guests are'} in so far.`}</p>
+          {invite.view.games.length > 0 && <>
+            <p className="invite-line"><b>The games on offer.</b> Add your name below to pick the ones you fancy{invite.view.apart ? ' and to enter the gift you are giving' : ''}.</p>
+            <GamePoll games={invite.view.games} />
+          </>}
+        </div>
+      )}
       <div className="join-form">
         <input type="text" id="room-code-input" className="room-code-input" placeholder="CODE" maxLength={CODE_LEN} autoComplete="off" autoCapitalize="characters" spellCheck={false}
           value={room} onChange={(e) => setRoom(cleanCode(e.target.value))} />

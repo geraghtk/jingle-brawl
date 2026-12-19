@@ -1588,3 +1588,20 @@ body:has(#duel-verdict) .handover-strip.tv { bottom: calc((100vh - var(--tvu) * 
 .ahead-card .ahead-text { margin: 0; padding: .7rem .9rem; border-radius: 10px; background: var(--bg-card-hover); font-size: .9rem; line-height: 1.4; overflow-wrap: anywhere; user-select: all; }
 .ahead-card .ahead-link { font-family: ui-monospace, monospace; font-size: .78rem; }
 .ahead-card .ahead-copy { width: auto; justify-self: start; }
+
+/* What the guests fancy, and the game list to change (host/GamesPollCard.tsx). */
+.games-poll { display: flex; flex-direction: column; gap: .6rem; }
+.games-poll .ahead-line { margin: 0; font-size: .9rem; color: var(--text-muted); }
+.gpc-list { list-style: none; margin: 0; padding: 0; display: grid; }
+.gpc-row { display: flex; align-items: center; gap: 12px; padding: 8px 4px; border-top: 1px solid var(--line); }
+.gpc-row.off { opacity: .6; }
+.gpc-tick { flex: 0 0 240px; min-width: 0; display: flex; align-items: center; gap: 10px; cursor: pointer; }
+.gpc-tick input { width: 18px; height: 18px; flex: none; accent-color: var(--accent); }
+.gpc-name { display: grid; font-weight: 700; overflow-wrap: anywhere; }
+.gpc-name small { font-weight: 500; font-size: .75rem; color: var(--text-muted); }
+.gpc-votes { flex: none; min-width: 30px; height: 30px; padding: 0 8px; border-radius: 999px; display: grid; place-items: center; background: var(--bg-card-hover); font-weight: 800; }
+.gpc-who { flex: 1 1 0; min-width: 0; font-size: .82rem; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gpc-hide { flex: none; white-space: nowrap; }
+.gpc-foot { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 6px; }
+.gpc-foot .btn { width: auto; }
+@media (max-width: 720px) { .gpc-row { flex-wrap: wrap; } .gpc-tick { flex: 1 1 calc(100% - 50px); } .gpc-who { flex-basis: 100%; white-space: normal; } }

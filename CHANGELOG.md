@@ -6,6 +6,8 @@ marked as such. The product was renamed YuleDuel on 2026-11-23 (the repo folder 
 
 ## 2026-12-19
 
+- An invitation and a poll for a game made ahead (Kevin's design): the games on offer are shown before a guest has a seat, seated guests tag the ones they fancy, everyone sees the counts, and the host changes the games in the lobby with the poll in hand. His calls: a name when a guest first tags or adds a gift, counts for everyone and names for the host only, the poll changes nothing by itself, every game on offer unless the host takes it off.
+
 - Party tested gains Magnetic Soccer and Balance Tower (Kevin's links; the improvised Wobbly Tower stays in the household list at his word). A room game's "You need" line no longer runs over How to play on a desktop (Kevin saw it). A game made ahead reminds the host to give AI Art Critic's key on the day (Kevin: the host "should be able to enter the API key at the start": the console's AI critic card already takes one at any time).
 
 - A game can be set up ahead of its party (Kevin: "get a game configured in advance and... share with players ahead of time"): Setup asks when, a dated game is kept until its day and three days past it, the console gives an invitation to send and a host link that opens it on any device, a guest's lobby says the day and what will be played, and a guest back on another device asks for their seat. His calls: up to 30 days ahead, one shared link, gifts entered ahead only for games played apart, no reminders.

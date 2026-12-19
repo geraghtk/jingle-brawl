@@ -1,6 +1,7 @@
 // The console's turn panel: what is happening now, in words, and the host's buttons for it. A game, a duel or an
 // unwrap is shown on the shared screen; here it is a status card (NowPlaying.tsx).
 import { AheadCard } from './AheadCard';
+import { GamesPollCard } from './GamesPollCard';
 import { isClassic, stealable, styleOf, swappable, usesChips } from '../core/classic';
 import { giftsAhead, missingPledges } from '../core/pledge';
 import { MAX_BOTS } from '../core/bots';
@@ -57,6 +58,7 @@ export function TurnPanel() {
       {!p.lobby && !host.tv && <LastDuelLine />}
       {p.lobby && <LobbyHero />}
       {p.lobby && <AheadCard />}
+      {p.lobby && <GamesPollCard />}
       <div id="bids-container" className={p.area ? '' : 'hidden'}>
         <div className="card-title" id="bids-container-title">{p.areaTitle ?? 'Bids'}</div>
         <div className="bids-grid" id="bids-grid">{p.area}</div>

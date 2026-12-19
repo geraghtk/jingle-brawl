@@ -268,6 +268,11 @@ export interface Game {
   giftPhotos?: Record<GiftId, string> | null;
   givers?: Record<GiftId, PlayerId> | null;
   arenaView?: import('./minigames/runtime').ArenaView | null;
+  /** The invitation to a game made ahead (core/invite.ts): the games each guest has tagged; the games the host took
+   *  off the invitation; and, only in what a screen is sent, how many have tagged each (`poll`: never who). */
+  likes?: Record<PlayerId, string[]> | null;
+  inviteOff?: string[] | null;
+  poll?: Record<string, number> | null;
   /** When the host started the game (the room's clock), and the bonus rounds' books (core/bonus.ts). */
   startedAt?: number | ServerTime | null;
   bonus?: import('./bonus').BonusState | null;

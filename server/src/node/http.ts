@@ -1,5 +1,6 @@
 // HTTP: make a room (the host), look at one (the join screen), join one (a phone), the built app,
 // and (only with --debug-api, only from this machine) the test helpers' direct reads and writes.
+import { inviteView } from '../../../web/src/core/invite';
 import { waitingFor } from '../../../web/src/core/ahead';
 import { verify } from '../auth/tokens';
 import { config } from '../../../web/src/core/settings';
@@ -337,7 +338,7 @@ export function createAppServer({ rooms, staticDir, debugApi, limits, trustProxy
           return json(res, 200, {
             exists: true, phase: g.phase, ...(g.cup ? { cup: true } : {}),
             avatars: Object.values(g.players || {}).map((p) => avatarOf(p.name, p.avatar).id),
-            ...(waitingFor(g) != null ? { playOn: waitingFor(g)! } : {}),
+            ...(waitingFor(g) != null ? { playOn: waitingFor(g)!, invite: inviteView(g) } : {}),
           } satisfies LobbyRes);
         }
         if ((parts[3] === 'join' || parts[3] === 'pair') && req.method === 'POST') {

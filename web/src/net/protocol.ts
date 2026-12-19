@@ -34,7 +34,8 @@ export type ServerMsg =
 /** HTTP: create a room (the host), check one, join one (a phone). */
 export interface CreateRoomRes { code: string; token: string }
 /** `playOn`: the day a game made ahead is waiting for. */
-export interface LobbyRes { cup?: boolean; exists: boolean; phase?: Game['phase']; names?: string[]; avatars?: string[]; playOn?: number }
+/** `invite`: for a game made ahead, what the invitation shows before a guest has a seat (core/invite.ts). */
+export interface LobbyRes { cup?: boolean; exists: boolean; phase?: Game['phase']; names?: string[]; avatars?: string[]; playOn?: number; invite?: import('../core/invite').InviteView }
 /** A name already seated in the lobby is asked about first (`JoinTaken`). `again`: that is me, on another device:
  *  I ask the host for that seat back. `another`: I am somebody else with the same name. */
 export interface JoinReq { name: string; age?: number | null; avatar?: string | null; again?: boolean; another?: boolean }

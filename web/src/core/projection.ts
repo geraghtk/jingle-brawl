@@ -8,6 +8,7 @@
 //     can see the TV; who's done still shows). Sketch-Off: no phone sees another's; the TV and the
 //     console show them growing on a wall, shuffled and nameless (`minigame.wall`)
 //   - accounts and Undo: ownerUid / hostUid never leave the server; Undo is the host's
+import { pollOf } from './invite';
 import { arenaView } from './minigames/runtime';
 import { wallOrder, wallSlot } from './party';
 import type { PartyGame } from './party';
@@ -49,6 +50,10 @@ export function projectGame(game: Game, viewer: Viewer, now = Date.now()): Game 
   // the door: the host sees who is waiting; a phone only itself; the shared screen nobody
   if (g.knocks && viewer.kind !== 'host') { const mine = me ? g.knocks[me] : null; if (mine) g.knocks = { [me!]: mine }; else delete g.knocks; }
   if (viewer.kind !== 'host') delete g.undo;
+  // the invitation's poll (core/invite.ts): every screen gets the counts; who tagged what is the host's to see,
+  // and a phone keeps its own tags
+  if (g.phase === 'lobby' && (g.likes || g.inviteOff)) g.poll = pollOf(game);
+  if (g.likes && viewer.kind !== 'host') { const mine = me ? g.likes[me] : null; if (mine) g.likes = { [me!]: mine }; else delete g.likes; }
   for (const p of Object.values(g.undo?.players || {})) delete p.ownerUid;
 
   const hideChips = !config(g.settings).publicChips && g.phase !== 'ended' && viewer.kind !== 'host';
