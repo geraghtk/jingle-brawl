@@ -10,7 +10,8 @@ import { pick, shuffle } from './rng';
 import { gambitTargets, potAndTax, rankedBids, topTiedBidders, yieldPayment } from './rules';
 import { sitterOf } from './turn';
 import { nameOf } from './names';
-import { refuse, Tx } from './tx';
+import { refuse, SERVER_TIME, Tx } from './tx';
+import { noteTurn } from './bonus';
 import type { Game, Plan, Player, PlayerId, Settings, Turn } from './types';
 import { startTieGame } from './tiegame';
 import { dealPledges, giftsAhead, missingPledges, startUnwrap } from './pledge';
@@ -90,7 +91,7 @@ export function startGame(game: Game, r?: Rng): Plan {
   // gifts entered beforehand: nobody starts without one, and everyone is dealt someone else's to open
   const waiting = giftsAhead(game) ? missingPledges(game) : [];
   if (waiting.length) return refuse(`Waiting for a gift from ${waiting.map((id) => name(game, id)).join(', ')}`);
-  const tx = new Tx(game).set('phase', 'main');
+  const tx = new Tx(game).set('phase', 'main').set('startedAt', SERVER_TIME);
   if (giftsAhead(game)) dealPledges(tx, r ?? seededFrom(ids.join('|')));
   // Rules: 10 chips for up to 10 players, 12 for larger groups — for EVERYONE (joiners
   // used to get 10 or 12 depending on how many had joined before them).
@@ -112,7 +113,7 @@ export function playAgain(game: Game): Plan {
   const ids = Object.keys(game.players || {});
   const chips = cfg.startingChips ?? variableStartingChips(ids.length);
   const tx = new Tx(game);
-  for (const key of ['gifts', 'currentTurn', 'minigame', 'arena', 'lastDuel', 'betPool', 'undo', 'teamPairs', 'triedGames', 'satOut', 'pledges', 'pledgeFor', 'giftPhotos', 'givers', 'knocks', 'classicFirst', 'classicSwapped'] as const) tx.set(key, null);
+  for (const key of ['gifts', 'currentTurn', 'minigame', 'arena', 'lastDuel', 'betPool', 'undo', 'teamPairs', 'triedGames', 'satOut', 'pledges', 'pledgeFor', 'giftPhotos', 'givers', 'knocks', 'classicFirst', 'classicSwapped', 'bonus', 'startedAt'] as const) tx.set(key, null);
   for (const id of ids) {
     const p = game.players![id];
     const fresh: Player = { name: p.name, chips, connected: p.connected !== false, ...(p.joinedAt != null ? { joinedAt: p.joinedAt } : {}), ...(p.ownerUid ? { ownerUid: p.ownerUid } : {}),
@@ -198,7 +199,9 @@ export const skipBidding = (game: Game): Plan =>
 /** Opener, nobody bid: keep the gift. */
 export function keepGift(game: Game): Plan {
   const t = game.currentTurn;
-  return new Tx(game).set('currentTurn', null).event(`${name(game, t?.openerId)} keeps their gift!`, 'gift').plan();
+  const tx = new Tx(game).set('currentTurn', null).event(`${name(game, t?.openerId)} keeps their gift!`, 'gift');
+  noteTurn(tx, false);   // (a turn with no duel: the room would rather put a bonus round after it)
+  return tx.plan();
 }
 
 /** Opener, nobody bid: Grump's Gambit — pay the Minimum Cost and duel for another gift. */

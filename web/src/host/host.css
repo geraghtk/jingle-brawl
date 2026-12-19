@@ -1574,3 +1574,8 @@
 body:has(#duel-verdict) .handover-strip.tv { bottom: calc((100vh - var(--tvu) * 100) / 2 + var(--tvu) * 2.4); }
 .handover-strip.tv .handover-head { font-size: calc(var(--tvu) * 2); gap: calc(var(--tvu) * .8); }
 .handover-strip.tv .handover-lines { flex-direction: column; flex-wrap: nowrap; gap: calc(var(--tvu) * .5); font-size: calc(var(--tvu) * 3); }
+
+/* The console's bonus rounds card (host/BonusCard.tsx). */
+#bonus-card { display: flex; flex-direction: column; gap: .5rem; }
+#bonus-card .bonus-line { margin: 0; font-size: .85rem; line-height: 1.4; color: var(--text-muted); }
+#bonus-card .bonus-now { display: flex; flex-direction: column; gap: .5rem; margin-top: .25rem; }

@@ -22,7 +22,8 @@ export interface PartyGame {
   seed: number;
   participants: PlayerId[];
   tiedBidders: PlayerId[];
-  minigameGoal: 'pick_one' | 'pick_two' | 'duel' | 'lab'; // duel = an in-app duel game (duelgame.ts); lab = Game Lab practice (nothing won)
+  minigameGoal: 'pick_one' | 'pick_two' | 'duel' | 'lab' | 'bonus';   // bonus = a bonus round (core/bonus.ts): Party points, nothing else
+  // // duel = an in-app duel game (duelgame.ts); lab = Game Lab practice (nothing won)
   prize: PartyPrize;
   startedAt: number;
   phaseEndsAt: number;

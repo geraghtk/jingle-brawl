@@ -51,10 +51,11 @@ export function SketchStage({ mg }: { mg: PartyGame }) {
   if (mg.phase === 'intro') {
     return (
       <div className="sk-stage intro pg" data-testid="sketch-stage">
+        {mg.minigameGoal === 'bonus' && <span className="fz-sticker bonus-sticker mo-pop" data-testid="bonus-sticker">Bonus round</span>}
         <p className="sk-kicker"><Glyphs>{g.emoji}</Glyphs> Everyone draws</p>
         <div className="sk-prompt big">“{mg.prompt}”</div>
         <p className="sk-rules">{g.rules}</p>
-        <p className="sk-rules">{mg.minigameGoal === 'lab' ? 'Practice: nothing is won or lost.' : <>Tied: <b>{(mg.tiedBidders || []).map(name).join(', ')}</b>. Everyone else plays for party points{cfg.partyPrize === 'points_chips' ? ' and the Elf Bonus chip' : ''}.</>}</p>
+        <p className="sk-rules">{mg.minigameGoal === 'lab' ? 'Practice: nothing is won or lost.' : mg.minigameGoal === 'bonus' ? 'Bonus round: Party points for the top three. No gift is at stake.' : <>Tied: <b>{(mg.tiedBidders || []).map(name).join(', ')}</b>. Everyone else plays for party points{cfg.partyPrize === 'points_chips' ? ' and the Elf Bonus chip' : ''}.</>}</p>
         {mg.awaiting ? <PartyReady mg={mg} game={game} tv /> : <div className="sk-count" key={secs}>{secs}</div>}
       </div>
     );

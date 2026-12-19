@@ -79,12 +79,13 @@ export function WhackStage({ mg }: { mg: PartyGame }) {
   if (mg.phase === 'intro') {
     return (
       <div className="wh-stage pg intro" data-testid="whack-stage">
+        {mg.minigameGoal === 'bonus' && <span className="fz-sticker bonus-sticker mo-pop" data-testid="bonus-sticker">Bonus round</span>}
         <h3 className="wh-title"><Glyphs>{g.emoji}</Glyphs> {g.label}!</h3>
         <p className="wh-rules">{g.rules}</p>
         <WhackLegend />
         <p className="wh-who">
-          {mg.minigameGoal === 'lab' ? <>Practice: nothing is won or lost. </> : mg.minigameGoal === 'duel' ? <>The duel: <b>{tied.map(name).join(' vs ')}</b>. </> : <>Tied: <b>{tied.map(name).join(', ')}</b>. </>}
-          Everyone plays, on your devices{mg.minigameGoal === 'lab' ? '' : cfg.partyPrize !== 'none' ? ': the rest for party points' : ''}{mg.minigameGoal !== 'lab' && cfg.partyPrize === 'points_chips' ? ' and the Elf Bonus chip' : ''}.
+          {mg.minigameGoal === 'lab' ? <>Practice: nothing is won or lost. </> : mg.minigameGoal === 'bonus' ? <>Bonus round: Party points for the top three. No gift is at stake. </> : mg.minigameGoal === 'duel' ? <>The duel: <b>{tied.map(name).join(' vs ')}</b>. </> : <>Tied: <b>{tied.map(name).join(', ')}</b>. </>}
+          Everyone plays, on your devices{mg.minigameGoal === 'lab' || mg.minigameGoal === 'bonus' ? '' : cfg.partyPrize !== 'none' ? ': the rest for party points' : ''}{mg.minigameGoal !== 'lab' && mg.minigameGoal !== 'bonus' && cfg.partyPrize === 'points_chips' ? ' and the Elf Bonus chip' : ''}.
         </p>
         {mg.awaiting ? <PartyReady mg={mg} game={game} tv />
           : secs <= 3 ? <div className="wh-count" key={secs} role="status" data-testid="whack-count">{Math.max(1, secs)}</div> : <div className="wh-getready">Get ready… {secs}</div>}

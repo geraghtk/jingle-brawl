@@ -241,6 +241,7 @@ Set in Setup before the room is made. Setup is three steps in order (Set the sce
 | `stealLimit` | A gift is frozen after (classic) | 3 steals | 2, 3, 4, never | A gift stolen this often stays where it is. |
 | `stealsPerTurn` | Steals in one turn (classic) | 3 | 1, 2, 3, no cap | After this many steals in a turn, the next player robbed has to open a new gift. |
 | `finalSwap` | The first player may swap at the end (classic) | On | On, off | Whether the first player drawn gets a last swap once every gift is open. |
+| `gameLength` | How long should it run? | Automatic | Automatic (about 7.5 minutes a player, 30 to 90), about 45, 60 or 90 minutes, don't add games | What the game aims to last. On course to end well short, the room adds a bonus round between turns (section 16). The host can change it from the console during the game. |
 | `autoDraw` | Each turn | The room draws the next name | The room draws, the host presses Draw | Who draws and names the gift, and who ends the game. |
 | `giftsAhead` | We're playing on a video call | Off | Off, on (with the video-call switch) | Everyone enters their gift on their phone before the start, and each one is unwrapped on screen when a name is drawn. The switch also asks how everyone sees the shared screen: through one person's shared screen (the games played by watching it are unticked) or on a screen in every home (they stay ticked). |
 | `duelPick` | Who picks the duel | The defender (or a spin) | Always the wheel; off (the duellists agree) | How a duel's game is chosen. |
@@ -333,3 +334,16 @@ Setup's first question is which game to play. "YuleDuel" is everything above. Th
 - Everyone not duelling calls the winner, and Party Score, the standings and the awards are kept as in the full game (section 6). There are no chips, so no pot, no Loser's Dividend and no spectator bets.
 
 Neither classic game has sealed bids, the Naughty Level, Grump's Gambit, the Reindeer Reprisal or the Misfit Lottery. Both play on a video call: the gifts are entered beforehand and unwrapped on screen (section 13).
+
+## 16. Bonus rounds
+
+A table that bids little duels little, and its gifts are gone in half an hour. So the game aims for a length, and when it is on course to end well short of it the room plays a **bonus round** between two turns: one of the host's ticked games, for Party points alone (`core/bonus.ts`).
+
+- **The length.** Automatic unless the host says otherwise: about seven and a half minutes a player, never under 30 minutes or over 90 (8 players: an hour). Setup also offers about 45, 60 or 90 minutes, and "Don't add games".
+- **The guess.** Between turns the room works out when the game will end: the time played so far, plus the gifts still wrapped at the pace of the turns so far. If that is short of the length by at least one round, it plays one before the next name is drawn.
+- **When.** Only in the full game, only between turns of the main game, never before the first gift and never during the Misfit Lottery. At most one between two gifts. After a turn that had its duel the room holds off unless the game is well behind.
+- **Which game.** Any ticked game the whole table plays: Whack-an-Elf, Sketch-Off, Reindeer Ring Toss, Pass the Gremlin, and from four players the team games (the room picks the two captains). Never a two-player game or AI Art Critic. The same game does not come up twice running.
+- **What it pays.** Party points, as that game pays them. No gift moves, no chips move, and there is no Elf Bonus chip.
+- **The host** can change the length at any time from the console (or switch bonus rounds off), stop a round that is on (nothing is paid), and ask for one: it starts at once between turns, or as soon as the turn in progress is over.
+- With "The host presses Draw" the room adds none by itself; the host's own "Play a bonus round now" still works.
+- Neither classic game has bonus rounds.

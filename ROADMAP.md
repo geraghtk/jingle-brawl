@@ -16,6 +16,10 @@ when it is done; what was done is in `CHANGELOG.md`. How the system works is in 
   of the 25 "How to play" cards for room games (`web/src/core/minigames/roomHowTo.ts`), drafted without having
   played them to the owner's rules. The party tested lot has three games with shop links; the names
   "Robot Rumble" and "One-Minute Challenge" and their rules are drafts.
+- Bonus rounds (`web/src/core/bonus.ts`): play a quiet game with people and say whether the room adds too many (the
+  automatic length is 7.5 minutes a player; a table that never duels gets a round after almost every gift) and whether
+  they should pay less than the same game pays in a duel (`npx vite-node web/src/sim/bonus-whatif.ts`). Not built: a
+  team bonus round has not been played in a browser test; the whole-night points model does not play them.
 - The classic games (`web/src/core/classic.ts`; Setup's "Which game?"): play both with people. The names and lines
   of the three choices, and the words on the open-or-steal screens, are drafts. Not built: counting owners in place
   of steals, a Yankee swap turn (open first, then swap), a simulated classic table for the balance suite. The four
@@ -168,12 +172,6 @@ Together AI and Mistral AI, and the operator's own endpoint with Ollama (`AI_ART
   each game at a big table (the roster in `web/src/core/roster.ts` already takes turns), what scores (the games'
   places, as Party points do now), and whether chips exist at all. The Game Lab already starts any game with no
   duel behind it; this mode is that, with a score kept across games and an ending.
-- Points-only games when a night is running fast (the owner's idea): when there have been few duels for prizes,
-  the room brings in a mini-game played for Party points alone, with no gift or chips behind it. To decide first:
-  what "running fast" is measured by (duels so far against turns played, or the clock), who is asked (the room
-  does it itself, or offers it to the host), how often, which games, and who plays at a big table. A tied bid
-  already starts a game with no duel behind it (`web/src/core/tiegame.ts`), and the points model
-  (`npm run analyze:points`) can say what such games would do to the standings before any is built.
 - Hard-coded colours and inline styles onto the tokens, worst files first; contrast fixes.
 - Allow pinch-zoom on the phone page.
 - Dark mode; a translation layer.

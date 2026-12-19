@@ -5,6 +5,8 @@ import { ON_CAMERA_ROOM_GAMES, REMOTE_GAMES, remoteFitness, remoteLabel, roomGam
 import type { DividendRule, DuelTableGames, GremlinChallenges, PartyPrize, RoomGameNote, Settings } from './types';
 
 export interface Config {
+  /** What the game aims to last; 'off': no bonus rounds (core/bonus.ts). */
+  gameLength: import('./bonus').GameLength;
   /** Which game is played (core/classic.ts). */
   style: import('./classic').Style;
   stealLimit: number;
@@ -50,6 +52,7 @@ export interface Config {
 export const DEFAULT_DUEL_GAMES = ['Rock, Paper, Scissors', 'Thumb War', 'Staring Contest', 'Odds & Evens', 'Arm Wrestle', 'Rhyme Battle'];
 
 export const DEFAULTS: Config = {
+  gameLength: 'auto',
   style: 'yuleduel',
   stealLimit: 3,
   stealsPerTurn: 3,
@@ -112,6 +115,8 @@ export function sanitizeSettings(raw: unknown): Settings {
     const n = within(k, r[k]);
     if (n !== undefined) out[k] = n;
   }
+  if (r.gameLength === 'auto' || r.gameLength === 'off') out.gameLength = r.gameLength;
+  else if (typeof r.gameLength === 'number' && Number.isFinite(r.gameLength)) out.gameLength = Math.max(15, Math.min(240, Math.round(r.gameLength)));
   const style = oneOf(r.style, ['yuleduel', 'classic', 'classic_duels'] as const);
   if (style) out.style = style;
   if (typeof r.finalSwap === 'boolean') out.finalSwap = r.finalSwap;
@@ -177,6 +182,7 @@ export function config(settings: Settings | undefined): Config {
   const style = (['classic', 'classic_duels'] as const).find((x) => x === s.style) ?? DEFAULTS.style;
   return {
     style,
+    gameLength: s.gameLength === 'off' ? 'off' : typeof s.gameLength === 'number' && Number.isFinite(s.gameLength) ? Math.max(15, Math.min(240, Math.round(s.gameLength))) : DEFAULTS.gameLength,
     stealLimit: within('stealLimit', s.stealLimit) ?? DEFAULTS.stealLimit,
     stealsPerTurn: within('stealsPerTurn', s.stealsPerTurn) ?? DEFAULTS.stealsPerTurn,
     finalSwap: s.finalSwap ?? DEFAULTS.finalSwap,

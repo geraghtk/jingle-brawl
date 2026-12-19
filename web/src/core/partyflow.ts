@@ -1,4 +1,5 @@
 // Party mini-game flow: intro → playing → (voting) → results → the duel.
+import { partyBonusOver } from './bonus';
 import { fairRoster, recordSatOut } from './roster';
 import { pacedMs } from './minigames/pace';
 import type { Rng } from './rng';
@@ -54,14 +55,14 @@ export function startPartyGame(tx: Tx, type: PartyType, goal: PartyGame['minigam
   const mg: PartyGame = {
     type, phase: 'intro', seed: Math.floor(ctx.rng() * 2147483646) + 1,
     participants: roster ?? Object.keys(tx.game.players || {}), tiedBidders: tied, minigameGoal: goal,
-    prize: goal === 'lab' ? 'none' : config(tx.game.settings).partyPrize,   // the Game Lab: practice, nothing is won
+    prize: goal === 'lab' ? 'none' : goal === 'bonus' ? 'points' : config(tx.game.settings).partyPrize,   // the Game Lab: practice, nothing is won; a bonus round: Party points, never a chip
     startedAt: ctx.now, phaseEndsAt: ctx.now + g.introMs,
     ...(type === 'sketch_off' ? { prompt: pick(SKETCH_PROMPTS, ctx.rng) } : {}),
   };
   // the rules first, and nobody starts until every player has pressed Ready (then a short count)
   if (config(tx.game.settings).readyCheck && partyAwaited(tx.game, { ...mg, awaiting: true }).length) { mg.awaiting = true; mg.phaseEndsAt = ctx.now + WAIT_MS; }
   tx.set('minigame', mg).set('currentTurn/phase', 'minigame_party').set('currentTurn/minigameStatus', `${g.emoji} ${g.label}`)
-    .event(goal === 'lab' ? `${g.emoji} ${g.label}: practice` : goal === 'duel'
+    .event(goal === 'lab' ? `${g.emoji} ${g.label}: practice` : goal === 'bonus' ? `${g.emoji} ${g.label}! ${all ? 'Everyone plays' : `${roster!.length} play, the rest watch`}.` : goal === 'duel'
       ? `${g.emoji} ${g.label} decides ${tied.map((id) => name(tx.game, id)).join(' vs ')}. ${all ? 'Everyone plays!' : `${roster!.length} play, the rest watch.`}`
       : `${g.emoji} ${g.label}! ${all ? 'Everyone plays' : `${roster!.length} play`}. Tied: ${tied.map((id) => name(tx.game, id)).join(', ')}`, 'bid');
 }
@@ -78,7 +79,7 @@ export function advanceParty(game: Game, fromPhase: PartyGame['phase'], now: num
   const tx = new Tx(game).claim(`minigame/claims/${fromPhase}`, true);
   if (fromPhase === 'intro') return tx.set('minigame/phase', 'playing').set('minigame/playStartAt', now).set('minigame/phaseEndsAt', now + (mg.type === 'sketch_off' ? pacedMs(game.settings, g.playMs) : g.playMs)).plan();
   if (fromPhase === 'playing' && mg.type === 'sketch_off') return tx.set('minigame/live', null).set('minigame/phase', 'voting').set('minigame/phaseEndsAt', now + pacedMs(game.settings, g.voteMs || 30000)).plan();
-  if (fromPhase === 'results') return mg.minigameGoal === 'lab' ? refuse('Practice: play again or go back to the lobby') : completeTx(tx, mg).plan();
+  if (fromPhase === 'results') return mg.minigameGoal === 'lab' ? refuse('Practice: play again or go back to the lobby') : mg.minigameGoal === 'bonus' ? partyBonusOver(tx, mg, now).plan() : completeTx(tx, mg).plan();
 
   // playing (Whack-an-Elf) or voting (Sketch-Off) → results + rewards
   const r = partyResults(mg);
@@ -87,6 +88,7 @@ export function advanceParty(game: Game, fromPhase: PartyGame['phase'], now: num
   if (r.bonus && tx.get(`players/${r.bonus}`)) {
     tx.add(`players/${r.bonus}/chips`, 1).event(`🧝 Elf Bonus: ${name(game, r.bonus)} +1 chip from the North Pole Fund`, 'bid');
   }
+  if (mg.minigameGoal === 'bonus') return tx.event(`⭐ Bonus round: ${r.ranking[0] && (r.scoreOf[r.ranking[0]] ?? 0) > 0 ? `${name(game, r.ranking[0])} came top` : 'nobody scored'}`, 'bid').plan();
   if (mg.minigameGoal === 'lab') return tx.event(`${g.emoji} Practice over: ${r.ranking[0] ? `${name(game, r.ranking[0])} came top` : 'nobody played'}`, 'bid').plan();
   return tx.event(`${g.emoji} ${r.winners.map((id) => name(game, id)).join(' & ')} win${r.winners.length > 1 ? '' : 's'} the ${mg.minigameGoal === 'duel' ? 'duel' : 'tie'}!`, 'bid').plan();
 }

@@ -20,6 +20,8 @@ export type GremlinChallenges = 'mixed' | 'quick_math' | 'memory_flash' | 'perfe
 export interface RoomGameNote { name: string; how?: string; call?: boolean }
 
 export interface Settings {
+  /** What the game aims to last (core/bonus.ts): the room adds bonus rounds when it is on course to end well short. */
+  gameLength?: import('./bonus').GameLength;
   /** Which game is played: the full one (bids and duels), or a classic exchange, plain or with a duel for every steal (core/classic.ts). */
   style?: import('./classic').Style;
   /** Classic: a gift stolen this often stays where it is (0: never). */
@@ -182,6 +184,8 @@ export interface Turn {
   /** An in-app game's ending has already told every screen this player won and what they take (core/stakes.ts):
    *  if the duel is then settled for them, it is not announced again (`lastDuel.announced`). */
   duelAnnounced?: PlayerId;
+  /** A bonus round (core/bonus.ts): a game for Party points alone, between two turns. */
+  bonus?: { gameId: string };
   /** A Game Lab game in the lobby (minigames/lab.ts): practice, nothing at stake; how it was set up. */
   lab?: { gameId: string; players: PlayerId[]; mode: string; duelists?: PlayerId[] };
   // double-tap guards (claimTurn)
@@ -259,6 +263,9 @@ export interface Game {
   giftPhotos?: Record<GiftId, string> | null;
   givers?: Record<GiftId, PlayerId> | null;
   arenaView?: import('./minigames/runtime').ArenaView | null;
+  /** When the host started the game (the room's clock), and the bonus rounds' books (core/bonus.ts). */
+  startedAt?: number | ServerTime | null;
+  bonus?: import('./bonus').BonusState | null;
   /** Classic: who was drawn first (the last swap is theirs), and that the last swap has been offered. */
   classicFirst?: PlayerId | null;
   classicSwapped?: boolean | null;

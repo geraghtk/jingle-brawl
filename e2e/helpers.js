@@ -155,9 +155,10 @@ async function createGame(browser, settings = {}) {
   // …and only the games on phones a test ticks itself ('phone-games' none: the screen's default ticks nearly all of them)
   // …and the six room duels Setup used to tick by itself (it now starts with none: a host picks their own)
   const ROOM_SIX = ['Rock, Paper, Scissors', 'Thumb War', 'Staring Contest', 'Odds & Evens', 'Arm Wrestle', 'Rhyme Battle'].join('\n');
-  const all = { 'vote-window': '0', 'duel-pick': 'off', 'phone-games': 'none', 'ready-check': 'off', 'practice-round': 'off', 'auto-draw': 'off', 'duel-games': ROOM_SIX, ...settings };
+  const all = { 'vote-window': '0', 'duel-pick': 'off', 'phone-games': 'none', 'ready-check': 'off', 'practice-round': 'off', 'auto-draw': 'off', 'game-length': 'off', 'duel-games': ROOM_SIX, ...settings };
   if ('duel-table-games' in settings) delete all['phone-games'];
-  await fillSetup(host, all, ['vote-window', 'duel-pick', 'ready-check', 'practice-round', 'auto-draw']);
+  // …and no bonus rounds ('game-length' off) unless a test asks for them (e2e/bonus.spec.js)
+  await fillSetup(host, all, ['vote-window', 'duel-pick', 'ready-check', 'practice-round', 'auto-draw', 'game-length']);
   await host.getByRole('button', { name: /Create New Game/i }).click();
   await host.waitForSelector('#game-screen', { state: 'visible' });
   const roomCode = (await host.locator('#room-code-display').textContent()).trim();

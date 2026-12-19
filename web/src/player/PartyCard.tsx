@@ -42,7 +42,7 @@ function Screen({ mg }: { mg: PartyGame }) {
         {mg.type === 'whack_elf' && <WhackLegend />}
         {mg.prompt && <div className="pg-prompt">“{mg.prompt}”</div>}
         <p className="pg-sub">
-          {mg.minigameGoal === 'lab' ? 'Practice: nothing is won or lost.' : tied ? <><b>You're in the tie!</b> Beat the other tied bidders to win it.</>
+          {mg.minigameGoal === 'lab' ? 'Practice: nothing is won or lost.' : mg.minigameGoal === 'bonus' ? 'Bonus round: Party points for the top three. No gift is at stake.' : tied ? <><b>You're in the tie!</b> Beat the other tied bidders to win it.</>
             : `Not in the tie? Play for party points${cfg.partyPrize === 'points_chips' ? ' and the Elf Bonus chip!' : '!'}`}
         </p>
         {mg.awaiting ? <PartyReady mg={mg} game={game} me={me} onReady={() => { buzz(20); void send({ type: 'party_ready' }, { quiet: true }); }} />

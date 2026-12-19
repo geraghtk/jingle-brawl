@@ -28,8 +28,10 @@ export function partyInfo(game: Game): { emoji: string; label: string } {
 /** The badge for a party game in play (or in the Game Lab). */
 export function partyBadge(game: Game): string {
   const g = partyInfo(game);
-  return game.currentTurn?.lab ? labBadge(g.label) : `${g.emoji} ${g.label.toUpperCase()}`;
+  return game.currentTurn?.lab ? labBadge(g.label) : game.currentTurn?.bonus ? bonusBadge(g.label) : `${g.emoji} ${g.label.toUpperCase()}`;
 }
+/** A bonus round's badge: what it is first, then the game. */
+export const bonusBadge = (label: string) => `⭐ BONUS ROUND: ${label.toUpperCase()}`;
 
 /** The running in-app mini-game's emoji and name. */
 export function arenaInfo(game: Game): { emoji: string; label: string } {
@@ -40,7 +42,7 @@ export function arenaInfo(game: Game): { emoji: string; label: string } {
 /** The badge for an in-app mini-game in play (or in the Game Lab). */
 export function arenaBadge(game: Game): string {
   const g = arenaInfo(game);
-  return game.currentTurn?.lab ? labBadge(g.label) : `${g.emoji} ${g.label.toUpperCase()}`;
+  return game.currentTurn?.lab ? labBadge(g.label) : game.currentTurn?.bonus ? bonusBadge(g.label) : `${g.emoji} ${g.label.toUpperCase()}`;
 }
 
 /** How many of a Draw Off's duellists have handed in a drawing. */

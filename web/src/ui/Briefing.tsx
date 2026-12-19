@@ -178,6 +178,7 @@ export function Briefing({ game, av, label, emoji, rules, now, me, onReady, onFi
     <div className={`brief brief-${where}${extra && (where === 'tv' || mine) ? ' brief-with-extra' : ''}${lines.length >= 5 ? " brief-long" : ""}${people.length > 24 ? " brief-crowd brief-mob" : people.length > 12 ? " brief-crowd" : ""}`} role="dialog" aria-label={`How to play ${label}`} data-testid="arena-briefing">
       <div className="brief-card">
         {series && <p className="brief-kicker mo-down" data-testid="briefing-series">{series}</p>}
+        {game.currentTurn?.bonus && <p className="brief-kicker mo-down" data-testid="briefing-bonus">Bonus round: Party points only, no gift at stake</p>}
         <h2 className="brief-title"><Glyphs>{emoji}</Glyphs> {label}</h2>
         {/* the rules: one raised panel with a tab on its top edge, a numbered sticker for each */}
         <div className="brief-rules">

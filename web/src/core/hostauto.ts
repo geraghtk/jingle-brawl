@@ -3,6 +3,7 @@
 // runs the same steps on its virtual clock, so both wait for the table by the same rules.
 // A step's key changes when the state it waits on changes, so a timer is re-armed rather
 // than fired twice; every plan is claimed, so a step racing a button can't apply twice.
+import { bonusDue, startBonus } from './bonus';
 import { cupRoundOver, scoreCup } from './minigames/cup';
 import { finishUnwrap, UNWRAP_MS } from './pledge';
 import { arenaOver } from './tiegame';
@@ -125,12 +126,16 @@ export function hostAuto(game: Game): AutoStep[] {
   //   the night ends. Both after the last duel's verdict has had its time on the screens.
   const afterVerdict = typeof game.lastDuel?.at === 'number' ? game.lastDuel.at + VERDICT_FIRST_MS : 0;
   const between = betweenTurns(game);
-  if (between && config(game.settings).autoDraw) {
-    if (between.next === 'draw') out.push({ key: `autodraw|${between.bag}|${between.wrapped}`, at: afterVerdict, quiet: true, run: (g, ctx) => A.drawPlayer(g, ctx) });
+  // - the host asked for a bonus round during a turn: it starts now that the turn is over, whoever draws the names
+  if (between && game.bonus?.queued) out.push({ key: `bonusq|${game.bonus?.count || 0}|${Object.keys(game.gifts || {}).length}`, at: afterVerdict, quiet: true, run: (g, ctx) => (bonusDue(g, ctx.now) ? startBonus(g, ctx) : refuse('No bonus round is waiting')) });
+  if (between && !game.bonus?.queued && config(game.settings).autoDraw) {
+    // (a bonus round first, when the game is on course to end well short of its length: core/bonus.ts; the key
+    // counts the rounds, so the step runs again once one is over)
+    if (between.next === 'draw') out.push({ key: `autodraw|${between.bag}|${between.wrapped}|${game.bonus?.count || 0}|${game.bonus?.queued ? 'q' : ''}`, at: afterVerdict, quiet: true, run: (g, ctx) => (bonusDue(g, ctx.now) ? startBonus(g, ctx) : A.drawPlayer(g, ctx)) });
     else if (between.next === 'done') out.push({ key: `autoend|${Object.keys(game.gifts || {}).length}`, at: afterVerdict, quiet: true, run: (g) => A.endGame(g) });
   }
   // - every gift is open and some are still in the bag: the Misfit Lottery begins (after the last duel's verdict)
-  if (between?.next === 'endgame' && between.misfits > 0) {
+  if (between?.next === 'endgame' && between.misfits > 0 && !game.bonus?.queued) {
     out.push({ key: `endgame|${between.bag}|${between.misfits}`, at: afterVerdict, quiet: true, run: (g) => startEndgame(g) });
   }
 

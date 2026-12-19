@@ -6,6 +6,7 @@ import { dividendFor, giftless, misfitPile, naughtyAfterDuel, potAndTax, reprisa
 import { betLine, callPoints, callWorth, settleBets } from './scoring';
 import { giftMoves } from './handover';
 import { afterClassicDuel } from './classic';
+import { noteTurn } from './bonus';
 import { nameOf } from './names';
 import { refuse, SERVER_TIME, Tx } from './tx';
 import type { Game, Gift, Plan, Player, PlayerId, Turn } from './types';
@@ -137,6 +138,7 @@ export function resolveDuel(game: Game, winnerId: PlayerId, now: number): Plan {
   }
 
   noteHandover(tx, game, t.giftId);
+  if (game.phase === 'main') noteTurn(tx, true);
   tx.event(`🏆 ${name(game, winnerId)} wins the duel!`, 'duel');
   if (!t.isTiebreak) tx.add(`players/${winnerId}/duelWins`, 1).add(`players/${loserId}/duelLosses`, 1);
 

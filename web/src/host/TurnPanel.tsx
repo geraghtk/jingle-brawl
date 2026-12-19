@@ -559,9 +559,9 @@ function usePanel(host: ReturnType<typeof useHost>, setModal: ReturnType<typeof 
       }
       return {
         badge: partyBadge(game), badgeClass: 'reveal', action: `${g.emoji} ${g.label}: everyone plays!`,
-        details: <>Tied bidders play for the tie; everyone else for party points.{partyNow}</>,
+        details: <>{t.bonus ? 'A bonus round: Party points for the top three, and no gift at stake. The next name is drawn when it is over.' : 'Tied bidders play for the tie; everyone else for party points.'}{partyNow}</>,
         buttons: mg && <button className="btn btn-secondary" data-testid="skip-party-phase" onClick={() => send({ type: 'skip_party' }, { quiet: true })}>
-          <Glyphs>{mg.phase === 'results' ? '⚔️ Continue to the duel' : '⏭ Skip ahead'}</Glyphs>
+          <Glyphs>{mg.phase === 'results' ? (t.bonus ? 'Continue' : '⚔️ Continue to the duel') : '⏭ Skip ahead'}</Glyphs>
         </button>,
       };
     }

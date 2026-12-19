@@ -4,6 +4,10 @@ What was built and decided, newest first. This is the only place the project's h
 docs describe the code as it is. Dates are when the work was done; "Kevin" is the owner and his calls are
 marked as such. The product was renamed YuleDuel on 2026-11-23 (the repo folder is still `jingle-brawl`).
 
+## 2026-12-19
+
+- The landing page on a phone and a tablet (Kevin: "a bit jacked up"): the Host button's line no longer leaves a gap under it on a phone, the Before the party band gives its words the row, the mini-games card stacks below a small laptop, and the bar between a phone and a desktop keeps to the pages so nothing wraps or runs off. Its intro also says the classic games are built in (Kevin's pick).
+
 ## 2026-12-16
 
 - One menu on every page, the landing page's (Kevin: "the top menus are different on some screens"), and a way home from the screens without one: Setup's logo, and a small link on Try a Duel, a cup and the join screen. Setup's steps have no Next of their own (the main button is enough), and Show all works in a classic game.

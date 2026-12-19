@@ -78,6 +78,7 @@
                 <li><a href="#endgame"><img src="art/icons/teddy.webp" alt="">Misfit Lottery</a></li>
                 <li><a href="#costs"><img src="art/icons/moneybag.webp" alt="">Minimum cost</a></li>
                 <li><a href="#bets"><img src="art/icons/dice.webp" alt="">Spectator bets</a></li>
+                <li><a href="#bonus"><img src="art/icons/party.webp" alt="">Bonus rounds</a></li>
                 <li><a href="#classic"><img src="art/icons/gift.webp" alt="">The classic games</a></li>
                 <li><a href="#settings"><img src="art/icons/scales.webp" alt="">Host settings</a></li>
                 <li><a href="#solo"><img src="art/icons/tent.webp" alt="">Bots and the Game Lab</a></li>
@@ -501,6 +502,22 @@
             </section>
 
             <!-- Host settings -->
+            <!-- Bonus rounds -->
+            <section class="sec" id="bonus" aria-labelledby="bonus-h">
+                <div class="sec-head"><img src="art/icons/party.webp" alt=""><h2 id="bonus-h">Bonus rounds</h2></div>
+                <p class="sec-lede">A table that bids little duels little, and the gifts are gone in half an hour. So the game aims for a length, and adds a game when it is running short.</p>
+                <div class="card">
+                    <ul class="ticks">
+                        <li><b>The length</b>: automatic unless the host says otherwise, about seven and a half minutes a player, never under 30 minutes or over 90. Eight players: an hour.</li>
+                        <li><b>When</b>: between two turns, when the game is on course to end well short. Never before the first gift, never during the Misfit Lottery, and at most one between two gifts.</li>
+                        <li><b>Which game</b>: one of the host's ticked games that the whole table plays, team games included from four players. Not the same one twice running.</li>
+                        <li><b>What it pays</b>: Party points, as that game pays them. No gift moves and no chips move.</li>
+                        <li><b>The host</b> can change the length during the game, switch bonus rounds off, stop one that is on, or ask for one.</li>
+                    </ul>
+                </div>
+                <p class="callout">The classic games have no bonus rounds.</p>
+            </section>
+
             <!-- The classic games -->
             <section class="sec" id="classic" aria-labelledby="classic-h">
                 <div class="sec-head"><img src="art/icons/gift.webp" alt=""><h2 id="classic-h">The classic games</h2></div>
@@ -548,6 +565,7 @@
                             <tr data-setting="stealLimit"><td><span class="lbl">A gift is frozen after (classic)</span><span class="key">stealLimit</span></td><td data-label="Default" class="def">3 steals</td><td data-label="Options">2, 3, 4, never</td><td>A gift stolen this often stays where it is.</td></tr>
                             <tr data-setting="stealsPerTurn"><td><span class="lbl">Steals in one turn (classic)</span><span class="key">stealsPerTurn</span></td><td data-label="Default" class="def">3</td><td data-label="Options">1, 2, 3, no cap</td><td>After this many steals in a turn, the next player robbed has to open a new gift.</td></tr>
                             <tr data-setting="finalSwap"><td><span class="lbl">The first player may swap at the end (classic)</span><span class="key">finalSwap</span></td><td data-label="Default" class="def">On</td><td data-label="Options">On, off</td><td>Whether the first player drawn gets a last swap once every gift is open.</td></tr>
+                            <tr data-setting="gameLength"><td><span class="lbl">How long should it run?</span><span class="key">gameLength</span></td><td data-label="Default" class="def">Automatic</td><td data-label="Options">Automatic (about 7.5 minutes a player, 30 to 90); about 45, 60 or 90 minutes; don't add games</td><td>What the game aims to last. On course to end well short, the room adds a <a href="#bonus">bonus round</a> between turns. The host can change it from the console during the game.</td></tr>
                             <tr data-setting="autoDraw"><td><span class="lbl">Each turn</span><span class="key">autoDraw</span></td><td data-label="Default" class="def">The room draws</td><td data-label="Options">The room draws, or the host presses Draw</td><td>Who draws the next name and names the gift, and who ends the game.</td></tr>
                             <tr data-setting="giftsAhead"><td><span class="lbl">We're playing on a video call</span><span class="key">giftsAhead</span></td><td data-label="Default" class="def">Off</td><td data-label="Options">Off, on (with the video-call switch)</td><td>Everyone enters their gift on their phone before the start, and each one is unwrapped on screen when a name is drawn.</td></tr>
                             <tr data-setting="publicChips"><td><span class="lbl">Show everyone's chip counts</span><span class="key">publicChips</span></td><td data-label="Default" class="def">Off</td><td data-label="Options">On, off</td><td>Every phone and the shared screen show all chip counts.</td></tr>

@@ -178,6 +178,12 @@ export function partyCeremony(mg: PartyGame | null | undefined, name: (id: Playe
   const scores = ranking.map((id, i) => row(id, i));
   const unit: [string, string] = mg.type === 'sketch_off' ? ['vote', 'votes'] : ['pt', 'pts'];
   const base = { also: [] as CeremonyRow[], scores, unit };
+  if (goal === 'bonus') {   // a bonus round: whoever came top, and the Party points it paid
+    const top = ranking[0];
+    const any = top != null && (r.scoreOf?.[top] ?? 0) > 0;
+    return any ? { tone: 'win', headline: `${name(top)} takes the bonus round!`, sub: 'Party points only: every gift stays where it is.', stars: [row(top)], ...base }
+      : { tone: 'over', headline: 'Nobody scored!', sub: 'No Party points this round.', stars: [], ...base };
+  }
   if (goal === 'lab') {
     const top = ranking[0];
     const any = top != null && (r.scoreOf?.[top] ?? 0) > 0;
@@ -196,7 +202,7 @@ export function partyCeremony(mg: PartyGame | null | undefined, name: (id: Playe
 export function myPartyEnding(mg: PartyGame | null | undefined, me: PlayerId): 'won' | 'lost' | 'watched' {
   const r = mg?.results;
   if (!mg || !r) return 'watched';
-  if (mg.minigameGoal === 'lab') return r.ranking?.[0] === me && (r.scoreOf?.[me] ?? 0) > 0 ? 'won' : 'watched';
+  if (mg.minigameGoal === 'lab' || mg.minigameGoal === 'bonus') return r.ranking?.[0] === me && (r.scoreOf?.[me] ?? 0) > 0 ? 'won' : 'watched';
   if ((r.winners || []).includes(me)) return 'won';
   return (mg.tiedBidders || []).includes(me) ? 'lost' : 'watched';       // the rest played for Party points
 }

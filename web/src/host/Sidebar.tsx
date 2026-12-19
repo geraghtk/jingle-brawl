@@ -1,4 +1,5 @@
 // The host sidebar: Game (controls, stats, quick actions) · Event log · Admin.
+import { BonusCard } from './BonusCard';
 import { useMemo, useState } from 'react';
 import { qrSvg, useQrSvg } from '../ui/qr';
 import { sharedScreenUrl, useJoinOrigin } from '../net/lan';
@@ -207,6 +208,7 @@ function GameTab({ onExit }: { onExit: () => void }) {
           </div>
         )}
       </div>
+      <BonusCard />
       <div className="card" id="stats-card">
         <div className="card-title">Game stats</div>
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>

@@ -1,4 +1,5 @@
 // The setup screen: house settings, then "Create New Game".
+import { LENGTH_CHOICES } from '../core/bonus';
 import type { Style } from '../core/classic';
 import { useEffect, useRef, useState } from 'react';
 import { CRITIC_IDS, criticInfo, criticWhere } from '../core/critics';
@@ -241,7 +242,7 @@ export function Setup({ onCreate, error }: { onCreate: (settings: Settings, crit
   const [s, setS] = useState({
     'reprisal-depth': '1', 'max-bid': '4', 'max-payout': '2', 'starting-chips': '', 'loser-dividend': 'defenders',
     'spectator-bets': '0', 'vote-window': '30', 'duel-pick': 'defender', 'tax-threshold': '2', 'base-cost': '1', 'party-prize': 'points_chips',
-    'gremlin-challenges': 'mixed', 'ready-check': 'on', 'practice-round': 'on', 'auto-draw': 'on', 'pace': 'normal',
+    'game-length': 'auto', 'gremlin-challenges': 'mixed', 'ready-check': 'on', 'practice-round': 'on', 'auto-draw': 'on', 'pace': 'normal',
   });
   const [publicChips, setPublicChips] = useState(false);
   // which game: the full one, or a classic exchange, plain or with a duel for every steal (core/classic.ts)
@@ -338,6 +339,7 @@ export function Setup({ onCreate, error }: { onCreate: (settings: Settings, crit
       return;
     }
     const settings: Settings = {
+      ...(full ? { gameLength: s['game-length'] === 'auto' || s['game-length'] === 'off' ? s['game-length'] : parseInt(s['game-length']) } : {}),
       ...(full ? {} : { style, stealLimit: parseInt(classic.limit), stealsPerTurn: parseInt(classic.perTurn), finalSwap: classic.swap }),
       publicChips,
       joinApproval,
@@ -753,6 +755,8 @@ export function Setup({ onCreate, error }: { onCreate: (settings: Settings, crit
               options={[['0', '0 + Naughty (free start)'], ['1', '1 + Naughty (standard)'], ['2', '2 + Naughty (expensive)'], ['3', '3 + Naughty (very expensive)']]} />
             <Select id="auto-draw" label="Each turn" hint="The next name is drawn when a turn is over, and they type the gift they unwrapped on their phone; the game ends when everyone has a gift" value={s['auto-draw']} onChange={set('auto-draw')}
               options={[['on', 'The room draws the next name'], ['off', 'The host presses Draw']]} />
+            <Select id="game-length" label="How long should it run?" hint="When the game is on course to end well short of this, the room adds a bonus round between turns: one of your ticked games, for Party points only. You can change it from the console while you play" value={s['game-length']} onChange={set('game-length')}
+              options={[['auto', 'Automatic: about an hour for 8 players'], ...LENGTH_CHOICES.map((m): [string, string] => [String(m), m === 60 ? 'About an hour' : `About ${m} minutes`]), ['off', "Don't add games"]]} />
             <div className="form-group sg-check">
               <label className="label">
                 <input type="checkbox" id="setting-public-chips" checked={publicChips} onChange={(e) => setPublicChips(e.target.checked)} />

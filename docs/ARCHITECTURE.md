@@ -84,6 +84,7 @@ An **action** is a function `(game, ...) => Plan`. A `Plan` is a set of path upd
 | `duel.ts` | `resolveDuel` (the one place a duel moves chips and gifts), yields, the Misfit Lottery |
 | `duelgame.ts`, `duelready.ts`, `voting.ts` | which game a duel is, the wheel, Ready from both duellists, the table's call |
 | `party.ts`, `partyflow.ts` | Sketch-Off and Whack-an-Elf |
+| `bonus.ts` | bonus rounds: what the game aims to last (`settings.gameLength`, or the host's change in `game.bonus.length`), the guess of when it will end (`bonusOutlook`), whether a round is due between two turns (`bonusDue`), the round itself (`startBonus`: a turn with `bonus` set, in `minigame_party` or `minigame_arena`), and its ending (`bonusOver`, which `arenaOver` calls; `partyBonusOver` for a party game) |
 | `classic.ts` | the classic exchange: open or steal, a steal that is a duel (`classic_duels`), frozen gifts, the first player's last swap; `afterClassicDuel` is what `resolveDuel` does in place of a Reprisal |
 | `pledge.ts` | a video-call night's gifts (`settings.giftsAhead`): entered in the lobby (`pledgeGift`), dealt at the start so nobody opens their own (`dealPledges`), unwrapped on every screen when a name is drawn (the `unwrapping` step, then `finishUnwrap`), and who gave what kept from every view until the end (`projection.ts`) |
 | `tiegame.ts` | which of the night's phone games settles a tied bid, and the way from its ending to the duel |
@@ -127,7 +128,8 @@ list on a virtual clock.
 
 | Step (`key` prefix) | When |
 |---|---|
-| `autodraw`, `autoend` | between turns with `settings.autoDraw`: draw the next name, or end the night when everyone has a gift |
+| `autodraw`, `autoend` | between turns with `settings.autoDraw`: draw the next name (or first play a bonus round, when `bonusDue` says the game is on course to end well short: `core/bonus.ts`), or end the night when everyone has a gift |
+| `bonusq` | the host asked for a bonus round during a turn: it starts when the turn is over, whoever draws the names |
 | `reveal` | a moment after the last connected bidder is in |
 | `tie` | a tied top bid starts its game |
 | `spin`, `vote`, `toss` | the wheel picks the duel game; the table's call opens; a bot's room duel is a coin toss |

@@ -167,13 +167,17 @@ html {
 .hm-mini-card a:hover strong { text-decoration: underline; }
 @media (max-width: 640px) {
   .hm-hero-in .hm-show { order: 1; }
+}
+/* the card stacks (its heading, then a row for each way in) below a small laptop: three columns there squeeze every line */
+@media (max-width: 900px) {
   .hm-mini-card { grid-template-columns: 1fr; gap: 0; padding: var(--s-4); }
   .hm-mini-card a { border-left: 0; border-top: 1px solid var(--line); padding: .7rem 2.9rem .7rem 0; }
-  .hm-mini-intro { padding-bottom: .8rem; }
+  .hm-mini-intro { padding-bottom: .8rem; gap: 12px; }
+  .hm-mini-intro img { width: 52px; height: 52px; }   /* (in line with the icons of the two rows under it) */
+}
+@media (max-width: 640px) {
   /* the heading stays on one line down to the narrowest phone */
   .hm-mini-card h2 { font-size: clamp(.9rem, 4.5vw, 1.2rem); white-space: nowrap; }
-  .hm-mini-intro { gap: 12px; }
-  .hm-mini-intro img { width: 52px; height: 52px; }   /* (in line with the icons of the two rows under it) */
 }
 
 
@@ -253,7 +257,7 @@ html {
 .hm-setup span { flex: 1; min-width: 0; }
 .hm-setup b { display: block; font-family: var(--f6-disp); font-size: var(--hm-t-read); color: var(--ink); letter-spacing: -0.01em; }
 .hm-setup i { flex: none; font-style: normal; font: 700 var(--hm-t-small)/1 var(--f6-disp); padding: 12px 18px; border-radius: 999px; background: var(--ink); color: #fff; white-space: nowrap; }
-@media (max-width: 640px) { .hm-setup { flex-wrap: wrap; padding: var(--s-3) var(--s-4); } .hm-setup i { margin-left: auto; } }
+@media (max-width: 640px) { .hm-setup { flex-wrap: wrap; padding: var(--s-4); gap: var(--s-3); } .hm-setup img { width: 46px; height: 46px; } .hm-setup span { flex: 1 1 calc(100% - 46px - var(--s-3)); } .hm-setup i { flex: 1 1 100%; text-align: center; } }
 
 /* ---------- what it is: three stickers ---------- */
 /* it straddles the seam between the hero's grey and the white band under it, so the two lock together */
@@ -730,7 +734,7 @@ html {
   .hm-join { max-width: none; }
   .hm-host-row { flex-direction: column; align-items: stretch; gap: var(--s-2); }
   .hm-host { width: 100%; }
-  .hm-free { align-self: center; }
+  .hm-free { align-self: center; flex: none; }   /* (stacked under the button: a flex basis here would be a height) */
   .hm-device { padding: 12% 7% 8% 4%; }
   .hm-corner { top: 10px; font-size: 0.6rem; }
   .hm-corner.red { left: 10px; } .hm-corner.green { right: 10px; }
@@ -777,3 +781,7 @@ html {
 .hm-foot-guides b { font: 700 0.72rem/1 var(--f6-disp); letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
 .hm-foot-guides a { font-weight: 500; }
 @media (max-width: 720px) { .pg-foot-in .hm-foot-guides { justify-content: flex-start; padding-top: 8px; } .hm-foot-guides b { flex: 1 0 100%; } }
+
+/* Between a phone and a desktop the bar keeps the pages and drops the links into this page's own sections; no link wraps. */
+.pg-links a { white-space: nowrap; }
+@media (max-width: 1040px) { .hm-bar .pg-links a[href^="#"]:not(.hm-bar-join) { display: none; } }

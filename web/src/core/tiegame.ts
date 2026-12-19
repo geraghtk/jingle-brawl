@@ -3,6 +3,7 @@
 // number of tied bidders; a team game or a two-player game can only settle a tie of two, with the tied pair as its
 // two sides. AI Art Critic never settles a tie (it asks for consent and spends the host's key). Nothing ticked
 // fits: Whack-an-Elf. The duel that follows does not come up as the same game (duelgame.ts: duelOptions).
+import { bonusOver } from './bonus';
 import { duelApps, startRuntimeGame, afterArena, TEAM_TABLE } from './duelgame';
 import type { DuelApp } from './duelgame';
 import { getDef } from './minigames/registry';
@@ -82,6 +83,7 @@ export function tieArenaWinners(game: Game): PlayerId[] {
  *  it could not decide, the table plays the fallback); anything else is the duel's own (duelgame.ts: afterArena). */
 export function arenaOver(game: Game, ctx: { now: number; rng: Rng }): Plan {
   const a = arenaOf(game), t = game.currentTurn;
+  if (t?.bonus) return bonusOver(game, ctx.now);   // a bonus round: its points are paid and the game goes on
   if (!a?.result || !t?.tieArena || t.phase !== 'minigame_arena' || (a.practice && a.endedAt != null)) return afterArena(game, ctx);
   const goal = t.minigameGoal || 'pick_one', tied = t.tiedBidders || [];
   const tx = new Tx(game).claim('currentTurn/tieDone', a.instanceId).set('arena', null).set('currentTurn/tieArena', null);
