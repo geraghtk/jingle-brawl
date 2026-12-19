@@ -33,7 +33,12 @@ export type ServerMsg =
 
 /** HTTP: create a room (the host), check one, join one (a phone). */
 export interface CreateRoomRes { code: string; token: string }
-export interface LobbyRes { cup?: boolean; exists: boolean; phase?: Game['phase']; names?: string[]; avatars?: string[] }
-export interface JoinReq { name: string; age?: number | null; avatar?: string | null }
+/** `playOn`: the day a game made ahead is waiting for. */
+export interface LobbyRes { cup?: boolean; exists: boolean; phase?: Game['phase']; names?: string[]; avatars?: string[]; playOn?: number }
+/** A name already seated in the lobby is asked about first (`JoinTaken`). `again`: that is me, on another device:
+ *  I ask the host for that seat back. `another`: I am somebody else with the same name. */
+export interface JoinReq { name: string; age?: number | null; avatar?: string | null; again?: boolean; another?: boolean }
+/** The answer to a join under a name already seated in the lobby: nothing has happened yet. */
+export interface JoinTaken { taken: true; error: string }
 /** `waiting`: the door is shut, and this phone waits for the host to let it in (core/door.ts). */
 export interface JoinRes { pid: PlayerId; token: string; waiting?: boolean }

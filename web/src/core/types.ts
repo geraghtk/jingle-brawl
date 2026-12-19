@@ -20,6 +20,9 @@ export type GremlinChallenges = 'mixed' | 'quick_math' | 'memory_flash' | 'perfe
 export interface RoomGameNote { name: string; how?: string; call?: boolean }
 
 export interface Settings {
+  /** The day the party is on, when the game is made ahead of it (the room's clock, ms; core/ahead.ts). The room
+   *  server keeps such a game until then, and only takes a day within its limits. */
+  playOn?: number;
   /** What the game aims to last (core/bonus.ts): the room adds bonus rounds when it is on course to end well short. */
   gameLength?: import('./bonus').GameLength;
   /** Which game is played: the full one (bids and duels), or a classic exchange, plain or with a duel for every steal (core/classic.ts). */
@@ -79,7 +82,9 @@ export interface Settings {
 }
 
 /** A new name waiting for the host to let them in (core/door.ts). */
-export interface Knock { name: string; at: number; age?: number; avatar?: string }
+export interface Knock { name: string; at: number; age?: number; avatar?: string;
+  /** They say they are this player, on another device: let in, they take that seat (core/door.ts; the lobby only). */
+  claims?: PlayerId }
 
 export interface Player {
   name: string;

@@ -1,4 +1,5 @@
 // The setup screen: house settings, then "Create New Game".
+import { AHEAD_MAX_MS } from '../core/ahead';
 import { LENGTH_CHOICES } from '../core/bonus';
 import type { Style } from '../core/classic';
 import { useEffect, useRef, useState } from 'react';
@@ -249,6 +250,11 @@ export function Setup({ onCreate, error }: { onCreate: (settings: Settings, crit
   const [style, setStyle] = useState<Style>('yuleduel');
   const [classic, setClassic] = useState({ limit: '3', perTurn: '3', swap: true });
   const plain = style === 'classic', full = style === 'yuleduel';
+  // made ahead of the party: the day it is on (the room keeps the game until then: core/ahead.ts)
+  const [later, setLater] = useState(false);
+  const [day, setDay] = useState('');
+  const isoDay = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const today = isoDay(new Date()), lastDay = isoDay(new Date(Date.now() + AHEAD_MAX_MS - 24 * 60 * 60 * 1000));
   const [joinApproval, setJoinApproval] = useState(false);
   // the duels played in the room: the ones ticked (Setup's own, and the host's), and what the host said of theirs
   // the room's own duels start unticked: a host picks the ones their table would play (the phone games start ticked)
@@ -339,6 +345,7 @@ export function Setup({ onCreate, error }: { onCreate: (settings: Settings, crit
       return;
     }
     const settings: Settings = {
+      ...(later && day ? { playOn: new Date(`${day}T12:00:00`).getTime() } : {}),   // (noon on that day, where the host is)
       ...(full ? { gameLength: s['game-length'] === 'auto' || s['game-length'] === 'off' ? s['game-length'] : parseInt(s['game-length']) } : {}),
       ...(full ? {} : { style, stealLimit: parseInt(classic.limit), stealsPerTurn: parseInt(classic.perTurn), finalSwap: classic.swap }),
       publicChips,
@@ -546,6 +553,20 @@ export function Setup({ onCreate, error }: { onCreate: (settings: Settings, crit
           )}
         </div>
         </div>
+          <h2 className="setup-groups-title setup-screen-h">When are you playing?</h2>
+          <div className="setup-where">
+            <button type="button" className={`setup-where-opt${later ? '' : ' on'}`} aria-pressed={!later} data-testid="when-now" onClick={() => setLater(false)}>
+              <span className="setup-where-dot" aria-hidden="true" />
+              <span className="setup-remote-text"><span className="setup-remote-title">Now</span><span className="setup-remote-line">Everyone joins and you start.</span></span>
+            </button>
+            <div className={`setup-where-opt setup-when${later ? ' on' : ''}`}>
+              <button type="button" className="setup-when-pick" aria-pressed={later} data-testid="when-later" onClick={() => setLater(true)}>
+                <span className="setup-where-dot" aria-hidden="true" />
+                <span className="setup-remote-text"><span className="setup-remote-title">Another day</span><span className="setup-remote-line">Set it up now and send the link round. Players can join early, see the games{remote ? ' and enter their gift' : ''}. The game is kept until the day.</span></span>
+              </button>
+              {later && <label className="setup-when-day">The day<input type="date" id="setting-play-on" data-testid="when-day" min={today} max={lastDay} value={day} onChange={(e) => setDay(e.target.value)} /></label>}
+            </div>
+          </div>
           <h2 className="setup-groups-title setup-screen-h" data-testid="setup-screens">The shared screen</h2>
           <p className="setup-screen-lead">{remote
             ? (remote.ownScreens ? 'Each home needs its own screen. Any of these will do.' : 'One person puts the shared screen up one of these ways, then shares that window on the call.')

@@ -209,7 +209,9 @@
 .sg-ideas-kind { margin-top: 14px; }
 .sg-ideas-h { margin: 0 0 6px; font-size: .92rem; }
 .sg-ideas-h small { margin-left: 6px; font-weight: 500; color: var(--muted); }
-.sg-ideas .sg-room-tick { flex-wrap: wrap; row-gap: 2px; }
+/* a game that needs a thing says so on a line of its own under its name (it used to run on, over the links at the
+   row's end, in the lots that are not inside .sg-ideas) */
+.sg-ideas .sg-room-tick, .sg-idea .sg-room-tick { flex-wrap: wrap; row-gap: 2px; }
 .sg-game-need { flex: 1 0 100%; padding-left: 28px; box-sizing: border-box; font-size: .8rem; color: var(--muted); }
 
 /* --- a game on phones: a card with its picture, one line, what to know, and a switch --- */
@@ -305,3 +307,9 @@
 /* Which game (the first question of step 1): three choices in the look of "Where are you playing?". */
 .setup-style { margin-bottom: 4px; }
 .setup-plain-note { padding: 14px 16px; border-radius: var(--radius-md, 12px); background: var(--surface); border: 1px solid var(--line); }
+
+/* When are you playing (step 1): now, or another day with the day to pick. */
+.setup-when { display: block; padding: 0; }
+.setup-when-pick { display: flex; align-items: center; gap: 16px; width: 100%; padding: 13px 16px 13px 18px; text-align: left; background: none; border: 0; font: inherit; color: inherit; cursor: pointer; }
+.setup-when-day { display: flex; align-items: center; gap: 12px; padding: 0 16px 14px 54px; font-weight: 700; }
+.setup-when-day input { font: inherit; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); min-height: 44px; }

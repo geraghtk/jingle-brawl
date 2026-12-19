@@ -72,6 +72,7 @@ split a party across two servers).
   (generous: a household shares one address), at most 150 open sockets per address, 2000 live rooms,
   50 players a game, a per-socket message rate and a 1 MB frame cap. Over a limit: `429` with
   `Retry-After`. Full: `503`.
+- **A game made ahead** (`settings.playOn`, held by the room to today through 30 days on: `web/src/core/ahead.ts`) is not deleted for being idle while it waits in its lobby: it is kept through its day and three days past it. Once started it is a room like any other.
 - **Room lifetime**: rooms leave memory after 2 h idle (forgetting any AI key) and are deleted from
   `rooms.db` 2 h after the game ends or 24 h after anyone last touched them (checked every 10 min).
 - **Headers** on everything: a Content-Security-Policy (our own scripts, styles and fonts only; nothing loads from another site),

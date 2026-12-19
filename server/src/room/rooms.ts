@@ -5,6 +5,7 @@ import { checkKeyWith } from '../critic/critic';
 import type { KeyCheck } from '../critic/critic';
 import { randomInt } from 'node:crypto';
 import { sanitizeSettings } from '../../../web/src/core/settings';
+import { keptForItsDay, withHeldDay } from '../../../web/src/core/ahead';
 import type { Settings } from '../../../web/src/core/types';
 import { ROOM_DELETED, ROOM_EXPIRED } from '../../../web/src/net/protocol';
 import { newSecret, sign } from '../auth/tokens';
@@ -71,7 +72,8 @@ export class Rooms {
     if (this.live.size >= this.maxLive) throw new ServerFull();
     for (let tries = 0; tries < 50; tries++) {
       const code = newCode(randomInt);
-      const asked = practice ? { practiceOnly: true, readyCheck: false, practiceRound: false } : sanitizeSettings(settings);
+      // (a game made ahead of its party: the day is held to the room's own limits, by the room's own clock)
+      const asked = practice ? { practiceOnly: true, readyCheck: false, practiceRound: false } : withHeldDay(sanitizeSettings(settings), this.clock.now());
       if (!this.localCritic && (asked.aiCriticBackend === 'local' || asked.aiCriticBackend === 'ollama')) delete asked.aiCriticBackend;
       const room = RoomActor.create(code, { ...asked, ...(this.fullBots ? { fullBots: true } : {}), ...(this.previewGames ? { previewGames: true } : {}) }, this.deps());
       if (!room) continue;
@@ -126,7 +128,11 @@ export class Rooms {
   purge(keepIdleMs = KEEP_IDLE_MS, keepEndedMs = KEEP_ENDED_MS): string[] {
     const now = this.clock.now();
     const gone = this.store.expired(now - keepIdleMs, now - keepEndedMs);
+    const removed: string[] = [];
     for (const code of gone) {
+      // a game made ahead of its party waits for its day (and a few days past it), however quiet it is
+      const row = this.store.load(code);
+      if (row && keptForItsDay(row.game, now)) continue;
       const room = this.live.get(code);
       // someone is still here (a TV showing the standings, a phone that just came back): keep it,
       // unless nothing at all has happened in it for the whole idle time
@@ -135,9 +141,10 @@ export class Rooms {
       room?.deleted(ROOM_EXPIRED);            // (a screen still open on it is told, and forgets its seat)
       this.live.delete(code);
       this.store.remove(code);
+      removed.push(code);
     }
     this.store.pruneFeedback(now);
-    return gone.filter((c) => !this.live.has(c));
+    return removed;
   }
 
   /** The host's "Delete this room now": out of memory and the store at once (the game, its events, the presses

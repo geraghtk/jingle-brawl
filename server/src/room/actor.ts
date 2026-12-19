@@ -11,7 +11,7 @@ import { BOT_TICK_MS, botMove, botsBusy, roomPlayed } from '../../../web/src/cor
 import type { BotMind } from '../../../web/src/core/bots';
 import { commitPlan } from '../../../web/src/core/commit';
 import { diff } from '../../../web/src/core/diff';
-import { doorShut, knock } from '../../../web/src/core/door';
+import { doorShut, knock, seatNamed } from '../../../web/src/core/door';
 import { criticCompany, isDrawOff, judged, mayBeJudged } from '../../../web/src/core/drawoff';
 import { criticIdOf, criticInfo } from '../../../web/src/core/critics';
 import type { CustomCritic } from '../../../web/src/core/critics';
@@ -167,14 +167,20 @@ export class RoomActor {
   }
 
   /** A phone joining: the server picks the player id. */
-  join(req: JoinReq): { pid: string; waiting?: true } | { error: string } {
+  join(req: JoinReq): { pid: string; waiting?: true } | { error: string } | { taken: true; error: string } {
     if (this.closed) return { error: 'The room is restarting. Please try again.' };
     const pid = `p_${randomInt(36 ** 6).toString(36).padStart(6, '0')}`;
     const asked = { playerId: pid, name: String(req.name ?? ''), now: this.now(),
       age: typeof req.age === 'number' ? req.age : null, avatar: typeof req.avatar === 'string' ? req.avatar : null };
+    // a guest who is already in the lobby, back on another device (`again`): they ask for that seat, and the host
+    // says yes or no, whether or not the door is open (core/door.ts)
+    const seated = seatNamed(this.game, asked.name);
+    // (asked first, and nothing done: one name, one question, to somebody who already has the code)
+    if (seated && req.again !== true && req.another !== true) return { taken: true, error: 'Someone with that name is already in this game.' };
+    const claims = req.again === true ? seated : null;
     // the door is shut (the night has started, or the host lets each name in): they wait for the host (core/door.ts)
-    if (doorShut(this.game)) {
-      const waits = knock(this.game, asked);
+    if (claims || doorShut(this.game)) {
+      const waits = knock(this.game, { ...asked, claims });
       if (waits.error) return { error: waits.error };
       this.commit(waits, pid, 'system', { knock: { name: A.cleanName(asked.name) } });
       this.afterChange();

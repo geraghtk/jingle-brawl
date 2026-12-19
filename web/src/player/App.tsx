@@ -60,13 +60,18 @@ export function App() {
       .catch(() => setSaved(null));
   }, []);
 
-  async function join(room: string, rawName: string, age: number | null, avatar: string | null = null) {
+  // a name already in the lobby: is this the same guest on another device, or somebody else with that name?
+  const [ask, setAsk] = useState<null | { room: string; name: string; age: number | null; avatar: string | null }>(null);
+  async function join(room: string, rawName: string, age: number | null, avatar: string | null = null, who?: 'again' | 'another') {
     room = room.trim().toUpperCase();
     const name = cleanName(rawName);
     if (room.length !== CODE_LEN) return toast('A room code is six characters. It is on the shared screen.');
     if (!name) return toast('Please enter your name');
     try {
-      const { pid, token, waiting } = await joinRoom(room, { name, age, avatar });
+      const out = await joinRoom(room, { name, age, avatar, ...(who === 'again' ? { again: true } : who === 'another' ? { another: true } : {}) });
+      if ('taken' in out) { setAsk({ room, name, age, avatar }); return; }
+      setAsk(null);
+      const { pid, token, waiting } = out;
       const s = { room, playerId: pid, name, token };
       saveSession(s);
       setSession(s);
@@ -82,7 +87,17 @@ export function App() {
         {session ? <Playing session={session} toast={toast} />
           : saved === undefined ? null
           : saved ? <Rejoin s={saved} other={(params.get('room') || '').toUpperCase()} onRejoin={() => setSession(saved)} onOther={() => { clearSession(); setSaved(null); }} />
-          : <Join onJoin={join} />}
+          : ask ? (
+            <div className="card" data-testid="join-taken" style={{ textAlign: 'center', marginTop: '2rem' }}>
+              <h2 style={{ marginBottom: '.5rem' }}>Is that you, {ask.name}?</h2>
+              <p style={{ color: 'var(--text-secondary)', marginBottom: '1rem' }}>Someone called {ask.name} is already in this game. If that is you on another phone or tablet, the host lets you back in and you keep your seat.</p>
+              <div style={{ display: 'grid', gap: '.6rem' }}>
+                <button className="btn btn-primary" data-testid="join-again" onClick={() => join(ask.room, ask.name, ask.age, ask.avatar, 'again')}>Yes, that is me</button>
+                <button className="btn btn-secondary" data-testid="join-another" onClick={() => join(ask.room, ask.name, ask.age, ask.avatar, 'another')}>No, I am someone else</button>
+                <button className="btn btn-secondary" data-testid="join-back" onClick={() => setAsk(null)}>Back</button>
+              </div>
+            </div>
+          ) : <Join onJoin={join} />}
       </div>
       <div className={`toast${show ? ' show' : ''}`} id="toast"><Glyphs>{msg}</Glyphs></div>
     </>

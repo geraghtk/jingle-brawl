@@ -37,8 +37,8 @@ function Check() {
     (async () => {
       try {
         const made = await createRoom({ giftsAhead: true });
-        const me = await joinRoom(made.code, { name: 'Unwrap check' });
-        if (on) setSeat({ room: made.code, token: me.token });
+        const me = await joinRoom(made.code, { name: 'Unwrap check', another: true });
+        if (on && 'token' in me) setSeat({ room: made.code, token: me.token });
       } catch (e) { if (on) setSeat({ error: (e as Error).message || 'no room server' }); }
     })();
     return () => { on = false; };

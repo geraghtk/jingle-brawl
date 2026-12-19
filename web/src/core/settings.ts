@@ -5,6 +5,8 @@ import { ON_CAMERA_ROOM_GAMES, REMOTE_GAMES, remoteFitness, remoteLabel, roomGam
 import type { DividendRule, DuelTableGames, GremlinChallenges, PartyPrize, RoomGameNote, Settings } from './types';
 
 export interface Config {
+  /** The day the party is on, for a game made ahead of it (null: made to play now). */
+  playOn: number | null;
   /** What the game aims to last; 'off': no bonus rounds (core/bonus.ts). */
   gameLength: import('./bonus').GameLength;
   /** Which game is played (core/classic.ts). */
@@ -52,6 +54,7 @@ export interface Config {
 export const DEFAULT_DUEL_GAMES = ['Rock, Paper, Scissors', 'Thumb War', 'Staring Contest', 'Odds & Evens', 'Arm Wrestle', 'Rhyme Battle'];
 
 export const DEFAULTS: Config = {
+  playOn: null,
   gameLength: 'auto',
   style: 'yuleduel',
   stealLimit: 3,
@@ -115,6 +118,7 @@ export function sanitizeSettings(raw: unknown): Settings {
     const n = within(k, r[k]);
     if (n !== undefined) out[k] = n;
   }
+  if (typeof r.playOn === 'number' && Number.isFinite(r.playOn) && r.playOn > 0) out.playOn = Math.floor(r.playOn);   // (the room server holds it to its own limits: core/ahead.ts)
   if (r.gameLength === 'auto' || r.gameLength === 'off') out.gameLength = r.gameLength;
   else if (typeof r.gameLength === 'number' && Number.isFinite(r.gameLength)) out.gameLength = Math.max(15, Math.min(240, Math.round(r.gameLength)));
   const style = oneOf(r.style, ['yuleduel', 'classic', 'classic_duels'] as const);
@@ -182,6 +186,7 @@ export function config(settings: Settings | undefined): Config {
   const style = (['classic', 'classic_duels'] as const).find((x) => x === s.style) ?? DEFAULTS.style;
   return {
     style,
+    playOn: typeof s.playOn === 'number' && Number.isFinite(s.playOn) && s.playOn > 0 ? s.playOn : null,
     gameLength: s.gameLength === 'off' ? 'off' : typeof s.gameLength === 'number' && Number.isFinite(s.gameLength) ? Math.max(15, Math.min(240, Math.round(s.gameLength))) : DEFAULTS.gameLength,
     stealLimit: within('stealLimit', s.stealLimit) ?? DEFAULTS.stealLimit,
     stealsPerTurn: within('stealsPerTurn', s.stealsPerTurn) ?? DEFAULTS.stealsPerTurn,

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { joinPlayer } from './actions';
-import { admit, doorShut, knock, knocksOf, MAX_KNOCKS, turnAway } from './door';
+import { admit, doorShut, knock, knocksOf, MAX_KNOCKS, seatNamed, turnAway } from './door';
 import { dispatch, parseIntent } from './intents';
 import { projectGame } from './projection';
 import { HOST } from './table';
@@ -92,5 +92,43 @@ describe('the host removes a player', () => {
     expect(remove(table({ phase: 'ended' }), 'a').error).toBeTruthy();
     expect(remove(table({ phase: 'main', settings: { giftsAhead: true } }), 'a').error).toMatch(/beforehand/);
     expect(remove(table({ settings: { giftsAhead: true } }), 'a').error).toBeUndefined();
+  });
+});
+
+describe('a guest back on another device (a game made ahead of its party)', () => {
+  it('the seat under a name: one person in the lobby, whatever the capitals; not a bot, not two of a name, not once the game is on', () => {
+    const g = table();
+    expect(seatNamed(g, ' ada ')).toBe('a');
+    expect(seatNamed(g, 'Cy')).toBeNull();
+    expect(seatNamed({ ...g, phase: 'main' }, 'Ada')).toBeNull();
+    expect(seatNamed({ ...g, players: { ...g.players, a: { ...g.players!.a, isBot: true } } }, 'Ada')).toBeNull();
+    const twins = apply(g, joinPlayer(g, { playerId: 'c', name: 'ADA', uid: null, now: NOW }));
+    expect(seatNamed(twins, 'Ada')).toBeNull();
+  });
+  it('let in, they take the seat: its name, its face and the gift it entered; the old device has none', () => {
+    let g = table({ pledges: { a: { name: 'Socks' } } } as Partial<Game>);
+    g = { ...g, players: { ...g.players, a: { ...g.players!.a, avatar: 'fox' } } };
+    g = apply(g, knock(g, { playerId: 'n', name: 'Ada', now: NOW, claims: 'a' }));
+    expect(g.knocks!.n).toMatchObject({ name: 'Ada', claims: 'a' });
+    expect(g.players!.a).toBeDefined();                       // (nothing moves until the host says so)
+    g = apply(g, admit(g, 'n', NOW));
+    expect(g.players!.a).toBeUndefined();
+    expect(g.players!.n).toMatchObject({ name: 'Ada', avatar: 'fox', connected: false });
+    expect(g.pledges).toEqual({ n: { name: 'Socks' } });
+    expect(Object.keys(g.players!)).toHaveLength(2);
+    expect(g.knocks ?? {}).toEqual({});
+  });
+  it('turned away, nothing changes; and a claim on a seat that has gone walks in as a new player', () => {
+    let g = table();
+    g = apply(g, knock(g, { playerId: 'n', name: 'Ada', now: NOW, claims: 'a' }));
+    const away = apply(g, turnAway(g, 'n'));
+    expect(Object.keys(away.players!)).toEqual(['a', 'b']);
+    const gone: Game = { ...g, players: { b: g.players!.b } };
+    const walked = apply(gone, admit(gone, 'n', NOW));
+    expect(walked.players!.n).toMatchObject({ name: 'Ada' });
+  });
+  it('a seat is not asked for once the game is on', () => {
+    const g = { ...table(), phase: 'main' as const };
+    expect(apply(g, knock(g, { playerId: 'n', name: 'Ada', now: NOW, claims: 'a' })).knocks!.n.claims).toBeUndefined();
   });
 });

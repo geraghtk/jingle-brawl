@@ -1,5 +1,6 @@
 // HTTP: make a room (the host), look at one (the join screen), join one (a phone), the built app,
 // and (only with --debug-api, only from this machine) the test helpers' direct reads and writes.
+import { waitingFor } from '../../../web/src/core/ahead';
 import { verify } from '../auth/tokens';
 import { config } from '../../../web/src/core/settings';
 import type { GiftLinkReader } from '../link/gift';
@@ -336,6 +337,7 @@ export function createAppServer({ rooms, staticDir, debugApi, limits, trustProxy
           return json(res, 200, {
             exists: true, phase: g.phase, ...(g.cup ? { cup: true } : {}),
             avatars: Object.values(g.players || {}).map((p) => avatarOf(p.name, p.avatar).id),
+            ...(waitingFor(g) != null ? { playOn: waitingFor(g)! } : {}),
           } satisfies LobbyRes);
         }
         if ((parts[3] === 'join' || parts[3] === 'pair') && req.method === 'POST') {
@@ -356,6 +358,7 @@ export function createAppServer({ rooms, staticDir, debugApi, limits, trustProxy
             return json(res, 409, { error: 'A controller is already paired. Choose Try a Duel on the shared screen for a new code.' });
           }
           const out = room.join(pairing ? { name: cup ? (reqBody as JoinReq)?.name || 'Player ' + (humans(room.state.game).length + 1) : 'Challenger' } : (reqBody || {}) as JoinReq);
+          if ('taken' in out) return json(res, 409, out);   // (a name already in the lobby: the phone asks "is that you?" and sends again)
           if ('error' in out) return json(res, 400, out);
           metrics.inc('jb_joins_total');
           return json(res, 200, { pid: out.pid, token: rooms.token({ room: room.code, born: room.born, role: 'player', pid: out.pid }), ...(out.waiting ? { waiting: true } : {}) });

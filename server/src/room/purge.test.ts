@@ -54,6 +54,32 @@ describe.each(stores)('purging rooms (%s store)', (_name, makeStore) => {
     expect(rooms.get(idle)).toBeNull();
   });
 
+  it('a game made ahead of its party is kept until its day and three days past it, however quiet; once started it is a game like any other', () => {
+    const { clock, store, rooms } = boot();
+    const DAY = 24 * HOUR;
+    const ahead = rooms.create({ playOn: clock.now() + 10 * DAY }).code;
+    const tooFar = rooms.create({ playOn: clock.now() + 90 * DAY }).code;   // (past the limit: made to play now)
+    expect(store.load(ahead)!.game.settings?.playOn).toBe(clock.now() + 10 * DAY);
+    expect(store.load(tooFar)!.game.settings?.playOn).toBeUndefined();
+    rooms.get(ahead)!.join({ name: 'Ada' });
+    clock.advance(9 * DAY);
+    rooms.sweep(2 * HOUR);
+    expect(rooms.purge()).toEqual([tooFar]);
+    expect(store.load(ahead)!.game.players).toBeDefined();          // (the guest who joined early is still in)
+    clock.advance(4 * DAY);                                          // three days past the day
+    rooms.sweep(2 * HOUR);
+    expect(rooms.purge()).toEqual([]);
+    clock.advance(2 * DAY);                                          // five days past it, never played
+    rooms.sweep(2 * HOUR);
+    expect(rooms.purge()).toEqual([ahead]);
+    // a dated game that was started is kept as any game in play is: a day untouched
+    const played = rooms.create({ playOn: clock.now() + 10 * DAY }).code;
+    rooms.get(played)!.debugWrite({ phase: 'main' });
+    clock.advance(2 * DAY);
+    rooms.sweep(2 * HOUR);
+    expect(rooms.purge()).toEqual([played]);
+  });
+
   it('deletes an ended game two hours after it ended, not before', () => {
     const { clock, store, rooms } = boot();
     const code = rooms.create({}).code;

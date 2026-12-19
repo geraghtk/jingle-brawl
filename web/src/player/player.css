@@ -1168,3 +1168,9 @@ button.callit-corner:focus-visible { outline: 3px solid var(--ink); outline-offs
 .cl-take-txt span { font-size: .85rem; color: var(--text-secondary); }
 .cl-take-go { flex: none; font-weight: 700; color: var(--accent, #ff2d6f); white-space: nowrap; }
 .table-row-frozen { margin-left: auto; padding: 2px 8px; border-radius: 999px; background: var(--bg-card-hover); font-size: .78rem; font-weight: 700; color: var(--text-secondary); }
+
+/* The lobby of a game made ahead (core/ahead.ts): its day, and what will be played. */
+.lobby-day { margin: 12px 0 0; padding: 10px 12px; border-radius: 12px; background: var(--bg-card-hover); font-size: .92rem; line-height: 1.4; }
+.lobby-playlist { text-align: left; margin-top: 4px; }
+.lobby-playlist p { margin: 4px 0 0; font-size: .9rem; line-height: 1.4; color: var(--text-secondary); }
+.lobby-playlist .lobby-kind { color: inherit; }

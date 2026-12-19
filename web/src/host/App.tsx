@@ -24,6 +24,14 @@ export function App() {
   const [createError, setCreateError] = useState('');
 
   useEffect(() => {
+    // the host's own link (host/AheadCard.tsx): the room and its key after the #. This device takes the host's seat
+    // and the key leaves the address bar
+    const m = /^#host=([A-Z0-9]{4,8})\.([A-Za-z0-9._~-]{16,})$/.exec(location.hash);
+    if (m) {
+      history.replaceState(null, '', location.pathname + location.search);
+      lobby(m[1]).then((l) => { if (l.exists) { saveHostSeat(m[1], m[2]); setRoom(m[1]); } else setCreateError('That game is no longer there: it may have been played, or its day has passed.'); }).catch(() => {});
+      return;
+    }
     const saved = hostSeat()?.room;
     if (!saved) return;
     lobby(saved).then((l) => {

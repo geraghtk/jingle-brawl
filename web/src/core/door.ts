@@ -17,12 +17,23 @@ export const knocksOf = (game: Game): [PlayerId, Knock][] =>
   Object.entries(game.knocks || {}).sort(([, a], [, b]) => (a.at || 0) - (b.at || 0));
 
 /** A new name asks to come in. */
-export function knock(game: Game, p: { playerId: PlayerId; name: string; now: number; age?: number | null; avatar?: string | null }): Plan {
+/** The player already in the lobby under this name, if there is exactly one and they are a person (the seat a
+ *  returning guest on another device would be asking for). Only before the start: once the game is on, a seat holds
+ *  a gift and a score, and is not handed over. */
+export function seatNamed(game: Game, name: string): PlayerId | null {
+  if (game.phase !== 'lobby') return null;
+  const want = cleanName(name).toLowerCase();
+  const found = Object.entries(game.players || {}).filter(([, p]) => !p.isBot && p.name.trim().toLowerCase() === want);
+  return want && found.length === 1 ? found[0][0] : null;
+}
+
+export function knock(game: Game, p: { playerId: PlayerId; name: string; now: number; age?: number | null; avatar?: string | null; claims?: PlayerId | null }): Plan {
   const name = cleanName(p.name);
   if (!name) return refuse('Please enter your name');
   if (game.phase === 'ended') return refuse('This game is over.');
   if (knocksOf(game).length >= MAX_KNOCKS) return refuse('The host has a queue at the door. Try again in a moment.');
-  const k: Knock = { name, at: p.now, ...(typeof p.age === 'number' ? { age: p.age } : {}), ...(p.avatar ? { avatar: p.avatar } : {}) };
+  const k: Knock = { name, at: p.now, ...(typeof p.age === 'number' ? { age: p.age } : {}), ...(p.avatar ? { avatar: p.avatar } : {}),
+    ...(p.claims && game.phase === 'lobby' && game.players?.[p.claims] ? { claims: p.claims } : {}) };
   return new Tx(game).set(`knocks/${p.playerId}`, k).plan();
 }
 
@@ -30,6 +41,15 @@ export function knock(game: Game, p: { playerId: PlayerId; name: string; now: nu
 export function admit(game: Game, pid: PlayerId, now: number): Plan {
   const k = game.knocks?.[pid];
   if (!k) return refuse('Nobody by that name is waiting');
+  // they are a player who came back on another device: the seat (its name, its face, the gift it entered) moves to
+  // this one, and the old device is a stranger from now on. Only in the lobby; if the seat has gone, they walk in anew
+  const old = k.claims && game.phase === 'lobby' ? game.players?.[k.claims] : undefined;
+  if (old && k.claims) {
+    const tx = new Tx(game).set(`players/${pid}`, { ...old, connected: false }).set(`players/${k.claims}`, null).set(`knocks/${pid}`, null);
+    if (game.pledges?.[k.claims]) tx.set(`pledges/${pid}`, game.pledges[k.claims]).set(`pledges/${k.claims}`, null);
+    if (game.cup?.host === k.claims) tx.set('cup/host', pid);
+    return tx.event(`🚪 The host let ${old.name} back in on another device`, 'gift').plan();
+  }
   const joined = joinPlayer(game, { playerId: pid, name: k.name, uid: null, now, age: k.age ?? null, avatar: k.avatar ?? null });
   if (joined.error) return joined;
   const tx = new Tx(game);

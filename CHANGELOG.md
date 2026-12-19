@@ -6,6 +6,10 @@ marked as such. The product was renamed YuleDuel on 2026-11-23 (the repo folder 
 
 ## 2026-12-19
 
+- Party tested gains Magnetic Soccer and Balance Tower (Kevin's links; the improvised Wobbly Tower stays in the household list at his word). A room game's "You need" line no longer runs over How to play on a desktop (Kevin saw it). A game made ahead reminds the host to give AI Art Critic's key on the day (Kevin: the host "should be able to enter the API key at the start": the console's AI critic card already takes one at any time).
+
+- A game can be set up ahead of its party (Kevin: "get a game configured in advance and... share with players ahead of time"): Setup asks when, a dated game is kept until its day and three days past it, the console gives an invitation to send and a host link that opens it on any device, a guest's lobby says the day and what will be played, and a guest back on another device asks for their seat. His calls: up to 30 days ahead, one shared link, gifts entered ahead only for games played apart, no reminders.
+
 - The landing page on a phone and a tablet (Kevin: "a bit jacked up"): the Host button's line no longer leaves a gap under it on a phone, the Before the party band gives its words the row, the mini-games card stacks below a small laptop, and the bar between a phone and a desktop keeps to the pages so nothing wraps or runs off. Its intro also says the classic games are built in (Kevin's pick).
 
 ## 2026-12-16

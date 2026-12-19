@@ -1,6 +1,8 @@
 // The phone's status card: what's happening and — when it's my move — my options.
 import { giftsAhead, sendList } from '../core/pledge';
-import { isClassic } from '../core/classic';
+import { isClassic, styleOf } from '../core/classic';
+import { dayWords, waitingFor } from '../core/ahead';
+import { duelApps } from '../core/duelgame';
 import { ClassicChoice, ClassicFinal } from './ClassicCard';
 import { useServerNow } from '../net/hooks';
 import { GiftPhoto, Unwrap } from '../ui/Unwrap';
@@ -138,6 +140,23 @@ function DuelReady({ t }: { t: Turn }) {
   );
 }
 
+/** What will be played, for a guest in the lobby: the game itself, the games on phones and the duels in the room. */
+function Playlist() {
+  const { game, cfg } = usePlayer();
+  const style = styleOf(game);
+  const apps = style === 'classic' ? [] : duelApps(game).map((a) => duelAppInfo(a)?.label).filter((x): x is string => !!x);
+  const room = style === 'classic' ? [] : cfg.duelGames;
+  const kind = style === 'classic' ? 'A classic exchange: open a gift, or steal one. No duels.' : style === 'classic_duels' ? 'A classic exchange where a steal has to be won in a duel.' : 'Bid in secret, then duel for the gift.';
+  return (
+    <div className="lobby-playlist" data-testid="lobby-playlist">
+      <div className="f6-cap lineup-label">What we are playing</div>
+      <p className="lobby-kind">{kind}</p>
+      {apps.length > 0 && <p><b>On your phones:</b> {apps.join(', ')}.</p>}
+      {room.length > 0 && <p><b>In the room:</b> {room.join(', ')}.</p>}
+    </div>
+  );
+}
+
 function Lobby() {
   const { game, me, room, player } = usePlayer();
   const entries = Object.entries(game.players || {});
@@ -150,7 +169,9 @@ function Lobby() {
         <div className="fstat"><div className="fstat-v f6-disp f6-num"><span className="f6-coin" /> {player.chips}</div><div className="fstat-k">your chips</div></div>
         <div className="fstat accent"><div className="fstat-v f6-disp f6-num">{entries.length}</div><div className="fstat-k">in the lobby</div></div>
       </div>
+      {waitingFor(game) != null && <p className="lobby-day" data-testid="lobby-day">The party is on <b>{dayWords(waitingFor(game)!)}</b>. You are in: come back to this page on the day.</p>}
       {giftsAhead(game) && <PledgeCard />}
+      <Playlist />
       <div className="f6-cap lineup-label">Lineup</div>
       <div className="lineup">
         {/* (the lineup always holds this phone's own player, so there is no "just you" line to show) */}

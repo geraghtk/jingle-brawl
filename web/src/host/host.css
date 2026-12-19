@@ -1579,3 +1579,12 @@ body:has(#duel-verdict) .handover-strip.tv { bottom: calc((100vh - var(--tvu) * 
 #bonus-card { display: flex; flex-direction: column; gap: .5rem; }
 #bonus-card .bonus-line { margin: 0; font-size: .85rem; line-height: 1.4; color: var(--text-muted); }
 #bonus-card .bonus-now { display: flex; flex-direction: column; gap: .5rem; margin-top: .25rem; }
+.door .door-again { display: block; font-weight: 500; font-size: .8rem; color: var(--text-muted); }
+
+/* A game made ahead of its party (host/AheadCard.tsx). */
+.ahead-card { display: flex; flex-direction: column; gap: .75rem; }
+.ahead-card .ahead-line { margin: 0; font-size: .9rem; color: var(--text-muted); }
+.ahead-card .ahead-block { display: grid; gap: .4rem; padding-top: .75rem; border-top: 1px solid var(--line); }
+.ahead-card .ahead-text { margin: 0; padding: .7rem .9rem; border-radius: 10px; background: var(--bg-card-hover); font-size: .9rem; line-height: 1.4; overflow-wrap: anywhere; user-select: all; }
+.ahead-card .ahead-link { font-family: ui-monospace, monospace; font-size: .78rem; }
+.ahead-card .ahead-copy { width: auto; justify-self: start; }

@@ -1,6 +1,6 @@
 // The room server's HTTP side: make a room (the host), look at one and join it (a phone).
 import type { Settings } from '../core/types';
-import type { CreateRoomRes, JoinReq, JoinRes, LobbyRes } from './protocol';
+import type { CreateRoomRes, JoinReq, JoinRes, JoinTaken, LobbyRes } from './protocol';
 
 async function call<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(path, { ...init, headers: { 'Content-Type': 'application/json' } });
@@ -16,7 +16,15 @@ export const lobby = (room: string) => call<LobbyRes>(`/api/rooms/${encodeURICom
 /** This machine's Wi-Fi addresses (so the TV can show phones a link that reaches it), and the AI critics this server
  *  offers beyond the fixed list (its operator's own endpoint, by name). */
 export const serverInfo = () => call<{ ips: string[]; critics?: { custom?: import('../core/critics').CustomCritic; local?: true } }>('/api/info');
-export const joinRoom = (room: string, req: JoinReq) => call<JoinRes>(`/api/rooms/${encodeURIComponent(room)}/join`, { method: 'POST', body: JSON.stringify(req) });
+/** Join a room. A name already seated in its lobby comes back as `JoinTaken` (nothing has happened): the phone asks
+ *  "is that you?" and joins again with `again` or `another`. */
+export async function joinRoom(room: string, req: JoinReq): Promise<JoinRes | JoinTaken> {
+  const res = await fetch(`/api/rooms/${encodeURIComponent(room)}/join`, { method: 'POST', body: JSON.stringify(req), headers: { 'Content-Type': 'application/json' } });
+  const body = await res.json().catch(() => ({}));
+  if (res.status === 409 && (body as JoinTaken).taken === true) return body as JoinTaken;
+  if (!res.ok) throw new Error((body as { error?: string }).error || `HTTP ${res.status}`);
+  return body as JoinRes;
+}
 /** Is this key good for this critic? The room server asks the provider once and keeps nothing. */
 export type KeyCheck = { ok: true } | { ok: false; refused: boolean; error: string };
 export const checkCriticKey = (backend: string, key: string) => call<KeyCheck>('/api/critic-check', { method: 'POST', body: JSON.stringify({ backend, key }) });
