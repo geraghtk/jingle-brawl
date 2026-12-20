@@ -78,11 +78,16 @@ describe('the host deletes the room now', () => {
     expect([phone, tv, host].every((s) => s.closed())).toBe(true);
     expect(((await (await fetch(`${base}/api/rooms/${code}/lobby`)).json()) as { exists: boolean }).exists).toBe(false);
 
-    // a phone that comes back with its old token, and the host's console: refused
-    for (const t of [ada.token, token]) {
+    // a phone that comes back with its old token, the host's console, and a shared screen that was between
+    // connections when the room went: refused, with the same goodbye (not "no such room")
+    for (const t of [ada.token, token, undefined]) {
       const again = await screen(base, code, t, false);
-      expect(await again.next('error')).toMatchObject({ fatal: true, error: 'no such room' });
+      expect(await again.next('error')).toMatchObject({ fatal: true, error: ROOM_DELETED });
       again.ws.close();
     }
+    // a code that never was a room is still just that
+    const never = await screen(base, 'ZZZZZ9', undefined, false);
+    expect(await never.next('error')).toMatchObject({ fatal: true, error: 'no such room' });
+    never.ws.close();
   });
 });

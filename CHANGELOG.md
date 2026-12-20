@@ -4,6 +4,12 @@ What was built and decided, newest first. This is the only place the project's h
 docs describe the code as it is. Dates are when the work was done; "Kevin" is the owner and his calls are
 marked as such. The product was renamed YuleDuel on 2026-11-23 (the repo folder is still `jingle-brawl`).
 
+## 2026-12-20
+
+- A screen that was between connections when its room was deleted or expired is told so when it comes back, not "no such room" (the cause of the room-deletion browser test failing now and then).
+
+- The AI critic speaks as a famous art critic and humorist who may mock a drawing, never the person, and says why the winner won (Kevin's wording from an earlier prompt of his).
+
 ## 2026-12-19
 
 - An invitation and a poll for a game made ahead (Kevin's design): the games on offer are shown before a guest has a seat, seated guests tag the ones they fancy, everyone sees the counts, and the host changes the games in the lobby with the poll in hand. His calls: a name when a guest first tags or adds a gift, counts for everyone and names for the host only, the poll changes nothing by itself, every game on offer unless the host takes it off.

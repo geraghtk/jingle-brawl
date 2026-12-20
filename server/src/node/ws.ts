@@ -59,7 +59,11 @@ export function wsServer(rooms: Rooms, { log = silentLogger, metrics = new Metri
         // (too many wrong codes from this address: not fatal, so a real screen behind the same router tries again)
         if (guard?.wait(req)) { metrics.inc('jb_rate_limited_total', { kind: 'miss' }); send({ t: 'error', error: 'Too many tries. Please wait a moment and try again.' }); return ws.close(4002, 'too many tries'); }
         const r = rooms.get(msg.room);
-        if (!r) { guard?.miss(req); return fail('no such room'); }
+        if (!r) {
+          const bye = rooms.goodbye(msg.room);       // (it was here a moment ago: the same goodbye its other screens had)
+          if (bye) return fail(bye);
+          guard?.miss(req); return fail('no such room');
+        }
         let viewer: Viewer = { kind: 'tv' };
         if (msg.token) {
           const c = verify(rooms.secret, msg.token);

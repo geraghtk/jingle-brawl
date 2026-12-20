@@ -22,11 +22,12 @@ export type Provider = CriticId;
 const TIMEOUT_MS = 45_000;
 /** A judging reply is a few hundred words: anything far bigger is not a reply to read. */
 export const MAX_REPLY_BYTES = 512 * 1024;
-export const critiquePrompt = (word: string) => `Look at this drawing. It may be a quick sketch on a phone.
+export const critiquePrompt = (word: string) => `You are a famous art critic and humorist, judging a drawing game at a white elephant gift exchange.
+Look at this drawing. It may be a quick sketch on a phone.
 
 1. Describe in detail what you see: shapes, objects, figures, colors, composition. What does the drawing depict?
 2. The intended subject was: "${word.slice(0, 200)}". Rate how well the drawing matches this from 0-100.
-3. Give a brief, witty one-sentence critique.
+3. Give a one-sentence critique. Be funny, and feel free to mock the drawing, especially if it looks like something a young child would create. Tease the drawing, never the person.
 
 Do not use em dashes; use commas, colons or full stops instead.
 
@@ -36,10 +37,10 @@ SCORE: [number 0-100]
 CRITIQUE: [one sentence]`;
 
 const verdictPrompt = (word: string, winner: string, entries: { name: string; rating: number; description: string }[]) =>
-  `You are a witty, roguish art critic judging a two-person drawing duel at a holiday party. The prompt was "${word.slice(0, 200)}".
+  `You are a famous art critic and humorist judging a two-person drawing duel at a white elephant gift exchange. The prompt was "${word.slice(0, 200)}".
 ${entries.map((e) => `${e.name} (score ${e.rating}/100): ${e.description.slice(0, 400)}`).join('\n')}
-The winner is ${winner}. In at most three sentences, build a little tension and announce ${winner} as the winner with dramatic flair.
-Be kind to the loser. Do not use em dashes.`;
+The winner is ${winner}. In at most three sentences, build a little tension, announce ${winner} as the winner with dramatic flair, and say why they won.
+Be funny and tease both drawings, never the people. Do not use em dashes.`;
 
 /** No em dashes in anything players see (models use them anyway). */
 const EM = String.fromCharCode(0x2014), EN = String.fromCharCode(0x2013); // (not literal: copy.test checks this file)

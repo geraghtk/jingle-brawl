@@ -2,7 +2,7 @@
 // checked for what it sends (the address, the key only in its header, the drawing, nothing else) and for how it takes
 // a good reply, a refusal, a refused key, bad JSON, an oversized reply and a timeout.
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { anthropicCritic, compatCritic, geminiCritic, makeCritic, MAX_REPLY_BYTES, noDashes, openaiCritic, parseCritique, scrub } from './critic';
+import { anthropicCritic, compatCritic, critiquePrompt, geminiCritic, makeCritic, MAX_REPLY_BYTES, noDashes, openaiCritic, parseCritique, scrub } from './critic';
 import { PROVIDERS } from './providers';
 import type { FixedProvider } from './providers';
 
@@ -16,6 +16,16 @@ const call = (f: ReturnType<typeof reply>, i = 0) => {
   const [url, init] = f.mock.calls[i] as [string, RequestInit];
   return { url, init, headers: init.headers as Record<string, string>, body: init.body ? JSON.parse(String(init.body)) : null, raw: String(init.body ?? '') };
 };
+
+describe('the critic\'s voice', () => {
+  it('is a humorist who may mock the drawing, never the person, and still answers in the three labelled lines', () => {
+    const p = critiquePrompt('a reindeer');
+    expect(p).toContain('famous art critic and humorist');
+    expect(p).toContain('never the person');
+    expect(p).toContain('"a reindeer"');
+    for (const label of ['DESCRIPTION:', 'SCORE:', 'CRITIQUE:']) expect(p).toContain(label);
+  });
+});
 
 describe('parseCritique', () => {
   it('reads the three parts, clamps the score, and keeps em dashes out', () => {

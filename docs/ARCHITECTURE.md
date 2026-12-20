@@ -214,7 +214,7 @@ by the server. Secrets stay off screens through projections. No user or AI text 
 logged or put in a view, and is forgotten when the game ends. AI Art Critic sends a drawing to another company only after its
 duellist has said yes on their phone (`drawoff_consent`), and never a name: the critic sees "Player A" and "Player B".
 The host can delete the room at once (`delete_room` on the host's socket, `Rooms.deleteNow`: the store's rows go and every
-screen gets a fatal `ROOM_DELETED`). The landing page, the join screen and Setup show a one-time notice of what the device
+screen gets a fatal `ROOM_DELETED`; a screen that was between connections then is told the same for ten minutes after, `Rooms.goodbye`). The landing page, the join screen and Setup show a one-time notice of what the device
 keeps (`ui/Notice.tsx`, `site/notice.ts`); `web/src/ui/compliance.test.ts` holds the code to the privacy page: no cookies,
 no other origins, and every storage key listed there.
 

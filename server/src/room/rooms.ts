@@ -26,8 +26,14 @@ export class ServerFull extends Error {
   constructor() { super('The server is full right now. Please try again in a few minutes.'); }
 }
 
+/** How long a room that has gone still says why to a screen arriving late. */
+export const GOODBYE_MS = 10 * 60_000;
+
 export class Rooms {
   private live = new Map<string, RoomActor>();
+  /** Rooms that have just gone, and the words their screens were told: a screen that was between connections at
+   *  that moment comes back to the same goodbye, not to "no such room". Memory only, and only for a while. */
+  private gone = new Map<string, { words: string; until: number }>();
   readonly secret: string;
 
   readonly maxLive: number;
@@ -77,6 +83,7 @@ export class Rooms {
       if (!this.localCritic && (asked.aiCriticBackend === 'local' || asked.aiCriticBackend === 'ollama')) delete asked.aiCriticBackend;
       const room = RoomActor.create(code, { ...asked, ...(this.fullBots ? { fullBots: true } : {}), ...(this.previewGames ? { previewGames: true } : {}) }, this.deps());
       if (!room) continue;
+      this.gone.delete(code);
       this.live.set(code, room);
       if (practice) {
         for (let i = 0; i < 3; i++) room.handle('host', `practice-bot-${i}`, { type: 'lab_add_bot' });
@@ -139,6 +146,7 @@ export class Rooms {
       const quiet = room ? now - room.lastActivity : Infinity;
       if (room && (quiet <= Math.min(keepIdleMs, keepEndedMs) || (room.screens > 0 && quiet <= keepIdleMs))) continue;
       room?.deleted(ROOM_EXPIRED);            // (a screen still open on it is told, and forgets its seat)
+      this.farewell(code, ROOM_EXPIRED);
       this.live.delete(code);
       this.store.remove(code);
       removed.push(code);
@@ -152,8 +160,25 @@ export class Rooms {
    *  is no longer there, and a later room with the same code is born later, so they never open that one either. */
   deleteNow(code: string): void {
     this.live.get(code)?.deleted(ROOM_DELETED);
+    this.farewell(code, ROOM_DELETED);
     this.live.delete(code);
     this.store.remove(code);
+  }
+
+  private farewell(code: string, words: string): void {
+    const now = this.clock.now();
+    for (const [c, g] of this.gone) if (g.until <= now) this.gone.delete(c);
+    this.gone.set(code, { words, until: now + GOODBYE_MS });
+  }
+
+  /** What a screen arriving late at a room that has just gone is told (null: there was never such a room, or it
+   *  went long ago, or a new room has the code now). */
+  goodbye(code: unknown): string | null {
+    const c = String(code || '').toUpperCase();
+    const g = this.gone.get(c);
+    if (!g || this.live.has(c)) return null;
+    if (g.until <= this.clock.now()) { this.gone.delete(c); return null; }
+    return g.words;
   }
 
   token(claims: Claims): string {
