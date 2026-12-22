@@ -10,7 +10,7 @@ import type { ScreenSpot } from './screenPools';
 
 /** [most characters in a line (a {name} and a "|" not counted), fewest lines in the pool]. */
 const LIMITS: Record<ScreenSpot, [number, number]> = {
-  bidTitle: [20, 16], bidSeal: [24, 15], bidLocked: [22, 16], bidLockedSub: [60, 16], bidPassed: [22, 16],
+  bidTitle: [20, 16], bidLocked: [22, 16], bidLockedSub: [60, 16], bidPassed: [22, 16],
   revealKicker: [20, 16], revealTitle: [26, 16], noBidsTitle: [30, 10], allBidsIn: [22, 14], lockingIn: [22, 16], bidHelp: [50, 16],
   betweenTurns: [22, 16], unwrapSticker: [14, 16], drawnKicker: [22, 16],
   inTheBag: [28, 16], inTheBagSub: [60, 16], haveGift: [28, 16], haveGiftSub: [70, 16], youWereDrawn: [28, 6], waitingForBids: [60, 16], duelStart: [40, 10],

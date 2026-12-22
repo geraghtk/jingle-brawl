@@ -11,6 +11,7 @@ import { FitName } from '../ui/FittedName';
 import { theGift } from '../ui/notes';
 import { flyChips } from '../ui/chips';
 import { useHost } from './HostContext';
+import { loserNote } from '../core/labels';
 
 const SHOW_MS = 6500;
 
@@ -99,7 +100,7 @@ function VerdictStage({ v, onClose }: { v: Verdict; onClose: () => void }) {
             <Avatar name={name(duel.loserId)} avatar={game.players?.[duel.loserId]?.avatar} size={56} />
             <div className="purse-name"><FitName name={name(duel.loserId)} chars={19} lines={2} /></div>
             {usesChips(game) && <div className="purse-note">
-              {duel.loserPaid > 0 ? `paid ${duel.loserPaid}` : 'defended for free'}
+              {loserNote(duel)}
               {duel.dividend > 0 && <> · +{duel.dividend} back</>}
             </div>}
           </div>

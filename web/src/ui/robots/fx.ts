@@ -43,3 +43,8 @@ export function heavyPose(u: number) {
 export function followThrough(msSinceImpact: number, missed: boolean) {
   return msSinceImpact < 0 ? 0 : 1 - smooth((msSinceImpact - 24) / (missed ? 380 : 266));
 }
+
+/** The newest event number this screen has shown, carried into a frame whose newest is `newest`: a lower number means
+ *  the fight has started counting again (a new round of a series), so nothing of it has been shown yet. Without this
+ *  the second round had no stars, no sparks and no shake until its events passed the first round's count. */
+export const shownMark = (seen: number, newest: number): number => (newest < seen ? 0 : seen);

@@ -65,12 +65,7 @@ when it is done; what was done is in `CHANGELOG.md`. How the system works is in 
 - The room moving the turn on by itself: the pace of the automatic steps with real people (the pause before the
   bids reveal, before the next name is drawn, before an in-app game starts).
 - The drawn player naming their own gift on their phone.
-- Elf Tower Wars in Santa's village (`docs/games/towers.md`): see it move and play it. Not built: sound cues, the
-  phone in the village's look, the win card naming the elves' colour, a setting for how many play at once. Its
-  rule page picture and wheel slice are the village's snowball tower, to look at. Its relaxed pace (toys a fifth
-  slower) has not been balanced. For the owner to say: whether a bump should cost a toy anything
-  (it knocks a little health off both: a tenth of all the hurt), whether a Big One with nothing in reach should be
-  thrown away or refused, and whether a toy a player paid for should pay a bounty (today it pays none).
+- Elf Tower Wars in Santa's village (`docs/games/towers.md`): playtest the character picker, tap-to-run road and fork targeting with first-time players. Check the relaxed pace and whether toy bumps read clearly.
 - Elf Tower Wars maps (`docs/games/towers.md`, "The maps"): nine are baked, eight with forks, and a game
   picks one from its seed. For the owner to look at and say: which maps stay (a contact sheet, or play them: maps 4
   and 8 are tight in the middle), and whether a host should be able to choose. Not built: a street generator (the
@@ -140,8 +135,7 @@ Together AI and Mistral AI, and the operator's own endpoint with Ollama (`AI_ART
 
 7. **Balance the simulator has found** (`npm run test:balance`; each is a `WANTED` test that flips when it is fixed).
    These are simulated hands, so each wants a look first: is the game unfair, or is the game's `offers()` foolish?
-   - Elf Tower Wars: the quicker team loses, about two games in three; a team that only levels up beats one that
-     also buys toys (70 to 30), and one that only buys toys (80 to 20); the snowball does under a fifth of the hurt; with a button for each launcher the cannon does 46 of every 100 hurt at two against two (wanted: 45 or less; its number is pinned by what one cannon must stop); a short team with its bot is level at ordinary tables (40 to 49 in 100) but wins seven in ten against a team of simulated experts (`towerproto-fillin.balance.ts`).
+   - Elf Tower Wars: test whether first-time players can find their character and intercept a toy on either branch. Simulated teams reacting in 0.4 and 1.4 seconds win about equally; the target for quicker reactions is 55 in 100 from either end.
    - A person against the bot in Nutcracker Knockout (`duelbot.balance.ts`; the Game Lab and Try a Duel): a grown-up wins four fights in five, a child or a grandparent one in three, an expert every one. Wanted: everyone between 35 and 80. (The shares
      in this item are from games with a round clock and have not been measured again without one.)
    - Only Ring Toss, Elf Tower Wars and the Conveyor listen to the skill a simulated hand is given; the other games'

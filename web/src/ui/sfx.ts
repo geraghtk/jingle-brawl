@@ -49,6 +49,11 @@ export const MOMENTS = {
   'party.reprisal': tv(),
   'party.stolen': tv(),
   'party.standingsMove': tv(),
+  'party.board': tv(['ding']),                 // the standings go up between turns
+  'party.leader': tv(['fanfare']),             // ...with somebody new at the top of them
+  'party.misfit': tv(['thud']),                // a gift lands on the Misfit pile
+  'party.loser': tv(),                         // the verdict: what the duel cost the one who lost it
+  'party.keep': tv(),                          // the loser of a duel is choosing which gift to keep
   'party.lotterySpin': tv(),
   'party.lotteryResult': tv(),
   'party.hostTap': tv(),
@@ -179,6 +184,9 @@ export const TAKES: Partial<Record<MomentId, Take[]>> = {
   'party.reprisal': [{ file: 'party/reprisal.mp3', from: 'Gamemaster Audio Pro Sound Collection', licence: 'Gamemaster Audio' }],
   'party.stolen': [{ file: 'party/stolen.mp3', from: 'Gamemaster Audio Pro Sound Collection', licence: 'Gamemaster Audio' }],
   'party.standingsMove': [{ file: 'party/standings-move.mp3', from: 'Gamemaster Audio Pro Sound Collection', licence: 'Gamemaster Audio' }],
+  'party.board': [{ file: 'party/board.mp3', from: 'Gamemaster Audio Pro Sound Collection', licence: 'Gamemaster Audio' }],
+  'party.leader': [{ file: 'party/leader.mp3', from: 'Gamemaster Audio Pro Sound Collection', licence: 'Gamemaster Audio' }],
+  'party.misfit': [{ file: 'party/misfit.mp3', from: 'Gamemaster Audio Pro Sound Collection', licence: 'Gamemaster Audio' }],
   'party.lotterySpin': [{ file: 'party/lottery-spin.mp3', from: 'Gamemaster Audio Pro Sound Collection', licence: 'Gamemaster Audio' }],
   'party.lotteryResult': [{ file: 'party/lottery-result.mp3', from: 'Gamemaster Audio Pro Sound Collection', licence: 'Gamemaster Audio' }],
   'party.hostTap': [{ file: 'party/host-tap.mp3', from: 'Gamemaster Audio Pro Sound Collection', licence: 'Gamemaster Audio' }],

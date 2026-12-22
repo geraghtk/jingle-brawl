@@ -111,6 +111,7 @@ Re-check balance: `npm run analyze:mecha -- --races 300` (default 300). It plays
 ## Design rules
 
 - A phone never tells a player when to press. The fun is the team calling it out. A pad never lights up, changes or counts down; the phone says only what has just happened to the robot, and what is coming up and what it needs, never when.
+- Every job has a colour of its own (`JOB_COLORS` in `web/src/ui/mecha/look.ts`), the same on the shared screen and the phones. The shared screen says whose move it is: the job's chip lights and its part of the robot glows in its colour while that job is wanted (`dueJobs` in `web/src/core/minigames/mecha/view.ts`; the glow is sprites placed over the legs, arms and body in `web/src/ui/mecha/scene3d.ts`). A job is lit for what is ahead only once it is in reach: until then the legs are lit, to walk up to it. A phone's buttons are its job's colour, always, and still never light, change or count down.
 - Nothing is refused for being the wrong moment. A press at the wrong time costs time (a trip, a bonk, a lurch), so there is a reason to talk and no dead end.
 - Both teams get the same course and the same kicks, so a race is decided by the teams, not the dice.
 - Every course has the same trouble budget, so races are about the same length. Never place two hard obstacles in a row: they need three jobs to talk at once.

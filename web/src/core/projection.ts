@@ -8,7 +8,7 @@
 //     can see the TV; who's done still shows). Sketch-Off: no phone sees another's; the TV and the
 //     console show them growing on a wall, shuffled and nameless (`minigame.wall`)
 //   - accounts and Undo: ownerUid / hostUid never leave the server; Undo is the host's
-import { pollOf } from './invite';
+import type { DrawOff } from './drawoff';
 import { arenaView } from './minigames/runtime';
 import { wallOrder, wallSlot } from './party';
 import type { PartyGame } from './party';
@@ -50,10 +50,6 @@ export function projectGame(game: Game, viewer: Viewer, now = Date.now()): Game 
   // the door: the host sees who is waiting; a phone only itself; the shared screen nobody
   if (g.knocks && viewer.kind !== 'host') { const mine = me ? g.knocks[me] : null; if (mine) g.knocks = { [me!]: mine }; else delete g.knocks; }
   if (viewer.kind !== 'host') delete g.undo;
-  // the invitation's poll (core/invite.ts): every screen gets the counts; who tagged what is the host's to see,
-  // and a phone keeps its own tags
-  if (g.phase === 'lobby' && (g.likes || g.inviteOff)) g.poll = pollOf(game);
-  if (g.likes && viewer.kind !== 'host') { const mine = me ? g.likes[me] : null; if (mine) g.likes = { [me!]: mine }; else delete g.likes; }
   for (const p of Object.values(g.undo?.players || {})) delete p.ownerUid;
 
   const hideChips = !config(g.settings).publicChips && g.phase !== 'ended' && viewer.kind !== 'host';
@@ -103,7 +99,7 @@ export function projectGame(game: Game, viewer: Viewer, now = Date.now()): Game 
   const drawing = mg && 'type' in mg && ((mg.type === 'sketch_off' && mg.phase === 'playing')
     || (mg.type === 'draw_off' && (mg.phase === 'prompt_reveal' || mg.phase === 'drawing')));
   // Sketch-Off: the TV and the console get the drawings as they grow, shuffled and without names
-  // (Kevin, 2026-11-18: fun to watch); phones get nobody's but their own. AI Art Critic stays hidden.
+  // (Kevin, 2026-11-18: fun to watch); phones get nobody's but their own.
   if (mg && 'type' in mg && mg.type === 'sketch_off') {
     const party = mg as PartyGame;
     if (party.phase === 'playing' && viewer.kind !== 'phone') {
@@ -116,7 +112,11 @@ export function projectGame(game: Game, viewer: Viewer, now = Date.now()): Game 
     }
     delete party.live;
   }
-  if (drawing && mg.submissions) {
+  // AI Art Critic: the room watches both drawings grow on the shared screen and the console (Kevin, 2026-12-21: more
+  // fun that way); a phone gets nobody's drawing but its own, as before
+  const room = viewer.kind !== 'phone' && mg && 'type' in mg && mg.type === 'draw_off';
+  if (mg && 'type' in mg && mg.type === 'draw_off' && !room) delete (mg as DrawOff).live;
+  if (drawing && mg.submissions && !room) {
     for (const id of Object.keys(mg.submissions)) if (id !== me) mg.submissions[id] = HIDDEN_DRAWING;
   }
   return g;

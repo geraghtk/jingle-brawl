@@ -5,8 +5,12 @@ import { useEffect, useRef } from 'react';
 /** Events newer than what was heard, per group (a group is one team's list), and the new high-water marks. */
 export function takeNew<E extends { n: number }>(groups: readonly (readonly E[])[], was: readonly number[]): { fresh: [E, number][]; heard: number[] } {
   const fresh: [E, number][] = [];
-  groups.forEach((g, i) => { for (const e of g) if (e.n > (was[i] ?? 0)) fresh.push([e, i]); });
-  return { fresh, heard: groups.map((g, i) => Math.max(g.at(-1)?.n ?? 0, was[i] ?? 0)) };
+  // A group whose newest number is below what was heard has started counting again (a new round of a series
+  // begins a new fight, numbered from 1): what was heard belongs to the round before, so nothing of this one has been.
+  // Without this the second round was silent until its events passed the first round's count.
+  const mark = groups.map((g, i) => ((g.at(-1)?.n ?? 0) < (was[i] ?? 0) ? 0 : was[i] ?? 0));
+  groups.forEach((g, i) => { for (const e of g) if (e.n > mark[i]) fresh.push([e, i]); });
+  return { fresh, heard: groups.map((g, i) => Math.max(g.at(-1)?.n ?? 0, mark[i])) };
 }
 
 export interface NewEventsOpts<E> {

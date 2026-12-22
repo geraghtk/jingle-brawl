@@ -23,6 +23,9 @@ import type { Game, Plan, PlayerId, Settings } from './types';
 export const PROMPT_REVEAL_MS = 6 * 1000;
 export const DRAW_OFF_MS = 90 * 1000;
 export const RESULTS_MS = 15 * 1000;
+/** With a winner, the critic's review stays up until the host or a duellist presses Continue: it is long, and read
+ *  aloud. This is only the longest it waits when nobody does. */
+export const RESULTS_READ_MS = 3 * 60 * 1000;
 export const DRAW_GRACE_MS = 1500;       // a drawing sent at the bell still lands
 
 export const DRAW_OFF_PROMPTS = [
@@ -130,6 +133,8 @@ export interface DrawOff {
   /** Who has said yes (a bot always has). Only a drawing whose artist said yes is sent. */
   consent?: Record<PlayerId, true>;
   submissions?: Record<PlayerId, string>;
+  /** Each duellist's drawing so far, while they draw: for the shared screen and the console only (the projection). */
+  live?: Record<PlayerId, string>;
   scores?: Record<PlayerId, DrawOffScore>;
   rankings?: PlayerId[];
   winners?: PlayerId[];                    // one winner, or none when the critic couldn't decide
@@ -249,8 +254,20 @@ export const everyoneDrew = (mg: DrawOff) => mg.participants.every((p) => mg.sub
 export function startJudging(game: Game): Plan {
   const mg = drawOffOf(game);
   if (mg?.phase !== 'drawing') return refuse('Not drawing');
-  return new Tx(game).claim('minigame/claims/drawing', true).set('minigame/phase', 'judging')
+  return new Tx(game).claim('minigame/claims/drawing', true).set('minigame/phase', 'judging').set('minigame/live', null)
     .event('🤖 The AI Art Critic is judging...', 'duel').plan();
+}
+
+/** A snapshot of a drawing so far may be this long (a small JPEG; the same limit as Sketch-Off's). */
+export const MAX_DRAW_LIVE = 40_000;
+/** A duellist's phone sends its drawing so far, for the room to watch it grow on the shared screen. It is never sent
+ *  to the critic: only the drawing handed in is. */
+export function drawOffLive(game: Game, pid: PlayerId, dataUrl: string): Plan {
+  const mg = drawOffOf(game);
+  if (mg?.phase !== 'drawing' || !mg.participants.includes(pid) || !mayBeJudged(mg, pid)) return refuse('Nobody is drawing now');
+  if (mg.submissions?.[pid]) return refuse('Already handed in');
+  if (!/^data:image\/jpeg;base64,/.test(dataUrl) || dataUrl.length > MAX_DRAW_LIVE) return refuse('That snapshot is too big');
+  return new Tx(game).set(`minigame/live/${pid}`, dataUrl).plan();
 }
 
 /** The critic's scores: the higher one wins; a tie or a failure leaves it to the host. */
@@ -265,6 +282,7 @@ export function judged(game: Game, result: { scores: Record<PlayerId, DrawOffSco
   const rankings = [...mg.participants].sort((a, b) => (result.scores[b]?.rating || 0) - (result.scores[a]?.rating || 0));
   const [first, second] = rankings.map((p) => result.scores[p]?.rating || 0);
   const winners = first > second ? [rankings[0]] : [];
+  if (winners.length) tx.set('minigame/resultsEndTime', now + RESULTS_READ_MS);
   tx.set('minigame/scores', result.scores).set('minigame/rankings', rankings).set('minigame/winners', winners)
     .set('minigame/wittyVerdict', result.verdict ?? null).set('minigame/failed', winners.length ? null : `a tie at ${first}`);
   if (result.verdict && winners.length) tx.event(`🎭 Art Critic: ${result.verdict}`, 'duel');

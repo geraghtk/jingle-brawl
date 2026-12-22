@@ -24,7 +24,6 @@ export interface ProtoView {
   teams: ProtoTeamView[];
   // a phone's own
   myTeam?: 'A' | 'B' | null;
-  myPurse?: number;
 }
 
 /** A view as sent, with the lists and maps a view drops put back. */

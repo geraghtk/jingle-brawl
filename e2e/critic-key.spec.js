@@ -47,6 +47,12 @@ test('Setup checks the AI critic key as it is entered: refused, then accepted, t
     await host.getByTestId('create-game').click();
     await host.waitForSelector('#game-screen', { state: 'visible' });
     await expect(host.getByTestId('critic-status')).toContainText('Ready');
+    await expect(host.getByTestId('critic-needs-key')).toHaveCount(0);
+    // the room is put away and comes back with no key (a restart, or hours idle): this console gives it again
+    const room = (await host.locator('#room-code-display').textContent()).trim();
+    expect((await fetch(`${H.BASE}/debug/rooms/${room}/reload`, { method: 'POST' })).ok).toBe(true);
+    await expect(host.getByTestId('critic-status')).toContainText('Ready', { timeout: 15000 });
+    await expect(host.getByTestId('critic-needs-key')).toHaveCount(0);
     expect(errors).toEqual([]);
   } finally { await ctx.close(); }
 });

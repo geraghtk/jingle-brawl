@@ -6,10 +6,8 @@
 // hold to charge and let go to throw.
 import { useEffect, useRef, useState } from 'react';
 import type { SwipePath } from '../core/minigames/engines/gesture';
-import { miss } from '../core/minigames/engines/targets';
-import { lastNeeded, PEG_NAMES, STREAK_MIN, streakAt, streakPitch } from '../core/minigames/ringtoss/flair';
+import { lastNeeded, PEG_NAMES, phoneWord, STREAK_MIN, streakPitch } from '../core/minigames/ringtoss/flair';
 import { ringView } from '../core/minigames/ringtoss/view';
-import type { RingView } from '../core/minigames/ringtoss/view';
 import { useServerNow } from '../net/hooks';
 import { secsLeft } from '../ui/clock';
 import { ringColor } from '../ui/ringtoss/colors';
@@ -39,7 +37,7 @@ export function RingTossCard() {
   const last = mine.at(-1);
   const lastLanded = last && now >= last.at + visMs(last);   // with the TV: when the ring comes down there
   const seen = useRef(0);
-  const run = last && lastLanded ? streakAt(mine, me) : 0;      // my ringers in a row, once the last one is down
+  const run = last && lastLanded ? last.run || 0 : 0;      // my ringers in a row, once the last one is down
   useEffect(() => {
     if (!last || !lastLanded || seen.current === last.n) return;
     seen.current = last.n;
@@ -88,7 +86,7 @@ export function RingTossCard() {
   const need = lastNeeded(v.pegs, v.got[me] || []);
   const set = v.stage === 'throwing' || v.stage === 'tiebreak'
     ? <div className="rt-myset">Your set <SetPips v={v} pid={me} color={color} />{need && <span className="rt-need" data-testid="ringtoss-need">Just {PEG_NAMES[need] || 'one'} to go!</span>}</div> : null;
-  const said = feedback(v, last, !!lastLanded, run);
+  const said = phoneWord({ stage: v.stage, last, landed: !!lastLanded, pegPoints: last?.pegId ? v.pegs.find((x) => x.id === last.pegId)?.points : undefined, run });
   // ONE layout for the whole game (it used to change to a small card whenever you had no ring to throw: after
   // the practice rings, in a tiebreak that is not yours, at the end): the frame, the bar, the rings and the
   // words stay where they are; only the bottom changes (the ring to flick, the buttons, or what you wait for)
@@ -115,22 +113,6 @@ export function RingTossCard() {
       )}
     </FlickSurface>
   );
-}
-
-/** Your last ring in words you can act on. */
-function feedback(v: RingView, last: RingView['throws'][number] | undefined, landed: boolean, run = 0): string {
-  if (v.stage === 'practice' && !last) return 'Watch the shared screen and flick up anywhere: the direction aims, faster goes further.';
-  if (!last) return 'Flick up to throw!';
-  if (!landed) return 'In the air…';
-  if (last.pegId) {
-    const p = v.pegs.find((x) => x.id === last.pegId)!;
-    if (last.stage === 'practice') return `Ringer! (${p.points} in a scored round)`;
-    return last.bonus ? `Full set! +${last.points + last.bonus}` : run >= STREAK_MIN ? `Ringer! +${last.points} · ${run} in a row!` : `Ringer! +${last.points}`;
-  }
-  const m = miss(v.pegs, last.x, last.z);
-  const depth = m.dz > 0.08 ? 'long' : m.dz < -0.08 ? 'short' : '';
-  const side = m.dx > 0.05 ? 'right' : m.dx < -0.05 ? 'left' : '';
-  return `Missed: a bit ${[depth, side].filter(Boolean).join(' and ') || 'off'}`;
 }
 
 /** The whole screen, while you can throw: flick up anywhere. The ring follows your finger and, when

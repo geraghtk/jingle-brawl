@@ -7,7 +7,7 @@ import { hostAuto } from './hostauto';
 import { projectGame, HIDDEN_DRAWING } from './projection';
 import { rng } from './rng';
 import { HOST, offers, perform } from './table';
-import { parseIntent } from './intents';
+import { dispatch, parseIntent } from './intents';
 import { apply, NOW, table } from './testkit';
 import type { Game, Settings } from './types';
 import { chipsOf } from './testkit';
@@ -63,6 +63,22 @@ describe('AI Art Critic as a duel game', () => {
     expect(g.lastDuel).toMatchObject({ winnerId: 'p2', loserId: 'p1' });
   });
 
+  it('the review stays up to be read: nothing moves the duel on at 15 seconds, a duellist or the host does, and it never waits for ever', () => {
+    let g = drawn();
+    g = apply(g, DO.judged(g, { scores: { p2: { rating: 81 }, p1: { rating: 64 } }, verdict: 'P2 by a reindeer nose.' }, NOW));
+    expect(mgOf(g).resultsEndTime).toBe(NOW + DO.RESULTS_READ_MS);
+    expect(step(g, NOW + DO.RESULTS_MS + 1000).minigame).toBeTruthy();           // still up after the old 15 seconds
+    for (const who of ['p1', 'p2', HOST]) expect(offers(g, who, NOW)).toContainEqual({ type: 'complete_drawoff' });
+    expect(offers(g, 'p3', NOW)).toEqual([]);                                    // a bystander cannot
+    const on = apply(g, perform(g, 'p1', { type: 'complete_drawoff' }, ctx()));
+    expect(on.currentTurn).toMatchObject({ phase: 'duel', duelGameWinner: 'p2' });
+    expect(step(g, NOW + DO.RESULTS_READ_MS).currentTurn).toMatchObject({ phase: 'duel', duelGameWinner: 'p2' });   // nobody pressed
+    // no winner: there is nothing to read, so it goes to the host's pick after the short wait as before
+    let f = drawn();
+    f = apply(f, DO.judged(f, { failed: 'no AI critic key' }, NOW));
+    expect(mgOf(f).resultsEndTime).toBe(NOW + DO.RESULTS_MS);
+  });
+
   it("a tie or a failed critic: nobody wins by default; the host picks, and it's marked as theirs", () => {
     for (const result of [{ scores: { p2: { rating: 70 }, p1: { rating: 70 } } }, { failed: 'no AI critic key' }]) {
       let g = drawn();
@@ -80,14 +96,30 @@ describe('AI Art Critic as a duel game', () => {
     }
   });
 
-  it('nobody sees a drawing until judging: not the rival, not the TV', () => {
+  it('the room watches the drawings grow on the shared screen and the console; a phone gets nobody else\'s; none of it reaches judging', () => {
     let g = drawOffDuel();
+    const snap = 'data:image/jpeg;base64,SOFAR';
+    expect(dispatch(g, 'p1', { type: 'sketch_live', drawing: snap }, ctx()).error).toBeTruthy();   // not drawing yet
     g = step(g, mgOf(g).promptRevealEndTime);
-    g = apply(g, perform(g, 'p2', { type: 'sketch', drawing: 'data:image/jpeg;base64,SECRET' }, ctx()));
-    const subs = (v: Parameters<typeof projectGame>[1]) => (projectGame(g, v).minigame as DO.DrawOff).submissions;
-    expect(subs({ kind: 'phone', pid: 'p1' })).toEqual({ p2: HIDDEN_DRAWING });
-    expect(subs({ kind: 'tv' })).toEqual({ p2: HIDDEN_DRAWING });
-    expect(subs({ kind: 'phone', pid: 'p2' })).toEqual({ p2: 'data:image/jpeg;base64,SECRET' });
+    g = apply(g, dispatch(g, 'p1', { type: 'sketch_live', drawing: snap }, ctx()));
+    expect(dispatch(g, 'p3', { type: 'sketch_live', drawing: snap }, ctx()).error).toBeTruthy();   // a bystander has no pad
+    expect(dispatch(g, HOST, { type: 'sketch_live', drawing: snap }, ctx()).error).toBeTruthy();
+    expect(dispatch(g, 'p1', { type: 'sketch_live', drawing: `data:image/jpeg;base64,${'A'.repeat(DO.MAX_DRAW_LIVE)}` }, ctx()).error).toBeTruthy();
+    expect(dispatch(g, 'p1', { type: 'sketch_live', drawing: 'data:text/html;base64,AAAA' }, ctx()).error).toBeTruthy();
+    g = apply(g, perform(g, 'p2', { type: 'sketch', drawing: 'data:image/jpeg;base64,HANDEDIN' }, ctx()));
+    expect(dispatch(g, 'p2', { type: 'sketch_live', drawing: snap }, ctx()).error).toBeTruthy();   // handed in: no more snapshots
+    const view = (v: Parameters<typeof projectGame>[1]) => projectGame(g, v).minigame as DO.DrawOff;
+    for (const v of [{ kind: 'tv' }, { kind: 'host' }] as const) {
+      expect(view(v).live).toEqual({ p1: snap });
+      expect(view(v).submissions).toEqual({ p2: 'data:image/jpeg;base64,HANDEDIN' });
+    }
+    expect(view({ kind: 'phone', pid: 'p1' }).live).toBeUndefined();
+    expect(view({ kind: 'phone', pid: 'p1' }).submissions).toEqual({ p2: HIDDEN_DRAWING });
+    expect(view({ kind: 'phone', pid: 'p3' }).live).toBeUndefined();
+    expect(view({ kind: 'phone', pid: 'p2' }).submissions).toEqual({ p2: 'data:image/jpeg;base64,HANDEDIN' });
+    g = step(g, mgOf(g).drawingEndTime! + DO.DRAW_GRACE_MS);       // time is up: to the critic
+    expect(mgOf(g).phase).toBe('judging');
+    expect(mgOf(g).live ?? null).toBeNull();
   });
 
   it("the drawing clock: time's up moves it to judging even if someone didn't draw", () => {

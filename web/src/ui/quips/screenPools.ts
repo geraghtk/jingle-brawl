@@ -51,29 +51,6 @@ export const SCREEN_LINES = {
     "Quiet hand, big bid.",
   ],
 
-  // the seal button, 15 px bold, full width at 360 px less the lock icon the app adds: max 24
-  bidSeal: [
-    "Seal it, no takebacks",
-    "Seal my bid",
-    "Lock it in",
-    "Seal the envelope",
-    "Into the envelope",
-    "Seal it, look innocent",
-    "Lock it, act casual",
-    "Seal it, straight face",
-    "Seal it with a wink",
-    "Send it in sealed",
-    "Seal it, no peeking",
-    "Seal it. Sweat later.",
-    "That's my number",
-    "Seal it before I wobble",
-    "Lock it, look away",
-    "Seal it and whistle",
-    "Lock it in the vault",
-    "Done. Seal it.",
-    "Seal it, then deny it",
-  ],
-
   // under "Locked at N." once a bid is sealed, 20 px display type: max 22
   bidLocked: [
     "Don't flinch.",

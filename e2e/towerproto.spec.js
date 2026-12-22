@@ -39,11 +39,8 @@ test('Elf Tower Wars: the Game Lab starts it, the pad moves the elf on the share
     const s0 = (await arena(r.roomCode)).state;
     expect(s0.teams.map((t) => t.members.length)).toEqual([2, 2]);
     for (const t of ['A', 'B']) await expect(tv.getByTestId(`tp-presents-${t}`)).toContainText('10');
-    for (const s of s0.field.shooters) await expect(tv.getByTestId(`tp-elf-${s.id}`).locator('.f6-avatar')).toBeVisible();   // (the elf's own box is a point on its post: its face is what shows)
-    await expect(tv.getByTestId('tp-post-0-0')).toBeVisible();
-    await expect(tv.getByTestId('tp-incoming-A')).toContainText('nothing extra');
-    // the field is the village: the painted map fills the field, the teams are the red and green elves, and a tower
-    // with an elf in it carries that elf's launcher while the others stand bare.
+    for (const s of s0.field.shooters) await expect(tv.getByTestId('tp-elf-' + s.id).locator('img')).toBeVisible();
+    await expect(tv.locator('.vl-tower')).toHaveCount(0);
     // The play area (the field) is whole on the screen; the map is painted a fifth further on every side, so it
     // covers the stage whatever its shape (no bars), and what is over is cut off, not scrolled to
     await expect.poll(() => tv.locator('.vl-map').evaluate((im) => im.naturalWidth)).toBe(2688);
@@ -58,10 +55,6 @@ test('Elf Tower Wars: the Game Lab starts it, the pad moves the elf on the share
     expect(await tv.locator('.tp-fieldwrap').evaluate((el) => getComputedStyle(el).overflow)).toBe('hidden');
     await expect(tv.getByTestId('tp-team-A')).toContainText('Red elves');
     await expect(tv.getByTestId('tp-team-B')).toContainText('Green elves');
-    const first = s0.field.shooters[0];
-    await expect(tv.getByTestId(`tp-post-${first.side}-${first.post}`).locator('img')).toHaveAttribute('src', /tower-snowball\.webp$/);
-    await expect(tv.locator('.vl-tower.manned')).toHaveCount(s0.field.shooters.length);
-    await expect(tv.locator('.vl-tower:not(.manned) img[src$="/tower.webp"]')).toHaveCount(16 - s0.field.shooters.length);
     // toys march in their team's colours
     await expect(tv.locator('.vl-toy img[src*="-red.webp"]').first()).toBeVisible({ timeout: 15000 });
     await expect(tv.locator('.vl-toy img[src*="-green.webp"]').first()).toBeVisible();
@@ -71,42 +64,28 @@ test('Elf Tower Wars: the Game Lab starts it, the pad moves the elf on the share
     expect(field.x + field.width).toBeLessThanOrEqual(box.x + box.width + 1);
     expect(field.y + field.height).toBeLessThanOrEqual(box.y + box.height + 1);
 
-    // the phone: my team by its name, the pad of nine buttons in five groups, my purse, my launcher and level, and one line
     const alice = pages.Alice, me = p.Alice.id;
-    const myTeam = s0.teams.find((t) => t.members.includes(me)).teamId;
-    await expect(alice.getByTestId('tp-card')).toBeVisible();
-    await expect(alice.getByTestId('tp-phone-clock')).toHaveCount(0);   // (nor on a phone)
-    await expect(alice.getByTestId('tp-my-team')).toHaveText(myTeam === 'A' ? 'Red elves' : 'Green elves');
-    await expect(alice.getByTestId('tp-word')).toHaveText('Watch the shared screen');
-    for (const b of ['tp-hop-left', 'tp-hop-right', 'tp-weapon-snowball', 'tp-weapon-cannon', 'tp-weapon-frost', 'tp-big', 'tp-send-swarm', 'tp-send-brute', 'tp-level']) {
-      await expect(alice.getByTestId(b)).toBeVisible();
-      expect((await alice.getByTestId(b).boundingBox()).height).toBeGreaterThanOrEqual(56);
+    const elf = tv.getByTestId('tp-elf-' + me);
+    await expect(alice.getByRole('button',{name:'Polar bear'})).toBeVisible();
+    await shot(alice, 'characters');
+    await alice.getByRole('button',{name:'Polar bear'}).click();
+    await expect(elf).toHaveAttribute('data-character','polar_bear');
+    const before = await elf.getAttribute('data-pos');
+    await alice.getByTestId('tp-road').click();
+    await expect(elf).not.toHaveAttribute('data-pos',before);
+    if (process.env.TOWER_SHOTS) {
+      for (const n of [1, 2, 3]) {
+        await shot(tv, 'run-' + n);
+        await tv.waitForTimeout(160);
+      }
     }
-    await expect(alice.locator('.tp-group > i')).toHaveText(['Move', 'Launcher', 'Big hit', 'Send toys', 'Upgrade']);
-    await expect(alice.getByTestId('tp-weapon-snowball')).toHaveAttribute('aria-pressed', 'true');   // (the one in hand is marked, and cannot be pressed)
-    await expect(alice.getByTestId('tp-hop-left')).toContainText('Hop back');
-    await expect(alice.getByTestId('tp-hop-right')).toContainText('Hop forward');
-    await expect(alice.getByTestId('tp-my-weapon')).toHaveText('Snowball');
-    await expect(alice.getByTestId('tp-my-level')).toHaveText('Level 1');
-    await expect(alice.getByTestId('tp-level')).toBeDisabled();                       // 4 coins: a level costs 10
-    await expect(alice.getByTestId('tp-send-brute')).toBeDisabled();
-
-    // Hop: the elf stands on another post on the shared screen
-    const elf = tv.getByTestId(`tp-elf-${me}`);
-    const was = await elf.getAttribute('data-post');
-    await expect(elf).toHaveAttribute('data-weapon', 'snowball');
-    const right = alice.getByTestId('tp-hop-right');
-    await tap(alice, (await right.isEnabled()) ? 'tp-hop-right' : 'tp-hop-left');
-    await expect(elf).not.toHaveAttribute('data-post', was);
-    expect((await arena(r.roomCode)).state.field.shooters.find((s) => s.id === me).post).not.toBe(Number(was));
-    // a launcher's own button: that launcher, on the shared screen and on the phone
-    await tap(alice, 'tp-weapon-cannon');
-    await expect(elf).toHaveAttribute('data-weapon', 'cannon');
-    await expect(tv.locator('.vl-tower.manned[data-weapon="cannon"] img')).toHaveAttribute('src', /tower-cannon\.webp$/);
-    await expect(alice.getByTestId('tp-my-weapon')).toHaveText('Cannon');
+    await alice.getByTestId('tp-weapon-cannon').click();
+    await expect(elf).toHaveAttribute('data-weapon','cannon');
+    await alice.reload();
+    await expect(alice.getByRole('button',{name:/Polar bear.*Choose character/})).toBeVisible();
     await expect(alice.getByTestId('tp-weapon-cannon')).toHaveAttribute('aria-pressed', 'true');
-    await expect(alice.getByTestId('tp-weapon-snowball')).toBeEnabled();
-    // the nine buttons fit a small phone whole: each a full thumb tall, none off the bottom
+    const myTeam = s0.teams.find((t) => t.members.includes(me)).teamId;
+    await shot(tv, 'village');
     await shot(alice, 'pad');
     for (const [width, height] of [[360, 640], [320, 568]]) {
       await alice.setViewportSize({ width, height });

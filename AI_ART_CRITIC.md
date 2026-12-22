@@ -57,7 +57,7 @@ every reply (`parseCritique`, `noDashes`, the length caps, a score clamped to 0 
   server asks the provider once (`POST /api/critic-check`, limited per address) and keeps nothing. The line under the
   field says accepted or refused. A refused key does not go into a game: fix it, or clear the field and judge the
   drawings yourself. If the check cannot be made (the provider is down), the game can still be created.
-- For the game it goes from the host's screen to the room server **once**, over the host's own connection.
+- For the game it goes from the host's screen to the room server over the host's own connection. The console holds it in that page's memory (never in storage) and gives it again when the room says it has none: after a restart, or after an idle room was put away. A console that was closed or reloaded has nothing to give: the lobby then says AI Art Critic has no key.
 - The server keeps it **in memory only**, for that room: never in the game, the database
   (`rooms.db`), the event log, or any screen's view. The host console shows only "Ready".
 - The room checks it again with the provider; a refused key is reported without the key in the message

@@ -192,7 +192,10 @@ export function botMove(game: Game, id: PlayerId, ctx: { now: number; rng: Rng }
       const plan = arenaAct(game, id, { action: can[Math.floor(ctx.rng() * can.length)] }, ctx);
       return plan.error ? null : plan;
     }
-    if (ctx.rng() >= (PACE[a.gameId] ?? 0.2) * quick(pace)) return null;
+    // A runner keeps moving and throwing between taps. Let its reaction rate fall further
+    // at a slow table, where each person only changes destination a handful of times.
+    const reaction = asPeople && a.gameId === 'elf_tower_wars' ? Math.max(0.08, 1.65 * pace) : quick(pace);
+    if (ctx.rng() >= (PACE[a.gameId] ?? 0.2) * reaction) return null;
     // (how often it presses the wrong thing is the game's own: its offers() hears how well the bot chooses)
     const can = arenaOffers(game, id, ctx.now, ctx.rng, choice);
     if (!can.length || ctx.rng() < dither(choice)) return null;

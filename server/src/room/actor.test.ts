@@ -269,7 +269,7 @@ describe('the Misfit Lottery moves itself on', () => {
     const t = setup(3);
     lottery(t);
     t.clock.advance(1000);
-    t.room.debugWrite({ currentTurn: null, 'gifts/g3/ownerId': t.pids[0] });
+    t.room.debugWrite({ currentTurn: null, 'gifts/g3/ownerId': t.pids[0], intro: null });   // (the opening word was over long ago)
     const before = t.room.state.version;
     t.clock.advance(60_000);
     expect(t.room.state.version).toBe(before);                             // no step spinning on a state it can't change

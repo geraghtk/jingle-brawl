@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DRAW, followThrough, heavyPose, keySpeed, reachAt, windUp } from './fx';
+import { DRAW, followThrough, heavyPose, keySpeed, reachAt, windUp, shownMark } from './fx';
 
 describe('Knockout: a haymaker\'s wind-up is a show (it is the only tell)', () => {
   const p = { kind: 'heavy' as const, at: 1000, lands: 1720 };
@@ -29,5 +29,14 @@ describe('Knockout: a haymaker\'s wind-up is a show (it is the only tell)', () =
     expect(reachAt(p, p.lands)).toBeCloseTo(1);
     const jab = { kind: 'jab' as const, at: 0, lands: 340 };
     expect(reachAt(jab, 340 * DRAW.jab.hold)).toBeCloseTo(-DRAW.jab.back);  // a jab is as it was
+  });
+});
+
+describe('what has been shown, across rounds', () => {
+  it('a new round counts its events from 1 again: they are all still to show', () => {
+    expect(shownMark(7, 9)).toBe(7);          // the same round: carry on from what was shown
+    expect(shownMark(7, 7)).toBe(7);
+    expect(shownMark(7, 1)).toBe(0);          // a new fight: its first event is new
+    expect(shownMark(-1, 3)).toBe(-1);        // (a screen that has only just opened)
   });
 });

@@ -10,9 +10,9 @@ The game is a `DrawOff` on `game.minigame` (`web/src/core/drawoff.ts`) while the
 |---|---|---|
 | `consent` | Only when the drawing would leave the server (`sentTo`: the critic's id, from `settings.aiCriticBackend`, `criticCompany`; with the operator's endpoint also `sentToName`). Each duellist's phone asks (`consentAsk`): "An AI at <company> will look at your drawing to judge this duel. Your name is not sent."; for OpenRouter, that it passes the drawing to the model's maker; for the operator's endpoint, its name. Draw or I'd rather not (`drawoff_consent` `{ ok }`). No clock runs. A bot has always said yes; a phone that is away is not waited for. The shared screen and the console say "Waiting for <name> to agree"; the host has Start without waiting (`drawoff_go`). | Everyone here has said yes (`drawOffConsent`), or the host's `drawoff_go`; then `prompt_reveal` starts from that moment. A no ends the game at once (below). |
 | `prompt_reveal` | The prompt shows on every screen. | `promptRevealEndTime`, then `startDrawing`. |
-| `drawing` | Both duelists draw and press Submit. | Both drawings are in, or the clock plus `DRAW_GRACE_MS`; then `startJudging`. |
+| `drawing` | Both duelists draw and press Submit. The room watches both drawings grow on the shared screen and the console: each phone sends its pad so far every 1.2 s (`sketch_live`, `drawOffLive`, into `live`), which the projection gives to no phone and which never goes to the critic. | Both drawings are in, or the clock plus `DRAW_GRACE_MS`; then `startJudging`. |
 | `judging` | The room server asks the critic to score each drawing and write a verdict. | The critic answers or fails; then `judged`. |
-| `results` | Scores, descriptions, critiques and the verdict show. | `resultsEndTime`, then `completeDrawOff` returns to the duel. |
+| `results` | Scores, critiques and the verdict show, whole, at the biggest size that fits (`fitBlock`). | With a winner: the host or a duellist presses Continue (`complete_drawoff`), or `resultsEndTime`; then `completeDrawOff` returns to the duel. |
 
 The timers are `hostAuto` steps (`web/src/core/hostauto.ts`). Judging is the one step the room server does itself (`maybeJudge` in `server/src/room/actor.ts`), because it calls the network.
 
@@ -59,7 +59,8 @@ The duel picker offers the game (`web/src/core/duelgame.ts`: `whoPlays` is `duel
 | Prompt reveal | 6 s | `PROMPT_REVEAL_MS` |
 | Drawing | 90 s | `DRAW_OFF_MS` |
 | Late grace | 1.5 s | `DRAW_GRACE_MS` |
-| Results | 15 s | `RESULTS_MS` |
+| Results, no winner (the host picks next) | 15 s | `RESULTS_MS` |
+| Results with a winner | until the host or a duellist presses Continue; 3 min at most | `RESULTS_READ_MS` |
 | Critic timeout | 45 s per call | `TIMEOUT_MS` in `server/src/critic/critic.ts` |
 | Critic calls | 12 per room per 10 minutes (a judging uses 3) | `CRITIC_CALLS_PER_10_MIN` in `server/src/room/actor.ts` |
 | Score | 0 to 100; a reply with no score reads as 50 | `parseCritique` |
@@ -68,7 +69,7 @@ The duel picker offers the game (`web/src/core/duelgame.ts`: `whoPlays` is `duel
 
 ## Design rules
 
-- Keys are held in server memory only. The host's key goes from the host's screen to the room server once. It is never in the game, the database, the event log or any view. The console shows only "Ready". It is forgotten when the game ends, when the host presses Forget, when the room has been idle too long, or when the server restarts. Provider errors are scrubbed of the key before anyone sees them.
+- Keys are held in server memory only. The host's key goes from the host's screen to the room server; the open console holds it in the page's memory and gives it again to a room that has forgotten it (`RoomClient.setCriticKey`), and the lobby says when AI Art Critic has no key (`needsCriticKey`). It is never in the game, the database, the event log or any view. The console shows only "Ready". It is forgotten when the game ends, when the host presses Forget, when the room has been idle too long, or when the server restarts. Provider errors are scrubbed of the key before anyone sees them.
 - No screen talks to an AI provider. Only the room server does.
 - A room cannot set any address. The fixed providers' addresses are in `server/src/critic/providers.ts`; the local critic's (`JB_CRITIC_URL`) and the operator's endpoint (`JB_CRITIC_COMPAT_URL`) come from the server's environment, so a host cannot make the server fetch an arbitrary URL. Requests follow no redirect and read at most `MAX_REPLY_BYTES`.
 - The server can offer a default key for your own parties (`JB_ANTHROPIC_KEY`, `JB_OPENAI_KEY` and the rest, `AI_ART_CRITIC.md`), the local critic, or its own endpoint. `JB_FAKE_CRITIC=1` gives tests a critic with no network (a drawing's score is its length).

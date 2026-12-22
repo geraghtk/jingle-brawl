@@ -19,6 +19,7 @@ import { score, zoneDistance } from '../engines/targets';
 import type { Peg } from '../engines/targets';
 import { headToHead, placeRewards } from '../scoring';
 import type { RingView } from './view';
+import { streakAt } from './flair';
 
 /** The reindeer: two antlers (a far prong and a tall prong each) and its party hat between them; each worth 1
  *  (the full set is the prize: RingConfig.setBonus). */
@@ -262,13 +263,27 @@ export const ringToss: GameDefinition<RingConfig, RingState, RingAction> = {
   projectForHost: (s, now) => publicView(whole(s), now),
 };
 
-/** Nothing about a ring toss is secret: every throw is on the TV. (The recent ones: older rings stay as dots.)
- *  `left` is as of `now`; `reloadAt` lets a screen show a batch coming back without a new view. */
+/** A screen is sent the rings of the last few seconds: one in the air, one that has just landed (its stars, its dust).
+ *  An older ring shows nowhere (a ringer is gone a moment after it lands, a miss fades), so it is not sent. */
+export const RECENT_THROW_MS = 8000;
+const MOST_THROWS = 120;
+
+/** Nothing about a ring toss is secret: every throw is on the TV.
+ *  `left` is as of `now`; `reloadAt` lets a screen show a batch coming back without a new view.
+ *  The rings travel as a map by their number, the recent ones only: a new throw then costs each screen that one ring,
+ *  where the whole list used to be sent again with every throw (24 KB a screen at a full table, up to 13 times a second:
+ *  it was part of why the shared screen stuttered with eight throwing). Each carries its thrower's run of ringers as it
+ *  stood (`run`), and `runs` has everyone's now, since the rings a run is counted from are no longer all sent. */
 function publicView(s: RingState, now: number): RingView {
+  const recent = s.throws.filter((t) => t.at > now - RECENT_THROW_MS).slice(-MOST_THROWS);
   return {
     stage: s.stage, stageEndsAt: s.stageEndsAt, pool: s.pool, scores: s.scores, tiebreakRound: s.tiebreakRound,
     left: Object.fromEntries(s.pool.map((p) => [p, inHand(s, p, now)])), reloadAt: s.reloadAt, got: s.got, sets: s.sets,
     batch: s.cfg.batch, reloadMs: s.cfg.reloadMs, setBonus: s.cfg.setBonus, practiceThrows: s.cfg.practiceThrows, flight: s.cfg.flight, pegs: PEGS,
-    throws: s.throws.slice(-120).map(({ n, pid, at, stage, angle, power, x, z, ms, pegId, points, bonus }) => ({ n, pid, at, stage, angle, power, x, z, ms, pegId, points, ...(bonus ? { bonus } : {}) })),
+    throws: Object.fromEntries(recent.map(({ n, pid, at, stage, angle, power, x, z, ms, pegId, points, bonus }) => {
+      const run = pegId && stage !== 'practice' ? streakAt(s.throws, pid, n) : 0;
+      return [`n${n}`, { n, pid, at, stage, angle, power, x, z, ms, pegId, points, ...(bonus ? { bonus } : {}), ...(run ? { run } : {}) }];
+    })) as unknown as RingView['throws'],
+    runs: Object.fromEntries(s.pool.map((p) => [p, streakAt(s.throws, p)]).filter(([, r]) => r)),
   };
 }

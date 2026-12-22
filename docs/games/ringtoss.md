@@ -31,12 +31,14 @@ A throw is a swipe. The phone sends the swipe's path (`[x, y, t]` in screen heig
 | `web/src/host/RingTossStage.tsx` | The TV: the arena, scores and rings left |
 | `web/src/host/ArenaFull.tsx`, `web/src/ui/arena.css` | A mini-game is full screen on the TV |
 | `web/src/ui/ringtoss/scene.ts` | The picture's maths and timings: `DEER`, `TIP_H`, `toScreen`, ring size by distance, resting heights, `visMs`, `tumble`, `MISS_FADE_MS` |
-| `web/src/ui/ringtoss/Flights.tsx` | Rings in the air, moved every frame outside React |
-| `web/src/ui/ringtoss/effects.tsx` | Snow, bursts and shards |
+| `web/src/ui/ringtoss/effects.tsx` | A ring lying where it landed, a ringer's words (SVG) |
+| `web/src/ui/ringtoss/fx.ts`, `web/src/ui/ringtoss/FxCanvas.tsx` | Everything that moves every frame: the rings in the air (`flightAt`), the snow, a ringer's stars, a miss's dust and shards, a full set's confetti. Laid out as sums and drawn on two canvases (a slow screen's browser cannot restyle hundreds of animated SVG pieces a frame). The scene is five layers, back to front: the hill and what lies behind the reindeer (SVG); a canvas for the far snow and a ring once it is past the reindeer; the reindeer and what lies in front of it (SVG); a canvas for a ring on its way with its trail and shadow, the near snow and the effects; the words (SVG). Only the canvases change every frame. The scene draws from `arenaView.pausedAt` when it is set. |
 | `web/src/ui/ringtoss/colors.ts`, `web/src/ui/ringtoss/SetPips.tsx` | Thrower colours and set pips (the phone uses both too) |
 | `web/public/art/ringtoss/reindeer.webp`, `web/public/art/ringtoss/backdrop.webp` | The art |
 | `tools/art/reindeer.py` | Makes the reindeer (the Blender version `tools/art/reindeer_blender.py` is kept for reference only) |
 | `tools/shots/burst.mjs`, `tools/shots/sheet.py` | Frame bursts and contact sheets, for judging motion |
+
+The view carries the rings of the last `RECENT_THROW_MS` only, as a map by number (`ringView` makes the list), each with its thrower's run of ringers (`run`), and everyone's run now (`runs`): a new throw then costs each screen one ring, not the whole list again. The room's state keeps every throw (the last tiebreak measures them). A phone says nothing of where a miss went (`phoneWord` in `flair.ts`): the shared screen shows it.
 
 ## State and view
 

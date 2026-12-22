@@ -8,67 +8,25 @@ import { LEVELS, matchupTable, PACKS, pass, SETUPS, WAVES } from './towerproto-m
 import type { Setup } from './towerproto-matchups';
 
 const TABLE = `
-Toys against one tower, at a table of 2 a side. Columns: wave 1, 3, 5, 8.
+Toys passing a stationary defender, at a table of 2 a side. Columns: wave 1, 3, 5, 8.
 
 soldier:
-  snowball, level 1                   stops it   stops it   85%        62%
-  snowball, level 2                   stops it   stops it   stops it   93%
-  snowball, level 3                   stops it   stops it   stops it   stops it
-  cannon, level 1                     stops it   68%        51%        37%
-  cannon, level 2                     stops it   stops it   77%        56%
-  cannon, level 3                     stops it   stops it   stops it   75%
-  snowball + Big One, level 1         stops it   stops it   stops it   stops it
-  snowball + Big One, level 2         stops it   stops it   stops it   stops it
-  snowball + Big One, level 3         stops it   stops it   stops it   stops it
-  cannon + Big One, level 1           stops it   stops it   stops it   stops it
-  cannon + Big One, level 2           stops it   stops it   stops it   stops it
-  cannon + Big One, level 3           stops it   stops it   stops it   stops it
-  snowball, frost next door, level 1  stops it   stops it   stops it   89%
-  snowball, frost next door, level 2  stops it   stops it   stops it   stops it
-  snowball, frost next door, level 3  stops it   stops it   stops it   stops it
-  cannon, frost next door, level 1    stops it   98%        74%        54%
-  cannon, frost next door, level 2    stops it   stops it   stops it   80%
-  cannon, frost next door, level 3    stops it   stops it   stops it   stops it
+  snowball                            stops it   stops it   85%        62%
+  cannon                              stops it   68%        51%        37%
+  snowball, frost next door           stops it   stops it   stops it   89%
+  cannon, frost next door             stops it   98%        74%        54%
 
 mice:
-  snowball, level 1                   all 4      2 of 4     1 of 4     1 of 4
-  snowball, level 2                   all 4      all 4      2 of 4     1 of 4
-  snowball, level 3                   all 4      all 4      all 4      2 of 4
-  cannon, level 1                     all 4      3 of 4     3 of 4     69%
-  cannon, level 2                     all 4      all 4      3 of 4     3 of 4
-  cannon, level 3                     all 4      all 4      all 4      3 of 4
-  snowball + Big One, level 1         all 4      3 of 4     2 of 4     2 of 4
-  snowball + Big One, level 2         all 4      all 4      3 of 4     2 of 4
-  snowball + Big One, level 3         all 4      all 4      all 4      3 of 4
-  cannon + Big One, level 1           all 4      all 4      all 4      1 of 4
-  cannon + Big One, level 2           all 4      all 4      all 4      all 4
-  cannon + Big One, level 3           all 4      all 4      all 4      all 4
-  snowball, frost next door, level 1  all 4      3 of 4     2 of 4     1 of 4
-  snowball, frost next door, level 2  all 4      all 4      3 of 4     2 of 4
-  snowball, frost next door, level 3  all 4      all 4      all 4      3 of 4
-  cannon, frost next door, level 1    all 4      all 4      all 4      3 of 4
-  cannon, frost next door, level 2    all 4      all 4      all 4      all 4
-  cannon, frost next door, level 3    all 4      all 4      all 4      all 4
+  snowball                            all 4      2 of 4     1 of 4     1 of 4
+  cannon                              all 4      3 of 4     3 of 4     69%
+  snowball, frost next door           all 4      3 of 4     2 of 4     1 of 4
+  cannon, frost next door             all 4      all 4      all 4      3 of 4
 
 bear:
-  snowball, level 1                   84%        56%        42%        30%
-  snowball, level 2                   stops it   84%        63%        46%
-  snowball, level 3                   stops it   stops it   84%        61%
-  cannon, level 1                     50%        33%        25%        18%
-  cannon, level 2                     75%        50%        38%        27%
-  cannon, level 3                     stops it   67%        50%        37%
-  snowball + Big One, level 1         stops it   96%        72%        52%
-  snowball + Big One, level 2         stops it   stops it   stops it   89%
-  snowball + Big One, level 3         stops it   stops it   stops it   stops it
-  cannon + Big One, level 1           stops it   73%        55%        40%
-  cannon + Big One, level 2           stops it   stops it   98%        71%
-  cannon + Big One, level 3           stops it   stops it   stops it   stops it
-  snowball, frost next door, level 1  stops it   81%        61%        44%
-  snowball, frost next door, level 2  stops it   stops it   91%        66%
-  snowball, frost next door, level 3  stops it   stops it   stops it   88%
-  cannon, frost next door, level 1    73%        48%        36%        26%
-  cannon, frost next door, level 2    stops it   73%        55%        40%
-  cannon, frost next door, level 3    stops it   97%        73%        53%
+  snowball                            84%        56%        42%        30%
+  cannon                              50%        33%        25%        18%
+  snowball, frost next door           stops it   81%        61%        44%
+  cannon, frost next door             73%        48%        36%        26%
 `;
 
 const packs = Object.keys(PACKS), setups = Object.entries(SETUPS);

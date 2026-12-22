@@ -12,19 +12,13 @@ describe('Elf Tower Wars played by bots', () => {
       expect(g.waves).toBeGreaterThan(3);
       expect(g.presents.every((n) => n >= 0 && n <= 10)).toBe(true);
       expect(['a tree emptied', 'the bell', 'sudden death', 'called off']).toContain(endingOf(g.reason));
-      expect(g.levels[0] + g.levels[1]).toBeGreaterThan(0);            // the hands do spend their coins
+      expect(g.dealt.snowball).toBeGreaterThan(0);
     }
   });
   it('the same seed plays the same game', () => {
     expect(protoGame([2, 2], 5)).toEqual(protoGame([2, 2], 5));
   });
-  it('a team that only buys toys and one that only levels up both play to an end', () => {
-    const g = protoGame([2, 2], 3, { lean: ['send', 'level'] });
-    expect(g.ended).toBe(true);
-    expect(g.levels[0]).toBe(0);
-    expect(g.sends[1]).toBe(0);
-    expect(g.sends[0]).toBeGreaterThan(0);
-  });
+
 });
 
 it('the report has a row for each team size', () => {

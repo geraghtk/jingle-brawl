@@ -4,6 +4,25 @@ What was built and decided, newest first. This is the only place the project's h
 docs describe the code as it is. Dates are when the work was done; "Kevin" is the owner and his calls are
 marked as such. The product was renamed YuleDuel on 2026-11-23 (the repo folder is still `jingle-brawl`).
 
+## 2026-12-22
+
+- The shared screen's line while a gift is being named now tells the opener what to do: "Ann, type what it is on
+  your device. The sooner it has a name, the sooner someone tries to take it."
+
+## 2026-12-21
+
+- Elf Tower Wars gives each teammate a distinct roaming character, tap-to-run movement, automatic waves and three projectile choices.
+
+- From Kevin's party the evening before: AI Art Critic's key was gone by the time the game started (it lives in the server's memory, and the server had restarted since Setup). The open console now gives the key again when the room says it has none, and the lobby says when AI Art Critic has no key.
+- The critic's review was cut off on the shared screen and left after 15 seconds. It is now set whole, at the biggest size that fits beside the two drawings, and stays until the host or a duellist presses Continue (3 minutes at most). The critic is asked for 30 words on a drawing and 60 for the verdict.
+- Reindeer Ring Toss ran slowly on his TV with eight throwers. With eight throwers the scene's SVG held over two hundred separately animated pieces (snow, stars, shards, confetti), restyled and repainted every frame. They are now sums (`ui/ringtoss/fx.ts`) drawn on one canvas over the scene (Kevin: rebuild the effects layer). Measured with graphics acceleration and the CPU slowed twelve times: 18 frames a second with quarter-second hitches before, the browser's cap of 31 after; main-thread work down by about 45% at six times.
+- AI Art Critic's drawings grow on the shared screen as they are drawn (Kevin: live for the room, more fun that way).
+- Second list from the same party (Kevin). Nutcracker Knockout went quiet in round 2: each round numbers its events from 1 and the stage kept the first round's count (`ui/useHeard.ts`, and the same for the hit effects in `ui/robots/scene3d.ts`). A phone's controls no longer move while a game is on (the word line and Mecha Santa's "coming up" slot are a fixed height). Ring Toss phones no longer say where a miss went. The bid button says what it sends ("Confirm: bid 3", "Confirm: pass"), pulses once something is picked, and nothing looks picked before it is. The voting on games is gone (guests found it confusing); the host still changes the game list before the start. Plain errors on the shared screen put right ("1 chips", "0 gift", "min bid", "defended for free" under a challenger who lost).
+- More from the second list (Kevin's calls). The loser of a duel who already holds a gift chooses which to keep, their own or the winner's old one (it used to be their own that went to the Misfit pile, with no say); left alone for 25 seconds they keep their own. Before Ready, a phone says its team and its job; practice has a gold band and frame. Mecha Santa: a colour per job, lit on the shared screen while that job is wanted (his pick over phone prompts, an easier course or auto-walking). A demonstration plays beside the instructions on the shared screen, slowed and stopped under captions (Knockout and Mecha Santa so far; he asked for every phone game). Ring Toss screens are sent only the new ring on each throw.
+- The Party Score through a game (Kevin): an opening word on the shared screen when the game starts, until the host presses Continue; the standings between turns whenever a score has changed, with who climbed and who fell; the leader marked on their seat in the rail.
+- The rest of the second list. Every mini-game on the runtime has a demonstration beside its instructions, each staged (Kevin asked for the five that had been left to the game's own simulated hand to be written like Knockout's): a moment to learn, held under a caption that says what just happened. The older party games (Whack-an-Elf, Sketch-Off, AI Art Critic) have none. Ring Toss's flying rings are on the canvas too, in five layers so the far snow and a long throw pass behind the reindeer, and a throw sends only itself to the screens. The shared screen explains a Reprisal, a Gambit and a gift going to the Misfit pile in a line (Kevin's picks). Three new sounds (the standings, a new leader, a Misfit). The film's caption reads "Now, let's see a few of them in action."
+- A duellist's corner says what they have in the pot only when they have something in it; the Misfit auction's line names who cannot bid; the team pill on a phone is bigger. Two sound moments wait for Kevin's pick (the loser's line on a verdict, the choice of which gift to keep).
+
 ## 2026-12-20
 
 - A screen that was between connections when its room was deleted or expired is told so when it comes back, not "no such room" (the cause of the room-deletion browser test failing now and then).

@@ -1,7 +1,7 @@
-// The invitation to a game made ahead (core/invite.ts): the catalogue, the guests' tags and the poll, and the host
+// The invitation to a game made ahead (core/invite.ts): the catalogue, what the invitation shows, and the host
 // changing the games before the start.
 import { describe, expect, it } from 'vitest';
-import { catalogue, hideOnInvite, inviteView, like, likesOf, MAX_LIKES, pollOf, roomKey, setGames } from './invite';
+import { catalogue, hideOnInvite, inviteView, roomKey, setGames } from './invite';
 import { parseIntent } from './intents';
 import { projectGame } from './projection';
 import { config } from './settings';
@@ -54,53 +54,29 @@ describe('the catalogue', () => {
   });
 });
 
-describe('tags and the poll', () => {
-  it('a seated guest tags and untags; the poll counts guests, not taps', () => {
-    let g = lobby();
-    g = apply(g, like(g, 'p1', 'whack_elf', true));
-    g = apply(g, like(g, 'p1', 'whack_elf', true));               // (twice is once)
-    g = apply(g, like(g, 'p2', 'whack_elf', true));
-    g = apply(g, like(g, 'p2', roomKey('Thumb War'), true));
-    expect(pollOf(g)).toEqual({ whack_elf: 2, [roomKey('Thumb War')]: 1 });
-    g = apply(g, like(g, 'p1', 'whack_elf', false));
-    expect(pollOf(g)).toEqual({ whack_elf: 1, [roomKey('Thumb War')]: 1 });
-    expect(likesOf(g, 'p1')).toEqual([]);
-  });
-  it('only a seated guest, only in the lobby, only a game on the invitation, and only so many', () => {
-    let g = lobby();
-    expect(like(g, 'stranger', 'whack_elf', true).error).toBeTruthy();
-    expect(like(g, 'p1', 'no_such_game', true).error).toBeTruthy();
-    expect(like({ ...g, phase: 'main' }, 'p1', 'whack_elf', true).error).toBeTruthy();
-    const some = keys(g).slice(0, MAX_LIKES + 1);
-    for (const k of some.slice(0, MAX_LIKES)) g = apply(g, like(g, 'p1', k, true));
-    expect(like(g, 'p1', some[MAX_LIKES], true).error).toMatch(/up to/);
-    const hidden = apply(lobby(), hideOnInvite(lobby(), 'whack_elf', true));
-    expect(like(hidden, 'p1', 'whack_elf', true).error).toBeTruthy();
-  });
-  it('a guest who left is not counted', () => {
-    let g = lobby();
-    g = apply(g, like(g, 'p1', 'whack_elf', true));
-    expect(pollOf({ ...g, players: { p2: g.players!.p2 } })).toEqual({});
-  });
-  it('every screen gets the counts; only the host sees who, and a phone keeps its own tags', () => {
-    let g = lobby();
-    g = apply(g, like(g, 'p1', 'whack_elf', true));
-    g = apply(g, like(g, 'p2', 'mecha_santa', true));
-    const phone = projectGame(g, { kind: 'phone', pid: 'p1' }, NOW), tv = projectGame(g, { kind: 'tv' }, NOW), host = projectGame(g, { kind: 'host' }, NOW);
-    expect(phone.poll).toEqual({ whack_elf: 1, mecha_santa: 1 });
-    expect(phone.likes).toEqual({ p1: ['whack_elf'] });
-    expect(tv.likes).toBeUndefined();
-    expect(tv.poll).toEqual(phone.poll);
-    expect(Object.keys(host.likes!)).toEqual(['p1', 'p2']);
-  });
-  it('before a guest has a seat they are shown the games and the counts, and nothing about who', () => {
-    let g = lobby();
-    g = apply(g, like(g, 'p1', 'whack_elf', true));
+describe('the invitation', () => {
+  it('before a guest has a seat they are shown the games that are in, and nothing they could vote on', () => {
+    const g = lobby();
     const v = inviteView(g);
     expect(v.guests).toBe(3);
-    expect(v.games.find((x) => x.key === 'whack_elf')).toMatchObject({ label: 'Whack-an-Elf', likes: 1 });
-    expect(JSON.stringify(v)).not.toMatch(/"p1"|P1/);
-    expect(v.games.some((x) => 'on' in x)).toBe(false);          // (not which games the host has ticked)
+    expect(v.games.map((x) => x.key).sort()).toEqual(['mecha_santa', roomKey('My Game'), roomKey('Thumb War'), 'whack_elf'].sort());
+    expect(v.games.find((x) => x.key === 'whack_elf')).toMatchObject({ label: 'Whack-an-Elf', kind: 'app' });
+    expect(v.games.some((x) => 'likes' in x || 'on' in x)).toBe(false);
+  });
+  it('a game the host took off the invitation is not on it, though it is still in the game', () => {
+    let g = lobby();
+    g = apply(g, hideOnInvite(g, 'whack_elf', true));
+    expect(inviteView(g).games.map((x) => x.key)).not.toContain('whack_elf');
+    expect(config(g.settings).duelAppGames).toContain('whack_elf');
+  });
+  it('the voting is gone: no tag is taken from a guest, and no screen is sent a count', () => {
+    const g = lobby();
+    expect(parseIntent({ type: 'like', game: 'whack_elf', on: true })).toHaveProperty('error');
+    for (const v of [{ kind: 'host' }, { kind: 'tv' }, { kind: 'phone', pid: 'p1' }] as const) {
+      const seen = projectGame(g, v) as unknown as Record<string, unknown>;
+      expect(seen.poll).toBeUndefined();
+      expect(seen.likes).toBeUndefined();
+    }
   });
 });
 
@@ -121,15 +97,12 @@ describe('the host changes the games', () => {
     expect(config(g.settings).duelAppsGiven).toBe(true);
     expect(setGames(lobby(3, { duelPick: 'defender' }), [], []).error).toMatch(/at least one/);
   });
-  it('the buttons: a guest tags, only the host sets the games or hides one; the wire takes lists, empty too', () => {
+  it('the buttons: only the host sets the games or hides one; the wire takes lists, empty too', () => {
     const g = lobby();
-    expect(isOffered(g, 'p1', { type: 'like', game: 'whack_elf', on: true }, NOW)).toBe(true);
-    expect(isOffered(g, HOST, { type: 'like', game: 'whack_elf', on: true }, NOW)).toBe(false);
     expect(isOffered(g, 'p1', { type: 'set_games', apps: [], room: [] }, NOW)).toBe(false);
+    expect(isOffered(g, 'p1', { type: 'invite_hide', game: 'whack_elf', off: true }, NOW)).toBe(false);
     expect(apply(g, perform(g, HOST, { type: 'set_games', apps: ['whack_elf'], room: [] }, ctx())).settings!.duelGames).toBe('');
     expect(parseIntent({ type: 'set_games', apps: [], room: ['Thumb War'] })).toHaveProperty('type');
     expect(parseIntent({ type: 'set_games', apps: [7], room: [] })).toHaveProperty('error');
-    expect(parseIntent({ type: 'like', game: 'whack_elf', on: true })).toHaveProperty('type');
-    expect(parseIntent({ type: 'like', game: 'whack_elf' })).toHaveProperty('error');
   });
 });

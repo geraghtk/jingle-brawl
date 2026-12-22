@@ -27,7 +27,7 @@ Look at this drawing. It may be a quick sketch on a phone.
 
 1. Describe in detail what you see: shapes, objects, figures, colors, composition. What does the drawing depict?
 2. The intended subject was: "${word.slice(0, 200)}". Rate how well the drawing matches this from 0-100.
-3. Give a one-sentence critique. Be funny, and feel free to mock the drawing, especially if it looks like something a young child would create. Tease the drawing, never the person.
+3. Give a one-sentence critique of at most 30 words. Be funny, and feel free to mock the drawing, especially if it looks like something a young child would create. Tease the drawing, never the person.
 
 Do not use em dashes; use commas, colons or full stops instead.
 
@@ -39,7 +39,7 @@ CRITIQUE: [one sentence]`;
 const verdictPrompt = (word: string, winner: string, entries: { name: string; rating: number; description: string }[]) =>
   `You are a famous art critic and humorist judging a two-person drawing duel at a white elephant gift exchange. The prompt was "${word.slice(0, 200)}".
 ${entries.map((e) => `${e.name} (score ${e.rating}/100): ${e.description.slice(0, 400)}`).join('\n')}
-The winner is ${winner}. In at most three sentences, build a little tension, announce ${winner} as the winner with dramatic flair, and say why they won.
+The winner is ${winner}. In at most three sentences and 60 words, build a little tension, announce ${winner} as the winner with dramatic flair, and say why they won.
 Be funny and tease both drawings, never the people. Do not use em dashes.`;
 
 /** No em dashes in anything players see (models use them anyway). */

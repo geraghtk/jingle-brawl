@@ -1,6 +1,6 @@
 // Ring Toss's show: runs of ringers, the leader, the last seconds, the one target a set still needs.
 import { describe, expect, it } from 'vitest';
-import { callOf, CALL_HOLD_MS, finalCount, lastNeeded, leaderOf, streakAt, streakCall, streakPitch } from './flair';
+import { callOf, CALL_HOLD_MS, finalCount, lastNeeded, leaderOf, streakAt, streakCall, streakPitch, phoneWord, WATCH_WORD } from './flair';
 import { PEGS } from './ringtoss';
 
 const t = (n: number, pid: string, pegId: string | null, stage = 'throwing') => ({ n, pid, stage, pegId });
@@ -64,5 +64,24 @@ describe('Ring Toss: one call-out at a time on the TV', () => {
   it('a run is called over an older full set, and a newer full set over a run', () => {
     expect(callOf([{ n: 1, at: 1000, weight: 2 }, { n: 2, at: 2500, weight: 1 }], 2600)).toBe(2);
     expect(callOf([{ n: 1, at: 1000, weight: 1 }, { n: 2, at: 1100, weight: 2 }], 1200)).toBe(2);
+  });
+});
+
+describe("what a thrower's phone says", () => {
+  const ring = (o: Partial<{ stage: string; pegId: string | null; points: number; bonus: number }> = {}) => ({ stage: 'throwing', pegId: 'left-outer', points: 1, ...o });
+  it('a miss says nothing of where it went, and a ring in the air nothing either: eyes on the shared screen', () => {
+    expect(phoneWord({ stage: 'throwing', last: ring({ pegId: null, points: 0 }), landed: true })).toBe(WATCH_WORD);
+    expect(phoneWord({ stage: 'throwing', last: ring(), landed: false })).toBe(WATCH_WORD);
+    expect(phoneWord({ stage: 'throwing', last: ring({ pegId: null }), landed: true })).not.toMatch(/Missed|long|short|left|right/);
+  });
+  it('a ringer, a run and a full set are still said', () => {
+    expect(phoneWord({ stage: 'throwing', last: ring(), landed: true })).toBe('Ringer! +1');
+    expect(phoneWord({ stage: 'throwing', last: ring(), landed: true, run: 4 })).toBe('Ringer! +1 · 4 in a row!');
+    expect(phoneWord({ stage: 'throwing', last: ring({ bonus: 5 }), landed: true })).toBe('Full set! +6');
+    expect(phoneWord({ stage: 'practice', last: ring({ stage: 'practice', points: 0 }), landed: true, pegPoints: 1 })).toBe('Ringer! (1 in a scored round)');
+  });
+  it('before the first ring it says how to throw', () => {
+    expect(phoneWord({ stage: 'throwing', landed: false })).toBe('Flick up to throw!');
+    expect(phoneWord({ stage: 'practice', landed: false })).toContain('flick up anywhere');
   });
 });

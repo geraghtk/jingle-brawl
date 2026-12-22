@@ -10,6 +10,7 @@ import { buzz } from '../ui/sound';
 import { ASK_BUZZ } from './AskBar';
 import { Glyphs, Icon } from '../ui/icons';
 import { screenLine } from '../ui/quips/pick';
+import { confirmBidLabel } from '../core/labels';
 
 export function BidPanel() {
   const { game, me, player, cfg, send } = usePlayer();
@@ -20,9 +21,14 @@ export function BidPanel() {
   useEffect(() => { if (!locked) buzz(ASK_BUZZ); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   // (the bidding has opened on this device: one buzz, and the title pops in)
   const max = Math.min(player.chips, cfg.maxBid);
-  const [bid, setBid] = useState(locked?.amount ?? 0);
-  const amount = Math.min(bid, max);
+  // nothing is picked until the player picks it: an amount, or Pass. (Pass used to look chosen from the start, and a
+  // tap on it looked like the end of the matter: people did not see there was a button still to press.)
+  const [bid, setBid] = useState<number | null>(locked?.amount ?? null);
+  const picked = bid != null;
+  const amount = Math.min(bid ?? 0, max);
   const sealed = !!locked && !editing;
+  // picked, and not yet sent: the button says what it will send, and asks to be pressed
+  const toConfirm = picked && !sealed;
 
   const gift = giftOnTable(game, t);
   const giftName = gift.name;
@@ -61,16 +67,17 @@ export function BidPanel() {
           onChange={(e) => setBid(parseInt(e.target.value))} />
         <div className="bid-quick-buttons" id="bid-quick-buttons">
           {Array.from({ length: max + 1 }, (_, i) => (
-            <button key={i} data-testid={`bid-${i}`} className={amount === i ? 'selected' : ''} disabled={sealed} onClick={() => setBid(i)}>
+            <button key={i} data-testid={`bid-${i}`} className={picked && amount === i ? 'selected' : ''} disabled={sealed} onClick={() => setBid(i)}>
               {i === 0 ? 'Pass' : i}
             </button>
           ))}
         </div>
       </div>
 
-      <button className="btn btn-primary seal-btn" id="submit-bid-btn" data-testid="seal-bid" disabled={sealed} onClick={seal}>
-        <Glyphs>{sealed ? '✅ Bid Submitted' : `${screenLine('bidSeal', game)} 🔒`}</Glyphs>
+      <button className={`btn btn-primary seal-btn${toConfirm ? ' mo-ask' : ''}`} id="submit-bid-btn" data-testid="seal-bid" disabled={sealed || !picked} onClick={seal}>
+        <Glyphs>{sealed ? '✅ Bid Submitted' : confirmBidLabel(picked ? amount : null)}</Glyphs>
       </button>
+      {!sealed && <div className={`bid-unsent${toConfirm ? ' on' : ''}`} data-testid="bid-unsent" role="status">{toConfirm ? 'Not sent yet. Press Confirm.' : ''}</div>}
 
       {sealed && (
         <div className="bid-status submitted" id="bid-status">

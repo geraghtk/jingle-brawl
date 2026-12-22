@@ -17,8 +17,6 @@ export interface ProtoGame {
   map: number;
 }
 
-/** What a team mostly spends its coins on: `send` never levels up, `level` never sends (absent: as offers() says). */
-export type Lean = 'send' | 'level' | undefined;
 export interface ProtoHow {
   /** How long everyone takes to press, in ms (700), or each team's own (team A's, team B's). */
   react?: number; reactBy?: [number, number];
@@ -26,7 +24,7 @@ export interface ProtoHow {
   skill?: number;
   /** The people at the table, instead of `react` and `skill`: a table's name (arena-sim.ts TABLES). */
   people?: 'steady' | 'family' | 'friends' | 'gamers' | 'kids';
-  config?: Record<string, unknown>; lean?: [Lean, Lean];
+  config?: Record<string, unknown>;
 }
 
 /** One game: `sizes` players a side. */
@@ -35,7 +33,6 @@ export function protoGame(sizes: [number, number], seed: number, o: ProtoHow = {
   const g = simGame({
     gameId: GAME_ID, mode: 'captain_teams', players: sizes, seed, config: o.config,
     people: o.people ?? ((_seat, _id, team) => person(team)),
-    choose: o.lean ? (offers, _id, team) => { const lean = o.lean![team ?? 0]; return (offers as { kind: string }[]).filter((x) => !(lean === 'send' && x.kind === 'level') && !(lean === 'level' && x.kind === 'send')); } : undefined,
   });
   const s = g.state as ProtoState, [x, y] = s.field.sides;
   const dealt: Record<string, number> = {};
@@ -53,18 +50,16 @@ export const MATCHES: [string, [number, number]][] = [['2 v 2', [2, 2]], ['3 v 3
 
 export function report(games = 200, config: Record<string, unknown> = {}): string {
   const lines: string[] = ['# Elf Tower Wars: simulated games', '',
-    '| teams (A v B) | A wins | B wins | host decides | median length | ends: tree emptied / bell / sudden death / called off | presents left A / B | sends A / B | levels A / B | hurt by: snowball / cannon / big / melee |', '|---|---|---|---|---|---|---|---|---|---|'];
-  // (the last row: is one way of spending the coins simply the best? Team A never levels up, team B never buys toys)
-  const rows: [string, [number, number], [Lean, Lean] | undefined][] = [...MATCHES.map(([label, sizes]): [string, [number, number], undefined] => [label, sizes, undefined]), ['3 v 3: A only buys toys, B only levels up', [3, 3], ['send', 'level']]];
-  for (const [label, sizes, lean] of rows) {
-    const out = Array.from({ length: games }, (_, i) => protoGame(sizes, i + 1, { config, lean }));
+    '| teams (A v B) | A wins | B wins | host decides | median length | ends: tree emptied / bell / sudden death / called off | presents left A / B | hurt by: snowball / cannon / melee |', '|---|---|---|---|---|---|---|---|'];
+  for (const [label, sizes] of MATCHES) {
+    const out = Array.from({ length: games }, (_, i) => protoGame(sizes, i + 1, { config }));
     const secs = out.map((x) => x.ms / 1000).sort((x, y) => x - y);
     const pct = (k: number) => `${Math.round((k / games) * 100)}%`;
     const avg = (f: (x: ProtoGame) => number) => (out.reduce((s, x) => s + f(x), 0) / games).toFixed(1);
     const how = (w: string) => pct(out.filter((x) => endingOf(x.reason) === w).length);
     const all = out.reduce((s, x) => s + Object.values(x.dealt).reduce((m, n) => m + n, 0), 0) || 1;
     const by = (k: string) => pct((out.reduce((s, x) => s + (x.dealt[k] || 0), 0) / all) * games);
-    lines.push(`| ${label} | ${pct(out.filter((x) => x.winner === 'A').length)} | ${pct(out.filter((x) => x.winner === 'B').length)} | ${pct(out.filter((x) => !x.winner).length)} | ${secs[Math.floor(games / 2)].toFixed(0)} s | ${how('a tree emptied')} / ${how('the bell')} / ${how('sudden death')} / ${how('called off')} | ${avg((x) => x.presents[0])} / ${avg((x) => x.presents[1])} | ${avg((x) => x.sends[0])} / ${avg((x) => x.sends[1])} | ${avg((x) => x.levels[0])} / ${avg((x) => x.levels[1])} | ${by('snowball')} / ${by('cannon')} / ${by('big')} / ${by('melee')} |`);
+    lines.push(`| ${label} | ${pct(out.filter((x) => x.winner === 'A').length)} | ${pct(out.filter((x) => x.winner === 'B').length)} | ${pct(out.filter((x) => !x.winner).length)} | ${secs[Math.floor(games / 2)].toFixed(0)} s | ${how('a tree emptied')} / ${how('the bell')} / ${how('sudden death')} / ${how('called off')} | ${avg((x) => x.presents[0])} / ${avg((x) => x.presents[1])} | ${by('snowball')} / ${by('cannon')} / ${by('melee')} |`);
   }
   lines.push('');
   return lines.join('\n');

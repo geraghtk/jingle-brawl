@@ -40,6 +40,8 @@ export interface PartyCue { id: MomentId; pitch?: number; delay?: number }
 
 /** How long the standings wait, so they do not land on top of the verdict that moved them. */
 export const STANDINGS_DELAY_MS = 1500;
+/** The loser's line on a verdict speaks after the winner's sound, before the standings move. */
+export const LOSER_DELAY_MS = 900;
 /** The least time between two of the same moment (a burst of calls is one call-in, then another). */
 export const THROTTLE_MS: Partial<Record<MomentId, number>> = { 'party.callIn': 700, 'party.join': 400, 'party.bidPlaced': 300 };
 
@@ -137,13 +139,25 @@ function tvCues(was: Seen, cur: Seen): PartyCue[] {
     if (special) add('party.stolen');
     else if (ta?.isMisfitDuel) add('party.lotteryResult');
     else if (!d.announced) add('party.duelWon');
+    // ...and a beat later, the loser's line under it (what it cost them); not when a game's own ending said it all
+    if (!d.announced) add('party.loser', { delay: LOSER_DELAY_MS });
   }
+
+  // the loser of a duel is asked which gift to keep
+  if (tb?.phase === 'keep_choice' && ta?.phase !== 'keep_choice') add('party.keep');
 
   // the standings (not in the lobby, nor once the night is over: the finale has its own)
   if (a.phase !== 'lobby' && b.phase !== 'lobby' && b.phase !== 'ended') {
     const both = (id: PlayerId) => !!a.players?.[id] && !!b.players?.[id];
     if (order(a, both) !== order(b, both)) add('party.standingsMove', { delay: STANDINGS_DELAY_MS });
   }
+  // the board goes up between turns (core/standings.ts): a new leader has a voice of their own
+  if (b.standings?.at && b.standings.at !== a.standings?.at) {
+    const top = (scores: Record<PlayerId, number> | undefined) => { const best = Math.max(0, ...Object.values(scores || {})); return best > 0 ? Object.keys(scores || {}).filter((id) => scores![id] === best).sort().join(',') : ''; };
+    add(top(b.standings.now) && top(b.standings.now) !== top(b.standings.was) ? 'party.leader' : 'party.board');
+  }
+  // a gift lands on the Misfit pile (a Reprisal that claimed a Misfit has already spoken: one voice for one moment)
+  if (!out.some((c) => c.id === 'party.reprisal') && Object.entries(b.gifts || {}).some(([id, g]) => g.ownerId === MISFIT && a.gifts?.[id] && a.gifts[id].ownerId !== MISFIT)) add('party.misfit');
   return out;
 }
 

@@ -1,11 +1,12 @@
-// The invitation to a game made ahead of its party (core/ahead.ts): the games on offer, which of them each guest
-// has said they fancy, and the host changing the game list before the start with that in hand.
+// The invitation to a game made ahead of its party (core/ahead.ts), and the host changing the game list before the start.
 //
 //   the catalogue   every game the table could play: the games on phones and the duels in the room, the host's own
-//                   among them, whether ticked or not (the guests are not told which are). The host can take a game
-//                   off the invitation (`game.inviteOff`). A game played apart offers only what works apart.
-//   the poll        each seated guest tags the games they like (`game.likes`); everyone sees the counts, never who.
-//   the list        nothing changes by itself: the host looks at the poll and sets the games (`setGames`), in the lobby.
+//                   among them, ticked or not. It is the host's to choose from, in the lobby (`setGames`). A game
+//                   played apart offers only what works apart.
+//   the invitation  what somebody with the link is shown before they have a seat: the games that are in, less any
+//                   the host has taken off it (`game.inviteOff`: a surprise stays one).
+//   (Guests used to tag the games they fancied, with the counts on every screen. At a real party it confused more
+//   than it helped, and it went: Kevin, 2026-12-21.)
 import { duelAppInfo, tableGames } from './duelgame';
 import type { DuelApp } from './duelgame';
 import { styleOf } from './classic';
@@ -16,15 +17,15 @@ import { GAMES } from './party';
 import type { PartyType } from './party';
 import { config, roomGameHow, roomNotes } from './settings';
 import { refuse, Tx } from './tx';
-import type { Game, Plan, PlayerId } from './types';
+import type { Game, Plan } from './types';
 
 /** A table of any size (the catalogue lists the team games whoever has joined so far). */
 const ANY_TABLE = 99;
-/** How many games one guest may tag, and how many room duels a game may have. */
-export const MAX_LIKES = 12, MAX_ROOM = 30;
+/** How many room duels a game may have. */
+export const MAX_ROOM = 30;
 
 export interface CatalogueItem {
-  /** What a tag names: a phone game's id, or `room:` and a room duel's name. */
+  /** A phone game's id, or `room:` and a room duel's name. */
   key: string;
   kind: 'app' | 'room';
   label: string;
@@ -69,30 +70,6 @@ export function catalogue(game: Game, forHost = false): CatalogueItem[] {
   return forHost ? out : out.filter((g) => !g.off);
 }
 
-/** How many guests have tagged each game. */
-export function pollOf(game: Game): Record<string, number> {
-  const out: Record<string, number> = {};
-  for (const [pid, keys] of Object.entries(game.likes || {})) {
-    if (!game.players?.[pid]) continue;
-    for (const k of new Set(Object.values(keys || {}))) out[k] = (out[k] || 0) + 1;
-  }
-  return out;
-}
-
-/** A guest's own tags. */
-export const likesOf = (game: Game, pid: PlayerId): string[] => Object.values(game.likes?.[pid] || {});
-
-/** A seated guest tags a game on the invitation, or takes the tag off. Only before the start. */
-export function like(game: Game, pid: PlayerId, key: string, on: boolean): Plan {
-  if (game.phase !== 'lobby') return refuse('The game has started');
-  if (!game.players?.[pid]) return refuse('Not in this game');
-  if (!catalogue(game).some((g) => g.key === key)) return refuse('That game is not on the invitation');
-  const mine = likesOf(game, pid).filter((k) => k !== key);
-  if (on && mine.length >= MAX_LIKES) return refuse(`Pick up to ${MAX_LIKES} games`);
-  const next = on ? [...mine, key] : mine;
-  return new Tx(game).set(`likes/${pid}`, next.length ? next : null).plan();
-}
-
 /** The host sets the game list, in the lobby: the phone games and the room duels that are in. Anything not in the
  *  catalogue is refused, so the list can only ever hold games there are. */
 export function setGames(game: Game, apps: string[], room: string[]): Plan {
@@ -121,12 +98,11 @@ export function hideOnInvite(game: Game, key: string, off: boolean): Plan {
   return new Tx(game).set('inviteOff', next.length ? next : null).plan();
 }
 
-/** What somebody with the link is shown before they have a seat: the games on offer and the counts so far. */
-export interface InviteView { games: { key: string; kind: 'app' | 'room'; label: string; line: string; likes: number }[]; guests: number; apart: boolean; style: ReturnType<typeof styleOf> }
+/** What somebody with the link is shown before they have a seat: the games that will be played. */
+export interface InviteView { games: { key: string; kind: 'app' | 'room'; label: string; line: string }[]; guests: number; apart: boolean; style: ReturnType<typeof styleOf> }
 export function inviteView(game: Game): InviteView {
-  const poll = pollOf(game);
   return {
-    games: catalogue(game).map((g) => ({ key: g.key, kind: g.kind, label: g.label, line: g.line, likes: poll[g.key] || 0 })),
+    games: catalogue(game).filter((g) => g.on).map((g) => ({ key: g.key, kind: g.kind, label: g.label, line: g.line })),
     guests: Object.values(game.players || {}).filter((p) => !p.isBot).length,
     apart: config(game.settings).giftsAhead, style: styleOf(game),
   };

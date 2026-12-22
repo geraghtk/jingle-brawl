@@ -12,7 +12,9 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { leanAt, posAt, rungsOf, swingAt } from '../../core/minigames/engines/walker';
 import type { Walker } from '../../core/minigames/engines/walker';
+import { dueJobs, JOBS } from '../../core/minigames/mecha/view';
 import type { MechaView } from '../../core/minigames/mecha/view';
+import { JOB_COLORS } from './look';
 import { at, ball, box, cone, cyl, disposeScene, ease, GLOVE, GOLD, INK, piece, SNOW, STEEL } from '../toon3d';
 import { STACK, stackOffset, WALL_CENTER, climbArm, hipSpring, santaPose, fallLean, hangAt, PUNCH_MS, punchAt, ROPE, splitFor, STRIPS, touchdown, VAULT_CLEAR, vaultAt } from './fx';
 import type { Flight, Solid } from './fx';
@@ -210,6 +212,42 @@ export function createMechaScene(canvas: HTMLCanvasElement): MechaScene {
   robots.forEach((r, i) => { r.root.position.z = TRACK_Z[i]; scene.add(r.root); });
   let tinted: [string, string] = ['', ''];
   let disposed = false;
+  // whose move it is, on the robot itself: a glow in the job's colour at each leg, the arms and the body, lit while that
+  // job is wanted (core/minigames/mecha/view.ts dueJobs). They are placed over the part each frame, in front of everything.
+  const halo = (() => {
+    const c = document.createElement('canvas'); c.width = c.height = 64;
+    const g = c.getContext('2d');
+    if (g) {
+      const grad = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+      grad.addColorStop(0, 'rgba(255,255,255,.95)'); grad.addColorStop(0.4, 'rgba(255,255,255,.6)'); grad.addColorStop(1, 'rgba(255,255,255,0)');
+      g.fillStyle = grad; g.fillRect(0, 0, 64, 64);
+    }
+    return new THREE.CanvasTexture(c);
+  })();
+  /** [job, which part, how far above the part's pivot the glow sits (robot units), how big]. */
+  const GLOWS = [[0, 'leg0', -0.78, 1.5], [1, 'leg1', -0.78, 1.5], [2, 'body', 0.55, 2.1], [3, 'arm0', -0.85, 1.3], [3, 'arm1', -0.85, 1.3]] as const;
+  const beacons = robots.map(() => GLOWS.map(([job, , , size]) => {
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: halo, color: new THREE.Color(JOB_COLORS[JOBS[job]]), transparent: true, opacity: 0, depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending }));
+    sp.scale.setScalar(size * SANTA.scale);
+    sp.renderOrder = 50;
+    sp.visible = false;
+    scene.add(sp);
+    return sp;
+  }));
+  const spot = new THREE.Vector3();
+  function glowFor(i: number, due: number[], t: number, dt: number) {
+    const r = robots[i];
+    const part = { leg0: r.legs[0], leg1: r.legs[1], body: r.body, arm0: r.arms[0], arm1: r.arms[1] };
+    GLOWS.forEach(([job, where, up], k) => {
+      const sp = beacons[i][k], mat = sp.material as THREE.SpriteMaterial;
+      const want = due.includes(job) && r.root.visible ? 0.62 + 0.3 * Math.sin(t * 8) : 0;
+      mat.opacity += (want - mat.opacity) * Math.min(1, dt * 14);
+      sp.visible = mat.opacity > 0.02;
+      if (!sp.visible) return;
+      part[where].getWorldPosition(spot);
+      sp.position.set(spot.x, spot.y + up * SANTA.scale, spot.z);
+    });
+  }
   // the modelled Santas take the shapes' places once the model is in (until then, or if it cannot be had, the shapes walk)
   santaModel ||= loadSanta(url => new GLTFLoader().loadAsync(url));
   santaModel.then((gltf) => {
@@ -538,6 +576,7 @@ export function createMechaScene(canvas: HTMLCanvasElement): MechaScene {
       air[i] = td.air;
       if (td.landed) landed[i] = td.landed;
       pose(r, w, view, i, now, dt, t);
+      glowFor(i, dueJobs(team, now, view.stage === 'done', view.course), t, dt);
       // walls come down brick by brick; a boost that is taken is gone
       for (const wall of walls) {
         const left = blocksLeft(w.hits[wall.id] || 0, team.walk.wallHits);

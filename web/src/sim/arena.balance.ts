@@ -10,12 +10,12 @@ import { PEOPLE, playMany, say, simGame } from './arena-sim';
 import type { Person, Played } from './arena-sim';
 
 /** How many games of each kind (a slow game gets fewer; `said` in the log shows how sure each share then is). */
-const GAMES: Record<string, number> = { elf_tower_wars: 80, mecha_santa: 120, north_pole_snowboard_cross: 60 };
+const GAMES: Record<string, number> = { elf_tower_wars: 240, mecha_santa: 120, north_pole_snowboard_cross: 60 };
 const games = (id: string) => GAMES[id] ?? 200;
 /** What is known to be off, by game and mode, and what the numbers were when it was written down. */
 const KNOWN: Record<string, { sides?: string; quick?: string }> = {
   // (the same finding as towerproto-choices.balance.ts, "quicker hands win")
-  'elf_tower_wars captain_teams': { quick: 'the quicker team loses about 2 games in 3' },
+  'elf_tower_wars captain_teams': { quick: 'the quicker team falls short of the advantage target' },
 };
 
 /** Four minutes, but for the Snowboard Cross knockout: everyone rides, race by race, and six riders take five races

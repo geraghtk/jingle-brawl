@@ -8,6 +8,8 @@ import { Avatar, avatarColor } from '../ui/avatar';
 import { GiftBox as GiftBoxArt, NaughtyDots, naughtyOf } from '../ui/GiftBox';
 import { breakable, fitRow, fitText, PIC_W, railShape, railWidths } from '../ui/tvLayout';
 import { useHost } from './HostContext';
+import { leaderOf } from '../core/standings';
+import { Icon } from '../ui/icons';
 
 /** n hundredths of the picture's height, as a CSS length. */
 export const u = (n: number) => `calc(var(--tvu) * ${n})`;
@@ -111,12 +113,15 @@ export function Rail({ focus }: { focus: Set<PlayerId> }) {
   const widths = shape.compact ? null
     : railWidths(names, { width: picW - 6, tileW: shape.tileW, chrome, gap: 1.2, size: fitRow(names, { width: textW, max: nameMax, min: 1.1 }) });
   const cols = widths ? { gridTemplateColumns: widths.map(u).join(' ') } : {};
+  // who leads on Party Score, for the whole game: a tab on their seat (nobody until somebody has a point)
+  const lead = game.phase === 'ended' ? null : leaderOf(game);
   return (
     <footer className={`tvs-rail${shape.compact ? ' compact' : ''}`} id="players-grid" style={{ ...vars({ '--cols': shape.cols, '--tile': u(shape.tileW) }), ...cols }}>
       {players.map(([id, p], i) => {
         const gift = p.giftId ? game.gifts?.[p.giftId]?.name || 'A gift' : null;
         return (
-          <div key={id} className={`tvs-seat${focus.has(id) ? ' on' : ''}${gift ? ' has' : ''}`} data-player-id={id}>
+          <div key={id} className={`tvs-seat${focus.has(id) ? ' on' : ''}${gift ? ' has' : ''}${lead?.ids.includes(id) ? ' lead' : ''}`} data-player-id={id}>
+            {lead?.ids.includes(id) && <span className="tvs-seat-lead" data-testid="tv-leader"><Icon name="goat" /> {lead.ids.length > 1 ? 'Joint lead' : 'In the lead'} <b className="f6-num">{lead.score}</b></span>}
             <Av id={id} size={av} />
             <div className="tvs-seat-txt">
               <Fit text={p.name} row={names} width={widths ? widths[i] - chrome : textW} rowWidth={textW} max={nameMax} min={1.1} lines={1} className="tvs-seat-name" />

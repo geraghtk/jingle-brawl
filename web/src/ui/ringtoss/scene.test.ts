@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { PEGS } from '../../core/minigames/ringtoss/ringtoss';
-import { TRAIL } from './Flights';
+import { TRAIL } from './fx';
 import { DEER_Z, restOn, shadowOpacity, stackOn, TIP_H } from './scene';
 
 describe('Ring Toss: the shadow under a ring in the air', () => {

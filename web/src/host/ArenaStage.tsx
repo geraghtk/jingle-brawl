@@ -1,7 +1,6 @@
 // A runtime mini-game on the TV (core/minigames): the stage of whichever game
-// is on. A new game's stage goes in STAGES (its phone card: player/GameScreen.tsx ARENA_CARDS).
+// is on (host/stages.ts).
 import { useEffect } from 'react';
-import type { ComponentType } from 'react';
 import { getDef } from '../core/minigames/registry';
 import { useServerNow } from '../net/hooks';
 import { Briefing, GoFlash, OWN_OPENING, PracticeRibbon, useGo } from '../ui/Briefing';
@@ -10,26 +9,13 @@ import { hear } from '../ui/sfx';
 import { startCueFor } from '../ui/startSound';
 import '../ui/arena.css';
 import { useHost } from './HostContext';
-import { GremlinStage } from './GremlinStage';
-import { RingTossStage } from './RingTossStage';
-import { ConveyorStage } from './ConveyorStage';
-import { RobotStage } from './RobotStage';
-import { MechaStage } from './MechaStage';
-import { TowerProtoStage } from './TowerProtoStage';
-import { SnowcrossStage } from './SnowcrossStage';
+import { STAGES } from './stages';
+import { Demo } from './Demo';
+import { hasDemo } from '../core/minigames/demo/scripts';
 import { dressedView } from '../ui/snowcross/fx';
 import { RiderShowcase, TeamShowcase } from '../ui/snowcross/Showcase';
 import { SIDE_COLORS } from '../ui/teamColors';
 
-const STAGES: Record<string, ComponentType> = {
-  pass_the_gremlin: GremlinStage,
-  reindeer_ring_toss: RingTossStage,
-  gift_conveyor: ConveyorStage,
-  nutcracker_knockout: RobotStage,
-  mecha_santa: MechaStage,
-  elf_tower_wars: TowerProtoStage,
-  north_pole_snowboard_cross: SnowcrossStage,
-};
 
 export function ArenaStage() {
   const { game, tv } = useHost();
@@ -45,11 +31,15 @@ export function ArenaStage() {
   if (!Stage) return <p className="arena-unknown" role="status" data-testid="arena-unknown">This game needs a newer app. Reload this page.</p>;
   // before it starts: how to play and who is ready, over the game standing still behind it
   const def = getDef(id);
+  // the shared screen shows the game being played while the room reads how (host/Demo.tsx): a short scripted match on
+  // the game's own engine, slowed and stopped under captions. The real stage waits until the count, so a slow screen
+  // draws one game at a time.
+  const demo = tv && av.lifecycle === 'briefing' && !av.briefing?.real && !av.briefing?.goAt && hasDemo(id);
   return (
     <>
       {av.lifecycle === 'briefing' && def && (
         <Briefing game={game} av={av} label={def.label} emoji={def.emoji} rules={def.rules} now={now} where="tv"
-          extra={id === 'north_pole_snowboard_cross' ? (() => {
+          extra={demo ? <Demo gameId={id} /> : id === 'north_pole_snowboard_cross' ? (() => {
             const sv = dressedView(av.view, game.players);
             // the knockout shows its two teams, the duel its two riders
             if (sv.event) return <TeamShowcase event={sv.event} game={game} />;
@@ -61,7 +51,7 @@ export function ArenaStage() {
       <Ceremony game={game} av={av} now={now} where="tv" />
       {/* a new game is a new stage (keyed by the instance): a 3D scene builds its course once, so a replay, or the real
           game after practice, used to be played on the last game's rooftops (Kevin, 2026-11-23) */}
-      <Stage key={av.instanceId} />
+      {!demo && <Stage key={av.instanceId} />}
     </>
   );
 }

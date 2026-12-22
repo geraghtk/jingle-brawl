@@ -8,6 +8,8 @@ export const PIC_W = 177.78;
 
 /** The average width of a letter, in ems, of the display face (bold Space Grotesk). */
 const EM = 0.63, EM_UPPER = 0.72;
+/** ...and of the body face set as a sentence (Manrope, with its spaces). */
+const EM_BODY = 0.54;
 
 export interface Fit { size: number; lines: number; /** it cannot fit even at the smallest size: the box may break the word */ tight: boolean }
 
@@ -17,8 +19,8 @@ export function breakable(text: string): string[] {
 }
 
 /** How many lines `text` takes in a box `width` u wide at `size` u (greedy, never inside a word); Infinity if a word is wider than the box. */
-export function linesAt(text: string, width: number, size: number, upper = false): number {
-  const em = (upper ? EM_UPPER : EM) * size;
+export function linesAt(text: string, width: number, size: number, upper = false, letter = upper ? EM_UPPER : EM): number {
+  const em = letter * size;
   const perLine = width / em;
   let lines = 1, used = 0;
   const words = text.trim().split(/\s+/).filter(Boolean);
@@ -42,6 +44,17 @@ export function fitText(text: string, o: { width: number; max: number; min: numb
     if (lines <= maxLines) return { size: Math.round(size * 100) / 100, lines, tight: false };
   }
   return { size: o.min, lines: maxLines, tight: true };
+}
+
+/** A paragraph in a box `width` by `height` u: the biggest size (in steps of a tenth, `max` down to `min`) at which every
+ *  line of it is inside the box at that `leading`. `tight`: it does not fit even at the smallest (the box clips it). */
+export function fitBlock(text: string, o: { width: number; height: number; max: number; min: number; leading: number; letter?: number }): Fit {
+  const letter = o.letter ?? EM_BODY;
+  for (let size = o.max; size >= o.min - 1e-9; size -= 0.1) {
+    const lines = linesAt(text, o.width, size, false, letter);
+    if (lines * size * o.leading <= o.height + 1e-9) return { size: Math.round(size * 100) / 100, lines, tight: false };
+  }
+  return { size: o.min, lines: linesAt(text, o.width, o.min, false, letter), tight: true };
 }
 
 export interface Grid { cols: number; rows: number; /** a tile's width, u */ tile: number }

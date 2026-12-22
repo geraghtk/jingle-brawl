@@ -83,7 +83,8 @@ test('the Game Lab: a mini-game from the lobby, practice only, play again, back 
     await alice.getByTestId('ringtoss-controls-toggle').click();     // back to flicking: the whole screen
     const arc = tv.evaluate(() => new Promise((done) => {
       const ys = []; const t0 = performance.now();
-      const f = () => { const r = document.querySelector('.rt-flights:not(.behind) .rt-ring'); if (r) ys.push(+r.getAttribute('cy')); if (performance.now() - t0 < 2500) requestAnimationFrame(f); else done(ys); };
+      // (the rings in the air are drawn on a canvas, which says where each is this frame: ui/ringtoss/FxCanvas.tsx)
+      const f = () => { const r = (document.querySelector('[data-testid="ringtoss-fx"]').flights || [])[0]; if (r) ys.push(r.y); if (performance.now() - t0 < 2500) requestAnimationFrame(f); else done(ys); };
       requestAnimationFrame(f);
     }));
     await flick(alice);
@@ -163,19 +164,34 @@ test('Ring Toss feedback plays even with the OS reduced-motion setting on (the g
       ring(2, { x: -0.1, z: 1.86, pegId: null }),
     ]);
     await H.dbPut(r.roomCode, 'arena/stateVersion', a.stateVersion + 1);
-    // the most each effect shows over the next few seconds
+    // the most each effect shows over the next few seconds, read off the canvas they are drawn on (ui/ringtoss/FxCanvas.tsx):
+    // a ringer's stars are in its thrower's colour (the snow is white), a miss's dust is grey-blue
+    const fx = tv.getByTestId('ringtoss-fx');
+    await expect(fx).toBeVisible();
     const peak = await tv.evaluate(() => new Promise((done) => {
-      const best = { stars: 0, smoke: 0 }; const t0 = performance.now();
+      const el = document.querySelector('[data-testid="ringtoss-fx"]'); const c = el.getContext('2d');
+      const best = { stars: 0, smoke: 0, bursts: 0, puffs: 0 }; const t0 = performance.now();
       const look = () => {
-        const op = (sel) => Math.max(0, ...[...document.querySelectorAll(sel)].map((e) => +getComputedStyle(e).opacity));
-        best.stars = Math.max(best.stars, op('.rt-burst .rt-fly'));
-        best.smoke = Math.max(best.smoke, op('.rt-puff .rt-smoke'));
+        const px = c.getImageData(0, 0, el.width, el.height).data;
+        let stars = 0, smoke = 0;
+        for (let i = 0; i < px.length; i += 16) {                      // (every fourth pixel is plenty)
+          const r = px[i], g = px[i + 1], b = px[i + 2], a = px[i + 3];
+          if (a < 120) continue;
+          const hi = Math.max(r, g, b), lo = Math.min(r, g, b);
+          if (hi - lo > 90) stars++; else if (hi < 215 && b >= r) smoke++;
+        }
+        best.stars = Math.max(best.stars, stars); best.smoke = Math.max(best.smoke, smoke);
+        best.bursts = +el.dataset.bursts; best.puffs = +el.dataset.puffs;
         if (performance.now() - t0 < 4500) setTimeout(look, 50); else done(best);
       };
       look();
     }));
-    expect(peak.stars).toBeGreaterThan(0.6);
-    expect(peak.smoke).toBeGreaterThan(0.6);
+    expect(peak.bursts).toBe(1);
+    expect(peak.puffs).toBe(1);
+    expect(peak.stars).toBeGreaterThan(40);
+    expect(peak.smoke).toBeGreaterThan(40);
+    // nothing of an effect is left in the scene's own picture to be restyled every frame: the snow, the stars, the dust
+    expect(await tv.locator('.rt-scene [class*="rt-flake"], .rt-scene [class*="rt-fly"], .rt-scene [class*="rt-smoke"], .rt-scene [class*="rt-bit"]').count()).toBe(0);
     expect([...r.errors, ...phoneErrors]).toEqual([]);
   } finally {
     await tvCtx.close();

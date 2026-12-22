@@ -30,7 +30,7 @@ const FILM = [
   { rec: 'main', mark: 'bidding', from: 0, secs: 8, say: 'Someone unwraps a gift. Everyone else quietly plots to take it.' },
   { rec: 'main', mark: 'reveal', from: 0, secs: 7, say: 'Bids out. The highest bidder gets to pick a fight.' },
   { rec: 'main', mark: 'wheel', from: 0.5, secs: 8, say: 'Settle it with a duel. Your own questionable games, or ten of ours.' },
-  { card: 'games', secs: 7, big: 'Ten mini-games, played from your phones', small: 'Coming up: four of them in action.' },
+  { card: 'games', secs: 7, big: 'Ten mini-games, played from your phones', small: "Now, let's see a few of them in action." },
   { rec: 'north_pole_snowboard_cross', mark: 'go', from: 9, secs: 8, say: 'North Pole Snowboard Cross. Steer with your thumb. Blame the phone.' },
   { rec: 'mecha_santa', mark: 'go', from: 3, secs: 8, say: 'Mecha Santa Mayhem. One robot Santa. Four drivers. Zero agreement.' },
   { rec: 'elf_tower_wars', mark: 'go', from: 34, secs: 8, say: 'Elf Tower Wars. Defend your tree. Rob theirs. It is the season.' },

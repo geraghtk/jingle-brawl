@@ -13,6 +13,9 @@ import { revealChart, revealedBids, revealOutcome } from '../core/reveal';
 import { misfitPile, giftless } from '../core/rules';
 import { betweenTurns, bidProgress, giftOnTable, sitterOf } from '../core/turn';
 import { partyStandings } from '../core/scoring';
+import { introUp, standingRows, standingsUp } from '../core/standings';
+import { countOf as count, GAMBIT_WHY } from '../core/labels';
+import { callWorthWords } from '../ui/notes';
 import { minCost } from '../core/settings';
 import type { PlayerId, Turn } from '../core/types';
 import { bigJoin, typedJoinAddress, useJoinOrigin, useJoinUrl } from '../net/lan';
@@ -22,7 +25,7 @@ import { useServerNow } from '../net/hooks';
 import { secsLeft } from '../ui/clock';
 import { Icon } from '../ui/icons';
 import { StakesLines } from '../ui/Stakes';
-import { bestGrid, fitText, PIC_W } from '../ui/tvLayout';
+import { bestGrid, fitBlock, fitText, PIC_W } from '../ui/tvLayout';
 import { screenLine } from '../ui/quips/pick';
 import { DuelGameStage, useDuelGame } from './DuelGameStage';
 import { DeviceCue } from '../ui/DeviceCue';
@@ -65,7 +68,7 @@ export function LobbyScene() {
           </div>
           <span id="join-url" hidden>{url}</span>
         </div>
-        <p className="tvs-lobby-hint" id="lobby-start-hint">{!canStart(game) ? 'Need at least 2 players to start' : 'Everyone in? The host starts the game.'}</p>
+        <p className="tvs-lobby-hint" id="lobby-start-hint">{!canStart(game) ? 'It takes at least 2 players to start' : 'Everyone in? The host starts the game.'}</p>
       </section>
       <Roster players={players} grid={grid} />
     </div>
@@ -85,7 +88,7 @@ export function LobbyScene() {
             <span id="join-url" hidden>{url}</span>
           </div>
         </div>
-        <p className="tvs-lobby-hint" id="lobby-start-hint">{!canStart(game) ? 'Need at least 2 players to start' : 'Everyone in? The host starts the game.'}</p>
+        <p className="tvs-lobby-hint" id="lobby-start-hint">{!canStart(game) ? 'It takes at least 2 players to start' : 'Everyone in? The host starts the game.'}</p>
       </section>
       <Roster players={players} grid={grid} />
     </div>
@@ -138,13 +141,86 @@ function ScoreBoard() {
   );
 }
 
+/** A climb or a fall on the board: drawn (no emoji, so it looks the same on every screen). */
+function Moved({ by }: { by: number }) {
+  if (!by) return <span className="tvs-board-moved" />;
+  const up = by > 0;
+  return (
+    <span className={`tvs-board-moved ${up ? 'up' : 'down'}`} aria-label={`${up ? 'up' : 'down'} ${Math.abs(by)}`}>
+      <svg viewBox="0 0 12 10" aria-hidden><path d={up ? 'M6,1 L11,9 L1,9 Z' : 'M1,1 L11,1 L6,9 Z'} fill="currentColor" /></svg>{Math.abs(by)}
+    </span>
+  );
+}
+
+/** The whole board, when a turn has moved it: everyone's Party Score, what they just gained, who climbed and who fell.
+ *  It stays `STANDINGS_MS` (the room holds the next name for it). */
+function StandingsScene() {
+  const { game } = useHost();
+  const rows = standingRows(game);
+  // one column while it is readable, then two, then three; past eighteen players the board shows the top eighteen
+  const cols = rows.length <= 6 ? 1 : rows.length <= 12 ? 2 : 3;
+  const shown = rows.slice(0, cols * 6);
+  const per = Math.ceil(shown.length / cols);
+  const nameW = cols === 1 ? 46 : cols === 2 ? 34 : 20;
+  return (
+    <div className="tvs-board" data-testid="tv-standings">
+      <header className="tvs-board-head">
+        <span className="tvs-pill tint mo-down"><Icon name="goat" /> Party Score</span>
+        <h2 className="tvs-h2 f6-disp mo-up">How it stands</h2>
+      </header>
+      <div className="tvs-board-cols" style={vars({ '--cols': cols, '--per': per })}>
+        {shown.map((r, i) => (
+          <div key={r.id} className={`tvs-board-row${r.place === 1 && r.score > 0 ? ' top' : ''}${r.moved > 0 ? ' climbed' : ''} mo-up`} style={vars({ '--i': i })} data-testid={`tv-standing-${r.id}`}>
+            <span className="tvs-score-rank f6-num">{r.place}</span>
+            <Av id={r.id} size={5} />
+            <Fit text={r.name} width={nameW} max={3} min={1.6} className="tvs-score-name" />
+            <Moved by={r.moved} />
+            <span className="tvs-board-gained f6-num">{r.gained > 0 ? `+${r.gained}` : ''}</span>
+            <span className="tvs-score-n f6-disp f6-num">{r.score}</span>
+          </div>
+        ))}
+      </div>
+      <p className="tvs-board-cap">Top score at the end is the Party MVP.</p>
+    </div>
+  );
+}
+
+/** The opening word, when the game starts: what the Party Score is and what it is for. It stays until the host presses
+ *  Continue (a minute at most). */
+function IntroScene() {
+  const { game } = useHost();
+  const n = Object.keys(game.players || {}).length;
+  return (
+    <div className="tvs-intro" data-testid="tv-intro">
+      <header className="tvs-board-head">
+        <span className="tvs-pill tint mo-down"><Icon name="goat" /> Party MVP</span>
+        <h1 className="tvs-h2 f6-disp mo-up">Play for Party MVP</h1>
+        <p className="tvs-sub mo-up" style={vars({ '--i': 1 })}>Gifts are not the only prize. Everything you do adds to your Party Score.</p>
+      </header>
+      <div className="tvs-intro-ways">
+        {([['party', 'Play the party games', 'Points for the top finishers'], ['vote', 'Call the duels', `${callWorthWords(n)} each time you pick the winner`], ['duel', 'Fight a duel', '1 point, win or lose']] as const).map(([icon, title, sub], i) => (
+          <div key={icon} className="tvs-intro-way mo-up" style={vars({ '--i': i + 2 })}>
+            <Icon name={icon} />
+            <b className="f6-disp">{title}</b>
+            <span>{sub}</span>
+          </div>
+        ))}
+      </div>
+      <p className="tvs-board-cap">The board comes up between turns. Top score at the end is the Party MVP. The host presses Continue.</p>
+    </div>
+  );
+}
+
 export function BetweenScene() {
   const { game, room } = useHost();
+  const clock = useServerNow(500);
+  if (introUp(game, clock)) return <IntroScene />;
+  if (standingsUp(game, clock)) return <StandingsScene />;
   const { next, bag, wrapped } = betweenTurns(game) ?? { next: 'done' as const, bag: 0, wrapped: 0 };
   const draw = next === 'draw';
-  const [title, sub] = draw ? [screenLine('betweenTurns', game), `${bag} player${bag > 1 ? 's' : ''} in the bag, ${wrapped} gift${wrapped > 1 ? 's' : ''} to open.`]
-    : next === 'endgame' ? ['All gifts opened!', `${bag} player${bag > 1 ? 's' : ''} still need a gift. The Misfit Lottery is next.`]
-    : ['Everyone has a gift!', 'That is every gift opened and every player holding one.'];
+  const [title, sub] = draw ? [screenLine('betweenTurns', game), `${count(bag, 'player')} in the bag, ${count(wrapped, 'gift')} to open.`]
+    : next === 'endgame' ? ['All gifts opened!', `${count(bag, 'player')} still ${bag === 1 ? 'needs' : 'need'} a gift. The Misfit Lottery is next.`]
+    : ['Everyone has a gift!', 'Every gift is open and everyone is holding one.'];
   return (
     <div className="tvs-between">
       <div className="tvs-next">
@@ -244,7 +320,7 @@ function GiftCard({ t, small = false, help }: { t: Turn; small?: boolean; help?:
       <span className="fz-sticker tvs-sticker tvs-giftcard-sticker">{gift.misfit ? 'THE MISFIT' : 'CONTESTED'}</span>
       <div className="tvs-giftcard-box">{t.giftId && game.giftPhotos?.[t.giftId] && !gift.misfit ? <GiftPhoto game={game} giftId={t.giftId} /> : <GiftBox name={name} size={small ? 15 : 19} />}</div>
       <Fit key={name} text={name} width={w} max={small ? 4.6 : 5.6} min={2.4} lines={2} className="tvs-giftcard-name f6-disp mo-slam" testid="tv-gift-name" />
-      <div className="tvs-giftcard-meta"><Naughty level={gift.naughty} /><span className="tvs-min">min bid {cost}</span></div>
+      <div className="tvs-giftcard-meta"><Naughty level={gift.naughty} /><span className="tvs-min" data-testid="tv-challenge-cost">to challenge: {cost}</span></div>
       {sitter && (
         <div className="tvs-giftcard-by">
           <Av id={sitter} size={small ? 5 : 6} />
@@ -266,7 +342,7 @@ export function BiddingScene({ t }: { t: Turn }) {
   const auction = t.phase === 'endgame_bidding';
   return (
     <div className="tvs-bidding">
-      <GiftCard t={t} help={auction ? <>Everyone can bid. <strong>{nameOf(game, sitter)}</strong> duels the highest bidder.</>
+      <GiftCard t={t} help={auction ? <>Everyone but <strong>{nameOf(game, sitter)}</strong> can bid, gift or no gift. <strong>{nameOf(game, sitter)}</strong> duels the highest bidder.</>
         : <>Everyone but <strong>{nameOf(game, sitter)}</strong> bids. {screenLine('bidHelp', game)}</>} />
       <section className="tvs-sealed">
         <header className="tvs-sealed-head">
@@ -361,7 +437,7 @@ function Outcome() {
   const top = o.top, c1 = o.challenger;
   if (o.kind === 'nobids') {
     return o.auction ? <><p className="tvs-outcome-line mo-up">Nobody bid for the Misfit.</p><Wait>{opener} picks someone to duel</Wait></>
-      : <><p className="tvs-outcome-line mo-up">{screenLine('noBidsTitle', game)}</p><Wait>{opener} chooses: keep it, or play Grump's Gambit</Wait></>;
+      : <><p className="tvs-outcome-line why mo-up" data-testid="tv-gambit-why">{GAMBIT_WHY}</p><Wait>{opener} is choosing on their device</Wait></>;
   }
   if (o.kind === 'tie') {
     return <>
@@ -416,7 +492,7 @@ export function VersusScene({ a, b, kicker, title, foot, mid = 'VS', roles, chil
 export function TiebreakDuelScene({ t }: { t: Turn }) {
   const { step, choice } = useDuelGame();          // the picker, the wheel or the duel's name: only when duel picking is on
   return (
-    <VersusScene a={t.challengerId} b={t.defenderId} kicker="TIEBREAK" foot={<span className="tvs-gold">The winner becomes the Challenger!</span>}>
+    <VersusScene a={t.challengerId} b={t.defenderId} kicker="TIEBREAK" foot={<span className="tvs-gold">The winner goes on to duel for the gift.</span>}>
       {(step || choice) ? <DuelGameStage compact /> : null}
     </VersusScene>
   );
@@ -451,6 +527,10 @@ export function Paths({ who }: { who: string }) {
 
 // --- AI Art Critic (the two duellists draw, an AI critic picks) ---------------------------------------------
 
+
+/** The review's boxes on the shared screen (u): a critique beside its drawing, and the verdict beside the stakes.
+ *  The sizes the words are set at come from these (ui/tvstage.css gives the boxes the same room). */
+const CRITIQUE_W = 48, CRITIQUE_H = 24, VERDICT_W = 84, VERDICT_H = 18;
 export function DrawOffScene() {
   const { game } = useHost();
   const now = useServerNow(250);
@@ -460,6 +540,9 @@ export function DrawOffScene() {
   const winners = new Set(mg.winners || []);
   const results = mg.phase === 'results';
   const order = results ? (mg.rankings || mg.participants) : mg.participants;
+  // a winner and a review to read aloud: the review is the scene (the cards small beside their words), and it stays
+  // until the host or a duellist presses Continue
+  const read = results && !!mg.winners?.length;
   const asking = mg.phase === 'consent';   // (each duellist says on their phone whether their drawing may go to the critic)
   const head = asking ? consentLine(game, mg)
     : mg.phase === 'prompt_reveal' ? 'Drawing starts in a moment…'
@@ -467,11 +550,11 @@ export function DrawOffScene() {
     : mg.phase === 'judging' ? screenLine('drawOffJudging', game)
     : mg.winners?.length ? `${nameOf(game, mg.winners[0])} wins the drawing duel!` : 'The critic could not decide: the host picks';
   return (
-    <div className={`tvs-drawoff ${mg.phase}`}>
+    <div className={`tvs-drawoff ${mg.phase}${read ? ' read' : ''}`}>
       <header className="tvs-drawoff-head">
-        <span className="tvs-pill ink"><Icon name="critic" /> AI critic</span>
-        <Fit text={asking ? judgedBy(mg) : `“${mg.prompt}”`} width={150} max={results ? 4.6 : 7} min={2.6} lines={2} className="tvs-drawoff-prompt f6-disp mo-slam" />
-        <div className="tvs-drawoff-status">
+        {!read && <span className="tvs-pill ink"><Icon name="critic" /> AI critic</span>}
+        <Fit text={asking ? judgedBy(mg) : `“${mg.prompt}”`} width={150} max={read ? 3.4 : results || mg.phase === 'drawing' || mg.phase === 'judging' ? 4.6 : 7} min={read ? 2.2 : 2.6} lines={read ? 1 : 2} className="tvs-drawoff-prompt f6-disp mo-slam" />
+        <div className="tvs-drawoff-status" hidden={read}>
           <span data-testid="tv-drawoff-status">{head}</span>
           {mg.phase === 'drawing' && mg.drawingEndTime != null && <span className="tvs-clock f6-disp f6-num">{secsLeft(mg.drawingEndTime, now)}s</span>}
         </div>
@@ -479,28 +562,37 @@ export function DrawOffScene() {
       <div className="tvs-drawoff-cards">
         {order.map((pid, i) => {
           const s = mg.scores?.[pid];
-          const img = results ? mg.submissions?.[pid] : undefined;
+          // the drawing as it grows (the phone sends what is on its pad), then the one handed in
+          const img = results ? mg.submissions?.[pid] : mg.phase === 'drawing' ? (mg.submissions?.[pid] || mg.live?.[pid]) : mg.phase === 'judging' ? mg.submissions?.[pid] : undefined;
           return (
             <div key={pid} className={`tvs-drawcard${winners.has(pid) ? ' winner' : ''} mo-up`} style={vars({ '--i': i })}>
               {winners.has(pid) && <span className="fz-sticker mint tvs-sticker big tvs-drawcard-sticker"><Icon name="trophy" /> WINNER</span>}
-              <div className="tvs-drawcard-who"><Av id={pid} size={5.5} /><Fit text={nameOf(game, pid)} width={results ? 34 : 60} max={3.4} min={1.8} className="f6-disp" /></div>
-              <div className="tvs-drawcard-well">
+              <div className="tvs-drawcard-who"><Av id={pid} size={read ? 4.4 : 5.5} /><Fit text={nameOf(game, pid)} width={results ? 34 : 60} max={3.4} min={1.8} className="f6-disp" />
+                {read && s && <span className="tvs-drawcard-n f6-disp f6-num">{s.rating}<span>/100</span></span>}</div>
+              <div className="tvs-drawcard-well" data-testid={`tv-drawcard-${pid}`}>
+                {!results && img && img !== 'data:,' && subs[pid] && <span className="tvs-drawcard-done"><Icon name="check" /> {mg.phase === 'judging' ? 'With the critic' : 'Done!'}</span>}
                 {img && img !== 'data:,' ? <img src={img} alt={`${nameOf(game, pid)}'s drawing`} />
-                  : <span className="tvs-drawcard-wait">{results ? 'No drawing' : mg.phase === 'judging' ? 'With the critic' : subs[pid] ? <><Icon name="check" /> Done! Hidden till judging</> : mg.phase === 'drawing' ? 'Drawing…' : asking ? (mg.consent?.[pid] ? <><Icon name="check" /> Agreed</> : 'Deciding…') : 'Get ready'}</span>}
+                  : <span className="tvs-drawcard-wait">{results ? 'No drawing' : mg.phase === 'judging' ? 'With the critic' : subs[pid] ? <><Icon name="check" /> Done!</> : mg.phase === 'drawing' ? 'Drawing…' : asking ? (mg.consent?.[pid] ? <><Icon name="check" /> Agreed</> : 'Deciding…') : 'Get ready'}</span>}
               </div>
               {results && (s || mg.failed) && (
                 <div className="tvs-drawcard-score">
-                  {s && <div className="tvs-drawcard-n f6-disp f6-num">{s.rating}<span>/100</span></div>}
-                  {s?.critique && <p className="tvs-drawcard-critique">“{s.critique}”</p>}
+                  {s && !read && <div className="tvs-drawcard-n f6-disp f6-num">{s.rating}<span>/100</span></div>}
+                  {s?.critique && <p className="tvs-drawcard-critique" style={{ fontSize: u(fitBlock(`“${s.critique}”`, { width: CRITIQUE_W, height: CRITIQUE_H, max: 2.6, min: 1.6, leading: 1.3 }).size) }}>“{s.critique}”</p>}
                 </div>
               )}
             </div>
           );
         })}
       </div>
-      {/* the one announcement: what the winner takes (then the duel is settled with no verdict after it) */}
-      {results && !!mg.winners?.length && <StakesLines stakes={mg.stakes} game={game} big />}
-      {results && mg.wittyVerdict && <p className="tvs-drawoff-verdict mo-up"><Icon name="masks" /> {mg.wittyVerdict}</p>}
+      {/* the one announcement: what the winner takes (then the duel is settled with no verdict after it), and beside it
+          the whole review at the biggest size it fits */}
+      {read && (
+        <div className="tvs-drawoff-foot">
+          <StakesLines stakes={mg.stakes} game={game} big />
+          {mg.wittyVerdict && <p className="tvs-drawoff-verdict mo-up" data-testid="tv-drawoff-verdict" style={{ fontSize: u(fitBlock(mg.wittyVerdict, { width: VERDICT_W, height: VERDICT_H, max: 2.7, min: 1.7, leading: 1.4 }).size) }}><Icon name="masks" /> {mg.wittyVerdict}</p>}
+        </div>
+      )}
+      {read && <p className="tvs-drawoff-next" data-testid="tv-drawoff-next">Read it out, then the host or a duellist presses Continue.</p>}
       {results && !mg.winners?.length && <p className="tvs-drawoff-verdict mo-up" data-testid="drawoff-no-contest">The critic could not decide ({mg.failed}). Next, the host picks the winner.</p>}
     </div>
   );

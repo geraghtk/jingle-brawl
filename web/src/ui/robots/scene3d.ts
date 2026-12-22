@@ -3,7 +3,7 @@
 // game's sticker art. Everything they do is read from the room's view each frame (a punch from its
 // start and landing times, a guard, a flinch): the scene decides nothing. A part the view says is
 // lost is knocked off and flies; the head goes last and furthest.
-import { followThrough, heavyPose, smooth, keySpeed, reachAt, SHOULDER_PER_REACH, windUp } from './fx';
+import { followThrough, heavyPose, smooth, keySpeed, reachAt, SHOULDER_PER_REACH, windUp, shownMark } from './fx';
 import { buildArena } from './arena3d';
 import * as THREE from 'three';
 import { addTown } from '../winterTown';
@@ -396,6 +396,7 @@ export function createRobotScene(canvas: HTMLCanvasElement): RobotScene {
     });
     // what just happened: stars for a hit, a ring of sparks off a block
     const newest = view.events.length ? view.events[view.events.length - 1].n : seenEvent;
+    seenEvent = shownMark(seenEvent, newest);
     if (primed) for (const e of view.events) {
       if (e.n <= seenEvent) continue;
       const hitSeat = e.by === 0 ? 1 : 0, hitSide = hitSeat === view.left ? 0 : 1, x = (hitSide === 0 ? -1 : 1) * (GAP - 0.42);

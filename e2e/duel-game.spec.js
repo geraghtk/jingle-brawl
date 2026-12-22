@@ -14,6 +14,7 @@ async function setup(browser, settings) {
   return {
     host, roomCode, pages, p, opener, bidder, spectator,
     noErrors: () => expect([...errors, ...phoneErrors]).toEqual([]),
+    also: (ctx) => contexts.push(ctx),                       // (another screen the test opened: closed with the rest)
     cleanup: async () => { await hostCtx.close(); for (const c of contexts) await c.close(); },
   };
 }
@@ -181,6 +182,10 @@ test('an in-app duel game settles it: everyone plays Whack-an-Elf, the better-pl
 
 /** Scribble on a phone's Draw Off canvas, then submit it. */
 async function drawAndSubmit(page, strokes) {
+  await scribble(page, strokes);
+  await page.getByTestId('drawoff-submit').click();
+}
+async function scribble(page, strokes) {
   const box = await page.locator('#drawing-canvas').boundingBox();
   for (let i = 0; i < strokes; i++) {
     await page.mouse.move(box.x + 20 + i * 9, box.y + 20);
@@ -188,16 +193,17 @@ async function drawAndSubmit(page, strokes) {
     await page.mouse.move(box.x + 40 + i * 11, box.y + box.height - 30, { steps: 4 });
     await page.mouse.up();
   }
-  await page.getByTestId('drawoff-submit').click();
 }
 
 test('AI Art Critic settles the duel: the two duellists draw, the critic, with the host key, picks the higher score', async ({ browser }) => {
-  test.setTimeout(90000);
+  test.setTimeout(120000);
   // the server runs with JB_FAKE_CRITIC=1 in tests: scores come from the drawings, no network, no key spent
   const s = await setup(browser, { 'duel-pick': 'wheel', 'duel-games': '', 'duel-app-draw_off': 'on', 'ai-critic-key': 'sk-e2e-secret-key' });
   try {
     const { host, roomCode, pages, p, opener, bidder, spectator } = s;
     await expect(host.getByTestId('duel-game-name')).toContainText('AI Art Critic', { timeout: 8000 });
+    const { ctx: tvCtx, tv } = await H.openTv(browser, roomCode);
+    s.also(tvCtx);
     await expect(host.getByTestId('critic-status')).toContainText('Ready');
     await expect(host.locator('body')).not.toContainText('sk-e2e-secret-key');
     await H.startDuelApp(host);
@@ -206,10 +212,47 @@ test('AI Art Critic settles the duel: the two duellists draw, the critic, with t
     for (const n of [opener, bidder]) await pages[n].getByTestId('drawoff-consent-ok').click();
     await H.waitForGame(roomCode, (g) => (g.minigame?.phase === 'drawing' ? g : false), { label: 'drawing', timeout: 15000 });
     await expect(pages[spectator].getByTestId('drawoff-card')).toContainText('Watch the shared screen');
-    await drawAndSubmit(pages[opener], 6);
+    // the room watches a drawing grow on the shared screen, before it is handed in
+    await scribble(pages[opener], 6);
+    const well = (n) => tv.getByTestId(`tv-drawcard-${p[n].id}`);
+    await expect(well(opener).locator('> img')).toBeVisible({ timeout: 8000 });
+    await expect(well(bidder).locator('> img')).toHaveCount(0);
+    await expect(well(bidder)).toContainText('Drawing');
+    if (process.env.SHOT_DIR) await tv.screenshot({ path: `${process.env.SHOT_DIR}/drawoff-live.png` });
+    await pages[opener].getByTestId('drawoff-submit').click();
+    await expect(well(opener)).toContainText('Done!');
+    await expect(well(opener).locator('> img')).toBeVisible();
     await drawAndSubmit(pages[bidder], 2);
     const mg = await H.waitForGame(roomCode, (g) => (g.minigame?.phase === 'results' ? g.minigame : false), { label: 'judged', timeout: 15000 });
     const [o, b] = [mg.scores[p[opener].id].rating, mg.scores[p[bidder].id].rating];
+    if (o !== b) {
+      // the review is long and read aloud: the longest a critic may write, shown whole on the shared screen (nothing cut
+      // off), and it stays until a duellist (or the host) presses Continue
+      {
+        const long = (n, text) => Array.from({ length: 40 }, () => text).join(' ').slice(0, n).trim();
+        await H.dbPatch(roomCode, {
+          'minigame/wittyVerdict': long(600, 'The gallery holds its breath, the critic adjusts a monocle that does not exist, and one of these reindeer is plainly a potato.'),
+          [`minigame/scores/${p[opener].id}/critique`]: long(400, 'A bold study in what happens when ambition meets a thumb on a small screen.'),
+          [`minigame/scores/${p[bidder].id}/critique`]: long(400, 'Somewhere a kindergarten is missing its finest abstract expressionist.'),
+        });
+        const verdict = tv.getByTestId('tv-drawoff-verdict');
+        await expect(verdict).toContainText('plainly a potato');
+        await expect(tv.locator('.tvs-drawcard')).toHaveCount(2);
+        await tv.waitForTimeout(1200);                                              // (the cards have come up)
+        if (process.env.SHOT_DIR) await tv.screenshot({ path: `${process.env.SHOT_DIR}/drawoff-review-long.png` });
+        for (const loc of [verdict, ...(await tv.locator('.tvs-drawcard-critique').all())]) {
+          const fit = await loc.evaluate((el) => ({ over: el.scrollHeight - el.clientHeight, px: parseFloat(getComputedStyle(el).fontSize), bottom: el.getBoundingClientRect().bottom, h: innerHeight }));
+          expect(fit.over, 'the words are not cut off').toBeLessThanOrEqual(1);
+          expect(fit.bottom, 'and they are inside the picture').toBeLessThanOrEqual(fit.h);
+          expect(fit.px, 'at a size a room can read').toBeGreaterThanOrEqual(15);     // (1.7u of a 900 px picture is 15.3 px)
+        }
+        await expect(tv.getByTestId('tv-drawoff-next')).toContainText('Continue');
+        await tv.waitForTimeout(16500);                                             // (it used to leave at 15 seconds)
+        expect((await H.dbGet(roomCode, 'minigame')).phase).toBe('results');
+        await expect(pages[spectator].getByTestId('drawoff-continue')).toHaveCount(0);
+        await pages[o > b ? bidder : opener].getByTestId('drawoff-continue').click();   // (the loser has read enough)
+      }
+    }
     const g = await H.waitForGame(roomCode, (x) => (x.lastDuel?.winnerId || x.currentTurn?.duelGameOutcome ? x : false), { label: 'back to the duel', timeout: 30000 });
     if (o === b) {
       // a tie: nobody wins by default, the host picks

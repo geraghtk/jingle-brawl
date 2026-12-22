@@ -19,10 +19,10 @@ const of = (label: string, full: number, who: Who) => {
   return cache.get(label)!;
 };
 
-const ORDINARY = ROWS.filter(([label]) => !label.endsWith('gamers'));
+
 
 describe('a short team with its bot against a full team of people', () => {
-  it.each(ORDINARY)('%s: it is level: the short team wins between 35 and 65 games in 100', (label, full, who) => {
+  it.each(ROWS)('%s: it is level: the short team wins between 35 and 65 games in 100', (label, full, who) => {
     const r = of(label, full, who);
     expect(r.short).toBeGreaterThanOrEqual(0.35); expect(r.short).toBeLessThanOrEqual(0.65);
   });
@@ -35,11 +35,5 @@ describe('a short team with its bot against a full team of people', () => {
     const r = of(label, full, who);
     expect(r.botShare).toBeGreaterThanOrEqual(0.8); expect(r.botShare).toBeLessThanOrEqual(1.3);
   });
-  // Wanted, not so yet: against a team of experts the short team wins about three games in four. The simulated
-  // expert presses so much that its elf is forever hopping and changing launcher (the same finding as "the quicker
-  // team loses" in towerproto-balance), and the bot, which chooses as a middling adult, does not. When this starts to
-  // pass (vitest then fails it), make it a plain test.
-  it.fails('WANTED: against a team of experts too, the short team wins 65 games in 100 or fewer', () => {
-    for (const [label, full, who] of ROWS.filter((r) => !ORDINARY.includes(r))) expect(of(label, full, who).short).toBeLessThanOrEqual(0.65);
-  });
+
 });

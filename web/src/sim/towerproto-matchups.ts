@@ -61,11 +61,12 @@ export const cell = (r: Pass) => (r.stopped === r.of ? (r.of > 1 ? `all ${r.of}`
 
 /** The whole table as text: for each pack and setup, a row a level, a column a wave. */
 export function matchupTable(aSide = 2, rules: PathParams = MATCHUP_RULES): string {
-  const lines: string[] = [`Toys against one tower, at a table of ${aSide} a side. Columns: wave ${WAVES.join(', ')}.`];
+  const lines: string[] = [`Toys passing a stationary defender, at a table of ${aSide} a side. Columns: wave ${WAVES.join(', ')}.`];
   for (const pack of Object.keys(PACKS)) {
     lines.push('', `${pack}:`);
-    for (const [name, s] of Object.entries(SETUPS)) for (const level of LEVELS) {
-      lines.push(`  ${`${name}, level ${level}`.padEnd(36)}${WAVES.map((w) => cell(pass(pack, { ...s, level }, w, aSide, rules)).padEnd(11)).join('').trimEnd()}`);
+    for (const [name, s] of Object.entries(SETUPS)) {
+      if (s.big) continue;
+      lines.push(`  ${name.padEnd(36)}${WAVES.map((w) => cell(pass(pack, { ...s, level: 1 }, w, aSide, rules)).padEnd(11)).join('').trimEnd()}`);
     }
   }
   return lines.join('\n');

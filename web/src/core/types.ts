@@ -124,7 +124,7 @@ export interface DuelVote { playerId?: PlayerId; votedFor: PlayerId; stake?: num
 
 export type TurnPhase =
   | 'naming' | 'unwrapping' | 'bidding' | 'reveal' | 'yield_choice' | 'duel_pending' | 'yield_pending' | 'tiebreaker_pending'
-  | 'duel' | 'reprisal' | 'minigame_party' | 'minigame_draw_off' | 'minigame_arena'
+  | 'duel' | 'reprisal' | 'keep_choice' | 'minigame_party' | 'minigame_draw_off' | 'minigame_arena'
   | 'classic_choice' | 'classic_final'
   | 'endgame_choice' | 'endgame_steal_select' | 'endgame_bidding' | 'endgame_reveal' | 'endgame_nobids';
 
@@ -203,6 +203,10 @@ export interface Turn {
   isClassicFinal?: boolean;
   // reprisal offer
   reprisalPlayerId?: PlayerId;
+  /** Phase `keep_choice`: the loser of a duel already holds a gift (`own`) and is owed the winner's old one (`theirs`,
+   *  from `from`): they choose which to keep by `endsAt`; the other goes to the Misfit pile (core/duel.ts keepChoice). */
+  keep?: { pid: PlayerId; own: string; theirs: string; from: PlayerId; endsAt: number };
+  keepDone?: true;
   excludedGiftId?: GiftId;
   // endgame
   misfitId?: GiftId;
@@ -221,6 +225,8 @@ export interface LastDuel {
   pot: number;
   dividend: number;
   loserPaid: number;
+  /** The loser was the challenger (not a yield duel, where both were). */
+  loserChallenged?: true;
   at: number | ServerTime;
   /** An in-app game's ending announced this result, stakes and all, before it was settled: no verdict after it. */
   announced?: true;
@@ -243,6 +249,10 @@ export interface Game {
   currentTurn?: Turn | null;
   minigame?: import('./party').PartyGame | import('./drawoff').DrawOff | null;
   lastDuel?: LastDuel | null;
+  /** The board between turns: the scores when it was last shown and now (core/standings.ts). */
+  standings?: import('./standings').Standings | null;
+  /** When the opening word went up on the shared screen (core/standings.ts); null once the host has moved on. */
+  intro?: number | null;
   /** The gifts that last changed hands, and between whom (core/handover.ts). */
   handover?: import('./handover').Handover | null;
   /** New names waiting at the door (core/door.ts). The host sees them all; a phone sees only its own. */
@@ -268,11 +278,8 @@ export interface Game {
   giftPhotos?: Record<GiftId, string> | null;
   givers?: Record<GiftId, PlayerId> | null;
   arenaView?: import('./minigames/runtime').ArenaView | null;
-  /** The invitation to a game made ahead (core/invite.ts): the games each guest has tagged; the games the host took
-   *  off the invitation; and, only in what a screen is sent, how many have tagged each (`poll`: never who). */
-  likes?: Record<PlayerId, string[]> | null;
+  /** The games the host took off the invitation to a game made ahead (core/invite.ts). */
   inviteOff?: string[] | null;
-  poll?: Record<string, number> | null;
   /** When the host started the game (the room's clock), and the bonus rounds' books (core/bonus.ts). */
   startedAt?: number | ServerTime | null;
   bonus?: import('./bonus').BonusState | null;

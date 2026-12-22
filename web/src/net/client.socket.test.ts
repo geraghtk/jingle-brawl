@@ -252,4 +252,35 @@ describe('RoomClient, frame by frame', () => {
     vi.advanceTimersByTime(4000);                              // and the new one is pinged on one timer, not two
     expect(last().sent.filter((m) => m.t === 'ping').length).toBe(1);
   });
+  it("the host's AI key: given again when the room says it has none (it restarted, or was put away), not after the game", () => {
+    const c = client();
+    c.start();
+    const s = last().join(1, game({}));
+    c.setCriticKey('sk-mine');
+    const keys = (x: FakeSocket) => x.sent.filter((m) => m.t === 'critic_key');
+    expect(keys(s)).toEqual([{ t: 'critic_key', key: 'sk-mine' }]);
+    s.say({ t: 'critic', ready: false, backend: 'openai' });      // (being checked: not a room without one)
+    s.say({ t: 'critic', ready: true, backend: 'openai' });
+    expect(keys(s)).toHaveLength(1);
+    s.say({ t: 'critic', ready: false });                         // the room came back with no key
+    expect(keys(s)).toHaveLength(2);
+    expect(keys(s)[1]).toEqual({ t: 'critic_key', key: 'sk-mine' });
+    s.say({ t: 'critic', ready: false, backend: 'openai', error: 'bad key' });   // a key the provider refused is not sent round again
+    expect(keys(s)).toHaveLength(2);
+    s.say({ t: 'state', version: 2, game: game({ phase: 'ended' }), now: Date.now() });
+    s.say({ t: 'critic', ready: false });                         // the game is over: the room forgot it on purpose
+    expect(keys(s)).toHaveLength(2);
+    c.stop();
+  });
+
+  it('a host who told the room to forget the key is not undone by it', () => {
+    const c = client();
+    c.start();
+    const s = last().join(1, game({}));
+    c.setCriticKey('sk-mine');
+    c.setCriticKey(null);
+    s.say({ t: 'critic', ready: false });
+    expect(s.sent.filter((m) => m.t === 'critic_key')).toEqual([{ t: 'critic_key', key: 'sk-mine' }, { t: 'critic_key', key: null }]);
+    c.stop();
+  });
 });

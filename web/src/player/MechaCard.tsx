@@ -11,7 +11,7 @@ import { posAt } from '../core/minigames/engines/walker';
 import { JOBS, JOB_NAMES, mechaView, NEEDS } from '../core/minigames/mecha/view';
 import { useArenaNow } from '../net/hooks';
 import { arenaPress, teamOutcome, useOnChange } from '../ui/arenaPhone';
-import { BUSY_WORDS, MECHA_COLORS, OBSTACLE_NAMES, OBSTACLE_RECIPE } from '../ui/mecha/look';
+import { BUSY_WORDS, MECHA_COLORS, OBSTACLE_NAMES, OBSTACLE_RECIPE, JOB_COLORS, JOB_INK } from '../ui/mecha/look';
 import { buzz } from '../ui/sound';
 import { hear } from '../ui/sfx';
 import { usePlayer } from './PlayerContext';
@@ -65,15 +65,17 @@ export function MechaCard() {
       <span className="ms-pad-big">{big}</span>
     </button>
   );
+  // each job's buttons are that job's colour, always: the same colour its part of the robot glows on the shared screen
+  const jobStyle = (k: number) => ({ ['--job' as string]: JOB_COLORS[JOBS[k]], ['--job-ink' as string]: JOB_INK[JOBS[k]] });
   const shared = (k: number) => (sharing(k) ? ` · with ${sharing(k)}` : '');
   const leg = (k: 0 | 1) => (
-    <div key={k} className="ms-leg">
+    <div key={k} className="ms-leg" style={jobStyle(k)} data-job={JOBS[k]}>
       {pad(`mecha-leg-${k}`, 'leg', 'STEP', `${JOB_NAMES[JOBS[k]]}: step`, { kind: 'step', leg: k }, `${JOB_NAMES[JOBS[k]]}${shared(k)}`)}
       {pad(`mecha-jump-${k}`, 'jump', 'JUMP', `${JOB_NAMES[JOBS[k]]}: jump`, { kind: 'jump', leg: k })}
     </div>
   );
   const balance = () => (
-    <div key="balance" className="ms-balance" data-testid="mecha-balance">
+    <div key="balance" className="ms-balance" style={jobStyle(2)} data-job="balance" data-testid="mecha-balance">
       <span className="ms-pad-job">Balance{shared(2)}</span>
       <div className="ms-balance-pads">
         {pad('mecha-lean-left', 'lean', '◀', 'Push it left', { kind: 'lean', dir: -1 })}
@@ -82,7 +84,7 @@ export function MechaCard() {
     </div>
   );
   const arms = () => (
-    <div key="arms" className="ms-arms">
+    <div key="arms" className="ms-arms" style={jobStyle(3)} data-job="arms">
       {pad('mecha-smash', 'arm smash', 'SMASH', 'Arms: smash', { kind: 'smash' }, `Arms${shared(3)}`)}
       {pad('mecha-grab', 'arm grab', 'GRAB', 'Arms: grab', { kind: 'grab' })}
     </div>
@@ -95,7 +97,7 @@ export function MechaCard() {
         <span className={`ms-gap${ahead >= 0 ? ' ahead' : ''}`} data-testid="mecha-ahead">{Math.abs(ahead) < 0.5 ? 'Neck and neck' : ahead > 0 ? 'Ahead' : 'Behind'}</span>
       </div>
       <div className={`ap-word ms-phone-word${outcome ? ` ${outcome.cls}` : ''}`} aria-live="polite" data-testid="mecha-word">{word || 'Watch the shared screen and call it out!'}</div>
-      {next && <div key={next.id} className={`ms-phone-next ${next.kind}`} role="status" data-testid="mecha-next"><b>{OBSTACLE_NAMES[next.kind]}</b><span>{OBSTACLE_RECIPE[next.kind]}</span></div>}
+      <div className="ms-phone-slot">{next && <div key={next.id} className={`ms-phone-next ${next.kind}`} role="status" data-testid="mecha-next"><b>{OBSTACLE_NAMES[next.kind]}</b><span>{OBSTACLE_RECIPE[next.kind]}</span></div>}</div>
       <div className="ms-pads">
         {mine.map((k) => (k <= 1 ? leg(k as 0 | 1) : k === 2 ? balance() : arms()))}
       </div>

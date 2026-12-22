@@ -58,3 +58,11 @@ export function HostProvider({ room, game, client, tv = false, children }: { roo
     </Ctx.Provider>
   );
 }
+
+/** The same screens over another game: a demonstration's private game (host/Demo.tsx), drawn by the game's own stage.
+ *  It only watches: nothing in it can send anything to the room. */
+export function HostOverride({ game, children }: { game: Game; children: ReactNode }) {
+  const parent = useHost();
+  const none = useCallback(async () => false, []);
+  return <Ctx.Provider value={{ ...parent, game, cfg: config(game.settings), tv: true, send: none }}>{children}</Ctx.Provider>;
+}

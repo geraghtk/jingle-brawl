@@ -15,6 +15,9 @@ import { knockoutHowTo } from './snowcross/phonewords';
 import { SNOWCROSS_ID, snowcrossView } from '../core/minigames/snowcross/view';
 import './motion.css';
 import './arena.css';
+import { placeOf, teamsIn } from '../core/minigames/places';
+import { teamColor } from './teamColors';
+import { JOB_COLORS } from './mecha/look';
 
 /** How to play each game, in a few short lines (a game not listed here shows its one-paragraph rules). */
 export const HOW_TO: Record<string, string[]> = {
@@ -42,16 +45,17 @@ export const HOW_TO: Record<string, string[]> = {
   ],
   mecha_santa: [
     'Each team drives a giant workshop loader with Santa in the cab along the rooftops.',
-    'Your phone is only your buttons: a leg, the balance or the arms. Nothing tells you when to press, so watch the shared screen and call it out!',
+    'Your phone is only your buttons: a leg, the balance or the arms. Every job has its own colour.',
+    'When your colour lights up on the robot, it is your move: press. Watch the shared screen, not your phone, and call it out!',
     'Legs: step in turn, left, right, left, right. The same leg twice, or a step before the last foot is down, and it trips.',
     'A gap: both legs JUMP together. A wall: the arms SMASH it. A rocket candle: the arms GRAB it. Balance: push it back before it tips over.',
     'A chimney stack: the arms GRAB, then the legs climb. A rope: the arms GRAB, then both legs JUMP to let go. The course is new every race.',
     'The first robot over the line wins.',
   ],
   elf_tower_wars: [
-    'One street, a tree at each end. Your toys march at their tree, theirs at yours: they bump, then get past each other.',
-    'You are an elf on a post on your half: hop, switch launcher, fire the Big One, level up, or pay for more toys.',
-    'A toy that reaches your tree steals a present: the first tree left bare loses. Where the street forks, watch which way they go!',
+    'Protect your presents. Wind-up toys march from both trees automatically.',
+    'Choose your character on your phone. Tap the road to run there. Your character throws automatically.',
+    'Use Snowball for one toy, Cannon for a crowd, or Frost to slow them. The first tree left bare loses.',
   ],
   // the race of two; the team knockout's lines come from its plan (ui/snowcross/phonewords.ts `knockoutHowTo`)
   north_pole_snowboard_cross: [
@@ -93,7 +97,7 @@ export function PracticeRibbon({ endsAt, now }: { endsAt?: number; now: number }
   const left = endsAt != null ? secsLeft(endsAt, now) : null;
   return (
     <div className="practice-ribbon mo-down" role="status" data-testid="practice-ribbon">
-      <b>Practice</b><span>This one does not count{left != null ? `: ${left}` : ''}</span>
+      <b>Practice round</b><span>This one does not count{left != null ? `: ${left}` : ''}</span>
     </div>
   );
 }
@@ -128,6 +132,9 @@ export function Briefing({ game, av, label, emoji, rules, now, me, onReady, onFi
   const waiting = people.filter((x) => !isReady(x.id) && x.p!.connected !== false);
   const count = b.goAt ? Math.max(1, secsLeft(b.goAt, now)) : 0;
   const mine = !!me && av.participants.includes(me);
+  // a team game: which team this phone is on and what its job is, said before Ready; and the room's teams, for the roster
+  const teams = teamsIn(av);
+  const place = where === 'phone' ? placeOf(av, me) : null;
   const iAmReady = !!me && isReady(me);
   // uneven teams: a bot helps the short team unless its captain says otherwise (runtime.ts: arenaFill)
   const fill = av.fill;
@@ -136,6 +143,7 @@ export function Briefing({ game, av, label, emoji, rules, now, me, onReady, onFi
   // a series: which round this is and the score (core/series.ts)
   const sv = av.series, duo = av.duelists;
   const nm = (id: string) => game.players?.[id]?.name || 'Someone';
+  const jobsOf = (id: string) => teams.flatMap((t) => t.members).find((m) => m.id === id)?.jobs.map((j) => j.name).join(' + ') || '';
   const series = !sv || !duo ? '' : sv.round === 1 ? `Best of ${sv.of}, with a new crew each round`
     : `Round ${sv.round} of ${sv.of}: ${nm(duo[0])} ${sv.wins[duo[0]] || 0}, ${nm(duo[1])} ${sv.wins[duo[1]] || 0}`;
 
@@ -180,6 +188,16 @@ export function Briefing({ game, av, label, emoji, rules, now, me, onReady, onFi
         {series && <p className="brief-kicker mo-down" data-testid="briefing-series">{series}</p>}
         {game.currentTurn?.bonus && <p className="brief-kicker mo-down" data-testid="briefing-bonus">Bonus round: Party points only, no gift at stake</p>}
         <h2 className="brief-title"><Glyphs>{emoji}</Glyphs> {label}</h2>
+        {place && (
+          <div className="brief-you" style={{ ['--team']: teamColor(place.team.teamId) } as CSSProperties} data-testid="briefing-you">
+            <p className="brief-you-team">You are on <b>{place.team.name}</b>{place.mates.length > 0 && <> with {listNames(place.mates.map(nm))}</>}</p>
+            {place.jobs.length > 0 && (
+              <ul className="brief-you-jobs">
+                {place.jobs.map((j) => <li key={j.key} data-job={j.key} style={jobColor(j.key) ? { ['--job']: jobColor(j.key) } as CSSProperties : undefined}><b>Your job: {j.name}</b><span>{j.does}</span></li>)}
+              </ul>
+            )}
+          </div>
+        )}
         {/* the rules: one raised panel with a tab on its top edge, a numbered sticker for each */}
         <div className="brief-rules">
           <span className="brief-rules-tag" aria-hidden>How to play</span>
@@ -198,6 +216,25 @@ export function Briefing({ game, av, label, emoji, rules, now, me, onReady, onFi
           </div>
         )}
         {(where === 'tv' || mine) && extra && <div className="brief-extra">{extra}</div>}
+        {teams.length === 2 && teams.every((t) => t.members.length > 0) ? (
+          <div className="brief-teams" data-testid="briefing-teams">
+            {teams.map((t) => (
+              <section key={t.teamId} className="brief-team" style={{ ['--team']: teamColor(t.teamId) } as CSSProperties} aria-label={t.name}>
+                <h3 className="brief-team-name">{t.name}</h3>
+                <ul className="brief-roster">
+                  {people.filter((x) => t.members.some((m) => m.id === x.id)).map(({ id, p }, i) => (
+            <li key={id} style={{ ['--i']: i } as CSSProperties} className={`${isReady(id) ? 'ready' : p!.connected === false ? 'away' : ''}`} data-testid={`briefing-player-${id}`}>
+              <Avatar name={p!.name || id} avatar={p!.avatar} size={44} />
+              <span className="brief-name">{p!.name || 'Someone'}</span>
+              {jobsOf(id) && <span className="brief-job" data-testid={`briefing-job-${id}`}>{jobsOf(id)}</span>}
+              <span className="brief-mark" aria-label={isReady(id) ? 'ready' : 'not ready yet'}>{isReady(id) ? '✓' : '…'}</span>
+            </li>
+                  ))}
+                </ul>
+              </section>
+            ))}
+          </div>
+        ) : (
         <ul className="brief-roster" aria-label="Who is ready">
           {people.map(({ id, p }, i) => (
             <li key={id} style={{ ['--i']: i } as CSSProperties} className={`${isReady(id) ? 'ready' : p!.connected === false ? 'away' : ''}`} data-testid={`briefing-player-${id}`}>
@@ -207,6 +244,7 @@ export function Briefing({ game, av, label, emoji, rules, now, me, onReady, onFi
             </li>
           ))}
         </ul>
+        )}
         {where === 'phone' && mine && !iAmReady ? (
           <button type="button" className="brief-ready" data-testid="briefing-ready" onPointerDown={(e) => { e.preventDefault(); onReady?.(); }} onClick={() => onReady?.()}>I am ready!</button>
         ) : (
@@ -220,3 +258,9 @@ export function Briefing({ game, av, label, emoji, rules, now, me, onReady, onFi
     </div>
   );
 }
+
+/** "Sam", "Sam and Nico", "Sam, Nico and Priya". */
+export const listNames = (names: string[]): string => (names.length <= 1 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`);
+
+/** A job's own colour where a game gives its jobs one (Mecha Santa: the colour its part of the robot glows). */
+const jobColor = (key: string): string | undefined => (JOB_COLORS as Record<string, string>)[key];

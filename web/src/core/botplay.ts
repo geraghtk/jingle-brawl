@@ -80,6 +80,13 @@ export function choose(game: Game, id: PlayerId, can: Offer[], rng: Rng): Offer 
     const favourite = score(a.pick) >= score(b.pick) ? a : b;
     return rng() < 0.62 ? favourite : favourite === a ? b : a;
   }
+  // which gift to keep after a lost duel: the one it likes better
+  const keeps = of('keep_gift');
+  if (keeps.length) {
+    const k = game.currentTurn?.keep;
+    const take = !!k && taste(id, `gift|${k.theirs}`) > taste(id, `gift|${k.own}`);
+    return keeps.find((o) => o.take === take) || keeps[0];
+  }
   // a Reprisal: sometimes, at a gift it likes; else let it go
   if (of('skip_reprisal').length) {
     const liked = of('reprisal').filter((r) => taste(id, `gift|${r.giftId}`) > 0.55);

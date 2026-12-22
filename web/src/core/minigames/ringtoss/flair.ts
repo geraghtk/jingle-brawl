@@ -78,3 +78,17 @@ export function callOf(calls: Call[], now: number): number | null {
   }
   return best ? best.n : null;
 }
+
+/** What a thrower's phone says about their last ring. Only what is worth a glance: a ringer, a run, a full set.
+ *  A miss says nothing of where it went ("a bit long and right" kept people reading their phones: the shared screen
+ *  shows where every ring lands, and watching it is how the throw is learnt). */
+export const WATCH_WORD = 'Eyes on the shared screen';
+export function phoneWord(o: { stage: string; last?: { stage: string; pegId: string | null; points: number; bonus?: number } | null; landed: boolean; pegPoints?: number; run?: number }): string {
+  const { last } = o;
+  if (o.stage === 'practice' && !last) return 'Watch the shared screen and flick up anywhere: the direction aims, faster goes further.';
+  if (!last) return 'Flick up to throw!';
+  if (!o.landed || !last.pegId) return WATCH_WORD;
+  if (last.stage === 'practice') return `Ringer! (${o.pegPoints ?? last.points} in a scored round)`;
+  const run = o.run || 0;
+  return last.bonus ? `Full set! +${last.points + last.bonus}` : run >= STREAK_MIN ? `Ringer! +${last.points} · ${run} in a row!` : `Ringer! +${last.points}`;
+}

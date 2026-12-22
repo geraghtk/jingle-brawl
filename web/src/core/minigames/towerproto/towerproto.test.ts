@@ -8,7 +8,7 @@ import { apply, NOW, table } from '../../testkit';
 import { Tx } from '../../tx';
 import type { Game } from '../../types';
 import type { MatchCtx } from '../contracts';
-import { CLASH_PATHS, purseOf } from '../engines/paths';
+import { CLASH_PATHS, } from '../engines/paths';
 import type { PathField, PathUnit } from '../engines/paths';
 import { assignTeams } from '../engines/teams';
 import { getDef } from '../registry';
@@ -50,7 +50,6 @@ const field = (g: Game, fn: (f: PathField) => Partial<PathField>): Game => patch
 /** No more waves: only what a test puts on a path. */
 const calm = (g: Game) => field(g, () => ({ nextWaveAt: NOW + 1e9 }));
 const lives = (g: Game, a: number, b: number) => field(g, (f) => ({ sides: [{ ...f.sides[0], lives: a }, { ...f.sides[1], lives: b }] }));
-const coins = (g: Game, who: string, n: number) => field(g, (f) => ({ sides: f.sides.map((s) => (who in s.purses ? { ...s, purses: { ...s.purses, [who]: n } } : s)) as PathField['sides'] }));
 const toy = (id: string, foe: number, kind: string, pos: number, hp = 400): PathUnit => ({ id, foe, kind, pos, hp, max: hp, v: 0.05 });
 const toys = (g: Game, ...units: PathUnit[]) => field(g, () => ({ units }));
 /** The room wakes at `at` (a test's own scene has nothing walking, so nothing woke it). */
@@ -71,77 +70,55 @@ describe('Elf Tower Wars: the rules', () => {
     expect(def.canAlwaysResolve('direct_duel', def.validateConfig({}), 2).ok).toBe(false);
     expect(() => def.validateConfig({ bellMs: -1 })).toThrow();
     expect(def.rules).not.toMatch(/—|\bTV\b/);
-    expect(def.rules).toContain('Red elves');
-    expect(def.rules).toContain('Green elves');
+    expect(def.rules).toContain('automatically');
     expect(def.rules).not.toMatch(/bell/i);                       // no round clock to tell players about
-    expect(def.version).toBe('5');
+    expect(def.version).toBe('6');
     expect((def.validateConfig({}) as { bellMs: number }).bellMs).toBe(300_000);   // a long stop, minutes, not a round
   });
 
-  it('two teams under the captains: every player an elf on a post of their own, ten presents a team, the long stop at 300 s; a phone gets its own team and purse', () => {
-    const g = play(4);
-    const s = st(g);
-    expect(s).toMatchObject({ stage: 'running', startedAt: NOW, endsAt: NOW + 300_000 });
-    expect(s.teams.map((t) => t.captainId)).toEqual(['p1', 'p2']);
-    expect(s.field.sides.map((x) => x.lives)).toEqual([10, 10]);
-    expect(s.field.shooters.map((x) => x.id).sort()).toEqual(['p1', 'p2', 'p3', 'p4']);
-    for (const side of [0, 1]) { const posts = s.field.shooters.filter((x) => x.side === side).map((x) => x.post); expect(new Set(posts).size).toBe(posts.length); }
-    expect(s.cfg.rules.posts).toHaveLength(8);
-    const v = tv(g, NOW);
-    expect(v).toMatchObject({ stage: 'running', endsAt: NOW + 300_000, winner: null, rules: { map: s.cfg.rules.map } });
-    expect(v.myTeam).toBeUndefined();
-    const mine = phone(g, 'p2', NOW);
-    expect(mine).toMatchObject({ myTeam: 'B', myPurse: s.cfg.rules.purse });
-    expect(phone(coins(g, 'p3', 9), 'p3', NOW).myPurse).toBe(9);
-    expect(phone(coins(g, 'p3', 9), 'p1', NOW).myPurse).toBe(s.cfg.rules.purse);
-    expect(arenaOf(g)!.deadlines.map((d) => d.id).sort()).toEqual(['end', 'tick']);
-  });
-
-  it('the pad: hop to the next free post, switch launcher; a press the room does not know is refused', () => {
-    let g = calm(play(4));
-    const me = st(g).teams[0].members[1], was = elf(g, me).post;
-    const dir = was < 7 ? 1 : -1;
-    g = apply(g, act(g, me, { kind: 'hop', dir }, NOW + 500));
-    expect(elf(g, me).post).not.toBe(was);
-    expect(elf(g, me).idleUntil).toBe(NOW + 500 + st(g).cfg.rules.hopMs);
-    g = apply(g, act(g, me, { kind: 'switch' }, NOW + 2000));
-    expect(elf(g, me).weapon).toBe('cannon');
-    expect(tv(g, NOW + 2000).field.shooters.find((s) => s.id === me)).toMatchObject({ weapon: 'cannon', post: elf(g, me).post });
-    // a launcher's own button: straight to it; the one in hand, or one the game does not have, is refused
-    g = apply(g, act(g, me, { kind: 'switch', to: 'snowball' }, NOW + 4000));
-    expect(elf(g, me).weapon).toBe('snowball');
-    g = apply(g, act(g, me, { kind: 'switch', to: 'frost' }, NOW + 6000));
-    expect(elf(g, me).weapon).toBe('frost');
-    for (const bad of [{ kind: 'switch', to: 'frost' }, { kind: 'switch', to: 'bazooka' }, { kind: 'switch', to: 7 }]) expect(act(g, me, bad, NOW + 8000).error, JSON.stringify(bad)).toBeDefined();
-    for (const bad of [{ kind: 'hop', dir: 2 }, { kind: 'hop' }, { kind: 'build', lane: 0 }, { kind: 'send' }, { kind: 'send', unit: 'reindeer' }, null, 'big']) expect(act(g, me, bad, NOW + 2500).error, JSON.stringify(bad)).toBeDefined();
-    expect(act(g, 'p9', { kind: 'big' }, NOW + 2500).error).toBeDefined();
-  });
-
-  it('coins are one\'s own: what cannot be paid for is refused, and a send or a level comes out of the presser\'s purse only', () => {
-    let g = calm(play(4));
+  it('assigns distinct defenders per team and saves each available choice on both screens', () => {
+    let g = play(8);
     const [me, mate] = st(g).teams[0].members;
-    expect(act(g, me, { kind: 'level' }, NOW + 100).error).toMatch(/Not enough coins/);
-    expect(act(g, me, { kind: 'send', unit: 'brute' }, NOW + 100).error).toMatch(/Not enough coins/);
-    g = coins(g, me, 30);
-    g = apply(g, act(g, me, { kind: 'send', unit: 'swarm' }, NOW + 200));
-    expect(purseOf(st(g).field, me)).toBe(30 - st(g).cfg.rules.sends.swarm.cost);   // (a group costs more on the one path)
-    expect(purseOf(st(g).field, mate)).toBe(st(g).cfg.rules.purse);
-    expect(st(g).field.queue).toEqual([{ foe: 1, send: 'swarm', by: me }]);       // they walk at the other team
-    g = apply(g, act(g, me, { kind: 'level' }, NOW + 300));
-    expect(elf(g, me).level).toBe(2);
-    const paid = st(g).cfg.rules.sends.swarm.cost + st(g).cfg.rules.levelCosts[0];
-    expect(purseOf(st(g).field, me)).toBe(30 - paid);
-    expect(st(g).teams[0].credit[me]).toBe(paid);                                   // (what they spent, for show)
-    expect(act(g, me, { kind: 'level' }, NOW + 400).error).toMatch(/Not enough coins/);   // the next one is 18
+    for (const team of st(g).teams) expect(new Set(team.members.map((id) => elf(g, id).character)).size).toBe(4);
+    const mine = elf(g,me).character, wanted = elf(g,mate).character;
+    g = apply(g, act(g,me,{kind:'character',to:wanted},NOW));
+    expect(elf(g,mate).character).toBe(mine);
+    expect(act(g,mate,{kind:'character',to:wanted},NOW).error).toBeDefined();
+    g = apply(g, act(g, me, {kind:'character', to:'polar_bear'}, NOW));
+    expect(act(g, mate, {kind:'character', to:'polar_bear'}, NOW).error).toBeDefined();
+    for (const v of [phone(g, me, NOW), tv(g, NOW)]) expect(v.field.shooters.find((s) => s.id === me)?.character).toBe('polar_bear');
   });
 
-  it('the Big One: once every six seconds', () => {
-    let g = calm(play(4));
-    const me = st(g).teams[0].members[0];
-    g = apply(g, act(g, me, { kind: 'big' }, NOW + 100));
-    expect(elf(g, me).bigAt).toBe(NOW + 100 + st(g).cfg.rules.bigMs);
-    expect(act(g, me, { kind: 'big' }, NOW + 3000).error).toMatch(/charging/);
-    expect(act(g, me, { kind: 'big' }, NOW + 6100).error).toBeUndefined();
+  it('takes a junction to change branch and keeps the character after a pause', () => {
+    let g = calm(play(4,{map:1}));
+    const fork = st(g).cfg.rules.forks![0], middle = 1 - (fork.from + fork.to)/2;
+    g = field(g, f => ({shooters:f.shooters.map(s => s.id === 'p1' ? {...s, pos:middle, lane:0} : s)}));
+    g = apply(g,act(g,'p1',{kind:'move',to:middle,lane:1},NOW));
+    expect(elf(g,'p1').via).toBeDefined();
+    g = tick(g,NOW+400);
+    expect(elf(g,'p1').lane).toBe(0);
+    g = apply(g,arenaPause(g,NOW+400));
+    g = apply(g,arenaResume(g,NOW+5400));
+    g = tick(g,NOW+11000);
+    expect(elf(g,'p1')).toMatchObject({pos:middle,lane:1, character:'elf'});
+    expect(elf(g,'p1').goal).toBeUndefined();
+  });
+
+  it('runs through intermediate positions, fires while moving and stops at the tapped position', () => {
+    let g = calm(play(4, {map:0}));
+    const start = elf(g,'p1').pos!;
+    g = toys(g,toy('target',0,'brute',start));
+    g = apply(g,act(g,'p1',{kind:'move', to:0.213, lane:0}, NOW));
+    g = tick(g,NOW+400);
+    expect(elf(g,'p1').pos).toBeLessThan(start);
+    expect(elf(g,'p1').pos).toBeGreaterThan(0.213);
+    expect(st(g).field.units[0].hp).toBeLessThan(400);
+    g = tick(g,NOW+5000);
+    expect(elf(g,'p1').pos).toBe(0.213);
+    expect(elf(g,'p1').goal).toBeUndefined();
+    g = apply(g,act(g,'p1',{kind:'switch',to:'cannon'},NOW+5100));
+    expect(elf(g,'p1').weapon).toBe('cannon');
+    for (const a of [{kind:'move',to:2,lane:0},{kind:'move',to:NaN,lane:0},{kind:'move',to:0.2,lane:3},{kind:'character',to:'x'},{kind:'send',unit:'brute'},{kind:'level'},{kind:'big'},{kind:'hop',dir:1}]) expect(act(g,'p1',a,NOW+5200).error).toBeDefined();
   });
 
   it('a toy that reaches a tree takes a present; a team with none left loses at once, and the other captain wins', () => {
@@ -172,7 +149,7 @@ describe('Elf Tower Wars: the rules', () => {
     expect(arenaOf(g)!.result).toBeUndefined();
     expect(st(g)).toMatchObject({ stage: 'sudden', endsAt: NOW + 330_000 });
     expect(tv(g, NOW + 300_500)).toMatchObject({ stage: 'sudden', sudden: true });
-    expect(act(g, 'p1', { kind: 'switch' }, NOW + 301_000).error).toBeUndefined();    // still playing
+    expect(act(g, 'p1', { kind: 'switch', to: 'cannon' }, NOW + 301_000).error).toBeUndefined();    // still playing
     g = tick(wake(toys(g, toy('x', 1, 'soldier', 0.995)), NOW + 302_000), NOW + 303_000);
     expect(arenaOf(g)!.result).toMatchObject({ status: 'resolved', reason: 'sudden death: the Red elves took the next present', duel: { winningDuelistId: 'p1' } });
     expect(st(g).field.sides.map((x) => x.lives)).toEqual([10, 9]);
@@ -229,7 +206,7 @@ describe('Elf Tower Wars: the rules', () => {
     expect(arenaOf(tick(g, NOW + 41_000))!.result).toBeUndefined();
   });
 
-  it('a smaller team throws harder, and a dropped phone\'s share of the coins goes to its teammates', () => {
+  it('a smaller team throws harder and waves award no coins', () => {
     const uneven = play(7);
     const sizes = st(uneven).teams.map((t) => t.members.length);
     expect(sizes.sort()).toEqual([3, 4]);
@@ -239,43 +216,17 @@ describe('Elf Tower Wars: the rules', () => {
     expect(st(uneven).field.sides[small].power).toBeGreaterThan(1);
     expect(st(uneven).field.sides[1 - small].power).toBe(1);
     expect(st(uneven).cfg.rules.crowd).toBe(4);
-    // p3 is away: the wave's coins for team A all go to whoever is here
-    const g0 = play(4, { away: ['p3'] });
-    const team = st(g0).teams.find((t) => t.members.includes('p3'))!, mate = team.members.find((m) => m !== 'p3')!;
-    const p = st(g0).cfg.rules;
-    const g = tick(g0, NOW + p.firstWaveMs + 500);
-    expect(purseOf(st(g).field, 'p3')).toBe(p.purse);
-    expect(purseOf(st(g).field, mate)).toBe(p.purse + 2 * p.trickle);
+    expect(st(tick(uneven, NOW + 10000)).field.sides.every(s => Object.values(s.purses).every(n => n === 0))).toBe(true);
   });
 
-  it('a short team\'s fill-in bot is one more elf: it stands on a post, has a purse, and the room can press for it', () => {
+  it('puts a helper on the short team and lets it intercept a toy', () => {
     const bot = 'fill_abc123';
-    let g = calm(play(3, { extra: [bot], b: ['p2', bot] }));
-    expect(st(g).teams[1].members).toEqual(['p2', bot]);
-    expect(elf(g, bot)).toMatchObject({ side: 1, weapon: 'snowball', level: 1 });
-    expect(purseOf(st(g).field, bot)).toBe(st(g).cfg.rules.purse);
-    expect(st(g).field.sides.map((x) => x.power)).toEqual([1, 1]);
-    // a toy walks at its team: it has something to press, and the press counts
-    g = toys(g, toy('x', 1, 'brute', st(g).cfg.rules.posts[elf(g, bot).post]));
-    const offered = arenaOffers(g, bot, NOW + 200, rng(2)) as ProtoAction[];
-    expect(offered).toEqual([{ kind: 'big' }]);
-    g = apply(g, act(g, bot, offered[0], NOW + 200));
-    expect(st(g).field.units[0].hp).toBeLessThanOrEqual(400 - st(g).cfg.rules.big);
-    expect(st(g).field.units[0].hp).toBeGreaterThan(400 - st(g).cfg.rules.big - 2);
-  });
-});
-
-describe('where the toys a team pays for go', () => {
-  it('with the sender\'s own next wave, from its own tree', () => {
-    let g = coins(play(4), 'p1', 30);
-    g = apply(g, act(g, 'p1', { kind: 'send', unit: 'brute' }, NOW + 100));
-    const first = st(g).cfg.rules.firstWaveMs + 500;
-    const v = tv(tick(g, NOW + first), NOW + first);
-    const brute = v.field.units.find((u) => u.kind === 'brute')!;
-    expect(brute).toMatchObject({ foe: 1, sent: true });                          // team A's, walking at team B
-    const a = unitPoint(v.rules, 1, 0), tree = unitPoint(v.rules, 0, 1);
-    expect(a).toEqual(tree);                                                      // team A's toys set out from team A's tree
-    expect(unitPoint(v.rules, 1, 1)).toEqual(unitPoint(v.rules, 0, 0));
+    let g = calm(play(3, { extra:[bot], b:['p2', bot], map:0 }));
+    g = toys(g, toy('x',1,'brute',0.15));
+    const offers = arenaOffers(g,bot,NOW+100,rng(2)) as ProtoAction[];
+    expect(offers[0].kind).toBe('move');
+    g = apply(g,act(g,bot,offers[0],NOW+100));
+    expect(elf(g,bot).goal).toBeDefined();
   });
 });
 
@@ -284,35 +235,6 @@ describe('simulated hands', () => {
   // (the first map: no fork, so every toy here is in reach of the posts beside it)
   const scene = () => calm(play(4, { map: 0 }));
   const hands = (g: Game, who: string, now = NOW + 100, skill?: number) => handOffers(mctx(now, skill), st(g), who);
-
-  it('with nothing in range they hop towards the toy nobody is throwing at; only the nearest teammate goes', () => {
-    const g0 = scene();
-    const [a, b] = st(g0).teams[0].members;
-    const p = st(g0).cfg.rules;
-    const near = Math.min(elf(g0, a).post, elf(g0, b).post);
-    expect(hands(g0, a)).toEqual([]);                                             // an empty street: nothing to press
-    // a toy just through the middle of the street, past the reach of both elves and of their Big Ones, but not of post 1
-    const g = toys(g0, toy('x', 0, 'soldier', p.posts[0] - 0.09));
-    const who = elf(g, a).post === near ? a : b, other = who === a ? b : a;
-    expect(Math.abs(p.posts[elf(g, who).post] - (p.posts[0] - 0.09))).toBeGreaterThan(p.range * p.bigReach);
-    expect(hands(g, who)).toEqual([{ kind: 'hop', dir: -1 }]);
-    expect(hands(g, other)).toEqual([]);
-  });
-
-  it('the Big One when a toy is in its reach; a level when it can be paid for; toys for the other team when the purse is well over that', () => {
-    const g0 = scene();
-    const me = st(g0).teams[0].members[0], p = st(g0).cfg.rules;
-    const inRange = toys(g0, toy('x', 0, 'soldier', p.posts[elf(g0, me).post]));
-    expect(hands(inRange, me)).toEqual([{ kind: 'big' }]);
-    const spent = field(inRange, (f) => ({ shooters: f.shooters.map((s) => (s.id === me ? { ...s, bigAt: NOW + 5000 } : s)) }));
-    expect(hands(spent, me)).toEqual([]);                                         // 4 coins: nothing to buy
-    expect(hands(coins(spent, me, 10), me)).toEqual([{ kind: 'level' }]);
-    expect(hands(coins(spent, me, 40), me, NOW + 100, 1)).toEqual([{ kind: 'level' }, { kind: 'send', unit: 'swarm' }, { kind: 'send', unit: 'brute' }]);
-    // at level 2 (the next is 18) with 13 coins: a swarm (8) leaves an expert enough of a start on it, a beginner not
-    const two = field(coins(spent, me, 13), (f) => ({ shooters: f.shooters.map((s) => (s.id === me ? { ...s, level: 2 } : s)) }));
-    expect(hands(two, me, NOW + 100, 1)).toEqual([{ kind: 'send', unit: 'swarm' }]);                    // an expert keeps little back
-    expect(hands(two, me, NOW + 100, 0)).toEqual([]);                                                   // a beginner saves for the level
-  });
 
   it('the cannon for a crowd, the frost for a brute a teammate is hurting; a beginner leaves the launcher alone', () => {
     const g0 = scene();
@@ -323,7 +245,7 @@ describe('simulated hands', () => {
     expect(hands(crowd, me, NOW + 100, 0.6)).toEqual([{ kind: 'switch', to: 'cannon' }]);
     expect(hands(crowd, me, NOW + 100, 0)).toEqual([]);
     // a brute with a teammate on the next post throwing at it: one press, straight to the frost
-    const beside = field(busy(toys(g0, toy('big', 0, 'brute', post + 0.05))), (f) => ({ shooters: f.shooters.map((s) => (s.id === mate ? { ...s, post: elf(g0, me).post + 1 } : s)) }));
+    const beside = field(busy(toys(g0, toy('big', 0, 'brute', post + 0.05))), (f) => ({ shooters: f.shooters.map((s) => (s.id === mate ? { ...s, pos: post + 0.05 } : s)) }));
     expect(hands(beside, me, NOW + 100, 0.6)).toEqual([{ kind: 'switch', to: 'frost' }]);
     const frosty = field(beside, (f) => ({ shooters: f.shooters.map((s) => (s.id === me ? { ...s, weapon: 'frost' } : s)) }));
     expect(hands(frosty, me, NOW + 100, 0.6)).toEqual([]);                        // it is where it wants to be

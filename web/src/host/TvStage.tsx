@@ -8,17 +8,18 @@ import type { ReactNode } from 'react';
 import { arenaBadge, arenaInfo, partyBadge, partyInfo, tiebreakLabel } from '../core/labels';
 import { reprisalTargets, stealTargets, wrappedGifts } from '../core/rules';
 import { giftOnTable } from '../core/turn';
-import { isClassic, stealable, styleOf, swappable } from '../core/classic';
-import type { Game, PlayerId } from '../core/types';
+import { stealable, styleOf, swappable } from '../core/classic';
+import type { Game, PlayerId, Gift } from '../core/types';
 import { Glyphs } from '../ui/icons';
 import { fitText } from '../ui/tvLayout';
 import '../ui/motion.css';
 import '../ui/tvstage.css';
 import { useHost } from './HostContext';
 import { SoundToggle } from '../ui/SoundToggle';
-import { GiftTiles, nameOf, Rail } from './TvParts';
+import { chipWord, GiftTiles, nameOf, Rail } from './TvParts';
 import { BetweenScene, BiddingScene, DrawOffScene, EndedScene, EndgameIdleScene, LobbyScene, Paths, RevealScene, SpotScene, TiebreakDuelScene, UnwrapScene, VersusScene } from './TvScenes';
 import { fill, screenLine } from '../ui/quips/pick';
+import { reprisalWhy } from '../core/labels';
 
 interface Scene { key: string; badge: string; body: ReactNode; focus?: (PlayerId | undefined)[] }
 
@@ -41,7 +42,7 @@ function sceneOf(game: Game, tiebreakLabel: string): Scene {
       return {
         key: `naming|${t.openerId}`, badge: '🎁 UNWRAPPING', focus: [t.openerId],
         body: <SpotScene who={t.openerId} kicker={screenLine('drawnKicker', game).toUpperCase()} title={`${nm(t.openerId)} is unwrapping a gift`}
-          sub={isClassic(game) ? 'What is it? They type it on their device.' : 'What is it? They type it on their device, then the bidding opens.'} wait={<>{nm(t.openerId)} is naming it on their device</>} />,
+          sub={`${nm(t.openerId)}, type what it is on your device. The sooner it has a name, the sooner someone tries to take it.`} wait={<>{nm(t.openerId)} is naming it on their device</>} />,
       };
     case 'bidding':
       return { key: `bidding|${t.giftId}`, badge: '🎯 SEALED BIDS', body: <BiddingScene t={t} />, focus: [t.openerId] };
@@ -53,8 +54,8 @@ function sceneOf(game: Game, tiebreakLabel: string): Scene {
       return { key: `auction-reveal|${t.misfitId}`, badge: '🎰 AUCTION REVEAL', body: <RevealScene t={t} />, focus: [t.activePlayerId] };
     case 'yield_choice':
       return {
-        key: 'yield_choice', badge: '🎲 SELECTED', focus: [t.selectedC1, t.selectedC2, t.openerId],
-        body: <VersusScene a={t.selectedC1} b={t.selectedC2} mid="&" kicker="SELECTED" title={`Both bid ${t.bids?.[t.selectedC1!]?.amount || 0} chips`}
+        key: 'yield_choice', badge: '🎲 TOP BIDDERS', focus: [t.selectedC1, t.selectedC2, t.openerId],
+        body: <VersusScene a={t.selectedC1} b={t.selectedC2} mid="&" kicker="TOP BIDDERS" title={`Both bid ${chipWord(t.bids?.[t.selectedC1!]?.amount || 0)}`}
           foot={<>Waiting for <strong>{nm(t.openerId)}</strong>: fight or yield</>} />,
       };
     case 'duel_pending':
@@ -71,7 +72,7 @@ function sceneOf(game: Game, tiebreakLabel: string): Scene {
     case 'tiebreaker_pending':
       return {
         key: 'tiebreaker', badge: '⚖️ TIEBREAKER',
-        body: <SpotScene kicker="A TIE" title={`Starting ${tiebreakLabel}…`} sub="Everyone plays, and the best-placed tied bidder wins the tie." />,
+        body: <SpotScene kicker="A TIE" title={`Starting ${tiebreakLabel}…`} sub="Everyone plays. The tied bidder who finishes higher wins the tie." />,
       };
     case 'duel':
       return t.isTiebreak
@@ -103,10 +104,22 @@ function sceneOf(game: Game, tiebreakLabel: string): Scene {
       return {
         key: 'reprisal', badge: '🦌 REPRISAL', focus: [t.reprisalPlayerId],
         body: <SpotScene who={t.reprisalPlayerId} kicker="REINDEER REPRISAL" title={fill(screenLine('reprisalTitle', game), { name: nm(t.reprisalPlayerId) })}
-          sub="Challenge one of these gifts, or let it go." wait={<>{nm(t.reprisalPlayerId)} is choosing on their device</>}>
+          sub={reprisalWhy(nm(t.reprisalPlayerId))} wait={<>{nm(t.reprisalPlayerId)} is choosing on their device</>}>
           <GiftTiles gifts={reprisalTargets(game, t.excludedGiftId, t.reprisalPlayerId!)} />
         </SpotScene>,
       };
+    case 'keep_choice': {
+      // the loser of a duel, holding a gift of their own, is owed the winner's old one: they keep one (core/duel.ts)
+      const k = t.keep;
+      const pair = (k ? [k.own, k.theirs] : []).map((id) => [id, game.gifts?.[id]] as [string, Gift | undefined]).filter((x): x is [string, Gift] => !!x[1]);
+      return {
+        key: 'keep_choice', badge: '🎁 WHICH GIFT?', focus: [k?.pid],
+        body: <SpotScene who={k?.pid} kicker="ONE TO KEEP" title={`${nm(k?.pid)} keeps one`}
+          sub={`Their own, or ${nm(k?.from)}'s old gift. The other goes to the Misfit pile.`} wait={<>{nm(k?.pid)} is choosing on their device</>}>
+          <GiftTiles gifts={pair} />
+        </SpotScene>,
+      };
+    }
     case 'endgame_choice':
       return {
         key: `endgame_choice|${t.activePlayerId}`, badge: '🎰 MISFIT LOTTERY', focus: [t.activePlayerId],

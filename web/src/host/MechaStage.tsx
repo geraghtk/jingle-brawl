@@ -5,13 +5,13 @@
 import { useRef } from 'react';
 import { nameOf } from '../core/names';
 import { leanAt, posAt } from '../core/minigames/engines/walker';
-import { JOBS, mechaView } from '../core/minigames/mecha/view';
+import { JOBS, mechaView, dueJobs } from '../core/minigames/mecha/view';
 import type { MechaTeamView } from '../core/minigames/mecha/view';
 import { useServerNow, useServerOffset } from '../net/hooks';
 import { Avatar } from '../ui/avatar';
 import { secsLeft } from '../ui/clock';
 import { ArenaClock, ArenaHud, TeamPanel } from '../ui/ArenaHud';
-import { EVENT_WORDS, JOB_SHORT, MECHA_COLORS, OBSTACLE_NAMES, OBSTACLE_RECIPE } from '../ui/mecha/look';
+import { EVENT_WORDS, JOB_SHORT, MECHA_COLORS, OBSTACLE_NAMES, OBSTACLE_RECIPE, JOB_COLORS, JOB_INK } from '../ui/mecha/look';
 import { hear } from '../ui/sfx';
 import { useNewEvents, useStageSound } from '../ui/useHeard';
 import { useScene3d } from '../ui/useScene3d';
@@ -75,6 +75,7 @@ export function MechaStage() {
     const e = w.events.at(-1);
     const word = e && now - e.at < WORD_MS ? EVENT_WORDS[e.kind] : '';
     const down = w.busy === 'topple' && now < w.busyUntil;
+    const due = dueJobs(t, now, v.stage === 'done', v.course);   // whose move it is: their chip lights, and their part of the robot glows (the scene)
     return (
       <TeamPanel className="ms-team" side={i === 0 ? 'left' : 'right'} color={MECHA_COLORS[i]} won={winner === t} lost={!!winner && winner !== t} testId={`mecha-team-${t.teamId}`}>
         <div className="ah-team-head ms-team-head">
@@ -83,7 +84,7 @@ export function MechaStage() {
         </div>
         <div className="ah-crew ms-crew">
           {JOBS.map((job, k) => (
-            <span key={job} className="ah-job ms-job" data-testid={`mecha-job-${t.teamId}-${k}`}>
+            <span key={job} className={`ah-job ms-job${due.includes(k) ? ' due' : ''}`} data-job={job} style={{ ['--job' as string]: JOB_COLORS[job], ['--job-ink' as string]: JOB_INK[job] }} data-testid={`mecha-job-${t.teamId}-${k}`}>
               <i>{JOB_SHORT[job]}</i>
               {t.crew[k].map((id) => {
                 const p = game.players?.[id];

@@ -1,12 +1,10 @@
-// Elf Tower Wars on the shared screen: the top bar (each team's presents, what is queued to walk at it, every
-// player's purse, the clock) floating over the field, which is Santa's village (VillageField).
+// Defenders and remaining presents for both teams above the shared village.
 import { nameOf } from '../core/names';
-import { incoming } from '../core/minigames/engines/paths';
+import { defenderArt } from '../core/minigames/engines/paths';
 import { protoClock, protoView, TEAM_NAMES } from '../core/minigames/towerproto/view';
 import type { ProtoTeamView } from '../core/minigames/towerproto/view';
 import { useFrameNow } from '../net/hooks';
 import { ArenaClock, ArenaHud, TeamPanel } from '../ui/ArenaHud';
-import { Avatar } from '../ui/avatar';
 import { secsLeft } from '../ui/clock';
 import { hear } from '../ui/sfx';
 import { useNewEvents, useStageSound } from '../ui/useHeard';
@@ -15,11 +13,6 @@ import '../ui/arena.css';
 import '../ui/towerproto.css';
 import { useHost } from './HostContext';
 import { VillageField } from './VillageField';
-
-/** What a toy is called on a screen, one and many. */
-export const TOY_WORDS: Record<string, [string, string]> = { mouse: ['mouse', 'mice'], soldier: ['soldier', 'soldiers'], brute: ['brute', 'brutes'] };
-/** "4 mice, 1 brute" (nothing: an empty string). */
-export const toyList = (kinds: Record<string, number>) => Object.entries(kinds).map(([k, n]) => `${n} ${(TOY_WORDS[k] || [k, k])[n === 1 ? 0 : 1]}`).join(', ');
 
 export function TowerProtoStage() {
   const { game, tv } = useHost();
@@ -50,7 +43,7 @@ export function TowerProtoStage() {
   useStageSound(v.stage as string, tv, (_was, stage) => { if (stage === 'done') hear('game.win'); else if (stage === 'sudden') hear('game.overtime'); });
 
   const panel = (t: ProtoTeamView, i: number) => {
-    const s = f.sides[i], lives = Math.max(0, s.lives), next = toyList(incoming(f, i, p));
+    const s = f.sides[i], lives = Math.max(0, s.lives);
     return (
       <TeamPanel className="tp-team" side={i === 0 ? 'left' : 'right'} color={SIDE_COLORS[i]} won={winner === t} lost={!!winner && winner !== t} testId={`tp-team-${t.teamId}`}>
         <div className="ah-team-head tp-team-head">
@@ -62,17 +55,15 @@ export function TowerProtoStage() {
         </div>
         <div className="ah-crew tp-crew">
           {t.members.map((id) => {
-            const pl = game.players?.[id];
+            const kind = f.shooters.find((s) => s.id === id)?.character || 'elf';
             return (
               <span key={id} className={`ah-job tp-job${s.active.includes(id) ? '' : ' away'}`} data-testid={`tp-member-${id}`}>
-                <span className="ah-who on" title={name(id)}><Avatar name={pl?.name || id} avatar={pl?.avatar} size={30} /></span>
-                {t.members.length <= 3 && <i>{name(id)}</i>}
-                <b className="tp-purse" data-testid={`tp-purse-${id}`}>{Math.floor(s.purses[id] || 0)}</b>
+                <span className="ah-who on" title={name(id)}><img className="tp-portrait" src={defenderArt(kind)} alt={kind} /></span>
+                <i>{name(id)}</i>
               </span>
             );
           })}
         </div>
-        <div className="tp-incoming" data-testid={`tp-incoming-${t.teamId}`}>Incoming: {next || 'nothing extra'}</div>
       </TeamPanel>
     );
   };
@@ -87,7 +78,7 @@ export function TowerProtoStage() {
         {v.teams[1] && panel(v.teams[1], 1)}
       </ArenaHud>
       <div className="tp-fieldwrap">
-        <VillageField game={game} f={f} p={p} now={now} fnow={fnow} over={over} name={name} />
+        <VillageField f={f} p={p} now={now} fnow={fnow} over={over} name={name} />
       </div>
     </div>
   );

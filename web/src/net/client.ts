@@ -33,6 +33,7 @@ export class RoomClient {
   /** The host's view of AI Art Critic's judge (null: the game has none). */
   critic: { ready: boolean; backend?: string; error?: string } | null = null;
   private criticKey: string | null | undefined = undefined;   // waiting to be sent (memory only)
+  private heldKey: string | null = null;                       // the key this console was given (memory only)
 
   private ws: WebSocket | null = null;
   private pending = new Map<string, { intent: Intent; resolve: (a: Ack) => void }>();
@@ -107,9 +108,12 @@ export class RoomClient {
     });
   }
 
-  /** The host's own AI key for this room: sent once over this socket, kept nowhere here. null forgets it. */
+  /** The host's own AI key for this room: sent over this socket, and held in this page's memory only (never in
+   *  storage), so a room that forgot it (the server restarted, or put an idle room away) is given it again while
+   *  this console stays open. null forgets it. */
   setCriticKey(key: string | null): void {
     this.criticKey = key;
+    this.heldKey = key;
     this.flushKey();
   }
 
@@ -223,6 +227,12 @@ export class RoomClient {
       }
       case 'critic':
         this.critic = { ready: m.ready, ...(m.backend ? { backend: m.backend } : {}), ...(m.error ? { error: m.error } : {}) };
+        // the room has no critic at all, and this console was given a key: the room forgot it, so it is given again
+        // (once for each time the room says so; never after the game, when the room forgets it on purpose)
+        if (!m.ready && !m.backend && !m.error && this.heldKey && this.criticKey === undefined && this.game?.phase !== 'ended') {
+          this.criticKey = this.heldKey;
+          this.flushKey();
+        }
         return this.emit();
       case 'error':
         if (m.fatal) { this.fatal = m.error; this.refuse(m.error); this.emit(); }   // it won't connect again

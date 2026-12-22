@@ -47,17 +47,20 @@ test('Ring Toss: practice, swipes and buttons, rings on the TV, the duel to the 
     const bystander = NAMES.find((n) => n !== t.opener && n !== t.bidder);
 
     // practice: a swipe makes a ring on the TV (dashed: not scored); the phone says how it went
-    const ringsOnTv = () => t.tv.locator('[data-testid=ringtoss-scene] .rt-ring').count();
+    // (a ring in the air is drawn on the canvas, which says how many it has; one that has landed lies in the picture)
+    const ringsOnTv = async () => (await t.tv.locator('[data-testid=ringtoss-scene] .rt-ring').count()) + (await t.tv.getByTestId('ringtoss-fx').evaluate((el) => (el.flights || []).length));
     await swipe(t.pages[t.opener], 0, 1.07);
     await expect.poll(async () => (await stateOf(t.roomCode)).throws?.length || 0).toBe(1);
     await expect.poll(ringsOnTv).toBeGreaterThan(0);
-    await expect(t.pages[t.opener].getByTestId('ringtoss-feedback')).toContainText(/Ringer|Missed/, { timeout: 5000 });
+    await expect(t.pages[t.opener].getByTestId('ringtoss-feedback')).toContainText(/Ringer|Eyes on the shared screen/, { timeout: 5000 });
     expect((await stateOf(t.roomCode)).scores?.[t.p[t.opener].id] || 0).toBe(0);
 
     // scored rings: the opener swipes, the bidder throws with the buttons, the bystander too
     await endStage(t.roomCode);
     await expect(t.tv.getByTestId('ringtoss-stage-label')).toContainText('Throw!');
+    for (const n of NAMES) await expect(t.pages[n].getByTestId('ringtoss-stage-pill')).toContainText('Scored');   // (every phone has the scored round too)
     for (let i = 0; i < 3; i++) {
+      await expect(t.pages[t.opener].getByTestId('ringtoss-card')).not.toHaveClass(/disabled/);   // (a ring every 0.6 s at most: the pad says when)
       await swipe(t.pages[t.opener], (i - 1) * 0.12, 0.85 + i * 0.1);
       await t.pages[t.opener].waitForTimeout(700);
     }
@@ -166,7 +169,7 @@ test('Ring Toss: the show: Go!, whose ringer and their run, the leader, one to g
     // the TV: ONE call-out at a time (they used to pile up on each other): the newest ringer's, whose ring and the run
     await expect(t.tv.getByTestId('ringtoss-who').filter({ hasText: /[34] in a row!/ })).toContainText(t.opener, { timeout: 5000 });   // (thrown together, the furthest peg's ring lands last: its run is the one said)
     await expect(t.tv.getByTestId('ringtoss-who')).toHaveCount(1);
-    await expect(t.tv.locator('[data-testid=ringtoss-scene] .rt-plus')).toHaveCount(2);      // its points and its name: no other words
+    await expect(t.tv.locator('.rt-words .rt-plus')).toHaveCount(2);      // its points and its name: no other words
     await expect(t.tv.getByTestId('ringtoss-nose')).toBeAttached();
     await shot(t.tv, 'ringers');
     // the phone: the pad lights up, the run, and the one target the set still needs

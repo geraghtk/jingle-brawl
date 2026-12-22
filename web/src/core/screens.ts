@@ -75,6 +75,8 @@ export function tvScreen(full: Game, now: number): Screen {
     }
     case 'reprisal':
       return { title: 'Reindeer Reprisal?', lines: [...lines, `${nm(game, t.reprisalPlayerId)} may strike back`] };
+    case 'keep_choice':
+      return { title: 'Which gift to keep?', lines: [...lines, `${nm(game, t.keep?.pid)} chooses: their own gift, or ${nm(game, t.keep?.from)}'s old one`, 'The other goes to the Misfit pile'] };
     case 'minigame_party': {
       if (!mg || !(mg.type in GAMES)) return { title: 'Party game', lines };
       const g = GAMES[mg.type];
@@ -141,6 +143,8 @@ export function phoneScreen(full: Game, me: PlayerId, now: number): Screen {
       const mine = t.duelVotes?.[me]?.votedFor;
       return { title: 'Call it', lines: [...lines, `${nm(game, t.challengerId)} vs ${nm(game, t.defenderId)}`, mine ? `You backed ${nm(game, mine)}` : voteStatus(game, now).accepting ? 'Tap who you think will win' : 'Voting is closed'] };
     }
+    case 'keep_choice':
+      return t.keep?.pid === me ? { title: 'Which gift do you keep?', lines: [...lines, 'Your own, or the one you are owed. The other goes to the Misfit pile'] } : { title: 'Which gift to keep?', lines: [...lines, `${nm(game, t.keep?.pid)} is choosing`] };
     case 'reprisal':
       return t.reprisalPlayerId === me ? { title: 'Reindeer Reprisal', lines: [...lines, 'Strike back at a gift, or skip'] } : { title: 'Reprisal', lines: [...lines, `${nm(game, t.reprisalPlayerId)} is deciding`] };
     case 'minigame_party': {

@@ -357,6 +357,12 @@ export function* steps(o: StepOptions): Generator<Decision, GameResult, unknown>
         run(D.noBidsDuel(g, others[Math.floor(r() * others.length)]));
         break;
       }
+      case 'keep_choice': {
+        // the loser keeps whichever of the two gifts they like better (core/duel.ts keepChoice)
+        const k = t.keep!;
+        run(D.keepChoice(g, valueOf(seat(k.pid), giftIdx(k.theirs)) > valueOf(seat(k.pid), giftIdx(k.own)), NOW));
+        break;
+      }
       case 'minigame_party':
         // Every tie is a whole-table party game (on a whole night: any of its games; this is the ones the table plays).
         partyStep(night ? night.rng : r);

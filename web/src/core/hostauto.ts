@@ -11,7 +11,7 @@ import { arenaBegin, arenaCountdown, arenaDeadline, arenaForReal, arenaOf, await
 import { completeDrawOff, consentAwaited, DRAW_GRACE_MS, drawOffGo, everyoneDrew, isDrawOff, startDrawing, startJudging } from './drawoff';
 import * as A from './actions';
 import { botDuel, duelAppWinner, duelGameStep, SPIN_MS, spinDuelGame, startDuelApp, WHEEL_HOLD_MS } from './duelgame';
-import { checkEndgameContinue, resolveDuel, revealAuction, startEndgame } from './duel';
+import { checkEndgameContinue, keepChoice, resolveDuel, revealAuction, startEndgame } from './duel';
 import { duelGoAt, pendingDuel } from './duelready';
 import { config } from './settings';
 import { refuse } from './tx';
@@ -22,6 +22,7 @@ import { advanceParty, partyAllReady, partyAwaited } from './partyflow';
 import type { Rng } from './rng';
 import { giftless, misfitPile } from './rules';
 import { betweenTurns, bidProgress } from './turn';
+import { endIntro, INTRO_MS, scoresOf, showStandings, standingsDue, standingsUntil } from './standings';
 import type { Game, Plan } from './types';
 import { openVoting } from './voting';
 /** The last bid in, the bids are revealed this long after (time to see the last "Sealed", or to change a bid). */
@@ -122,20 +123,32 @@ export function hostAuto(game: Game): AutoStep[] {
       out.push({ key: `reveal|${phase}|${t.giftId ?? t.misfitId}|${last}`, at: last + REVEAL_BEAT_MS, quiet: true, run: (g) => (phase === 'bidding' ? A.revealBids(g) : revealAuction(g)) });
     }
   }
+  // - the loser of a duel is choosing which gift to keep: left alone until the time is up, they keep their own
+  if (game.currentTurn?.phase === 'keep_choice' && game.currentTurn.keep) {
+    const k = game.currentTurn.keep;
+    out.push({ key: `keep|${k.pid}|${k.endsAt}`, at: k.endsAt, quiet: true, run: (g, ctx) => keepChoice(g, false, ctx.now) });
+  }
   // - a turn is over: the next name is drawn (settings.autoDraw; they name their gift on their phone); everyone has a gift:
   //   the night ends. Both after the last duel's verdict has had its time on the screens.
-  const afterVerdict = typeof game.lastDuel?.at === 'number' ? game.lastDuel.at + VERDICT_FIRST_MS : 0;
+  const verdictOver = typeof game.lastDuel?.at === 'number' ? game.lastDuel.at + VERDICT_FIRST_MS : 0;
   const between = betweenTurns(game);
+  // - the game has just started: the opening word stays on the shared screen until the host presses Continue, or this long
+  if (typeof game.intro === 'number') out.push({ key: `intro|${game.intro}`, at: game.intro + INTRO_MS, quiet: true, run: (g) => endIntro(g) });
+  // - a turn is over and somebody's Party Score has changed: the board goes up with who moved, and what comes next
+  //   (the next name, a bonus round, the Misfit Lottery) waits for it. Not before the end: the ceremony has the standings.
+  const board = !!between && between.next !== 'done' && standingsDue(game);
+  if (board) out.push({ key: `standings|${JSON.stringify(scoresOf(game))}`, at: verdictOver, quiet: true, run: (g, ctx) => showStandings(g, ctx.now) });
+  const afterVerdict = Math.max(verdictOver, between && between.next !== 'done' ? standingsUntil(game) : 0, typeof game.intro === 'number' ? game.intro + INTRO_MS : 0);
   // - the host asked for a bonus round during a turn: it starts now that the turn is over, whoever draws the names
-  if (between && game.bonus?.queued) out.push({ key: `bonusq|${game.bonus?.count || 0}|${Object.keys(game.gifts || {}).length}`, at: afterVerdict, quiet: true, run: (g, ctx) => (bonusDue(g, ctx.now) ? startBonus(g, ctx) : refuse('No bonus round is waiting')) });
-  if (between && !game.bonus?.queued && config(game.settings).autoDraw) {
+  if (between && !board && game.bonus?.queued) out.push({ key: `bonusq|${game.bonus?.count || 0}|${Object.keys(game.gifts || {}).length}`, at: afterVerdict, quiet: true, run: (g, ctx) => (bonusDue(g, ctx.now) ? startBonus(g, ctx) : refuse('No bonus round is waiting')) });
+  if (between && !board && !game.bonus?.queued && config(game.settings).autoDraw) {
     // (a bonus round first, when the game is on course to end well short of its length: core/bonus.ts; the key
     // counts the rounds, so the step runs again once one is over)
     if (between.next === 'draw') out.push({ key: `autodraw|${between.bag}|${between.wrapped}|${game.bonus?.count || 0}|${game.bonus?.queued ? 'q' : ''}`, at: afterVerdict, quiet: true, run: (g, ctx) => (bonusDue(g, ctx.now) ? startBonus(g, ctx) : A.drawPlayer(g, ctx)) });
     else if (between.next === 'done') out.push({ key: `autoend|${Object.keys(game.gifts || {}).length}`, at: afterVerdict, quiet: true, run: (g) => A.endGame(g) });
   }
   // - every gift is open and some are still in the bag: the Misfit Lottery begins (after the last duel's verdict)
-  if (between?.next === 'endgame' && between.misfits > 0 && !game.bonus?.queued) {
+  if (!board && between?.next === 'endgame' && between.misfits > 0 && !game.bonus?.queued) {
     out.push({ key: `endgame|${between.bag}|${between.misfits}`, at: afterVerdict, quiet: true, run: (g) => startEndgame(g) });
   }
 

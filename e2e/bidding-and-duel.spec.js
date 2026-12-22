@@ -42,6 +42,7 @@ test.describe('Bidding and Duel', () => {
     // Host starts game
     await hostPage.getByRole('button', { name: /Start Game/i }).click();
 
+    await hostPage.getByTestId('intro-continue').click();   // (the opening word on the Party Score: the host moves on)
     // The room draws a name by itself (the house default); the person drawn names the gift on their phone
     const naming = await H.waitForTurnPhase(roomCode, 'naming');
     const ids = await H.playersByName(roomCode);
@@ -71,21 +72,21 @@ test.describe('Bidding and Duel', () => {
     // Bob bids 2 chips (click the "2" quick button if visible)
     const bobBidPanel = bobPage.locator('#bid-panel');
     if (await bobBidPanel.isVisible()) {
-      await bobBidPanel.getByRole('button', { name: '2' }).click();
+      await bobBidPanel.getByRole('button', { name: '2', exact: true }).click();
       await bobBidPanel.getByTestId('seal-bid').click();
     }
 
     // Charlie passes (or bids 0)
     const charlieBidPanel = charliePage.locator('#bid-panel');
     if (await charlieBidPanel.isVisible()) {
-      await charlieBidPanel.getByRole('button', { name: 'Pass' }).click();
+      await charlieBidPanel.getByRole('button', { name: 'Pass', exact: true }).click();
       await charlieBidPanel.getByTestId('seal-bid').click();
     }
 
     // If Alice has bid panel, she can pass too
     const aliceBidPanel = alicePage.locator('#bid-panel');
     if (await aliceBidPanel.isVisible()) {
-      await aliceBidPanel.getByRole('button', { name: 'Pass' }).click();
+      await aliceBidPanel.getByRole('button', { name: 'Pass', exact: true }).click();
       await aliceBidPanel.getByTestId('seal-bid').click();
     }
 

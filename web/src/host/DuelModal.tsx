@@ -5,6 +5,7 @@ import { useHost } from './HostContext';
 import { useVoteGate, VotePanel } from './VoteGate';
 import { Avatar } from '../ui/avatar';
 import { FitName } from '../ui/FittedName';
+import { cornerRole } from '../core/labels';
 import { nameOf } from '../core/names';
 
 export function DuelModal() {
@@ -31,7 +32,7 @@ export function DuelModal() {
                 <span className="fz-sticker ink corner-sticker">RED CORNER</span>
                 <div className="corner-avatar"><Avatar name={name(t.challengerId)} avatar={game.players?.[t.challengerId!]?.avatar} size={96} /></div>
                 <div className="corner-name f6-disp"><FitName name={name(t.challengerId)} chars={9} lines={2} min={0.33} upper /></div>
-                <div className="corner-role">Challenger · put chips on the line</div>
+                <div className="corner-role" data-testid="corner-role-red">{cornerRole(t, t.challengerId)}</div>
               </div>
               <div className="duel-vs-strip"><span className="duel-vs-text f6-disp fz-riso f6-wiggle">VS</span></div>
               <div className="duel-corner green" data-duel-corner={t.defenderId}>
@@ -39,7 +40,7 @@ export function DuelModal() {
                 <span className="fz-sticker ink corner-sticker">GREEN CORNER</span>
                 <div className="corner-avatar"><Avatar name={name(t.defenderId)} avatar={game.players?.[t.defenderId!]?.avatar} size={96} /></div>
                 <div className="corner-name f6-disp"><FitName name={name(t.defenderId)} chars={9} lines={2} min={0.33} upper /></div>
-                <div className="corner-role">{t.isYieldDuel ? 'Challenger · put chips on the line' : 'Defender · defends for free'}</div>
+                <div className="corner-role" data-testid="corner-role-green">{cornerRole(t, t.defenderId)}</div>
               </div>
             </div>
             <DuelGameStage />

@@ -1,7 +1,7 @@
 // The critics as hosts and players read them: Setup's sentence names the right company for each (and says plainly when
 // a service passes the drawing on), and whether a drawing leaves the server.
 import { describe, expect, it } from 'vitest';
-import { CRITIC_IDS, CRITICS, criticIdOf, criticLeaves, criticWhere } from './critics';
+import { CRITIC_IDS, CRITICS, criticIdOf, criticLeaves, criticWhere, needsCriticKey } from './critics';
 
 describe('the critics list', () => {
   it('every company critic takes a key with a placeholder and a plain sentence on where to get one (no address)', () => {
@@ -51,5 +51,16 @@ describe("Setup's sentence on where the drawings go", () => {
     expect(criticWhere('local')).toMatch(/nothing leaves this computer/);
     expect(criticWhere('custom', { name: 'Ollama', local: true })).toMatch(/With Ollama, nothing leaves this server/);
     expect(criticWhere('custom', { name: 'Our gateway', local: false })).toMatch(/sent to Our gateway, a service this server's operator set up/);
+  });
+});
+
+describe('the console says when AI Art Critic has no key', () => {
+  it('only when the game is in, its judge takes a key, and the room has no working critic', () => {
+    expect(needsCriticKey(['draw_off', 'whack_elf'], 'anthropic', undefined)).toBe(true);
+    expect(needsCriticKey(['draw_off'], 'openai', false)).toBe(true);        // (a key that is not working)
+    expect(needsCriticKey(['draw_off'], 'openai', true)).toBe(false);
+    expect(needsCriticKey(['whack_elf'], 'openai', undefined)).toBe(false);  // the game is not in
+    expect(needsCriticKey(['draw_off'], 'local', undefined)).toBe(false);    // a judge that takes no key
+    expect(needsCriticKey(['draw_off'], undefined, undefined)).toBe(false);  // no judge chosen: the host judges
   });
 });

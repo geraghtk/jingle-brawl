@@ -6,6 +6,11 @@ import { SIDE_COLORS } from '../teamColors';
 
 /** Team A's and team B's coats (the same two colours as every team game). */
 export const MECHA_COLORS = SIDE_COLORS;
+/** A job's own colour, the same on the shared screen and on the phones: the robot's part glows in it when that job is
+ *  wanted, and the job's buttons are it, so "when your colour flashes, press" is all a new player needs (Kevin's party:
+ *  a table of first-timers could not tell whose move it was). None is a team's colour; `JOB_INK` is the type on it. */
+export const JOB_COLORS: Record<Job, string> = { left: '#2f9bff', right: '#ff8a3d', balance: '#8a5cf6', arms: '#ffc53d' };
+export const JOB_INK: Record<Job, string> = { left: '#fff', right: '#1d2a3a', balance: '#fff', arms: '#1d2a3a' };
 /** A job in a word or two, and its sign on a chip. */
 export const JOB_SHORT: Record<Job, string> = { left: 'L leg', right: 'R leg', balance: 'Balance', arms: 'Arms' };
 export const JOB_SIGN: Record<Job, string> = { left: 'L', right: 'R', balance: '⇄', arms: '✊' };

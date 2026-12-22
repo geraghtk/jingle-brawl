@@ -83,7 +83,10 @@ describe('AI Art Critic in a room', () => {
     const mg = intoDrawOff(t);
     await flush();                                                  // the critic answers
     expect(mg()).toMatchObject({ phase: 'results', winners: [t.pids[0]] });
-    t.clock.advance(60_000);                                        // results → the duel resolves
+    t.clock.advance(60_000);                                        // the review stays up to be read
+    expect(mg()).toMatchObject({ phase: 'results' });
+    expect(t.press(t.pids[1], { type: 'complete_drawoff' })).toEqual({ ok: true });   // a duellist has read it
+    t.clock.advance(60_000);                                        // the duel resolves
     expect(t.game().lastDuel).toMatchObject({ winnerId: t.pids[0] });
     expect(keys).toEqual([KEY]);
     expect(JSON.stringify(t.sent)).not.toContain(KEY);

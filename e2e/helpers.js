@@ -198,7 +198,13 @@ async function playersByName(roomCode) {
 
 async function startGame(host, roomCode) {
   await host.getByRole('button', { name: /Start Game/i }).click();
-  await waitForGame(roomCode, (g) => g.phase === 'main', { label: 'main phase' });
+  const g = await waitForGame(roomCode, (x) => (x.phase === 'main' ? x : false), { label: 'main phase' });
+  // the opening word on the Party Score is on the shared screen until the host moves on: the suite moves on at once
+  // (e2e/standings.spec.js is the test of it, and presses Start itself)
+  if (typeof g.intro === 'number') {
+    await host.getByTestId('intro-continue').click();
+    await waitForGame(roomCode, (x) => x.intro == null, { label: 'the opening word is over' });
+  }
 }
 
 async function drawGift(host, roomCode, giftName) {

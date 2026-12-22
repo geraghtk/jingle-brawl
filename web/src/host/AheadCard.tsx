@@ -2,7 +2,7 @@
 // the host's own link, which opens this console again from any device.
 import { useState } from 'react';
 import { dayWords, waitingFor } from '../core/ahead';
-import { criticIdOf, criticInfo } from '../core/critics';
+import { needsCriticKey } from '../core/critics';
 import { giftsAhead } from '../core/pledge';
 import { hostSeat } from '../net/seats';
 import { useJoinUrl } from '../net/lan';
@@ -30,8 +30,7 @@ export function AheadCard() {
   const mine = token ? hostLink(location.origin, room, token) : '';
   // AI Art Critic's key lives in the room's memory only, and a room that waits days has forgotten it: the host gives
   // it again on the day, in the console's AI critic card
-  const critic = criticIdOf(game.settings?.aiCriticBackend);
-  const needsKey = cfg.duelAppGames.includes('draw_off') && !!critic && criticInfo(critic).takesKey && !client.critic?.ready;
+  const needsKey = needsCriticKey(cfg.duelAppGames, game.settings?.aiCriticBackend, client.critic?.ready);
   return (
     <div className="card ahead-card" data-testid="ahead-card">
       <div className="card-title">The party is on {when}</div>

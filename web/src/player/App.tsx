@@ -3,7 +3,7 @@
 // names another room: player/resume.ts).
 import { dayWords } from '../core/ahead';
 import type { InviteView } from '../core/invite';
-import { GamePoll } from '../ui/GamePoll';
+import { GameList } from '../ui/GameList';
 import { useEffect, useState } from 'react';
 import { cleanName, NAME_MAX } from '../core/actions';
 import { AVATARS } from '../core/avatars';
@@ -142,8 +142,8 @@ function Join({ onJoin }: { onJoin: (room: string, name: string, age: number | n
           <h2 className="invite-day">{dayWords(invite.playOn)}</h2>
           <p className="invite-line">A YuleDuel gift exchange{invite.view.apart ? ', played apart on a video call' : ''}. {invite.view.guests === 0 ? 'Be the first one in.' : `${invite.view.guests} ${invite.view.guests === 1 ? 'guest is' : 'guests are'} in so far.`}</p>
           {invite.view.games.length > 0 && <>
-            <p className="invite-line"><b>The games on offer.</b> Add your name below to pick the ones you fancy{invite.view.apart ? ' and to enter the gift you are giving' : ''}.</p>
-            <GamePoll games={invite.view.games} />
+            <p className="invite-line"><b>What we are playing.</b></p>
+            <GameList games={invite.view.games} />
           </>}
         </div>
       )}

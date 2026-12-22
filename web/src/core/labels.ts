@@ -49,3 +49,39 @@ export function arenaBadge(game: Game): string {
 export function drawOffDone(mg: DrawOff): { done: number; total: number } {
   return { done: Object.keys(mg.submissions || {}).length, total: mg.participants.length };
 }
+
+/** What the button under a phone's bid amounts says: what pressing it will send. Nothing is sent before it is
+ *  pressed, and it says so plainly (a quip there, "Seal it, no takebacks", left people who had tapped Pass waiting). */
+export const confirmBidLabel = (amount: number | null): string =>
+  (amount == null ? 'Pick a bid, or Pass' : amount === 0 ? 'Confirm: pass' : `Confirm: bid ${amount}`);
+
+/** "1 gift", "0 gifts", "3 gifts". */
+export const countOf = (n: number, word: string): string => `${n} ${word}${n === 1 ? '' : 's'}`;
+
+/** Under a duellist's name before the duel: who they are in it and what they have in the pot. A challenger with nothing
+ *  staked (a classic steal, a bid of 0) is not said to have "put chips on the line". */
+export function cornerRole(t: { challengerId?: string | null; isYieldDuel?: boolean; bids?: Record<string, { amount?: number }> | null }, pid?: string | null): string {
+  const bid = (pid && t.bids?.[pid]?.amount) || 0;
+  const challenger = t.isYieldDuel || pid === t.challengerId;
+  if (!challenger) return 'Defender · defends for free';
+  const paid = t.isYieldDuel ? Math.floor(bid / 2) : bid;
+  return paid > 0 ? `Challenger · ${countOf(paid, 'chip')} in the pot` : 'Challenger';
+}
+
+/** The Misfit auction, in a line: who may bid and what happens. The active player does not bid. */
+export const auctionLine = (active: string): string => `Everyone but ${active} can bid. ${active} duels the top bidder.`;
+
+/** Under the loser's name on the verdict: what the duel cost them. Only a defender defends for free; a challenger who
+ *  lost a Gambit, a Reprisal or a steal paid its cost before the duel. */
+export const loserNote = (duel: { loserPaid: number; loserChallenged?: true }): string =>
+  (duel.loserPaid > 0 ? `paid ${duel.loserPaid}` : duel.loserChallenged ? 'challenged and lost' : 'defended for free');
+
+/** What a moment means, said on the shared screen as it happens (Kevin's picks, 2026-12-21): a first-timer at his
+ *  party could see a Reprisal or a Gambit come up and not know what it was. */
+export const reprisalWhy = (name: string): string => `${name} lost, and may now pay to pick a fight over a different gift. Or sulk. Both are allowed.`;
+export const GAMBIT_WHY = "No bids. Keep the gift, or play the Grump's Gambit: pay up, duel a player, and swap if you win.";
+/** A gift goes to the Misfit pile (`gift`: its name with its article, as core/names.ts theGift gives it). */
+export const misfitWhy = (gift: string): string => {
+  const many = /[^s]s$/i.test(gift.trim());        // "the Fuzzy socks" are taken home; "a candle" is
+  return `To the Misfit pile with ${gift}. Unloved for now. Somebody is taking ${many ? 'them' : 'it'} home later, like it or not.`;
+};

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bestGrid, breakable, fitText, linesAt, PIC_W, railShape, railWidths } from './tvLayout';
+import { bestGrid, breakable, fitBlock, fitText, linesAt, PIC_W, railShape, railWidths } from './tvLayout';
 
 describe('the TV stage: names that fit', () => {
   it('a line breaks at spaces and after a hyphen, never inside a word', () => {
@@ -119,5 +119,22 @@ describe('railWidths on a full rail', () => {
     expect(w[0]).toBeLessThan(tileW);
     expect(w[0]).toBeGreaterThanOrEqual(tileW * 0.75);
     expect(linesAt('Alice', w[0] - 11, 1.9)).toBe(1);
+  });
+});
+
+describe('a paragraph in a box (the critic\'s review)', () => {
+  const words = (n: number) => Array.from({ length: n }, (_, i) => ['the', 'critic', 'adjusts', 'a', 'monocle'][i % 5]).join(' ');
+  it('a short one is set as big as allowed; a long one shrinks until every line is inside; the longest allowed still fits', () => {
+    const box = { width: 84, height: 18, max: 2.7, min: 1.7, leading: 1.4 };
+    expect(fitBlock(words(10), box)).toMatchObject({ size: 2.7, tight: false });
+    const long = fitBlock(words(70), box);
+    expect(long.size).toBeLessThan(2.7);
+    expect(long.lines * long.size * 1.4).toBeLessThanOrEqual(18);
+    const longest = fitBlock(words(200).slice(0, 600), box);                 // (a verdict is cut at 600 characters)
+    expect(longest.tight).toBe(false);
+    expect(longest.size).toBeGreaterThanOrEqual(1.7);
+  });
+  it('says so when even the smallest size is too big for the box', () => {
+    expect(fitBlock(words(400), { width: 30, height: 6, max: 2, min: 1.6, leading: 1.3 })).toMatchObject({ size: 1.6, tight: true });
   });
 });

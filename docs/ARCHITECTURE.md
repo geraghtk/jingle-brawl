@@ -85,9 +85,10 @@ An **action** is a function `(game, ...) => Plan`. A `Plan` is a set of path upd
 | `duelgame.ts`, `duelready.ts`, `voting.ts` | which game a duel is, the wheel, Ready from both duellists, the table's call |
 | `party.ts`, `partyflow.ts` | Sketch-Off and Whack-an-Elf |
 | `ahead.ts` | a game made ahead of its party: the day (`settings.playOn`, held by the room to today through 30 days on), whether a game is waiting for it (`waitingFor`) and whether it is still kept (`keptForItsDay`, which the room's purge asks) |
-| `invite.ts` | the invitation to a game made ahead: the catalogue of games on offer (`catalogue`), each guest's tags and the poll (`like`, `pollOf`; a screen gets counts in `game.poll`, the host also who), and the host setting the game list in the lobby (`setGames`) or taking a game off the invitation (`hideOnInvite`) |
+| `invite.ts` | the invitation to a game made ahead: what somebody with the link is shown before they have a seat (`inviteView`: the games that are in), the catalogue of every game the host can choose from (`catalogue`), and the host setting the game list in the lobby (`setGames`) or taking a game off the invitation (`hideOnInvite`). There is no voting on games |
 | `door.ts` | who waits for the host to be let in; and in the lobby, a guest back on another device asking for their seat (`seatNamed`, a knock that `claims` a seat, `admit` moving the seat to the new device) |
 | `bonus.ts` | bonus rounds: what the game aims to last (`settings.gameLength`, or the host's change in `game.bonus.length`), the guess of when it will end (`bonusOutlook`), whether a round is due between two turns (`bonusDue`), the round itself (`startBonus`: a turn with `bonus` set, in `minigame_party` or `minigame_arena`), and its ending (`bonusOver`, which `arenaOver` calls; `partyBonusOver` for a party game) |
+| `standings.ts` | the Party Score on the shared screen through a game: the opening word when the game starts (`game.intro`, until the host's `intro_done` or `INTRO_MS`), the board between turns when a score has changed (`standingsDue`, `showStandings` keeps the scores then and now in `game.standings`, the next name waits `STANDINGS_MS`), who moved (`standingRows`) and who leads (`leaderOf`) |
 | `classic.ts` | the classic exchange: open or steal, a steal that is a duel (`classic_duels`), frozen gifts, the first player's last swap; `afterClassicDuel` is what `resolveDuel` does in place of a Reprisal |
 | `pledge.ts` | a video-call night's gifts (`settings.giftsAhead`): entered in the lobby (`pledgeGift`), dealt at the start so nobody opens their own (`dealPledges`), unwrapped on every screen when a name is drawn (the `unwrapping` step, then `finishUnwrap`), and who gave what kept from every view until the end (`projection.ts`) |
 | `tiegame.ts` | which of the night's phone games settles a tied bid, and the way from its ending to the duel |
@@ -131,6 +132,8 @@ list on a virtual clock.
 
 | Step (`key` prefix) | When |
 |---|---|
+| `keep` | the loser of a duel is choosing which gift to keep (`currentTurn.phase` `keep_choice`): at `keep.endsAt` they keep their own (`keepChoice` in `core/duel.ts`) |
+| `intro`, `standings` | the opening word ends by itself after `INTRO_MS`; between turns, a changed Party Score puts the board up first (`core/standings.ts`), and the steps below wait for it |
 | `autodraw`, `autoend` | between turns with `settings.autoDraw`: draw the next name (or first play a bonus round, when `bonusDue` says the game is on course to end well short: `core/bonus.ts`), or end the night when everyone has a gift |
 | `bonusq` | the host asked for a bonus round during a turn: it starts when the turn is over, whoever draws the names |
 | `reveal` | a moment after the last connected bidder is in |

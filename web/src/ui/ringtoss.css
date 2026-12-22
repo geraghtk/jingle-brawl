@@ -4,6 +4,10 @@
 .rt-layout { display: grid; grid-template-columns: minmax(0, 3fr) minmax(220px, 1fr); gap: 16px; align-items: start; }
 @media (max-width: 760px) { .rt-layout { grid-template-columns: 1fr; } }
 .rt-scene { width: 100%; height: auto; border-radius: 18px; display: block; background: #eef3f8; }
+/* the scene and, over it, the canvas its effects are drawn on (ui/ringtoss/FxCanvas.tsx) */
+.rt-scene-box { position: relative; width: 100%; border-radius: 18px; overflow: hidden; }
+.rt-fx { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.rt-scene.rt-front, .arena-full .rt-scene.rt-front, .rt-scene.rt-words, .arena-full .rt-scene.rt-words { position: absolute; inset: 0; width: 100%; height: 100%; max-height: none; background: none; pointer-events: none; }
 .rt-board { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; text-align: left; }
 .rt-board li { display: grid; grid-template-columns: 18px 30px 1fr auto auto; gap: 8px; align-items: center; padding: 6px 10px; border-radius: 12px; background: var(--surface, #fff); font-weight: 700; }
 .rt-board li.duelist { box-shadow: inset 0 0 0 3px var(--accent, #ff3366); }
@@ -79,6 +83,7 @@
 .rt-board li { display: inline-flex; grid-template-columns: none; gap: 6px; padding: 4px 10px 4px 4px; border-radius: 999px; font-size: 15px; }
 .rt-board .rt-pts { font-size: 20px; min-width: 0; }
 .arena-full .rt-layout { display: flex; }
+.arena-full .rt-scene-box { flex: 1; min-height: 0; display: flex; border-radius: 14px; }
 .arena-full .rt-scene { flex: 1; min-height: 0; max-height: none; }
 .arena-full .rt-board li { font-size: 17px; padding: 5px 12px 5px 5px; }
 .arena-full .rt-pts { font-size: 24px; }
@@ -90,7 +95,6 @@
 .arena-full .rt-backdrop { display: none; }
 .arena-full .rt-board li { border: 1px solid #c4d0e2; }
 .arena-full .rt-board li.duelist { box-shadow: inset 0 0 0 3px var(--accent, #ff3366), var(--enamel); }
-.rt-ring.flying { filter: drop-shadow(0 2px 1px #28355570); }
 .arena-full .rt-scene { background: transparent; }
 
 /* full screen: the clock sits in the top bar, between the title and the buttons */
@@ -107,18 +111,6 @@
   34% { opacity: 1; transform: rotate(-3deg) scale(1); }
   100% { opacity: 0; transform: rotate(0deg) scale(1.6); }
 }
-.rt-flash { transform-box: fill-box; transform-origin: center; animation: rt-flash .45s ease-out forwards; }
-@keyframes rt-flash { 0% { opacity: 1; transform: scale(.3); } 100% { opacity: 0; transform: scale(1.8); } }
-.rt-fly { animation: rt-fly 1.2s cubic-bezier(.12, .8, .3, 1) both; }
-@keyframes rt-fly {
-  0% { opacity: 1; transform: translate(0, 0) scale(.3); }
-  55% { opacity: 1; transform: translate(var(--dx), var(--dy)) scale(1); }
-  100% { opacity: 0; transform: translate(calc(var(--dx) * 1.12), calc(var(--dy) * 1.12 + 26px)) scale(.6); }
-}
-.rt-spin { transform-box: fill-box; transform-origin: center; animation: rt-spin .7s linear infinite; }
-@keyframes rt-spin { to { transform: rotate(360deg); } }
-.rt-twinkle { transform-box: fill-box; transform-origin: center; animation: rt-twinkle .7s ease-in-out both; }
-@keyframes rt-twinkle { 0% { opacity: 0; scale: .2; } 40% { opacity: 1; scale: 1.2; } 100% { opacity: 0; scale: .3; } }
 .rt-plus { font: 900 34px/1 var(--f6-disp, system-ui); stroke: #fff; stroke-width: 5px; paint-order: stroke; animation: rt-plus 1.2s ease-out both; }
 @keyframes rt-plus { 0% { opacity: 0; transform: translateY(6px) scale(.6); } 18% { opacity: 1; transform: translateY(0) scale(1.15); } 30% { transform: scale(1); } 75% { opacity: 1; } 100% { opacity: 0; transform: translateY(-40px); } }
 /* a miss: it hits the snow and bounces once (squashed as it lands), then crumples; its bits scatter and
@@ -130,51 +122,15 @@
   100% { transform: translateY(0) scale(1.1, .88); }
 }
 @keyframes rt-crumple { 0% { opacity: 1; transform: scale(1, 1); } 100% { opacity: 0; transform: scale(1.25, .4); } }
-.rt-smoke { transform-box: fill-box; transform-origin: center; animation: rt-smoke 1.2s ease-out both; }
-@keyframes rt-smoke {
-  0% { opacity: 0; transform: translate(0, 0) scale(.35); }
-  12% { opacity: 1; }
-  55% { opacity: .85; }
-  100% { opacity: 0; transform: translate(var(--drift), var(--rise)) scale(1.6); }
-}
-/* a miss's pieces (ui/ringtoss/effects.tsx bits()): each flies on its own: across at a steady pace, up slowing then
-   down speeding (gravity), spinning, its own time; they go as the ring crumples, after its bounce */
-.rt-bit-x { animation: rt-bit-x var(--dur) linear var(--delay) both; }
-@keyframes rt-bit-x { from { transform: translateX(0); } to { transform: translateX(var(--dx)); } }
-.rt-bit-y { animation: rt-bit-y var(--dur) linear var(--delay) both; }
-@keyframes rt-bit-y {
-  0% { transform: translateY(0); animation-timing-function: cubic-bezier(.3, .6, .6, 1); }
-  42% { transform: translateY(var(--up)); animation-timing-function: cubic-bezier(.4, 0, .7, .4); }
-  100% { transform: translateY(var(--down)); }
-}
-.rt-bit { transform-box: fill-box; transform-origin: center; animation: rt-bit var(--dur) linear var(--delay) both; }
-@keyframes rt-bit {
-  0% { opacity: 0; rotate: 0deg; scale: .8; }
-  6% { opacity: 1; scale: 1; }
-  72% { opacity: 1; }
-  100% { opacity: 0; rotate: var(--rot); scale: .7; }
-}
 
 /* The show (core/minigames/ringtoss/flair.ts): snow, the reindeer's glowing nose, trails, whose ringer and
    their run, confetti for a full set, the start / the last five seconds / time's up, the board's crown. */
-.rt-snowfall { pointer-events: none; opacity: .9; }
-.rt-snowfall.far { opacity: .75; }
-.rt-flake { animation: rt-fall var(--dur) linear var(--delay) infinite; filter: drop-shadow(0 0 1.5px rgba(120, 150, 190, .7)); }
-@keyframes rt-fall {
-  0% { transform: translate(0, 0); }
-  50% { transform: translate(var(--sway), 330px); }
-  100% { transform: translate(0, 660px); }
-}
 .rt-nose { transform-box: fill-box; transform-origin: center; mix-blend-mode: screen; animation: rt-nose .9s ease-out both; pointer-events: none; }
 @keyframes rt-nose { 0% { opacity: 0; transform: scale(.6); } 15% { opacity: 1; transform: scale(1.9); } 45% { opacity: .9; transform: scale(1.35); } 100% { opacity: 0; transform: scale(1); } }
 .rt-nose.big { animation: rt-nose-big 1.3s ease-out both; }
 @keyframes rt-nose-big { 0% { opacity: 0; transform: scale(.6); } 12% { opacity: 1; transform: scale(3.2); } 30% { transform: scale(2); } 48% { opacity: 1; transform: scale(2.8); } 100% { opacity: 0; transform: scale(1); } }
 .rt-trail { pointer-events: none; }
 .rt-who { font-size: 22px; stroke-width: 4.5px; }
-.rt-conf-fall { animation: rt-conf-fall var(--dur) cubic-bezier(.3, .1, .7, 1) var(--delay) both; }
-@keyframes rt-conf-fall { from { translate: 0 0; opacity: 1; } 85% { opacity: 1; } to { translate: var(--sway) 700px; opacity: 0; } }
-.rt-conf { transform-box: fill-box; transform-origin: center; animation: rt-conf 1.2s linear infinite; }
-@keyframes rt-conf { from { rotate: 0deg; scale: 1 1; } 50% { scale: 1 .25; } to { rotate: var(--rot); scale: 1 1; } }
 .rt-splash, .rt-count { font: 900 150px/1 var(--f6-disp, system-ui); fill: #ff3366; stroke: #fff; stroke-width: 16px; paint-order: stroke; stroke-linejoin: round; transform-box: fill-box; transform-origin: center; pointer-events: none; }
 .rt-splash { animation: rt-splash 1.5s ease-out both; }
 @keyframes rt-splash { 0% { opacity: 0; transform: scale(.3) rotate(-8deg); } 12% { opacity: 1; transform: scale(1.18) rotate(3deg); } 22% { transform: scale(1) rotate(0deg); } 72% { opacity: 1; transform: scale(1.04); } 100% { opacity: 0; transform: scale(1.5); } }

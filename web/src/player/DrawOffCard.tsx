@@ -9,6 +9,9 @@ import { usePlayer } from './PlayerContext';
 import { Icon } from '../ui/icons';
 import { StakesLines } from '../ui/Stakes';
 
+/** The drawing so far, for the shared screen: this wide, this often (as Sketch-Off's wall). */
+const LIVE_W = 240, LIVE_MS = 1200;
+
 type Seg = { color: string; size: number; from: [number, number]; to: [number, number] };
 
 export function DrawOffCard() {
@@ -27,6 +30,7 @@ export function DrawOffCard() {
   // (no pad until this duellist has said yes to the critic's company: drawoff.ts)
   const drawing = mg?.type === 'draw_off' && mg.phase === 'drawing' && participant && !submitted && mayBeJudged(mg, me);
 
+  const dirty = useRef(false);
   const paint = () => {
     const c = canvas.current;
     const c2d = c?.getContext('2d');
@@ -38,7 +42,21 @@ export function DrawOffCard() {
       c2d.strokeStyle = s.color; c2d.lineWidth = s.size;
       c2d.beginPath(); c2d.moveTo(s.from[0] * c.width, s.from[1] * c.height); c2d.lineTo(s.to[0] * c.width, s.to[1] * c.height); c2d.stroke();
     }
+    dirty.current = strokes.current.length > 0;
   };
+  // the room watches the drawing grow on the shared screen: a small snapshot whenever the pad has changed
+  useEffect(() => {
+    if (!drawing) return;
+    const id = setInterval(() => {
+      const c = canvas.current;
+      if (!dirty.current || !c) return;
+      dirty.current = false;
+      const out = document.createElement('canvas'); out.width = LIVE_W; out.height = Math.round(LIVE_W * c.height / c.width);
+      out.getContext('2d')!.drawImage(c, 0, 0, out.width, out.height);
+      send({ type: 'sketch_live', drawing: out.toDataURL('image/jpeg', 0.5) }, { quiet: true });
+    }, LIVE_MS);
+    return () => clearInterval(id);
+  }, [drawing]); // eslint-disable-line react-hooks/exhaustive-deps
   // A fresh canvas once per Draw Off — never mid-drawing when a rival submits
   useEffect(() => {
     const c = canvas.current;
@@ -119,6 +137,7 @@ export function DrawOffCard() {
           {winner && <div className="drawoff-stakes"><StakesLines stakes={mg.stakes} game={game} /></div>}
           {participant && myScore && <div style={{ marginBottom: '0.25rem' }}>Your score: {myScore.rating}/100</div>}
           {participant && myScore?.critique && <div style={{ fontStyle: 'italic' }}>{myScore.critique}</div>}
+          {participant && winner && <button type="button" className="btn btn-primary" data-testid="drawoff-continue" style={{ marginTop: '0.9rem', width: '100%' }} onClick={() => send({ type: 'complete_drawoff' })}>Continue</button>}
         </>}
       </div>
       <div id="canvas-container" style={{ position: 'relative', background: 'white', borderRadius: 12, overflow: 'hidden', marginBottom: '1rem', minHeight: 200, display: drawing ? 'block' : 'none' }}>

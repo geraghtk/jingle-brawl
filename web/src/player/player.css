@@ -643,6 +643,15 @@
             transition: background 0.15s, color 0.15s;
         }
 
+        /* which gift to keep after a lost duel (KeepCard): two big buttons, each naming its gift */
+        .keep-options { display: grid; gap: 10px; margin-top: 12px; }
+        .keep-options .btn { display: grid; gap: 2px; justify-items: center; padding: 14px 12px; white-space: normal; }
+        .keep-options .keep-k { font: 800 .8rem/1.2 var(--f6-body); text-transform: uppercase; letter-spacing: .06em; opacity: .85; }
+        .keep-options b { font: 700 1.15rem/1.2 var(--f6-disp); overflow-wrap: anywhere; }
+        .keep-clock { margin-top: 10px; text-align: center; font: 700 .9rem/1.4 var(--f6-body); color: var(--text-muted); }
+        /* a bid picked and not yet sent: the line under the button says so (always there, so nothing moves) */
+        .bid-panel .bid-unsent { min-height: 1.4em; margin-top: 6px; text-align: center; font: 800 .9rem/1.4 var(--f6-body); color: var(--accent); opacity: 0; }
+        .bid-panel .bid-unsent.on { opacity: 1; }
         .bid-panel .seal-btn {
             width: 100%;
             background: var(--accent);

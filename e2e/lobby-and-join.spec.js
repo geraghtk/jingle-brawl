@@ -70,6 +70,9 @@ test.describe('Lobby and Join', () => {
       });
     }
 
+    // the shared screen is explaining the Party Score first; the host moves on
+    await expect(hostPage.getByTestId('intro-card')).toBeVisible();
+    await hostPage.getByTestId('intro-continue').click();
     // The room draws the first name by itself (the house default), and the console says who is unwrapping
     await expect(hostPage.locator('#turn-panel')).toContainText('UNWRAPPING', { timeout: 5000 });
 

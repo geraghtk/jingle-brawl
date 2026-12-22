@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Game, Turn } from '../core/types';
 import { MISFIT } from '../core/types';
-import { OWN_SOUND, partySounds, STANDINGS_DELAY_MS, tapsOn, throttle } from './partySound';
+import { LOSER_DELAY_MS, OWN_SOUND, partySounds, STANDINGS_DELAY_MS, tapsOn, throttle } from './partySound';
 import type { Listener, PartyCue, Seen, Tappable } from './partySound';
 import { MOMENTS } from './sfx';
 import type { MomentId } from './sfx';
@@ -231,6 +231,15 @@ describe('the verdict', () => {
     expect(tv(a, b)).toContain('party.duelWon');
     expect(tv(b, b)).toEqual([]);
   });
+  it('the loser has a voice of their own a beat later, and the one choosing a gift to keep is heard once', () => {
+    const [a, b] = resolved(duel());
+    expect(partySounds(at(a, 1000), at(b, 1000), TV).find((c) => c.id === 'party.loser')?.delay).toBe(LOSER_DELAY_MS);
+    const [x, y] = resolved(duel(), verdict({ announced: true }));
+    expect(tv(x, y)).not.toContain('party.loser');
+    const asking = withTurn(g, { ...duel(), phase: 'keep_choice' } as Turn);
+    expect(tv(withTurn(g, duel()), asking)).toContain('party.keep');
+    expect(tv(asking, asking)).not.toContain('party.keep');
+  });
   it('not when the game\'s ending card already announced it', () => {
     const [a, b] = resolved(duel(), verdict({ announced: true }));
     expect(tv(a, b)).not.toContain('party.duelWon');
@@ -347,5 +356,28 @@ describe('the tap', () => {
     expect(tapsOn(el('nk-pad', el('ap nk-controller'), 'button'))).toBe(false);
     expect(tapsOn(el('whack-cell', el('whack-grid'), 'button'))).toBe(false);
     expect(tapsOn(el('x', el('own'), 'button'))).toBe(false);
+  });
+});
+
+describe('the board and the Misfit pile have voices', () => {
+  const heard = (a: Game, b: Game) => ids(partySounds(at(a), at(b, 2000), TV));
+  it('the standings go up: a plain sound, or the leader\'s when somebody new is at the top', () => {
+    const g = table();
+    expect(heard(g, { ...g, standings: { at: 1500, now: { a: 2 } } })).toContain('party.leader');                       // the first leader
+    const led = { ...g, standings: { at: 1500, now: { a: 2 } } };
+    expect(heard(led, { ...g, standings: { at: 9000, was: { a: 2 }, now: { a: 3, b: 1 } } })).toContain('party.board');     // same leader
+    expect(heard(led, { ...g, standings: { at: 9000, was: { a: 2 }, now: { a: 2, b: 4 } } })).toContain('party.leader');    // overtaken
+    expect(heard(led, led)).not.toContain('party.board');                                                               // nothing new
+  });
+  it('a gift going to the Misfit pile is heard once, as it goes', () => {
+    const g = table();
+    const piled = { ...g, gifts: { ...g.gifts, g2: { ...g.gifts!.g2, ownerId: MISFIT } } };
+    expect(heard(g, piled)).toContain('party.misfit');
+    expect(heard(piled, piled)).not.toContain('party.misfit');
+  });
+  it('they are the shared screen\'s, not a phone\'s', () => {
+    for (const id of ['party.board', 'party.leader', 'party.misfit'] as const) expect(MOMENTS[id]).toBeTruthy();
+    const g = table();
+    expect(ids(partySounds(at(g), at({ ...g, standings: { at: 1500, now: { a: 2 } } }, 2000), phone('a')))).not.toContain('party.leader');
   });
 });

@@ -7,6 +7,7 @@ import { nameOf, theGift } from './names';
 import { giftsAhead } from './pledge';
 import type { Game, Owner, PlayerId } from './types';
 import { MISFIT } from './types';
+import { misfitWhy } from './labels';
 
 export interface GiftMove { gift: string; from: Owner; to: Owner }
 export interface Handover { at: number | { '.sv': string }; moves?: GiftMove[] }
@@ -65,4 +66,10 @@ export function myHandover(game: Game, me: PlayerId): string[] {
     else if (m.to === me) out.push(m.from === MISFIT ? `Take ${gift} from the Misfit pile.` : `Collect ${gift} from ${name(m.from)}.`);
   }
   return out;
+}
+
+/** A gift has just gone to the Misfit pile: why that is not the end of it, for the shared screen (null: none has). */
+export function misfitLine(game: Game): string | null {
+  const m = handoverOf(game)?.moves.find((x) => x.to === MISFIT && x.from !== MISFIT);
+  return m ? misfitWhy(theGift(m.gift)) : null;
 }

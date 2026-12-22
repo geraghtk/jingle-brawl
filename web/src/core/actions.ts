@@ -1,7 +1,7 @@
 // Every game action as a pure function: (game, …) → Plan (one atomic write + log lines).
 // The room server runs these for every screen (core/intents.ts dispatch) and applies the plan.
 // Ported rule-for-rule from the original host.html / player.html.
-import { beginClassicTurn, endClassicOpen, isClassic } from './classic';
+import { beginClassicTurn, endClassicOpen, isClassic, keepsScore } from './classic';
 import { avatarOf, freeAvatar, isAvatar } from './avatars';
 import { config, minCost, variableStartingChips } from './settings';
 import type { Config } from './settings';
@@ -92,6 +92,7 @@ export function startGame(game: Game, r?: Rng): Plan {
   const waiting = giftsAhead(game) ? missingPledges(game) : [];
   if (waiting.length) return refuse(`Waiting for a gift from ${waiting.map((id) => name(game, id)).join(', ')}`);
   const tx = new Tx(game).set('phase', 'main').set('startedAt', SERVER_TIME);
+  if (keepsScore(game)) tx.set('intro', SERVER_TIME);              // the opening word on the Party Score (core/standings.ts)
   if (giftsAhead(game)) dealPledges(tx, r ?? seededFrom(ids.join('|')));
   // Rules: 10 chips for up to 10 players, 12 for larger groups — for EVERYONE (joiners
   // used to get 10 or 12 depending on how many had joined before them).

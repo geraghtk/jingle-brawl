@@ -12,6 +12,7 @@ import { config, sanitizeSettings } from './settings';
 import { HOST, isOffered, perform } from './table';
 import { apply, ctx, NOW, table } from './testkit';
 import type { Game, Settings } from './types';
+import { STANDINGS_MS } from './standings';
 
 const MIN = 60_000;
 /** A full game of `n`, started `agoMin` minutes ago, with `opened` gifts open and nothing on. */
@@ -116,8 +117,14 @@ describe('a round', () => {
     expect(g.currentTurn).toBeUndefined();
     expect(g.minigame).toBeUndefined();
     expect(g.bonus!.ms).toBe(40_000);
+    // the points moved the board: it is shown first (core/standings.ts), and the next name waits for it
+    expect(hostAuto(g).some((s) => s.key.startsWith('autodraw') || s.key.startsWith('bonusq'))).toBe(false);
+    const board = hostAuto(g).find((s) => s.key.startsWith('standings'))!;
+    g = apply(g, board.run(g, { now: NOW + 40_500, rng: ctx().rng }));
+    expect(g.standings).toMatchObject({ at: NOW + 40_500, now: { p1: 3, p2: 2, p3: 1 } });
+    expect(hostAuto(g).find((s) => s.key.startsWith('autodraw'))!.at).toBe(NOW + 40_500 + STANDINGS_MS);
     // the same gap between gifts gets no second round: the next name is drawn
-    const after = run(g, NOW + 41_000);
+    const after = run(g, NOW + 41_000 + STANDINGS_MS);
     expect(after.currentTurn?.phase).toBe('naming');
   });
   it('the step has a new key after a round, so the room runs it again', () => {

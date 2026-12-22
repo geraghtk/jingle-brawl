@@ -1,13 +1,9 @@
-// Elf Tower Wars on a phone: a pad of nine big buttons that never move, in five groups (Move: hop back,
-// hop forward; Launcher: one button each; the Big One; Send toys: a swarm, a brute; Upgrade: level up),
-// my team, my purse, my launcher
-// and level, my team's presents against theirs, and one line: watch the shared screen. The phone never
-// says when to press: a button is only ever dimmed because it cannot be paid for, is charging, or has
-// nowhere to go. It only says what was pressed; the room decides what happened.
+import { useMemo, useState } from 'react';
 import { ArenaWatch } from '../ui/ArenaWatch';
-import { getDef } from '../core/minigames/registry';
-import { levelCost, maxLevel, purseOf, throwing } from '../core/minigames/engines/paths';
-import { hopLabel, hopTarget, padDir, postNumber, protoView, TEAM_NAMES } from '../core/minigames/towerproto/view';
+import { branchOf, DEFENDERS, defenderArt, defenderName, runnerPos } from '../core/minigames/engines/paths';
+import { protoView, TEAM_NAMES, unitPoint } from '../core/minigames/towerproto/view';
+import type { ProtoView } from '../core/minigames/towerproto/view';
+import type { Shooter } from '../core/minigames/engines/paths';
 import { useArenaNow } from '../net/hooks';
 import { arenaPress, teamOutcome, useOnDrop, useSaid, UsThem } from '../ui/arenaPhone';
 import { secsLeft } from '../ui/clock';
@@ -18,104 +14,74 @@ import '../ui/arena.css';
 import '../ui/arenaPhone.css';
 import '../ui/towerproto.css';
 
-/** What the launchers and the paid-for toys are called on the pad. */
-const WEAPON_NAMES: Record<string, string> = { snowball: 'Snowball', cannon: 'Cannon', frost: 'Frost' };
-const WEAPON_NOTES: Record<string, string> = { snowball: 'one toy, hard', cannon: 'a crowd, splash', frost: 'slows, no hurt' };
-const SEND_NAMES: Record<string, string> = { swarm: 'Send swarm', brute: 'Send brute' };
+const SHOTS = [['snowball', 'Snowball', 'One toy'], ['cannon', 'Cannon', 'Hits a crowd'], ['frost', 'Frost', 'Slows toys']] as const;
+
+function RoadPad({ v, me, move }: { v: ProtoView; me: Shooter; move: (to: number, lane: number) => void }) {
+  const map = v.rules.map;
+  const paths = useMemo(() => [0, 1].map((lane) => Array.from({ length: 201 }, (_, i) => {
+    const to = i / 200;
+    return { ...unitPoint({ map }, me.side, to, lane), to, lane };
+  })), [map, me.side]);
+  const here = unitPoint({ map }, me.side, runnerPos(me, v.rules), me.lane);
+  const target = me.goal == null ? null : unitPoint({ map }, me.side, me.goal, me.goalLane);
+  return <svg className="tp-road" viewBox="0 0 192 108" role="slider" aria-label="Run along the road" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(runnerPos(me, v.rules) * 100)}
+    aria-description="Tap the road. Arrow keys move along it. Up and down choose a branch." tabIndex={0} data-testid="tp-road"
+    onKeyDown={(e) => {
+      if (!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key)) return;
+      e.preventDefault();
+      move(Math.max(0, Math.min(1, (me.goal ?? runnerPos(me, v.rules)) + (e.key === 'ArrowLeft' ? -0.05 : e.key === 'ArrowRight' ? 0.05 : 0))), e.key === 'ArrowUp' ? 1 : e.key === 'ArrowDown' ? 0 : me.goalLane ?? me.lane ?? 0);
+    }}
+    onPointerDown={(e) => {
+      const svg = e.currentTarget, matrix = svg.getScreenCTM();
+      if (!matrix) return;
+      const pt = new DOMPoint(e.clientX, e.clientY).matrixTransform(matrix.inverse());
+      let best = paths[0][0], distance = Infinity;
+      for (const path of paths) for (const point of path) {
+        const d = (pt.x-point.x)**2 + (pt.y-point.y)**2;
+        if (d < distance) { best = point; distance = d; }
+      }
+      move(best.to, best.lane);
+    }}>
+    {paths.map((path, i) => <polyline key={i} points={path.map((q) => q.x + ',' + q.y).join(' ')} fill="none" stroke="#a4c5c9" strokeWidth="4" strokeLinejoin="round" />)}
+    {[0, 1].map((end) => { const q = paths[0][end * 200]; return <g key={end} transform={'translate(' + q.x + ' ' + q.y + ')'}><circle r="4" fill={SIDE_COLORS[end ? me.side : 1-me.side]} /><text textAnchor="middle" y={q.y < 50 ? -7 : 10}>{end ? 'Your tree' : 'Their tree'}</text></g>; })}
+    {v.field.units.filter((u) => u.foe === me.side && u.pos >= 0).map((u) => {
+      const q = unitPoint(v.rules, u.foe, u.pos, Math.max(0, branchOf(v.field, u, v.rules)) % 2);
+      return <circle key={u.id} cx={q.x} cy={q.y} r="1.8" fill="#b64a35" />;
+    })}
+    {target && <circle cx={target.x} cy={target.y} r="4" fill="none" stroke="#b86d19" strokeWidth="1.5" />}
+    <circle cx={here.x} cy={here.y} r="5" fill={SIDE_COLORS[me.side]} stroke="white" strokeWidth="1" />
+    <image href={defenderArt(me.character!)} x={here.x-7} y={here.y-12} width="14" height="14" />
+  </svg>;
+}
 
 export function TowerProtoCard() {
   const { game, me, send } = usePlayer();
-  const av = game.arenaView!;
-  const v = protoView(av.view);
-  const now = useArenaNow(av, 200);                      // paused: the field stands as it was
-  const [said, setSaid] = useSaid();
-  const f = v.field, p = v.rules;
-  const ti = v.teams.findIndex((t) => t.teamId === v.myTeam);
-  const team = ti >= 0 ? v.teams[ti] : null;
-  const elf = f.shooters.find((s) => s.id === me);
-  const mine = ti >= 0 ? Math.max(0, f.sides[ti].lives) : 0;
-  // a present was taken from under my tree: the phone thumps, so a thumb knows without the eyes leaving the shared screen
+  const av = game.arenaView!, v = protoView(av.view), now = useArenaNow(av, 200);
+  const [choosing, setChoosing] = useState(false), [said, setSaid] = useSaid();
+  const elf = v.field.shooters.find((s) => s.id === me);
+  const mine = Math.max(0, v.field.sides[elf?.side ?? 0].lives);
   useOnDrop(mine, () => buzz([60, 40, 60]));
-
-  const title = getDef(av.gameId)?.label || 'Elf Tower Wars';
-  if (!team || !elf || !me) {
-    return <ArenaWatch testid="tp-card" title={title} line="Watch the shared screen: elves on posts, and a lot of wind-up toys." />;
-  }
-
-  const running = v.stage !== 'done';
-  const color = SIDE_COLORS[ti], theirColor = SIDE_COLORS[1 - ti];
-  const theirs = Math.max(0, f.sides[1 - ti].lives);
-  const have = v.myPurse ?? purseOf(f, me);
-  const press = (action: Record<string, unknown>) => arenaPress(send, action, { buzzMs: 15, onRefused: () => setSaid('Not now') });
-  const outcome = v.stage === 'done' ? teamOutcome(v.winner, team.teamId) : null;
-  const names = Object.keys(p.weapons);
-  const top = (elf.level || 1) >= maxLevel(p), cost = levelCost(elf, p);
-  const charging = Math.max(0, (elf.bigAt || 0) - now);
-  const busy = !throwing(elf, now);
-  const hops = ([-1, 1] as const).map((lr) => ({ lr, dir: padDir(lr), to: hopTarget(f, p, me, padDir(lr)) }));
-
-  return (
-    <div className={`ap tp-pad-card${running ? '' : ' waiting'}`} style={{ ['--team' as string]: color }} data-testid="tp-card">
-      <div className="ap-bar">
-        <span className="ap-pill" data-testid="tp-my-team">{TEAM_NAMES[ti]}</span>
-        <UsThem label={`Your presents ${mine}, theirs ${theirs}`} testid="tp-score" ours={mine} theirs={theirs} oursColor={color} theirsColor={theirColor} />
-        {running && (v.stage === 'sudden' || secsLeft(v.endsAt, now) <= 20) && <span className="ap-clock" data-testid="tp-phone-clock">{v.stage === 'sudden' ? 'Sudden death' : `${secsLeft(v.endsAt, now)}s`}</span>}
-      </div>
-      <div className={`ap-word tp-word${outcome ? ` ${outcome.cls}` : ''}`} aria-live="polite" data-testid="tp-word">
-        {outcome ? outcome.text : said || 'Watch the shared screen'}
-      </div>
-      <div className="tp-mine" data-testid="tp-mine">
-        <span className="tp-mine-purse" role="img" aria-label={`${Math.floor(have)} coins`} data-testid="tp-my-purse"><i aria-hidden />{Math.floor(have)}</span>
-        <span data-testid="tp-my-weapon" data-weapon={elf.weapon}>{WEAPON_NAMES[elf.weapon] || elf.weapon}</span>
-        <span data-testid="tp-my-level">Level {elf.level || 1}</span>
-        <span data-testid="tp-my-post" data-post={elf.post}>Post {postNumber(p, ti, elf.post)}</span>
-      </div>
-
-      <div className="tp-pad" data-testid="tp-pad">
-        <div className="tp-group two" role="group" aria-label="Move"><i aria-hidden>Move</i>
-        {hops.map(({ lr, dir, to }) => (
-          <button key={lr} type="button" className="tp-btn hop" disabled={!running || to == null} data-testid={lr < 0 ? 'tp-hop-left' : 'tp-hop-right'}
-            onPointerDown={(e) => { e.preventDefault(); if (running) void press({ kind: 'hop', dir }); }}>
-            <b>{hopLabel(lr)}</b>
-            <small>{to == null ? 'no free post' : `to post ${postNumber(p, ti, to)}`}</small>
-          </button>
-        ))}
-        </div>
-        <div className="tp-group three" role="group" aria-label="Launcher"><i aria-hidden>Launcher</i>
-        {names.map((w) => (
-          <button key={w} type="button" className={`tp-btn weapon${w === elf.weapon ? ' on' : ''}`} disabled={!running || w === elf.weapon} aria-pressed={w === elf.weapon} data-testid={`tp-weapon-${w}`}
-            onPointerDown={(e) => { e.preventDefault(); if (running && w !== elf.weapon) void press({ kind: 'switch', to: w }); }}>
-            <b>{WEAPON_NAMES[w] || w}</b>
-            <small>{WEAPON_NOTES[w] || ''}</small>
-          </button>
-        ))}
-        </div>
-        <div className="tp-group" role="group" aria-label="Big hit"><i aria-hidden>Big hit</i>
-        <button type="button" className="tp-btn big" disabled={!running || charging > 0 || busy} data-testid="tp-big"
-          onPointerDown={(e) => { e.preventDefault(); if (running) void press({ kind: 'big' }); }}>
-          <b>Big One</b>
-          <small>{charging > 0 ? `charging ${Math.ceil(charging / 1000)}` : busy ? 'busy' : 'ready'}</small>
-        </button>
-        </div>
-        <div className="tp-group two" role="group" aria-label="Send toys"><i aria-hidden>Send toys</i>
-        {Object.entries(p.sends).map(([unit, k]) => (
-          <button key={unit} type="button" className="tp-btn send" disabled={!running || have + 1e-9 < k.cost} data-testid={`tp-send-${unit}`}
-            onPointerDown={(e) => { e.preventDefault(); if (running) void press({ kind: 'send', unit }); }}>
-            <b>{SEND_NAMES[unit] || `Send ${unit}`}</b>
-            <small>with your next wave</small>
-            <span className="tp-cost">{k.cost}</span>
-          </button>
-        ))}
-        </div>
-        <div className="tp-group" role="group" aria-label="Upgrade"><i aria-hidden>Upgrade</i>
-        <button type="button" className="tp-btn level" disabled={!running || top || have + 1e-9 < cost} data-testid="tp-level"
-          onPointerDown={(e) => { e.preventDefault(); if (running) void press({ kind: 'level' }); }}>
-          <b>Level up</b>
-          <small>{top ? 'top level' : 'you throw harder'}</small>
-          {!top && <span className="tp-cost">{cost}</span>}
-        </button>
-        </div>
-      </div>
+  if (!elf) return <ArenaWatch testid="tp-card" title="Elf Tower Wars" line="Watch the shared screen and cheer on the defenders." />;
+  const ti = elf.side, running = v.stage !== 'done', kind = elf.character!, color = SIDE_COLORS[ti];
+  const picker = running && (choosing || !elf.chosen);
+  const outcome = running ? null : teamOutcome(v.winner, ti === 0 ? 'A' : 'B');
+  const press = (action: Record<string, unknown>) => arenaPress(send, action, { buzzMs: 15, onRefused: () => setSaid('Choose an available option') });
+  return <div className="ap tp-pad-card tp-runner-pad" style={{ ['--team' as string]: color }} data-testid="tp-card">
+    <div className="ap-bar"><span className="ap-pill" data-testid="tp-my-team">{TEAM_NAMES[ti]}</span>
+      <UsThem label="Presents left" testid="tp-score" ours={mine} theirs={Math.max(0, v.field.sides[1-ti].lives)} oursColor={color} theirsColor={SIDE_COLORS[1-ti]} />
+      {running && (v.stage === 'sudden' || secsLeft(v.endsAt, now) <= 20) && <span data-testid="tp-phone-clock">{v.stage === 'sudden' ? 'Sudden death' : secsLeft(v.endsAt,now) + 's'}</span>}
     </div>
-  );
+    <button type="button" className="tp-identity" disabled={!running || !elf.chosen} aria-expanded={picker} onClick={() => setChoosing(!choosing)}>
+      <img src={defenderArt(kind)} alt="" /><strong>{defenderName(kind)}</strong><span>{!elf.chosen ? 'Pick your defender' : choosing ? 'Done' : 'Choose character'}</span>
+    </button>
+    {picker ? <div className="tp-choices" aria-label="Choose your character">{DEFENDERS.map((k) => {
+      const taken = v.field.shooters.some((s) => s.side === ti && s.id !== me && s.chosen && s.character === k);
+      return <button type="button" key={k} disabled={taken} aria-pressed={kind === k} onClick={() => { void press({kind:'character', to:k}).then((ok) => { if (ok) setChoosing(false); }); }}>
+        <img src={defenderArt(k)} alt="" /><b>{defenderName(k)}</b><small>{taken ? 'On your team' : kind === k ? (elf.chosen ? 'You' : 'Suggested') : ''}</small></button>;
+    })}{said && <span role="status">{said}</span>}</div> : <>
+      <strong className="tp-instruction" data-testid="tp-word">{outcome?.text || said || 'Tap the road to run'}</strong>
+      <RoadPad v={v} me={elf} move={(to, lane) => { if (running) void press({kind:'move', to, lane}); }} />
+      <div className="tp-loadout"><b>Automatic throw</b><div>{SHOTS.map(([id, label, note]) => <button type="button" key={id} className="tp-btn weapon" data-testid={'tp-weapon-' + id} disabled={!running || id === elf.weapon} aria-pressed={id === elf.weapon} onClick={() => void press({kind:'switch', to:id})}><b>{label}</b><small>{note}</small></button>)}</div></div>
+    </>}
+  </div>;
 }

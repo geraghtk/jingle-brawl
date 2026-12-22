@@ -42,7 +42,7 @@ This is the source text of the rules. The player pages say the same thing: `web/
    - Yield, two tied: the two tied bidders duel each other.
    - Yield, three or more tied: the best two tied bidders in the game duel each other.
 6. **Paying in.** In a duel against the Opener, the challenger pays their whole bid into the pot. In a yield duel, both challengers pay half their bid, rounded down (bid 5 pays 2, bid 4 pays 2). Santa Tax comes off when the pot is made. The winner takes the pot.
-7. **The swap.** The winner takes the gift. If the winner already had a gift, it goes to the loser. If the loser also had a gift of their own (not the one fought over), that gift goes to the Misfit pile. The loser never chooses: it is always their own gift that goes. The shared screen says who hands which gift to whom, and in one room each player in the swap is told on their own device too.
+7. **The swap.** The winner takes the gift. If the winner already had a gift, it goes to the loser. If the loser also had a gift of their own (not the one fought over), the loser chooses which of the two to keep, on their own device: their own, or the winner's old one. The other goes to the Misfit pile. Left alone for 25 seconds, they keep their own (`keepChoice`, `KEEP_CHOICE_MS`). The shared screen says who hands which gift to whom, and in one room each player in the swap is told on their own device too.
 8. **Yielding costs the Opener their gift.** After a yield duel the Opener has no gift, so their name goes back in the bag. They will be drawn again.
 9. **The bag.** Anyone without a gift is in the bag. Win a gift and you are out of it. Lose your only gift and you are back in.
 10. **Reprisal.** The loser of a sealed-bid duel may strike back at once (section 7).
@@ -111,7 +111,8 @@ Every game ends on the same card on every screen: the winners and the Party poin
 ### Mecha Santa Mayhem (teams; 4 or more; needs the shared screen)
 
 - Each team drives a giant workshop loader with Santa in the cab along the rooftops.
-- Your phone is only your buttons: a leg, the balance or the arms. Nothing tells you when to press, so watch the shared screen and call it out!
+- Your phone is only your buttons: a leg, the balance or the arms. Every job has its own colour.
+- When your colour lights up on the robot, it is your move: press. Watch the shared screen, not your phone, and call it out!
 - Legs: step in turn, left, right, left, right. The same leg twice, or a step before the last foot is down, and it trips.
 - A gap: both legs JUMP together. A wall: the arms SMASH it. A rocket candle: the arms GRAB it. Balance: push it back before it tips over.
 - A chimney stack: the arms GRAB, then the legs climb. A rope: the arms GRAB, then both legs JUMP to let go. The course is new every race.
@@ -120,11 +121,10 @@ Every game ends on the same card on every screen: the winners and the Party poin
 
 ### Elf Tower Wars (teams; 4 or more; needs the shared screen)
 
-- One street, a tree at each end. Your toys march at their tree, theirs at yours: they bump, then get past each other.
-- You are an elf on a post on your half: hop, switch launcher, fire the Big One, level up, or pay for more toys.
-- A toy that reaches your tree steals a present: the first tree left bare loses. Where the street forks, watch which way they go!
-- The duellists captain the Red elves and the Green elves, which the app deals. Your elf throws by itself at their toys in reach. Your phone is nine buttons in five groups: hop back or forward to another post, a button for each launcher (a snowball for one toy, a cannon for a crowd, frost to slow them), the Big One (a charged shot, ready again after a few seconds), level up, and send a swarm of mice or a brute (a big teddy bear) with your team's next wave.
-- A new wave sets out every few seconds, each sturdier than the last. Stopping their toys earns your team coins, and everyone earns a few each wave; you spend your own.
+- Protect your presents. Wind-up toys march from both trees automatically.
+- Choose your character on your phone. Tap the road to run there. Your character throws automatically.
+- Use Snowball for one toy, Cannon for a crowd, or Frost to slow them. The first tree left bare loses.
+- Teammates wear distinct characters. At a fork, tap the branch you want to defend. Both teams face the same automatic wave recipe.
 - Each team has ten presents (a brute steals three). The game runs until one tree has no presents left: that team loses. There is no round clock (a game still going after five minutes is called: more presents wins, and level is sudden death, where the next present taken decides). Everyone on the winning team earns 1 Party point.
 
 ### North Pole Snowboard Cross (just the two, or teams with 4 or more; needs the shared screen)
@@ -165,6 +165,7 @@ Every game ends on the same card on every screen: the winners and the Party poin
 - **Party Score** = Party points from the games + 1 for every duel you fight (win or lose) + half a point (a quarter of a point at a table of 13 or more) for every duel you call right. Calls add up fast at a big table (everyone but the two duellists calls every duel), so they are worth less than playing.
 - The standings are in Party Score order. Players on the same score share a place (1, 2, 2, 4). The top score is the Party MVP.
 - Chips left at the end are worth nothing. Spend them.
+- The shared screen says what the Party Score is for when the game starts (the host presses Continue), shows the standings between turns whenever a score has changed, with who climbed and who fell, and marks the leader's seat for the whole game.
 
 ## 7. Special actions
 
@@ -296,7 +297,7 @@ With AI Art Critic ticked, Setup also asks for the critic: Claude (Anthropic), O
 
 **Can I use a Reindeer Reprisal with 0 chips?** No, you must pay the Minimum Cost. But a losing Defender gets the Loser's Dividend first, which may be just enough for a Naughty 0 gift.
 
-**I won, my old gift went to the loser, and they already had a gift. Do they choose which one to keep?** No. The loser always keeps your old gift, and their own gift goes to the Misfit pile.
+**I won, and the loser already had a gift of their own. What happens to my old gift?** The loser chooses: keep their own gift, or take your old one. Whichever they turn down goes to the Misfit pile. If they do not choose in time, they keep their own.
 
 **In the Misfit Lottery, if I take the Auction and win the Misfit, do I pay anything?** No bids: win the duel and it is free; lose and you pay the Defender you chose 1 chip. With bids, you pay nothing and win the pot as well.
 

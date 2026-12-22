@@ -24,6 +24,9 @@
 .mo-shake { animation: moShake .4s ease-in-out both; }
 .mo-bump { animation: moBump .3s var(--mo-spring) both; }
 .mo-pulse { animation: moPulse 1.2s ease-in-out infinite; }
+/* a button asking to be pressed: a ring that breathes round it. Its size never changes, so it stays put under a thumb. */
+.mo-ask { animation: moAsk 1.1s ease-in-out infinite; }
+@keyframes moAsk { 0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent, #ff3366) 70%, transparent); filter: none; } 50% { box-shadow: 0 0 0 10px color-mix(in srgb, var(--accent, #ff3366) 0%, transparent); filter: brightness(1.12); } }
 .mo-bob { animation: moBob 1.6s ease-in-out infinite; }
 .mo-wiggle { animation: moWiggle .5s ease-in-out both; }
 /* "this needs you": a rock and a swell, then a rest, for as long as it is waiting (a device cue, an ask bar, a button) */

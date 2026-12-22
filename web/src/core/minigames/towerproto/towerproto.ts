@@ -1,16 +1,7 @@
-// Elf Tower Wars ("you are the tower"). One street winds through Santa's village between the two teams'
-// trees; wind-up toys of both teams march at the other tree to take the presents from under it, and where
-// two meet they bump, then get past each other. Every player is an elf with a launcher on a post beside the
-// street, on their own team's half, throwing by themselves at toys in range. No plan phase, no rounds, no
-// turns: waves never stop and each is sturdier. A phone is a pad of nine buttons in five groups: hop back or forward,
-// switch launcher, the Big One, send a swarm or a brute, level up. Each team has ten presents; a team with
-// none left loses at once, and that is how a game ends: there is no round clock. A long stop (`bellMs`, minutes)
-// ends a game nobody is winning: the team with more presents, and level there is sudden death (the next present
-// taken decides). The street is one of the village maps (view.ts), picked from the seed.
-// The rules are engines/paths.ts, a fixed-step simulation the room advances lazily. Mode `captain_teams` only.
+// Players run along the village street and automatically defend their tree against seeded waves.
 import type { PlayerId } from '../../types';
 import type { GameDefinition, MatchCtx, Transition } from '../contracts';
-import { advance, aimOf, bigShot, bigTarget, busy, CLASH_PATHS, decided, hop, levelCost, levelUp, maxLevel, newPaths, PATHS_VERSION, purseOf, sendUnits, shiftPaths, switchWeapon, targetsOf, throwing, wholePaths } from '../engines/paths';
+import { advance, aimOf, branchOf, busy, CLASH_PATHS, decided, DEFENDERS, directRunner, newPaths, PATHS_VERSION, runnerPos, shiftPaths, switchWeapon, targetsOf, throwing, wholePaths } from '../engines/paths';
 import type { Did, PathField, PathParams, PathSide, PathUnit } from '../engines/paths';
 import { dealTeams, myTeamOf, teamIndexOf } from '../engines/teams';
 import type { TeamAssignment } from '../engines/teams';
@@ -40,13 +31,14 @@ export interface ProtoState {
   teams: [ProtoTeam, ProtoTeam];
   winner?: 'A' | 'B';
 }
-export type ProtoAction = { kind: 'hop'; dir: -1 | 1 } | { kind: 'switch'; to?: string } | { kind: 'big' } | { kind: 'send'; unit: string } | { kind: 'level' };
+export type ProtoAction = { kind: 'move'; to: number; lane: number } | { kind: 'switch'; to: string } | { kind: 'character'; to: string };
 
 const defaults = (rules: PathParams): ProtoConfig => ({ bellMs: 300_000, suddenMs: 30_000, tickMs: 400, rewardBase: 1, rules });
 
 /** Stored state loses empty lists and maps: put them back before reading. */
 function whole(s: ProtoState): ProtoState {
-  return { ...s, field: wholePaths(s.field, s.cfg.rules), teams: s.teams.map((t): ProtoTeam => ({ ...t, members: t.members || [], credit: t.credit || {} })) as [ProtoTeam, ProtoTeam] };
+  const rules = s.cfg.rules.roaming ? s.cfg.rules : { ...s.cfg.rules, roaming: true };
+  return { ...s, cfg: { ...s.cfg, rules }, field: wholePaths(s.field, rules), teams: s.teams.map((t): ProtoTeam => ({ ...t, members: t.members || [], credit: t.credit || {} })) as [ProtoTeam, ProtoTeam] };
 }
 /** Who is here on each team, so a stopped toy pays them (nobody at all: as if everyone were). */
 function present(ctx: MatchCtx, s: ProtoState): ProtoState {
@@ -64,24 +56,33 @@ const teamOf = (s: ProtoState, pid: PlayerId) => teamIndexOf(s.teams, pid);
 
 function parse(raw: unknown): ProtoAction | null {
   const a = raw as Record<string, unknown> | null;
-  if (a?.kind === 'hop') return a.dir === 1 || a.dir === -1 ? { kind: 'hop', dir: a.dir } : null;
-  if (a?.kind === 'switch') return a.to == null ? { kind: 'switch' } : typeof a.to === 'string' && a.to.length <= 20 ? { kind: 'switch', to: a.to } : null;
-  if (a?.kind === 'big' || a?.kind === 'level') return { kind: a.kind };
-  if (a?.kind === 'send') return typeof a.unit === 'string' && a.unit.length <= 20 ? { kind: 'send', unit: a.unit } : null;
+  if (a?.kind === 'move' && typeof a.to === 'number' && Number.isFinite(a.to) && a.to >= 0 && a.to <= 1 && (a.lane === 0 || a.lane === 1)) return { kind: 'move', to: a.to, lane: a.lane };
+  if ((a?.kind === 'switch' || a?.kind === 'character') && typeof a.to === 'string') return { kind: a.kind, to: a.to };
   return null;
 }
-/** One press, on a field already brought up to `now`. */
 function press(f: PathField, who: PlayerId, a: ProtoAction, now: number, p: PathParams): Did {
-  switch (a.kind) {
-    case 'hop': return hop(f, who, a.dir, now, p);
-    case 'switch': return switchWeapon(f, who, now, p, a.to);
-    case 'big': return bigShot(f, who, now, p);
-    case 'send': return sendUnits(f, who, a.unit, now, p);
-    case 'level': return levelUp(f, who, now, p);
+  const me = f.shooters.find((s) => s.id === who);
+  if (!me) return { error: 'No defender' };
+  if (a.kind === 'switch') {
+    if (!Object.keys(p.weapons).includes(a.to)) return { error: 'Unknown projectile' };
+    return switchWeapon(f, who, now, p, a.to);
   }
+  if (a.kind === 'move') {
+    const next = directRunner(me, p, a.to, a.lane);
+    return { field: { ...f, shooters: f.shooters.map((s) => s === me ? next : s) } };
+  }
+  const teammate = f.shooters.find((s) => s.side === me.side && s.id !== who && s.character === a.to);
+  if (!DEFENDERS.some((k) => k === a.to) || teammate?.chosen) return { error: 'Choose an available character' };
+  // Suggested looks keep every seat distinct before anyone picks. Only an explicit choice reserves a look.
+  const shooters = f.shooters.map((s) => {
+    if (s === me) return { ...me, character: a.to, chosen: true };
+    if (s === teammate) return { ...s, character: me.character };
+    return s;
+  });
+  return { field: { ...f, shooters } };
 }
 
-export const TOWER_RULES = "The duellists captain two teams, the Red elves and the Green elves. One street runs between the two teams' Christmas trees, and on some maps it forks. Every few seconds both teams' wind-up toys set out at the other tree; where two meet they bump, then get past each other. You are an elf on a post on your team's half: you throw by yourself at their toys in range. Hop to another post, switch launcher, fire the Big One, or spend your coins to level up or to add toys to your team's next wave. A toy that reaches a tree steals a present, and every wave is sturdier than the last. The game runs until one tree has no presents left: that team loses.";
+export const TOWER_RULES = 'Choose a character and tap the road to run. You throw at enemy toys automatically. Choose Snowball for one toy, Cannon for a crowd, or Frost to slow toys for a teammate. Both trees send out wind-up toys automatically. Protect your ten presents. The first tree left bare loses.';
 
 function define(o: { id: string; label: string; rules: string; base: PathParams }): GameDefinition<ProtoConfig, ProtoState, ProtoAction> {
   const logLabel = `🏰 ${o.label}`;
@@ -103,7 +104,7 @@ function define(o: { id: string; label: string; rules: string; base: PathParams 
 
   /** The bell (or the end of sudden death), and a wake-up while anything is walking (else when the next wave sets out). */
   function deadlines(s: ProtoState, now: number) {
-    const next = busy(s.field) ? Math.max(now, s.field.asOf) + s.cfg.tickMs : Math.max(now + 100, s.field.nextWaveAt);
+    const next = busy(s.field) || s.field.shooters.some((s) => s.goal != null) ? Math.max(now, s.field.asOf) + s.cfg.tickMs : Math.max(now + 100, s.field.nextWaveAt);
     return [{ id: 'end', at: s.endsAt }, ...(next < s.endsAt ? [{ id: 'tick', at: next }] : [])];
   }
 
@@ -157,7 +158,7 @@ function define(o: { id: string; label: string; rules: string; base: PathParams 
   }
 
   const def: GameDefinition<ProtoConfig, ProtoState, ProtoAction> = {
-    id: o.id, version: '5', label: o.label, emoji: '🏰', rules: o.rules,
+    id: o.id, version: '6', label: o.label, emoji: '🏰', rules: o.rules,
     categories: ['team_based', 'cross_device', 'real_time_action'],
     supportedModes: ['captain_teams'],
     maxPlayers: 8, bestOf: 3, alwaysFill: true,
@@ -186,14 +187,14 @@ function define(o: { id: string; label: string; rules: string; base: PathParams 
       if (!ctx.duelists) throw new Error(`${o.label} needs two captains`);
       const deal = dealTeams(ctx, c.teams);
       const members = deal.teams.map((t) => t.memberIds) as [string[], string[]];
-      if (members.some((m) => m.length > c.rules.posts.length)) throw new Error(`${o.label} holds ${c.rules.posts.length} a side`);
+      if (members.some((m) => m.length > 4)) throw new Error(`${o.label} holds four a side`);
       // waves are sized for the bigger team; the smaller one throws harder (newPaths)
       const seed = Math.floor(ctx.rng() * 0x7fffffff);
       // a village map for this game, from its seed (a config may name one: `rules.map`); its street's forks and the
       // branch each post is beside come with the map
       const map = mapRules(c.rules.map ?? seed % MAP_COUNT);
       const { forks: _f, postLanes: _l, map: _m, ...plain } = c.rules;
-      const rules: PathParams = { ...plain, ...map, crowd: Math.max(members[0].length, members[1].length) };
+      const rules: PathParams = { ...plain, ...map, roaming: true, purse: 0, trickle: 0, crowd: Math.max(members[0].length, members[1].length) };
       const cfg: ProtoConfig = { ...c, rules };
       const state: ProtoState = present(ctx, {
         cfg, stage: 'running', startedAt: ctx.now, endsAt: ctx.now + c.bellMs, field: newPaths(ctx.now, rules, seed, members),
@@ -221,9 +222,7 @@ function define(o: { id: string; label: string; rules: string; base: PathParams 
       const did = ti >= 0 ? press(s.field, who, a, ctx.now, s.cfg.rules) : { error: 'no team' };
       const events = now.said?.length ? { events: now.said } : {};
       if (did.error != null) return { state: s, deadlines: deadlines(s, ctx.now), ...events };
-      const spent = Math.max(0, purseOf(s.field, who) - purseOf(did.field, who));
-      const teams = s.teams.map((t, i) => (i === ti && spent ? { ...t, credit: { ...t.credit, [who]: (t.credit[who] || 0) + spent } } : t)) as [ProtoTeam, ProtoTeam];
-      const state: ProtoState = { ...s, field: did.field, teams };
+      const state: ProtoState = { ...s, field: did.field };
       return { state, deadlines: deadlines(state, ctx.now), ...events };
     },
 
@@ -249,7 +248,7 @@ function define(o: { id: string; label: string; rules: string; base: PathParams 
 
     projectForPlayer(raw, pid, now) {
       const s = whole(raw), v = publicView(s, now);
-      return { ...v, myTeam: myTeamOf(s.teams, pid), myPurse: purseOf(v.field, pid) };
+      return { ...v, myTeam: myTeamOf(s.teams, pid) };
     },
     projectForTv: (raw, now) => publicView(whole(raw), now),
     projectForHost: (raw, now) => publicView(whole(raw), now),
@@ -257,58 +256,25 @@ function define(o: { id: string; label: string; rules: string; base: PathParams 
   return def;
 }
 
-/** What a simulated hand would press now, on a state already brought up to `ctx.now`: one thing, the most
- *  pressing. The Big One when a toy is in its reach; with nothing in range, a hop towards the free post where
- *  it can meet the furthest-along toy nobody is throwing at; the cannon for a crowd, the frost for a brute a
- *  teammate is already hurting; a level when it can be paid for, and toys for the other team when the purse
- *  is comfortably over that. `ctx.skill` (0 to 1) scales how much of that it does. */
+/** Bots intercept uncovered toys and switch projectiles when there is a reason to. */
 export function handOffers(ctx: MatchCtx, s: ProtoState, who: PlayerId): ProtoAction[] {
   const f = s.field, p = s.cfg.rules, me = f.shooters.find((x) => x.id === who);
   if (!me) return [];
-  const skill = Math.max(0, Math.min(1, ctx.skill ?? 0.6));
-  const free = throwing(me, ctx.now);
-  const mates = f.shooters.filter((x) => x.side === me.side && x !== me);
-  const hurts = (x: { weapon: string }) => (p.weapons[x.weapon]?.dps || 0) > 0;
-  const coveredBy = (u: PathUnit) => mates.filter((m) => hurts(m) && Math.abs(u.pos - p.posts[m.post]) <= p.range);
-  const mine = targetsOf(f, me, p);
-
-  if (free && ctx.now >= (me.bigAt || 0) && bigTarget(f, me, p)) return [{ kind: 'big' }];
-
-  // nothing to throw at: go and meet the furthest-along toy that nobody has in range
-  if (free && !mine.length) {
-    const foes = f.units.filter((u) => u.foe === me.side && u.pos >= 0 && u.hp > 0).sort((a, b) => b.pos - a.pos);
-    const lead = foes.find((u) => !coveredBy(u).length);
-    const taken = new Set(mates.map((m) => m.post));
+  const mine = targetsOf(f, me, p), skill = ctx.skill ?? 0.6;
+  const mates = f.shooters.filter((x) => x.side === me.side && x.id !== who);
+  const covered = (id: string) => mates.some((m) => m.weapon !== 'frost' && targetsOf(f, m, p).some((u) => u.id === id));
+  if (!mine.length) {
+    const lead = f.units.filter((u) => u.foe === me.side && u.hp > 0 && u.pos >= 0 && !covered(u.id)).sort((a,b) => b.pos - a.pos)[0];
     if (lead) {
-      // the first free post it can reach before the toy has gone by
-      const reach = (k: number) => p.posts[k] + p.range >= lead.pos + lead.v * ((Math.abs(k - me.post) * p.hopMs) / 1000 + 0.3);
-      const want = p.posts.map((_, k) => k).filter((k) => !taken.has(k) && reach(k)).sort((x, y) => Math.abs(p.posts[x] - lead.pos) - Math.abs(p.posts[y] - lead.pos))[0];
-      // (one goes: of the teammates with nothing to throw at, the nearest)
-      const idle = mates.filter((m) => !targetsOf(f, m, p).length && throwing(m, ctx.now));
-      const nearer = want != null && idle.some((m) => Math.abs(m.post - want) < Math.abs(me.post - want) || (Math.abs(m.post - want) === Math.abs(me.post - want) && m.id < me.id));
-      if (want != null && want !== me.post && !nearer) return [{ kind: 'hop', dir: want > me.post ? 1 : -1 }];
+      const goal = Math.min(1, lead.pos + p.range * 0.7), lane = Math.max(0, branchOf(f, lead, p)) % 2;
+      if (Math.abs(goal - (me.goal ?? runnerPos(me, p))) > p.range / 2 || (me.goalLane ?? me.lane ?? 0) !== lane) return [{ kind: 'move', to: goal, lane }];
     }
   }
-
-  // the launcher for what is in range (a switch costs a moment without throwing, so only for a reason)
-  if (free && skill >= 0.25) {
-    const names = Object.keys(p.weapons), plain = names[0];
-    const splash = names.find((n) => p.weapons[n].splash), slowing = names.find((n) => (p.weapons[n].slow ?? 1) < 1 && !p.weapons[n].dps);
-    const brute = mine.find((u) => p.units[u.kind].leak > 1);
-    let want = me.weapon;
-    if (mine.length >= 3 && splash) want = splash;
-    else if (brute && slowing && skill >= 0.5 && coveredBy(brute).length) want = slowing;
-    else if (!mine.length || (me.weapon === slowing && !brute)) want = plain;
-    if (want !== me.weapon) return [{ kind: 'switch', to: want }];
+  if (skill >= 0.25 && throwing(me, ctx.now)) {
+    const want = mine.length >= 3 ? 'cannon' : skill >= 0.5 && mine.some((u) => u.kind === 'brute' && covered(u.id)) ? 'frost' : 'snowball';
+    if (me.weapon !== want) return [{ kind: 'switch', to: want }];
   }
-
-  // coins: a level when it can be paid for; toys for the other team when the purse is comfortably over that
-  const have = purseOf(f, who), next = levelCost(me, p), top = (me.level || 1) >= maxLevel(p);
-  const out: ProtoAction[] = [];
-  if (!top && have + 1e-9 >= next) out.push({ kind: 'level' });
-  const keep = top ? 0 : next * (0.25 + 0.5 * (1 - skill));
-  for (const [unit, k] of Object.entries(p.sends)) if (have >= k.cost + keep) out.push({ kind: 'send', unit });
-  return out;
+  return [];
 }
 
 export const towers = define({ id: 'elf_tower_wars', label: 'Elf Tower Wars', rules: TOWER_RULES, base: CLASH_PATHS });

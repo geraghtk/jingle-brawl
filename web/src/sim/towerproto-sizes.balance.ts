@@ -40,29 +40,20 @@ describe('the shape of a game', () => {
   it.each(sizes)('%i v %i: a game is not over in a flash: the median is 70 seconds or more', (a, b) => {
     expect(of([a, b]).secs).toBeGreaterThanOrEqual(70);
   });
-  it.each(sizes)('%i v %i: both teams buy things: at least 2 groups of toys and 2 levels a game, each', (a, b) => {
-    const r = of([a, b]);
-    for (const n of [...r.sends, ...r.levels]) expect(n).toBeGreaterThanOrEqual(2);
+  it.each(sizes)('%i v %i: all reinforcements are automatic', (a, b) => {
+    for (const n of [...of([a,b]).sends, ...of([a,b]).levels]) expect(n).toBe(0);
   });
 });
 
 describe('what does the hurting', () => {
-  it.each(EVEN)('%i v %i: no launcher is dead weight and none does it all: the snowball, the cannon and the Big One each do 10 to 50 of every 100 hurt', (a, b) => {
-    const h = of([a, b]).hurt;
-    for (const k of ['snowball', 'cannon', 'big']) { expect(h[k] || 0, k).toBeGreaterThanOrEqual(0.1); expect(h[k] || 0, k).toBeLessThanOrEqual(0.5); }
-  });
-  // Wanted, not so yet: with a button for each launcher a hand reaches the cannon in one press, and at the smallest
-  // table it does 46 of every 100 hurt. Its number is pinned by what one cannon must stop (towerproto-matchups.test.ts),
-  // so this wants more than a nudge. When this starts to pass (vitest then fails it), make it a plain test.
-  it.fails('WANTED: the cannon does 45 of every 100 hurt or less at every even size', () => {
-    for (const s of EVEN) expect(of(s).hurt.cannon || 0).toBeLessThanOrEqual(0.45);
+  it.each(EVEN)('%i v %i: snowball and cannon each contribute damage', (a,b) => {
+    const h = of([a,b]).hurt;
+    expect(h.snowball || 0).toBeGreaterThanOrEqual(0.2);
+    expect(h.cannon || 0).toBeGreaterThanOrEqual(0.1);
+    expect(h.cannon || 0).toBeLessThanOrEqual(0.45);
   });
   it.each(EVEN)('%i v %i: the elves stop the toys, not the bumps: toys bumping each other do under 20 of every 100 hurt', (a, b) => {
     expect(of([a, b]).hurt.melee || 0).toBeLessThanOrEqual(0.2);
   });
-  // Wanted, not so yet: the snowball is the launcher everyone starts with and it does a sixth of the hurt. When this
-  // starts to pass (vitest then fails it), make it a plain test.
-  it.fails('WANTED: the snowball pulls its weight: a fifth of the hurt or more at every even size', () => {
-    for (const s of EVEN) expect(of(s).hurt.snowball || 0).toBeGreaterThanOrEqual(0.2);
-  });
+
 });

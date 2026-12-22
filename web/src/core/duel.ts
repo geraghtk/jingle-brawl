@@ -7,6 +7,7 @@ import { betLine, callPoints, callWorth, settleBets } from './scoring';
 import { giftMoves } from './handover';
 import { afterClassicDuel } from './classic';
 import { noteTurn } from './bonus';
+import { auctionLine } from './labels';
 import { nameOf } from './names';
 import { refuse, SERVER_TIME, Tx } from './tx';
 import type { Game, Gift, Plan, Player, PlayerId, Turn } from './types';
@@ -64,6 +65,9 @@ export function resolveDuel(game: Game, winnerId: PlayerId, now: number): Plan {
     winnerId, loserId, pot, dividend,
     loserPaid: t.isYieldDuel ? Math.floor(loserBid / 2) : loserId === t.challengerId ? loserBid : 0,
     at: SERVER_TIME,
+    // the loser was the one who challenged (a Gambit, a Reprisal, a steal: their Minimum Cost went to the Fund before
+    // the duel, so `loserPaid` is 0 for them too, and the verdict must not say they "defended for free")
+    ...(loserId === t.challengerId && !t.isYieldDuel ? { loserChallenged: true as const } : {}),
     // an in-app game's ending said all this already (who won, what they take): the screens skip the verdict
     ...(t.duelAnnounced && t.duelAnnounced === winnerId ? { announced: true as const } : {}),
   });
@@ -76,6 +80,7 @@ export function resolveDuel(game: Game, winnerId: PlayerId, now: number): Plan {
   }
 
   let redraw = false; // giftless auction winner: the active player goes back in the draw
+  let choice: { pid: PlayerId; own: string; theirs: string; from: PlayerId } | null = null;
   if (t.isNoBidsDuel && t.misfitId) {
     // The active player ALWAYS gets the Misfit; losing costs a 1-chip toll to the defender
     const active = t.challengerId;
@@ -124,11 +129,16 @@ export function resolveDuel(game: Game, winnerId: PlayerId, now: number): Plan {
     const loserOld = players[loserId].giftId || null;
     giveGift(tx, winnerId, t.giftId);
     if (winnerOld && winnerOld !== t.giftId) {
-      if (loserOld && loserOld !== t.giftId) {
+      if (loserOld && loserOld !== t.giftId && classicDuel) {
         toMisfitPile(tx, loserOld, now);
         tx.event(`${game.gifts?.[loserOld]?.name} moved to Misfit Pile!`, 'gift');
-      }
-      giveGift(tx, loserId, winnerOld);
+        giveGift(tx, loserId, winnerOld);
+      } else if (loserOld && loserOld !== t.giftId) {
+        // the loser has a gift of their own and is owed the winner's old one: they choose which to keep, and the other
+        // goes to the Misfit pile (`keepChoice`). It used to be their own that went, with no say: a player who liked
+        // their gift lost it for having dared to challenge (Kevin's party).
+        choice = { pid: loserId, own: loserOld, theirs: winnerOld, from: winnerId };
+      } else giveGift(tx, loserId, winnerOld);
     } else if (loserOld === t.giftId) {
       tx.set(`players/${loserId}/giftId`, null).event(`${name(game, loserId)} is now giftless!`, 'gift');
     }
@@ -145,6 +155,11 @@ export function resolveDuel(game: Game, winnerId: PlayerId, now: number): Plan {
   settleVotes(tx, t, winnerId, cfg.spectatorBets > 0);
 
   if (redraw) { tx.set('currentTurn', null); return tx.plan('drawEndgamePlayer'); }
+  if (choice) {
+    tx.set('currentTurn', { phase: 'keep_choice', giftId: t.giftId, challengerId: t.challengerId, defenderId: t.defenderId, keep: { ...choice, endsAt: now + KEEP_CHOICE_MS } })
+      .event(`${name(game, choice.pid)} chooses which gift to keep`, 'gift');
+    return tx.plan();
+  }
   if (classicDuel) { afterClassicDuel(tx, t, winnerId, now); return tx.plan(); }
 
   if (reprisalAllowed(cfg, t)) {
@@ -163,6 +178,30 @@ export function resolveDuel(game: Game, winnerId: PlayerId, now: number): Plan {
   }
   if ((t.reprisalDepth || 0) >= cfg.maxReprisalDepth) tx.event('Max reprisal chain reached!', 'duel');
   else if (t.isGambit) tx.event("No reprisal for Gambit loss - that's the risk!", 'duel');
+  tx.set('currentTurn', null);
+  return tx.plan(game.phase === 'endgame' ? 'checkEndgameContinue' : undefined);
+}
+
+/** How long the loser has to choose which gift to keep (the duel's verdict is on the screens for the first of it). */
+export const KEEP_CHOICE_MS = 25_000;
+
+/** The loser of a duel chooses between the gift they already had and the winner's old one; the other goes to the
+ *  Misfit pile. `take`: the winner's old gift. Left alone until the time is up, they keep their own. */
+export function keepChoice(game: Game, take: boolean, now: number): Plan {
+  const t = game.currentTurn;
+  const k = t?.phase === 'keep_choice' ? t.keep : undefined;
+  if (!k) return refuse('There is no gift to choose');
+  const tx = new Tx(game).claim('currentTurn/keepDone', true);
+  const gift = (id: string) => game.gifts?.[id]?.name || 'a gift';
+  if (take) {
+    toMisfitPile(tx, k.own, now);
+    giveGift(tx, k.pid, k.theirs);
+    tx.event(`${name(game, k.pid)} takes ${gift(k.theirs)}. ${gift(k.own)} moved to Misfit Pile!`, 'gift');
+  } else {
+    toMisfitPile(tx, k.theirs, now);
+    tx.event(`${name(game, k.pid)} keeps ${gift(k.own)}. ${gift(k.theirs)} moved to Misfit Pile!`, 'gift');
+  }
+  noteHandover(tx, game);
   tx.set('currentTurn', null);
   return tx.plan(game.phase === 'endgame' ? 'checkEndgameContinue' : undefined);
 }
@@ -272,7 +311,7 @@ export function executeSteal(game: Game, targetGiftId: string): Plan {
 /** Path B: everyone (but the active player) bids on the Misfit. */
 export function startAuction(game: Game): Plan {
   return new Tx(game).set('currentTurn/phase', 'endgame_bidding').set('currentTurn/bids', null)
-    .event(`🎰 Auction for "${game.currentTurn?.misfitName}" - Everyone can bid!`, 'bid').plan();
+    .event(`🎰 Auction for "${game.currentTurn?.misfitName}" - ${auctionLine(name(game, game.currentTurn?.activePlayerId))}`, 'bid').plan();
 }
 
 export function skipAuction(game: Game): Plan {

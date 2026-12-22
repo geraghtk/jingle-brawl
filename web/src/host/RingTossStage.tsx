@@ -2,22 +2,21 @@
 // the game's own pegs (the antler tips ARE the scoring zones), each ring flies to where the server
 // landed it (engines/projectile: real gravity, drag, a spin) from the moment it was thrown, by the room's clock, and stays
 // where it landed in its thrower's colour. Scores and rings left beside it. The scene's maths and
-// measurements are ui/ringtoss/scene.ts, its effects ui/ringtoss/effects.tsx, the rings in the air
-// ui/ringtoss/Flights.tsx.
+// measurements are ui/ringtoss/scene.ts, the rings and the words on it ui/ringtoss/effects.tsx, what moves every frame
+// (the rings in the air, snow, bursts, dust, confetti) ui/ringtoss/fx.ts, drawn by ui/ringtoss/FxCanvas.tsx.
 import { ArenaBanner } from './ArenaBanner';
 import { useEffect, useRef, useState } from 'react';
 import { nameOf } from '../core/names';
 import type { Peg } from '../core/minigames/engines/targets';
-import { callOf, finalCount, leaderOf, STREAK_MIN, streakAt, streakCall, streakPitch } from '../core/minigames/ringtoss/flair';
+import { callOf, finalCount, leaderOf, STREAK_MIN, streakCall, streakPitch } from '../core/minigames/ringtoss/flair';
 import { ringView } from '../core/minigames/ringtoss/view';
 import type { RingThrow, RingView } from '../core/minigames/ringtoss/view';
 import { useServerNow, useServerOffset } from '../net/hooks';
 import { Avatar } from '../ui/avatar';
 import { secsLeft } from '../ui/clock';
 import { colorIndex, RING_COLORS, ringColor } from '../ui/ringtoss/colors';
-import { Burst, Confetti, Puff, Ring, shade, Snow } from '../ui/ringtoss/effects';
-import { Flights, FlightsBehind } from '../ui/ringtoss/Flights';
-import type { FlightNodes } from '../ui/ringtoss/Flights';
+import { BurstWords, Ring, shade } from '../ui/ringtoss/effects';
+import { FxCanvas } from '../ui/ringtoss/FxCanvas';
 import { BACKDROP, DEER, DEER_Z, H, MISS_FADE_MS, NOSE, restHeight, restOn, RINGER_MS, ringR, stackOn, TIP_H, toScreen, visMs, W } from '../ui/ringtoss/scene';
 import { SetPips } from '../ui/ringtoss/SetPips';
 import { hear } from '../ui/sfx';
@@ -38,7 +37,7 @@ function useFlightStarts(key: string, throws: RingThrow[], serverNow: number): (
 }
 
 /** The scene's clock: a few times a second, and exactly when the next ring lands. */
-function useSceneClock(offset: number, nextAt: number | null): number {
+function useSceneClock(offset: number, nextAt: number | null, stand?: number | null): number {
   const [now, setNow] = useState(() => Date.now() + offset);
   useEffect(() => { const id = setInterval(() => setNow(Date.now() + offset), 250); return () => clearInterval(id); }, [offset]);
   useEffect(() => {
@@ -46,20 +45,21 @@ function useSceneClock(offset: number, nextAt: number | null): number {
     const id = setTimeout(() => setNow(Date.now() + offset), Math.max(0, nextAt - (Date.now() + offset)) + 4);
     return () => clearTimeout(id);
   }, [nextAt, offset]);
-  return now;
+  return stand ?? now;   // (a clock that stands still: a pause, or a demonstration holding a moment)
 }
 
-export function RingScene({ v, participants, offset, instance = '', onLand, nameOf }: {
+export function RingScene({ v, participants, offset, instance = '', onLand, nameOf, stand }: {
   v: RingView; participants: string[]; offset: number; instance?: string; onLand?: (t: RingThrow) => void;
+  /** The game's clock stands at this moment (`arenaView.pausedAt`): the scene is drawn as of then, not as of now. */
+  stand?: number | null;
   /** Whose ring it was, under its points (the TV: a dozen colours are hard to tell apart). */
   nameOf?: (pid: string) => string;
 }) {
-  const startOf = useFlightStarts(instance, v.throws, Date.now() + offset);
-  const flightNodes = useRef<FlightNodes>(new Map());
+  const startOf = useFlightStarts(instance, v.throws, stand ?? Date.now() + offset);
   const ends = v.throws.map((t) => startOf(t) + visMs(t));
-  const probe = Date.now() + offset;
+  const probe = stand ?? Date.now() + offset;
   const upcoming = ends.filter((e) => e > probe);
-  const now = useSceneClock(offset, upcoming.length ? Math.min(...upcoming) : null);
+  const now = useSceneClock(offset, upcoming.length ? Math.min(...upcoming) : null, stand);
   const landed = v.throws.filter((t) => now >= startOf(t) + visMs(t));
   const flying = v.throws.filter((t) => now < startOf(t) + visMs(t));
   const landedN = landed.length;
@@ -78,11 +78,11 @@ export function RingScene({ v, participants, offset, instance = '', onLand, name
   });
   const color = (t: RingThrow) => colorIndex(participants, t.pid);
   // whose ringer, and their run as it stood when it landed
-  const tag = (t: RingThrow) => [nameOf ? short(nameOf(t.pid)) : '', streakCall(streakAt(landed, t.pid, t.n))].filter(Boolean).join(' · ');
+  const tag = (t: RingThrow) => [nameOf ? short(nameOf(t.pid)) : '', streakCall(t.run || 0)].filter(Boolean).join(' · ');
   const cheer = ringers.at(-1)?.t;
   // ONE call-out at a time (flair.callOf): the words of the newest ringer, a full set holding a moment against
   // lesser ones. Every ringer keeps its stars; only that one has its points, its name and its run, or "Full set!"
-  const said = callOf(ringers.map(({ t }) => ({ n: t.n, at: landAt(t), weight: t.bonus ? 2 : streakAt(landed, t.pid, t.n) >= STREAK_MIN ? 1 : 0 })), now);
+  const said = callOf(ringers.map(({ t }) => ({ n: t.n, at: landAt(t), weight: t.bonus ? 2 : (t.run || 0) >= STREAK_MIN ? 1 : 0 })), now);
   const splash = useSplash(v.stage);
   const count = finalCount(v.stage, v.stageEndsAt, now);
   // where each ringer still in the air will end up: on its tip, above the ones already there
@@ -91,45 +91,57 @@ export function RingScene({ v, participants, offset, instance = '', onLand, name
     const p = t.pegId ? peg(t.pegId) : undefined;
     if (p) ringerEnds.set(t.n, { x: p.x, z: p.z, h: restHeight(p, stackOn(t, v.throws, landAt)) });
   }
+  // the effects that play and go (ui/ringtoss/FxCanvas.tsx draws them over the scene): a ringer's burst, a miss's
+  // dust and pieces, a full set's confetti
+  const fxBursts = ringers.map(({ t, at }) => ({ key: `${instance}:${t.n}`, at, color: RING_COLORS[color(t)] }));
+  const fxPuffs = misses.map((t) => { const at = toScreen(t.x, t.z); return { key: `${instance}:${t.n}`, sx: at.sx, sy: at.sy, r: ringR(at.k), color: RING_COLORS[color(t)] }; });
+  const fxConfetti = ringers.filter(({ t }) => t.bonus).map(({ t }) => ({ key: `${instance}:${t.n}`, seed: t.n }));
+  // the rings in the air are drawn on the canvases, every frame, from this render's rings (ui/ringtoss/FxCanvas.tsx)
+  const fxFlights = {
+    throws: flying, startOf, ends: ringerEnds, colorOf: (t: { pid: string }) => RING_COLORS[colorIndex(participants, t.pid)],
+    clock: () => stand ?? Date.now() + offset,
+  };
   return (
-    <svg className="rt-scene" viewBox={`0 0 ${W} ${H}`} role="img" aria-label="The reindeer and the rings thrown so far" data-testid="ringtoss-scene">
+    <div className="rt-scene-box" data-testid="ringtoss-scene">
+    {/* the layers, back to front: the hill and what lies behind the reindeer; a canvas for the far snow and a ring once it is
+        past the reindeer; the reindeer and what lies in front of it; a canvas for a ring on its way, the near snow and the
+        effects; the words. Only the canvases change every frame. */}
+    <svg className="rt-scene" viewBox={`0 0 ${W} ${H}`} role="img" aria-label="The reindeer and the rings thrown so far">
       <defs>
         {RING_COLORS.map((c, i) => (
           <linearGradient key={c} id={`rt-rg-${i}`} x1="0" y1="0" x2="0" y2="1">
             <stop offset="0" stopColor={shade(c, 0.45)} /><stop offset="0.45" stopColor={c} /><stop offset="1" stopColor={shade(c, -0.45)} />
           </linearGradient>
         ))}
-        <radialGradient id="rt-smoke"><stop offset="0" stopColor="#8e9db3" stopOpacity="0.95" /><stop offset="0.5" stopColor="#a9b6c8" stopOpacity="0.8" /><stop offset="1" stopColor="#c9d2de" stopOpacity="0" /></radialGradient>
-        <radialGradient id="rt-flash"><stop offset="0" stopColor="#fff" stopOpacity="1" /><stop offset="0.4" stopColor="#fff6c8" stopOpacity="0.85" /><stop offset="1" stopColor="#fff6c8" stopOpacity="0" /></radialGradient>
         <radialGradient id="rt-nose"><stop offset="0" stopColor="#fff3d6" stopOpacity="1" /><stop offset="0.35" stopColor="#ff5a4a" stopOpacity="0.9" /><stop offset="1" stopColor="#ff2a2a" stopOpacity="0" /></radialGradient>
         <linearGradient id="rt-snow" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#ffffff" /><stop offset="1" stopColor="#d9e5f3" /></linearGradient>
         {/* a ringer's front half: the same ring, cut along its middle (no seams) */}
         {ringers.map(({ t, at }) => <clipPath key={t.n} id={`rt-front-${instance}-${t.n}`}><rect x={0} y={at.sy} width={W} height={H} /></clipPath>)}
       </defs>
       <image className="rt-backdrop" href={BACKDROP} x={0} y={0} width={W} height={H} preserveAspectRatio="xMidYMid slice" />
-      {/* misses behind the reindeer, whole ringers (their backs show behind the antler), the reindeer, then
-          each ringer's front half over the antler, then the misses in front */}
-      {misses.filter((t) => t.z >= DEER_Z).map((t) => <Ring key={t.n} at={toScreen(t.x, t.z)} color={color(t)} practice={t.stage === 'practice'} ground hidePuff />)}
+      {/* misses behind the reindeer, and whole ringers (their backs show behind the antler) */}
+      {misses.filter((t) => t.z >= DEER_Z).map((t) => <Ring key={t.n} at={toScreen(t.x, t.z)} color={color(t)} practice={t.stage === 'practice'} ground />)}
       {ringers.map(({ t, at }) => <Ring key={`b${t.n}`} at={at} color={color(t)} practice={t.stage === 'practice'} ringer />)}
-      <FlightsBehind key={`b${instance}`} throws={flying} nodes={flightNodes} participants={participants} />
-      <Snow n={26} seed={7} far />
+    </svg>
+    <FxCanvas layer="back" flights={fxFlights} />
+    <svg className="rt-scene rt-front" viewBox={`0 0 ${W} ${H}`} aria-hidden>
       <Reindeer pegs={v.pegs} cheer={cheer?.n} big={!!cheer?.bonus} />
+      {/* each ringer's front half over the antler, then the misses in front */}
       {ringers.map(({ t, at }) => <g key={`f${t.n}`} clipPath={`url(#rt-front-${instance}-${t.n})`}><Ring at={at} color={color(t)} practice={t.stage === 'practice'} ringer /></g>)}
-      {ringers.map(({ t, at }) => <Burst key={`s${t.n}`} at={at} color={RING_COLORS[color(t)]} points={t.n === said && !t.bonus ? t.points : 0} tag={t.n === said && !t.bonus ? tag(t) : ''} />)}
-      {ringers.filter(({ t }) => t.bonus).map(({ t }) => <Confetti key={`c${t.n}`} seed={t.n} />)}
+      {misses.filter((t) => t.z < DEER_Z).map((t) => <Ring key={t.n} at={toScreen(t.x, t.z)} color={color(t)} practice={t.stage === 'practice'} ground />)}
+    </svg>
+    <FxCanvas bursts={fxBursts} puffs={fxPuffs} confetti={fxConfetti} flights={fxFlights} />
+    {/* the words, over the effects: a ringer's points and whose it was, a full set, the count, the big word */}
+    <svg className="rt-scene rt-words" viewBox={`0 0 ${W} ${H}`} aria-hidden>
+      {ringers.map(({ t, at }) => <BurstWords key={`s${t.n}`} at={at} color={RING_COLORS[color(t)]} points={t.n === said && !t.bonus ? t.points : 0} tag={t.n === said && !t.bonus ? tag(t) : ''} />)}
       {/* a full set: across the top of the scene, in the thrower's colour */}
       {ringers.filter(({ t }) => t.bonus && t.n === said).map(({ t }) => (
         <text key={`set${t.n}`} x={W / 2} y={92} textAnchor="middle" className="rt-fullset" fill={RING_COLORS[color(t)]} data-testid="ringtoss-fullset">Full set! +{t.bonus}</text>
       ))}
-      {misses.filter((t) => t.z < DEER_Z).map((t) => <Ring key={t.n} at={toScreen(t.x, t.z)} color={color(t)} practice={t.stage === 'practice'} ground />)}
-      {/* the smoke of a ring that came down behind the reindeer rises in front of it, where it shows */}
-      {misses.filter((t) => t.z >= DEER_Z).map((t) => { const at = toScreen(t.x, t.z); return <Puff key={`p${t.n}`} sx={at.sx} sy={at.sy} r={ringR(at.k)} color={RING_COLORS[color(t)]} />; })}
-      {/* rings in the air: moved every frame without React */}
-      <Flights key={instance} throws={flying} startOf={startOf} offset={offset} participants={participants} ends={ringerEnds} nodes={flightNodes} />
-      <Snow n={12} seed={31} />
       {count != null && <text key={`n${count}`} x={W / 2} y={H / 2 + 20} textAnchor="middle" className="rt-count" data-testid="ringtoss-count">{count}</text>}
       {splash && <text key={`sp${splash.key}`} x={W / 2} y={H / 2 - 10} textAnchor="middle" className="rt-splash" data-testid="ringtoss-splash">{splash.text}</text>}
     </svg>
+    </div>
   );
 }
 
@@ -209,7 +221,8 @@ export function RingTossStage() {
   const offset = useServerOffset();
   const av = game.arenaView!;
   const v = ringView(av.view);
-  const now = useServerNow();
+  const ticking = useServerNow();
+  const now = av.pausedAt ?? ticking;
   const name = (id: string) => nameOf(game, id, 'Someone');
   const duel: string[] = av.duelists || [];
   const order = [...av.participants].sort((a, b) => (v.scores[b] || 0) - (v.scores[a] || 0));
@@ -230,7 +243,7 @@ export function RingTossStage() {
   const landSound = (t: RingThrow) => {
     if (!tv) return;
     if (t.bonus) hear('ringtoss.bonus');
-    else if (t.pegId) hear('ringtoss.ringer', streakPitch(streakAt(v.throws, t.pid, t.n)));
+    else if (t.pegId) hear('ringtoss.ringer', streakPitch(t.run || 0));
     else hear('ringtoss.miss');
   };
   return (
@@ -244,11 +257,11 @@ export function RingTossStage() {
         </div>
       </ArenaBanner>
       <div className="rt-layout">
-        <RingScene v={v} participants={av.participants} offset={offset} instance={av.instanceId} onLand={landSound} nameOf={name} />
+        <RingScene v={v} participants={av.participants} offset={offset} instance={av.instanceId} onLand={landSound} nameOf={name} stand={av.pausedAt} />
         <ol className="rt-board" aria-label="Scores">
           {order.map((pid) => {
             const p = game.players?.[pid];
-            const run = streakAt(v.throws, pid);
+            const run = v.runs[pid] || 0;
             return (
               <li key={pid} className={`${duel.includes(pid) ? 'duelist' : ''}${pid === leader ? ' leader' : ''}`} data-testid={`ringtoss-score-${pid}`}>
                 {pid === leader && <Crown />}

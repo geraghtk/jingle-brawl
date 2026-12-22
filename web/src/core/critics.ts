@@ -92,3 +92,10 @@ export function criticWhere(id: CriticId, custom?: CustomCritic | null): string 
   const via = criticInfo(id).passesOn ? `${company}, which passes them to the model's maker,` : company;
   return `In each AI Art Critic duel the two drawings and the drawing prompt are sent to ${via} to be judged, and handled under ${possessive(company)} own terms${criticInfo(id).passesOn ? " and the model maker's" : ''}. ${tail}`;
 }
+
+/** AI Art Critic is in the game, its judge takes a key, and the room has no working critic: the console says so
+ *  before the start (a key is never saved, so a room that was put away has forgotten it). */
+export function needsCriticKey(appGames: readonly string[], backend: unknown, ready: boolean | undefined): boolean {
+  const id = criticIdOf(backend);
+  return appGames.includes('draw_off') && !!id && criticInfo(id).takesKey && !ready;
+}

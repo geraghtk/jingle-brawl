@@ -1,17 +1,12 @@
-/* The games on an invitation with their counts (ui/GamePoll.tsx). */
+/* The games on an invitation (ui/GameList.tsx). */
 .gp { text-align: left; }
 .gp-lot { margin: 14px 0 6px; font: 700 .72rem/1 var(--f6-disp, inherit); letter-spacing: .1em; text-transform: uppercase; color: var(--text-muted, #6b7280); }
 .gp-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 .gp-row { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 12px; background: var(--bg-card-hover, #f4f5f8); border: 1px solid transparent; }
-.gp-row.mine { border-color: var(--accent, #ff3366); background: color-mix(in srgb, var(--accent, #ff3366) 7%, #fff); }
 .gp-txt { flex: 1 1 0; min-width: 0; display: grid; gap: 2px; }
 .gp-txt b { font-weight: 700; overflow-wrap: anywhere; }
 .gp-txt span { font-size: .84rem; line-height: 1.35; color: var(--text-secondary, #4b5563); }
 .gp-how { justify-self: start; padding: 2px 0; border: 0; background: none; font: 700 .8rem inherit; color: var(--accent, #ff3366); cursor: pointer; }
 .gp-steps { margin: 4px 0 0; padding-left: 1.2em; font-size: .84rem; line-height: 1.4; color: var(--text-secondary, #4b5563); }
 .gp-steps .gp-won { list-style: none; margin: 4px 0 0 -1.2em; font-weight: 700; color: inherit; }
-.gp-count { flex: none; min-width: 30px; height: 30px; padding: 0 8px; border-radius: 999px; display: grid; place-items: center; background: #fff; border: 1px solid var(--line, #d5dde8); font-weight: 800; font-variant-numeric: tabular-nums; }
-.gp-none .gp-count { visibility: hidden; }
-.gp-like { flex: none; min-width: 72px; min-height: 40px; padding: 0 14px; border-radius: 999px; border: 2px solid var(--ink, #0d1018); background: #fff; color: var(--ink, #0d1018); font: 700 .88rem inherit; cursor: pointer; }
-.gp-like[aria-pressed="true"] { background: var(--accent, #ff3366); border-color: var(--accent, #ff3366); color: #fff; }
 .gp-more { margin-top: 8px; padding: 8px 2px; border: 0; background: none; font: 700 .88rem inherit; color: var(--accent, #ff3366); cursor: pointer; }

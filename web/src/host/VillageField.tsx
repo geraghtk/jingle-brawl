@@ -1,18 +1,12 @@
-// Elf Tower Wars' field, as the shared screen draws it: Santa's village. The painted map
-// (`/art/village/map.webp`) is the whole picture; over it stand the towers at each team's posts (a bare one
-// where nobody is, the launcher its elf carries where somebody is, the player's face on its wall), the wind-up
-// toys marching along the street in their team's colour, and what is thrown at them. Everything is placed in
-// the map's own units (`FIELD`), so the art and the rules agree about where the street is.
+// The shared village, its roaming defenders, incoming toys and projectile effects.
 import type { ReactNode } from 'react';
-import { branchOf, healthOf, postBranch, reachOf, targetsOf, throwing, together, unitAt } from '../core/minigames/engines/paths';
+import { branchOf, healthOf, defenderArt, runnerBranch, runnerPos, walkRunner, reachOf, targetsOf, throwing, together, unitAt } from '../core/minigames/engines/paths';
 import type { PathEvent, PathField, PathParams, PathUnit, Shooter } from '../core/minigames/engines/paths';
 import { shotOf } from '../core/minigames/towerproto/towerproto';
-import { FIELD, knocked, LANE, postNumber, postPoint, reachLines, sidestep, TOWER_FOOT, unitPoint, unitPointBeside } from '../core/minigames/towerproto/view';
+import { FIELD, knocked, LANE, stretch, sidestep, unitPoint, unitPointBeside } from '../core/minigames/towerproto/view';
 import type { Pt } from '../core/minigames/towerproto/view';
-import type { Game } from '../core/types';
-import { Avatar } from '../ui/avatar';
 import { SIDE_COLORS } from '../ui/teamColors';
-import { toyArt, towerArt, villageMap } from '../ui/villageArt';
+import { toyArt, villageMap } from '../ui/villageArt';
 
 const F = FIELD;
 const pct = (q: Pt) => ({ left: `${(q.x / F.w) * 100}%`, top: `${(q.y / F.h) * 100}%` });
@@ -23,12 +17,32 @@ const recent = (e: PathEvent, now: number, ms: number) => now - e.at >= 0 && now
 const STEAL_MS = 1900, GRAB = 0.36;
 const seedOf = (id: string) => [...id].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 997, 7);
 
-export function VillageField({ game, f, p, now, fnow, over, name, children }: {
-  game: Game; f: PathField; p: PathParams; /** The screen's clock. */ now: number; /** The moment the field is drawn at. */ fnow: number; over: boolean; name: (id: string) => string; children?: ReactNode;
+export function VillageField({ f, p, now, fnow, over, name, children }: {
+  f: PathField; p: PathParams; /** The screen's clock. */ now: number; /** The moment the field is drawn at. */ fnow: number; over: boolean; name: (id: string) => string; children?: ReactNode;
 }) {
   const posOf = (u: { pos: number; v: number }) => unitAt(u, f.asOf, fnow);
-  const elfAt = (s: Shooter) => postPoint(p, s.side, s.post);
-  /** Where a launcher's shot leaves from: the top of its tower. */
+  const visible = (s: Shooter) => {
+    const drawn = { ...s };
+    walkRunner(drawn, p, Math.max(0, fnow - f.asOf));
+    return drawn;
+  };
+  const elfAt = (s: Shooter) => {
+    const drawn = visible(s), mates = f.sides[s.side].members;
+    const rank = mates.indexOf(s.id);
+    const offset = 4 + (rank % 2) * 2.3;
+    const q = unitPointBeside(p, s.side, runnerPos(drawn, p), offset, drawn.lane);
+    // Fan teammates apart only as their feet converge. The same offset follows their shots.
+    let spread = 0;
+    for (const other of f.shooters) {
+      if (other.side !== s.side || other.id === s.id) continue;
+      const near = visible(other), gap = Math.abs(runnerPos(near, p) - runnerPos(drawn, p));
+      if (gap < 0.025 && runnerBranch(near, p) === runnerBranch(drawn, p)) {
+        spread += Math.sign(rank - mates.indexOf(other.id)) * (1 - gap / 0.025) * 2.7;
+      }
+    }
+    return { x: q.x + spread, y: q.y };
+  };
+  /** Launch from the defender's upper body. */
   const muzzle = (s: Shooter) => { const q = elfAt(s); return { x: q.x, y: q.y - 6.5 }; };
   const elf = (id: string | undefined) => f.shooters.find((s) => s.id === id);
   /** Where a toy is drawn: on the street, a step to its own right while it gets round one coming the other way. */
@@ -44,23 +58,10 @@ export function VillageField({ game, f, p, now, fnow, over, name, children }: {
       <svg className="tp-svg vl-under" viewBox={`0 0 ${F.w} ${F.h}`} aria-hidden>
         {/* the stretch of street each elf reaches, laid on the cobbles */}
         {f.shooters.map((s) => {
-          return reachLines(p, s.side, s.post, reachOf(s, p)).map((pts, i) => <polyline key={`reach${s.id}-${i}`} className={`vl-reach ${s.weapon}${throwing(s, now) ? '' : ' idle'}`} stroke={SIDE_COLORS[s.side]} points={line(pts)} />);
+          const drawn = visible(s), pos = runnerPos(drawn, p), r = reachOf(s, p);
+          return <polyline key={s.id} className={'vl-reach ' + s.weapon} stroke={SIDE_COLORS[s.side]} points={line(stretch(p, s.side, pos-r, pos+r, 20, drawn.lane))} />;
         })}
       </svg>
-
-      {/* the towers: every post of both teams */}
-      {[0, 1].flatMap((side) => p.posts.map((_q, k) => {
-        const q = postPoint(p, side, k), s = f.shooters.find((x) => x.side === side && x.post === k);
-        return (
-          <div key={`post${side}-${k}`} className={`vl-tower side-${side}${s ? ' manned' : ''}`} style={{ ...pct({ x: q.x, y: q.y + TOWER_FOOT }), zIndex: depth(q.y + TOWER_FOOT), ['--team' as string]: SIDE_COLORS[side] }} data-weapon={s?.weapon || ''}>
-            <span className="vl-tower-art" data-testid={`tp-post-${side}-${k}`}><img key={s ? s.weapon : 'bare'} src={towerArt(s?.weapon)} alt="" draggable={false} /></span>
-            <i className="vl-pennant" />
-            {!s && <b className="vl-num">{postNumber(p, side, k)}</b>}
-            {/* its elf's level: a gold star on the foot of the tower for each */}
-            {s && <span className="vl-stars" data-testid={`tp-stars-${s.id}`} aria-label={`level ${s.level || 1}`}>{Array.from({ length: s.level || 1 }, (_, i) => <i key={i} className="mo-pop" />)}</span>}
-          </div>
-        );
-      }))}
 
       {/* the toys, nearest the bottom of the picture drawn last */}
       {f.units.map((u) => {
@@ -68,7 +69,7 @@ export function VillageField({ game, f, p, now, fnow, over, name, children }: {
         if (pos < 0) return null;                    // (not out yet)
         const q = toyAt(u), here = unitPoint(p, u.foe, pos, laneOf(u)), ahead = unitPoint(p, u.foe, Math.min(1, pos + 0.01), laneOf(u));
         const team = 1 - u.foe, kind = toyArt(u.kind, team), hp = healthOf(u), n = seedOf(u.id);
-        const slowed = f.shooters.some((s) => s.side === u.foe && p.weapons[s.weapon]?.slow != null && throwing(s, now) && Math.abs(pos - p.posts[s.post]) <= reachOf(s, p) && together(postBranch(s.side, s.post, p), branchOf(f, u, p, pos)));
+        const slowed = f.shooters.some((s) => s.side === u.foe && p.weapons[s.weapon]?.slow != null && throwing(s, now) && Math.abs(pos - runnerPos(s, p)) <= reachOf(s, p) && together(runnerBranch(s, p), branchOf(f, u, p, pos)));
         return (
           <div key={u.id} className={`vl-toy ${u.kind}${knocked(u, p, fnow) ? ' knocked' : ''}${slowed ? ' slowed' : ''}`} style={{ ...pct(q), zIndex: depth(q.y) + 2, ['--h' as string]: kind.h, ['--team' as string]: SIDE_COLORS[team], ['--d' as string]: `${-(n % 9) * 60}ms` }} data-testid={`tp-unit-${u.id}`}>
             <i className="vl-disc" />
@@ -94,17 +95,13 @@ export function VillageField({ game, f, p, now, fnow, over, name, children }: {
         );
       })}
 
-      {/* the elves: each player's face on the wall of the tower it stands in; it runs along to the next one */}
       {f.shooters.map((s) => {
-        const pl = game.players?.[s.id];
-        const missed = f.events.some((e) => e.kind === 'miss' && e.who === s.id && recent(e, now, 700));
-        return (
-          <div key={s.id} className={`tp-elf vl-elf side-${s.side}${throwing(s, now) ? '' : ' idle'}`} style={{ ...pct(elfAt(s)), zIndex: depth(elfAt(s).y + TOWER_FOOT) + 1, ['--team' as string]: SIDE_COLORS[s.side] }}
-            data-testid={`tp-elf-${s.id}`} data-post={s.post} data-weapon={s.weapon} data-level={s.level || 1} data-path={0} title={name(s.id)}>
-            <Avatar name={pl?.name || s.id} avatar={pl?.avatar} size={30} />
-            {missed && <span className="tp-miss">miss</span>}
-          </div>
-        );
+        const q = elfAt(s);
+        return <div key={s.id} className="vl-runner" data-running={s.goal != null && !over} style={{ ...pct(q), zIndex: depth(q.y) + 4, ['--team' as string]: SIDE_COLORS[s.side] }}
+          data-testid={'tp-elf-' + s.id} data-pos={s.pos} data-weapon={s.weapon} data-character={s.character}>
+          <i /><img src={defenderArt(s.character!)} alt={s.character} draggable={false} />
+          <b>{name(s.id)}</b>
+        </div>;
       })}
 
       <svg className="tp-svg vl-over" viewBox={`0 0 ${F.w} ${F.h}`} aria-hidden>

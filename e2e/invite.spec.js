@@ -1,12 +1,12 @@
-// The invitation to a game made ahead (web/src/core/invite.ts): a guest sees the games on offer before they have a
-// seat, tags the ones they fancy once they do, everyone sees the poll, and the host changes the games with it.
+// The invitation to a game made ahead (web/src/core/invite.ts): a guest sees what will be played before they have a
+// seat and in the lobby (a plain list: the voting on games went after Kevin's party), and the host changes the games.
 const { test, expect } = require('@playwright/test');
 const H = require('./helpers');
 const SF = require('./setup-form');
 
 const isoDay = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
-test('an invitation: the games on offer, guests tag what they fancy, the poll, and the host changes the games', async ({ browser }) => {
+test('an invitation: what will be played, nothing to vote on, and the host changes the games before the start', async ({ browser }) => {
   test.setTimeout(150000);
   const hostCtx = await H.quietNotice(await browser.newContext({ viewport: { width: 1440, height: 900 } }));
   const contexts = [hostCtx];
@@ -24,43 +24,37 @@ test('an invitation: the games on offer, guests tag what they fancy, the poll, a
     await host.getByTestId('create-game').click();
     await host.waitForSelector('#game-screen', { state: 'visible' });
     const room = (await host.locator('#room-code-display').textContent()).trim();
-    await expect(host.getByTestId('games-poll')).toContainText('Nobody has tagged a game yet');
+    await expect(host.getByTestId('games-poll')).toContainText('Tick the ones to play and save');
 
-    // somebody with the link, before they have a seat: the day and the games on offer, ticked by the host or not
+    // somebody with the link, before they have a seat: the day and the games that are in (not every game there is)
     const lookCtx = await H.quietNotice(await browser.newContext({ viewport: { width: 390, height: 844 } }));
     contexts.push(lookCtx);
     const look = await lookCtx.newPage();
     await look.goto(`${H.PLAYER_BASE}/player.html?room=${room}&testId=5`);
     await expect(look.getByTestId('invite-card')).toContainText('You are invited');
-    await expect(look.getByTestId('poll-whack_elf')).toContainText('Whack-an-Elf');
-    // (the room's duels run to dozens: a few show, the rest behind "Show more")
-    await expect(look.getByTestId('poll-room:Cup Stack')).toHaveCount(0);
-    await look.getByTestId('poll-more-room').click();
-    await expect(look.getByTestId('poll-room:Cup Stack')).toContainText('Cup Stack');          // (not ticked: still on offer)
-    await expect(look.getByTestId('like-whack_elf')).toHaveCount(0);                            // (no tagging without a name)
+    await expect(look.getByTestId('invite-card')).toContainText('What we are playing');
+    await expect(look.getByTestId('listed-room:Thumb War')).toContainText('Thumb War');
+    await expect(look.getByTestId('listed-room:Cup Stack')).toHaveCount(0);                     // (not in the game: not listed)
+    // nothing to vote on, anywhere: no Pick, no counts
+    await expect(look.locator('[data-testid^="like-"], [data-testid^="poll-count-"]')).toHaveCount(0);
+    await expect(look.getByRole('button', { name: /^Pick/ })).toHaveCount(0);
+    await look.getByTestId('listed-room:Thumb War').getByRole('button', { name: 'How to play' }).click();
+    await expect(look.getByTestId('listed-room:Thumb War').locator('.gp-steps')).toBeVisible();   // (a room game's steps open in place)
     expect(await look.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 
-    // two guests join and tag; a room game's "How to play" opens in place
+    // seated guests see the plain list of what is being played, and nothing to press on it
     const { pages, contexts: phones } = await H.joinPlayers(browser, room, ['Ann', 'Bo']);
     contexts.push(...phones);
-    await expect(pages.Ann.getByTestId('lobby-invite-poll')).toContainText('Which games do you fancy?');
-    await pages.Ann.getByTestId('like-nutcracker_knockout').click();
-    await pages.Ann.getByTestId('poll-more-room').click();
-    await pages.Ann.getByTestId('like-room:Cup Stack').click();
-    await pages.Bo.getByTestId('like-nutcracker_knockout').click();
-    await expect(pages.Ann.getByTestId('like-nutcracker_knockout')).toHaveAttribute('aria-pressed', 'true');
-    await expect(pages.Ann.getByTestId('poll-count-nutcracker_knockout')).toHaveText('2');      // (the poll, on every phone)
-    await expect(pages.Bo.getByTestId('poll-count-room:Cup Stack')).toHaveText('1');
-    await expect(pages.Bo.getByTestId('like-room:Cup Stack')).toHaveAttribute('aria-pressed', 'false');   // (Ann's tag, not Bo's)
-    await pages.Bo.getByTestId('poll-room:Cup Stack').getByRole('button', { name: 'How to play' }).click();
-    await expect(pages.Bo.getByTestId('poll-room:Cup Stack')).toContainText('pyramid');
-    const view = await look.reload().then(() => look.getByTestId('poll-count-nutcracker_knockout'));
-    await expect(view).toHaveText('2');                                                          // (and for somebody still only looking)
+    await expect(pages.Ann.getByTestId('lobby-playlist')).toContainText('What we are playing');
+    await expect(pages.Ann.getByTestId('lobby-playlist')).toContainText('Thumb War');
+    await expect(pages.Ann.getByTestId('lobby-invite-poll')).toHaveCount(0);
+    await expect(pages.Ann.locator('[data-testid^="like-"], [data-testid^="poll-count-"]')).toHaveCount(0);
 
-    // the console: counts and names, most wanted first
-    await expect(host.getByTestId('gpc-votes-nutcracker_knockout')).toHaveText('2');
-    await expect(host.getByTestId('gpc-nutcracker_knockout')).toContainText('Ann, Bo');
-    await expect(host.locator('.gpc-row').first()).toHaveAttribute('data-testid', 'gpc-nutcracker_knockout');
+    // the console: the games that are in, with no votes or names; the rest behind "Show every game"
+    await expect(host.locator('[data-testid^="gpc-votes-"]')).toHaveCount(0);
+    await expect(host.getByTestId('gpc-room:Thumb War')).toBeVisible();
+    await expect(host.getByTestId('gpc-room:Cup Stack')).toHaveCount(0);
+    await host.getByTestId('gpc-more').click();
     // the host takes Cup Stack into the game and Thumb War out, and saves: only then does the game change
     await host.getByTestId('gpc-on-room:Cup Stack').check();
     await host.getByTestId('gpc-on-room:Thumb War').uncheck();
@@ -68,14 +62,18 @@ test('an invitation: the games on offer, guests tag what they fancy, the poll, a
     await host.getByTestId('gpc-save').click();
     await H.waitForGame(room, (g) => g.settings.duelGames === 'Cup Stack', { label: 'the games saved' });
     await expect(host.getByTestId('gpc-save')).toBeDisabled();
-    // a game taken off the invitation leaves the guests' list (and the tags on it are not counted to them)
-    await host.getByTestId('gpc-hide-nutcracker_knockout').click();
-    await expect(pages.Ann.getByTestId('poll-nutcracker_knockout')).toHaveCount(0);
-    await expect(host.getByTestId('gpc-hide-nutcracker_knockout')).toHaveText('Show on the invitation');
+    await expect(pages.Bo.getByTestId('lobby-playlist')).toContainText('Cup Stack');             // (the guests' list follows)
+    await expect(pages.Bo.getByTestId('lobby-playlist')).not.toContainText('Thumb War');
+    // a game taken off the invitation is not shown to somebody who has only the link; it stays in the game
+    await host.getByTestId('gpc-hide-room:Cup Stack').click();
+    await expect(host.getByTestId('gpc-hide-room:Cup Stack')).toHaveText('Show on the invitation');
+    await look.reload();
+    await expect(look.getByTestId('invite-card')).toBeVisible();
+    await expect(look.getByTestId('listed-room:Cup Stack')).toHaveCount(0);
+    expect(await H.dbGet(room, 'settings/duelGames')).toBe('Cup Stack');
 
-    // tagging is for the lobby: once the game starts the tags are done with, and the game plays with the host's list
+    // once the game starts the game list is fixed: the card is gone
     await H.startGame(host, room);
-    await expect(pages.Ann.getByTestId('lobby-invite-poll')).toHaveCount(0);
     await expect(host.getByTestId('games-poll')).toHaveCount(0);
     expect(errors).toEqual([]);
   } finally { for (const c of contexts) await c.close(); }

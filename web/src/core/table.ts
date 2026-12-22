@@ -11,10 +11,11 @@
 import { finishUnwrap, giftsAhead, pledgeGift } from './pledge';
 import { arenaOver } from './tiegame';
 import * as A from './actions';
-import { hideOnInvite, like, setGames } from './invite';
+import { hideOnInvite, setGames } from './invite';
 import { bonusGame, cancelBonus, inBonus, queueBonus, setBonusLength } from './bonus';
 import { classicKeep, classicOpen, classicSteal, classicSwap, stealable, swappable } from './classic';
 import * as D from './duel';
+import { endIntro } from './standings';
 import * as DO from './drawoff';
 import type { DrawOff } from './drawoff';
 import { chooseDuelGame, duelAppWinner, duelGameStep, duelOptions, duelPicker, SPIN_MS, spinDuelGame, startDuelApp } from './duelgame';
@@ -52,6 +53,7 @@ export type Offer =
   | { type: 'call_duel'; pick: PlayerId }
   | { type: 'reprisal'; giftId: string }
   | { type: 'skip_reprisal' }
+  | { type: 'keep_gift'; take: boolean }   // after a lost duel: keep my own gift, or take the winner's old one (the other goes to the Misfit pile)
   | { type: 'path'; path: 'steal' | 'auction' }
   | { type: 'steal'; giftId: string }
   | { type: 'cancel_steal' }
@@ -88,6 +90,7 @@ export type Offer =
   | { type: 'reveal_auction' }
   | { type: 'skip_auction' }
   | { type: 'complete_drawoff' }
+  | { type: 'intro_done' }        // the host: the opening word has been read, draw the first name
   | { type: 'drawoff_go' }        // the host: start the Draw Off without waiting for a duellist's answer
   | { type: 'arena_pause' } | { type: 'arena_resume' } | { type: 'arena_cancel' } | { type: 'arena_no_contest' }
   | { type: 'arena_ready' }      // a player has read the instructions: ready to start
@@ -100,8 +103,8 @@ export type Offer =
   | { type: 'lab_start'; gameId: string; players: PlayerId[]; mode?: string; duelists?: PlayerId[] } | { type: 'lab_end' } | { type: 'lab_add_bot' } | { type: 'lab_remove_bots' }   // the Game Lab (lobby)
   // bonus rounds (core/bonus.ts): the host changes what the game aims to last (minutes; 0 off, -1 automatic), asks for a round, or stops one
   | { type: 'bonus_length'; minutes: number } | { type: 'bonus_now'; gameId?: string } | { type: 'bonus_cancel' }
-  // the invitation (core/invite.ts): a guest tags a game they fancy; the host sets the game list or takes a game off the invitation
-  | { type: 'like'; game: string; on: boolean } | { type: 'set_games'; apps: string[]; room: string[] } | { type: 'invite_hide'; game: string; off: boolean }
+  // the games before the start (core/invite.ts): the host sets the game list, or takes a game off the invitation
+  | { type: 'set_games'; apps: string[]; room: string[] } | { type: 'invite_hide'; game: string; off: boolean }
   | { type: 'bot_skill'; level: number }   // the host: how well the bots play (core/bots.ts)
   | { type: 'auction_duel' }
   | { type: 'end' };
@@ -165,6 +168,7 @@ function phoneOffers(game: Game, me: PlayerId, now: number): Offer[] {
       if (!voteStatus(game, now).accepting || duelAppWinner(t)) return [];
       return [{ type: 'call_duel', pick: t.challengerId! }, { type: 'call_duel', pick: t.defenderId! }];
     }
+    case 'keep_choice': return t.keep?.pid === me ? [{ type: 'keep_gift', take: false }, { type: 'keep_gift', take: true }] : [];
     case 'reprisal': {
       if (t.reprisalPlayerId !== me) return [];
       for (const id of affordable(game, me, reprisalTargets(game, t.excludedGiftId, me))) out.push({ type: 'reprisal', giftId: id });
@@ -202,6 +206,8 @@ function phoneOffers(game: Game, me: PlayerId, now: number): Offer[] {
       if (mg?.type !== 'draw_off' || !mg.participants.includes(me)) return [];
       // asked first (the critic is another company's), and no pad until they have said yes
       if (DO.mayConsent(mg, me)) return [{ type: 'drawoff_consent', ok: true }, { type: 'drawoff_consent', ok: false }];
+      // the review is up until somebody has read it: either duellist (or the host) moves the duel on
+      if (mg.phase === 'results' && mg.winners?.length) return [{ type: 'complete_drawoff' }];
       return mg.phase === 'drawing' && !mg.submissions?.[me] && DO.mayBeJudged(mg, me) ? [{ type: 'sketch' }] : [];
     }
     case 'minigame_arena': {
@@ -246,6 +252,7 @@ function hostOffers(game: Game, now: number): Offer[] {
     if (game.phase !== 'main') return [{ type: 'end' }];
     const out: Offer[] = [];
     const between = betweenTurns(game);
+    if (typeof game.intro === 'number') out.push({ type: 'intro_done' });   // the opening word is up: on with the game
     if (between?.next === 'draw') out.push({ type: 'draw' });
     else if (between?.next === 'endgame' && between.misfits) out.push({ type: 'endgame' });
     out.push({ type: 'end' });
@@ -265,6 +272,7 @@ function hostOffers(game: Game, now: number): Offer[] {
     case 'yield_choice': return [{ type: 'fight' }, { type: 'yield' }];
     case 'classic_choice': return classicChoice(game);   // (for a player who cannot use their phone)
     case 'classic_final': return classicFinal(game);
+    case 'keep_choice': return t.keep ? [{ type: 'keep_gift', take: false }, { type: 'keep_gift', take: true }] : [];   // (for a player who cannot use their phone)
     case 'reprisal': return [
       ...affordable(game, t.reprisalPlayerId!, reprisalTargets(game, t.excludedGiftId, t.reprisalPlayerId!)).map((id): Offer => ({ type: 'reprisal', giftId: id })),
       { type: 'skip_reprisal' },
@@ -319,11 +327,10 @@ export function isOffered(game: Game, who: Who, offer: Offer, now: number): bool
   if (offer.type === 'arena') return who !== HOST && canAct(game, who);   // the game itself checks the action
   if (offer.type === 'lab_start' || offer.type === 'lab_end' || offer.type === 'lab_add_bot' || offer.type === 'lab_remove_bots') return who === HOST && game.phase === 'lobby';   // the lab checks the rest (not in offers(): the simulated host never wanders in)
   if (offer.type === 'bot_skill') return who === HOST;   // setBotSkill checks the level
-  if (offer.type === 'like') return who !== HOST && game.phase === 'lobby' && !!game.players?.[who] && !game.currentTurn;   // (the action checks the game)
   if (offer.type === 'set_games' || offer.type === 'invite_hide') return who === HOST && game.phase === 'lobby';
   if (offer.type === 'bonus_length' || offer.type === 'bonus_now') return who === HOST && bonusGame(game) && game.phase === 'main';   // (the action checks the rest)
   if (offer.type === 'bonus_cancel') return who === HOST && inBonus(game);
-  if (offer.type === 'sketch_live') return who !== HOST && game.currentTurn?.phase === 'minigame_party';   // sketchLive checks the rest
+  if (offer.type === 'sketch_live') return who !== HOST && (game.currentTurn?.phase === 'minigame_party' || game.currentTurn?.phase === 'minigame_draw_off');   // sketchLive / drawOffLive check the rest
   if (offer.type === 'bid' && who !== HOST && changesBid(game, who, offer.amount)) return true;
   const fixed = (o: Offer) => JSON.stringify(Object.entries(o).filter(([k]) => !HAND_FILLED.includes(k)).sort());
   return offers(game, who, now).some((o) => fixed(o) === fixed(offer));
@@ -359,6 +366,7 @@ export function perform(game: Game, who: Who, offer: Offer, ctx: { now: number; 
     case 'call_duel': return A.voteOnDuel(game, who, offer.pick, ctx.now);
     case 'reprisal': return D.chooseReprisal(game, offer.giftId, ctx.now);   // the phone's, or the host's for them
     case 'skip_reprisal': return D.skipReprisal(game);
+    case 'keep_gift': return D.keepChoice(game, offer.take, ctx.now);
     case 'path': return offer.path === 'steal' ? D.chooseSteal(game) : D.startAuction(game);
     case 'steal': return D.executeSteal(game, offer.giftId);
     case 'cancel_steal': return D.cancelSteal(game);
@@ -370,7 +378,7 @@ export function perform(game: Game, who: Who, offer: Offer, ctx: { now: number; 
     case 'party_ready': return partyReady(game, who as PlayerId, ctx.now);
     case 'whack': return reportWhack(game, who, Math.round(Number(offer.score) || 0), !!offer.final, ctx.now);
     case 'sketch': return submitSketch(game, who, offer.drawing || 'data:,');
-    case 'sketch_live': return sketchLive(game, who, offer.drawing || 'data:,');
+    case 'sketch_live': return game.currentTurn?.phase === 'minigame_draw_off' ? DO.drawOffLive(game, who, offer.drawing || 'data:,') : sketchLive(game, who, offer.drawing || 'data:,');
     case 'vote_sketch': return voteSketch(game, who, offer.pick);
     case 'start': return A.startGame(game, ctx.rng);
     case 'draw': return A.drawGift(game, offer.giftName || ctx.giftName || 'A gift', `gift_${ctx.now}`, offer.seed == null ? ctx : { ...ctx, rng: seeded(offer.seed) });
@@ -399,6 +407,7 @@ export function perform(game: Game, who: Who, offer: Offer, ctx: { now: number; 
     case 'reveal_auction': return D.revealAuction(game);
     case 'skip_auction': return D.skipAuction(game);
     case 'complete_drawoff': return DO.completeDrawOff(game);
+    case 'intro_done': return endIntro(game);
     case 'drawoff_consent': return DO.drawOffConsent(game, who, offer.ok, ctx);
     case 'drawoff_go': return DO.drawOffGo(game, ctx.now);
     case 'arena': return arenaAct(game, who, offer, ctx);
@@ -424,7 +433,6 @@ export function perform(game: Game, who: Who, offer: Offer, ctx: { now: number; 
     case 'lab_add_bot': return addBot(game, ctx);
     case 'lab_remove_bots': return removeBots(game);
     case 'bot_skill': return setBotSkill(game, offer.level);
-    case 'like': return like(game, who as PlayerId, offer.game, offer.on);
     case 'set_games': return setGames(game, offer.apps, offer.room);
     case 'invite_hide': return hideOnInvite(game, offer.game, offer.off);
     case 'bonus_length': return setBonusLength(game, offer.minutes);

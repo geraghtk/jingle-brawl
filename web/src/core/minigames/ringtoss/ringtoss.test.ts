@@ -16,7 +16,9 @@ import { DEFAULT_FLIGHT } from '../engines/projectile';
 import { getDef, register } from '../registry';
 import { arenaAct, arenaDeadline, arenaOf, startArena } from '../runtime';
 import { snowballs } from '../testgames/snowballs';
-import { PEGS } from './ringtoss';
+import { diff } from '../../diff';
+import { PEGS, RECENT_THROW_MS } from './ringtoss';
+import { ringView } from './view';
 import type { RingState } from './ringtoss';
 
 const st = (g: Game) => arenaOf(g)!.state as RingState;
@@ -203,12 +205,43 @@ describe('Reindeer Ring Toss', () => {
     expect(r.placements!.find((p) => p.playerId === 'p3')!.rank).toBe(3);
   });
 
+  it('a new throw costs each screen that one ring: the rings travel by number, the recent ones only, each with its thrower\'s run', () => {
+    // a full table throwing for a whole round (the reload and the cooldown respected by spacing them out)
+    let g = play('free_for_all', 8, { practiceThrows: 0, cooldownMs: 0, batch: 999 });
+    const ids = Object.keys(g.players!);
+    let now = NOW + 100;
+    for (let i = 0; i < 150; i++) { g = thrown(g, ids[i % 8], i % 3 ? 'golden' : 'miss', now); now += 250; }
+    expect(st(g).throws).toHaveLength(150);                                  // the room keeps them all (the tiebreak's measure)
+    const before = projectGame(g, { kind: 'tv' }, now).arenaView!.view;
+    const seen = ringView(before);
+    expect(seen.throws.length).toBeLessThan(40);                              // 8 seconds' worth, not 120
+    expect(seen.throws.every((t) => t.at > now - RECENT_THROW_MS)).toBe(true);
+    expect(seen.throws.map((t) => t.n)).toEqual([...seen.throws.map((t) => t.n)].sort((a, b) => a - b));
+    g = thrown(g, 'p1', 'golden', now);
+    const after = projectGame(g, { kind: 'tv' }, now).arenaView!.view;
+    const patch = diff(before, after);
+    const paths = Object.keys(patch);
+    expect(paths.filter((k) => k.startsWith('throws/'))).toEqual(['throws/n151']);   // only the new ring: nothing sent again
+    expect(JSON.stringify(patch).length).toBeLessThan(600);                   // (it was the whole list: 24 KB a screen)
+    // a run of ringers rides on the ring, and everyone's run now is in the view (the rings it is counted from are not)
+    let r = play('free_for_all', 2, { practiceThrows: 0, cooldownMs: 0 });
+    for (let i = 0; i < 3; i++) r = thrown(r, 'p1', 'golden', NOW + 100 + i * 50);
+    r = thrown(r, 'p2', 'miss', NOW + 400);
+    const v = ringView(projectGame(r, { kind: 'tv' }, NOW + 500).arenaView!.view);
+    expect(v.throws.filter((t) => t.pid === 'p1').map((t) => t.run)).toEqual([1, 2, 3]);
+    expect(v.throws.find((t) => t.pid === 'p2')!.run).toBeUndefined();
+    expect(v.runs).toEqual({ p1: 3 });
+    // a ring from long ago is no longer sent
+    expect(ringView(projectGame(r, { kind: 'tv' }, NOW + 500 + RECENT_THROW_MS).arenaView!.view).throws).toEqual([]);
+  });
+
   it('every screen sees the same throws (nothing is secret); a phone also gets its own rings left', () => {
     let g = play('direct_duel', 2, { practiceThrows: 0 });
     g = thrown(g, 'p1', 'golden', NOW + 100);
-    const tv = projectGame(g, { kind: 'tv' }, NOW + 200).arenaView!.view as { throws: unknown[]; scores: Record<string, number> };
-    const phone = projectGame(g, { kind: 'phone', pid: 'p2' }, NOW + 200).arenaView!.view as { throws: unknown[]; myLeft: number };
+    const tv = projectGame(g, { kind: 'tv' }, NOW + 200).arenaView!.view as { throws: unknown; scores: Record<string, number> };
+    const phone = projectGame(g, { kind: 'phone', pid: 'p2' }, NOW + 200).arenaView!.view as { throws: unknown; myLeft: number };
     expect(phone.throws).toEqual(tv.throws);
+    expect(ringView(tv).throws).toHaveLength(1);
     expect(tv.scores.p1).toBe(1);
     expect(phone.myLeft).toBe(5);
   });

@@ -13,6 +13,8 @@ A match is up to three rounds (`roundsToWin` 2). A round has stages (`Stage` in 
 1. `intro`: "Round N", then "Fight!" in the last 900 ms. Nothing can be thrown before the bell.
 2. `fighting`: both players act in real time until a head comes off or `roundMs` runs out.
 3. `ko`: the head flies, the TV and phones show how the round ended (`last.how` is `knockout` or `time`), then the next round starts or the match ends.
+
+Each round is a new fight whose events are numbered from 1 again. A screen that plays each event once keeps the newest number it has shown, and starts again when the numbers do (`takeNew` in `web/src/ui/useHeard.ts`, `shownMark` in `web/src/ui/robots/fx.ts`).
 4. `done`: the match is over.
 
 The four moves, all timed by the clock (`FightParams` in `fight.ts`):

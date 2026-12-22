@@ -83,6 +83,23 @@
 .brief-name { font: 800 12px/1.1 var(--f6-disp, system-ui); max-width: 84px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .brief-mark { position: absolute; top: -6px; right: -6px; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; background: #c5cfdc; color: #fff; font: 900 13px/1 var(--f6-disp, system-ui); }
 .brief-roster li.ready .brief-mark { background: #18b88a; }
+/* a team game: this phone's team and job, said before Ready, in the team's colour */
+.brief-you { width: 100%; box-sizing: border-box; display: grid; gap: 8px; padding: 12px 14px; border-radius: 18px; background: color-mix(in srgb, var(--team, #1d2a3a) 12%, #fff); box-shadow: inset 0 0 0 3px var(--team, #1d2a3a); text-align: left; }
+.brief-you-team { margin: 0; font: 800 17px/1.3 var(--f6-disp, system-ui); }
+.brief-you-team b { padding: 2px 10px; border-radius: 999px; background: var(--team, #1d2a3a); color: #fff; white-space: nowrap; }
+.brief-you-jobs { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.brief-you-jobs li { display: grid; gap: 2px; padding: 8px 10px; border-radius: 12px; background: #fff; border-left: 8px solid var(--job, var(--team, #1d2a3a)); }
+.brief-you-jobs b { font: 900 18px/1.2 var(--f6-disp, system-ui); }
+.brief-you-jobs span { font: 600 15px/1.35 var(--f6-body, system-ui); }
+/* the roster, a team to a column, each under its name in its colour; a member's job under their name */
+.brief-teams { width: 100%; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; align-items: start; }
+.brief-team { display: grid; gap: 8px; justify-items: center; padding: 8px 6px 10px; border-radius: 16px; background: color-mix(in srgb, var(--team) 9%, #fff); box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--team) 55%, #fff); }
+.brief-team-name { margin: 0; padding: 3px 12px; border-radius: 999px; background: var(--team); color: #fff; font: 900 14px/1.2 var(--f6-disp, system-ui); text-transform: uppercase; letter-spacing: .06em; }
+.brief-job { max-width: 92px; font: 700 10.5px/1.15 var(--f6-body, system-ui); color: #46546a; text-align: center; }
+.brief-tv .brief-teams { gap: 2vw; }
+.brief-tv .brief-team { gap: calc(var(--bu) * 1.2); padding: calc(var(--bu) * 1.2) 1vw calc(var(--bu) * 1.6); border-radius: calc(var(--bu) * 2.4); }
+.brief-tv .brief-team-name { font-size: clamp(14px, calc(var(--bu) * 2.4), 30px); padding: calc(var(--bu) * .5) calc(var(--bu) * 2); }
+.brief-tv .brief-job { max-width: none; font-size: clamp(11px, calc(var(--bu) * 1.7), 22px); }
 .brief-ready { width: 100%; min-height: 76px; border: 0; border-radius: 20px; background: #18b88a; color: #fff; font: 900 28px/1 var(--f6-disp, system-ui); box-shadow: 0 6px 0 #0f8a66; -webkit-tap-highlight-color: transparent; animation: briefPulse 1.2s ease-in-out infinite; }
 .brief-ready:active { transform: translateY(4px); box-shadow: 0 2px 0 #0f8a66; }
 @keyframes briefPulse { 50% { filter: brightness(1.12); } }
@@ -116,6 +133,19 @@
 .brief-tv.brief-with-extra .brief-title { grid-row: 1; }
 .brief-tv.brief-with-extra .brief-rules { grid-column: 1; grid-row: 2; }
 .brief-tv.brief-with-extra .brief-extra { grid-column: 2; grid-row: 2; }
+/* beside the rules: the demonstration (or a game's own picture), and under it who is on which team; the rules take the
+   height of both, so a long list of them and two teams still fit the screen */
+.brief-tv.brief-with-extra .brief-rules { grid-row: 2 / span 2; align-self: start; }
+.brief-tv.brief-with-extra .brief-extra { align-self: start; }
+.brief-tv.brief-with-extra .brief-card > .brief-teams, .brief-tv.brief-with-extra .brief-card > .brief-roster { grid-column: 2; grid-row: 3; align-self: start; }
+.brief-tv.brief-with-extra .brief-teams { gap: 1vw; }
+.brief-tv.brief-with-extra .brief-team { padding: calc(var(--bu) * .8) .5vw calc(var(--bu) * 1); gap: calc(var(--bu) * .8); }
+.brief-tv.brief-with-extra .brief-roster { gap: .6vw; }
+.brief-tv.brief-with-extra .brief-roster .f6-avatar { width: calc(var(--bu) * 5) !important; height: calc(var(--bu) * 5) !important; }
+.brief-tv.brief-with-extra .brief-roster li { min-width: calc(var(--bu) * 7); padding: calc(var(--bu) * .6) .5vw calc(var(--bu) * .4); }
+.brief-tv.brief-with-extra .brief-name { font-size: clamp(10px, calc(var(--bu) * 1.7), 20px); max-width: calc(var(--bu) * 10); }
+.brief-tv.brief-with-extra .brief-job { font-size: clamp(9px, calc(var(--bu) * 1.4), 17px); }
+.brief-tv.brief-with-extra .demo-caption { font-size: clamp(14px, calc(var(--bu) * 2.6), 32px); }
 .brief-tv .brief-n { width: calc(var(--bu) * 4.6); height: calc(var(--bu) * 4.6); font-size: calc(var(--bu) * 2.7); box-shadow: 0 0 0 calc(var(--bu) * .4) #fff, 0 calc(var(--bu) * .5) 0 calc(var(--bu) * .4) #c41c4b; }
 .brief-tv .brief-roster { gap: 1vw; }
 .brief-tv .brief-roster li { padding: calc(var(--bu) * 1) 1vw calc(var(--bu) * .8); min-width: calc(var(--bu) * 9); border-radius: calc(var(--bu) * 2); }
@@ -222,13 +252,17 @@
 .cer-tv .cer-also-k { font-size: clamp(12px, 2vh, 22px); }
 .cer-tv .cer-practice { font-size: clamp(13px, 2.2vh, 24px); }
 
-/* a practice round (ui/Briefing.tsx PracticeRibbon): a ribbon over the top of the game, on every screen */
-.practice-ribbon { position: fixed; top: 10px; left: 50%; z-index: 940; translate: -50% 0; display: flex; align-items: center; gap: 10px; padding: 6px 16px 6px 6px; border-radius: 999px; background: #1d2a3a; color: #fff;
-  font: 800 15px/1.2 var(--f6-disp, system-ui); box-shadow: 0 4px 0 rgba(13, 16, 24, .3); pointer-events: none; white-space: nowrap; }
-.practice-ribbon b { padding: 4px 12px; border-radius: 999px; background: #ffc21a; color: #1d2a3a; text-transform: uppercase; letter-spacing: .06em; }
-.arena-full .practice-ribbon { top: 1.2vh; font-size: clamp(15px, 2.6vh, 30px); padding: .7vh 2.2vh .7vh .7vh; gap: 1.4vh; }
-.arena-full .practice-ribbon b { padding: .5vh 1.6vh; }
-#seat-panel-game .practice-ribbon { top: 70px; }
+/* a practice round (ui/Briefing.tsx PracticeRibbon): a band right across the top of the game and a gold frame round the
+   whole screen, on every screen. It has to be unmissable: at a table of new players the small pill it used to be went
+   unseen, and people thought the practice was the game (Kevin's party). */
+.practice-ribbon { position: fixed; top: 0; left: 0; right: 0; z-index: 940; display: flex; align-items: center; justify-content: center; gap: 12px; padding: 8px 16px; background: #ffc21a; color: #1d2a3a;
+  font: 800 16px/1.2 var(--f6-disp, system-ui); box-shadow: 0 4px 0 rgba(13, 16, 24, .25); pointer-events: none; white-space: nowrap; }
+.practice-ribbon b { padding: 4px 12px; border-radius: 999px; background: #1d2a3a; color: #ffc21a; text-transform: uppercase; letter-spacing: .06em; }
+body:has(.practice-ribbon)::after { content: ''; position: fixed; inset: 0; z-index: 939; border: 6px solid #ffc21a; pointer-events: none; }
+.arena-full .practice-ribbon { font-size: clamp(18px, 3.6vh, 44px); padding: 1.2vh 2.4vh; gap: 2vh; }
+.arena-full .practice-ribbon b { padding: .7vh 2.2vh; }
+body:has(.arena-full .practice-ribbon)::after { border-width: 1.2vh; }
+#seat-panel-game .practice-ribbon { top: 64px; }
 .brief-practice { margin: 0; padding: 6px 14px; border-radius: 999px; background: #ffe9a8; font: 800 14px/1.2 var(--f6-disp, system-ui); }
 .brief-tv .brief-practice { font-size: clamp(15px, calc(var(--bu) * 2.6), 30px); padding: calc(var(--bu) * .8) calc(var(--bu) * 2); }
 .brief-kicker { margin: 0; padding: 4px 14px; border-radius: 999px; background: #ffc21a; font: 900 14px/1.2 var(--f6-disp, system-ui); text-transform: uppercase; letter-spacing: .08em; }
@@ -236,9 +270,10 @@
 .brief-real .brief-title { color: #c2185b; }
 /* the count before a game: the same plain card as "Now for real" (the instructions have gone by then) */
 .brief-counting .brief-card, .brief-real .brief-card { text-align: center; }
-/* on a phone the ribbon is small and sits in the very top edge, clear of the name and the chips */
-.game-screen > .practice-ribbon { top: 2px; padding: 3px 10px 3px 3px; gap: 6px; font-size: 12px; }
-.game-screen > .practice-ribbon b { padding: 2px 8px; }
+/* on a phone it is a pill in the very top edge (a band would lie over the game's own bar, and nothing may move the
+   controls between practice and the real thing); the gold frame round the screen does the shouting */
+.game-screen > .practice-ribbon { top: 2px; left: 50%; right: auto; translate: -50% 0; padding: 3px 12px 3px 3px; gap: 8px; border-radius: 999px; font-size: 13px; }
+.game-screen > .practice-ribbon b { padding: 3px 10px; }
 /* a phone with a lot to read: the Ready button stays in reach at the bottom of the screen while the rules scroll
    above it (it used to be pushed off the screen by five or six lines of rules) */
 .brief-phone { place-items: start center; }

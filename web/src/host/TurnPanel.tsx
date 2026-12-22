@@ -1,7 +1,9 @@
 // The console's turn panel: what is happening now, in words, and the host's buttons for it. A game, a duel or an
 // unwrap is shown on the shared screen; here it is a status card (NowPlaying.tsx).
 import { AheadCard } from './AheadCard';
-import { GamesPollCard } from './GamesPollCard';
+import { GamesCard } from './GamesCard';
+import { waitingFor } from '../core/ahead';
+import { needsCriticKey } from '../core/critics';
 import { isClassic, stealable, styleOf, swappable, usesChips } from '../core/classic';
 import { giftsAhead, missingPledges } from '../core/pledge';
 import { MAX_BOTS } from '../core/bots';
@@ -11,7 +13,7 @@ import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import type { DrawOff } from '../core/drawoff';
 import { consentLine, criticPlace } from '../core/drawoff';
-import { arenaBadge, drawOffDone, partyBadge, partyInfo, tiebreakLabel } from '../core/labels';
+import { arenaBadge, auctionLine, drawOffDone, partyBadge, partyInfo, tiebreakLabel } from '../core/labels';
 import type { PartyGame } from '../core/party';
 import { barUpAt, revealChart, revealedBids, revealOutcome } from '../core/reveal';
 import { gambitTargets, reprisalTargets, stealTargets } from '../core/rules';
@@ -57,8 +59,10 @@ export function TurnPanel() {
       {!p.lobby && <div className="action-details" id="action-details">{p.details}</div>}
       {!p.lobby && !host.tv && <LastDuelLine />}
       {p.lobby && <LobbyHero />}
+      {!host.tv && typeof host.game.intro === 'number' && host.game.phase === 'main' && !host.game.currentTurn && <IntroCard />}
       {p.lobby && <AheadCard />}
-      {p.lobby && <GamesPollCard />}
+      {p.lobby && <CriticKeyNote />}
+      {p.lobby && <GamesCard />}
       <div id="bids-container" className={p.area ? '' : 'hidden'}>
         <div className="card-title" id="bids-container-title">{p.areaTitle ?? 'Bids'}</div>
         <div className="bids-grid" id="bids-grid">{p.area}</div>
@@ -69,6 +73,31 @@ export function TurnPanel() {
 }
 
 // --- the lobby ------------------------------------------------------------------------------
+
+/** Before the start: AI Art Critic is in the game and the room holds no key for it (never given, or forgotten when
+ *  the room was put away). A game with a day says so in its own card (AheadCard). */
+function CriticKeyNote() {
+  const { game, cfg, client, tv } = useHost();
+  if (tv || waitingFor(game) != null || !needsCriticKey(cfg.duelAppGames, game.settings?.aiCriticBackend, client.critic?.ready)) return null;
+  return (
+    <div className="card critic-note" data-testid="critic-needs-key">
+      <div className="card-title"><Icon name="critic" /> AI Art Critic has no key</div>
+      <p className="ahead-line">{client.critic?.error ? 'The key it was given is not working.' : 'A key is never saved, and this game is holding none.'} Enter it in the <a href="#critic-card">AI critic card</a> on this page before you start. Without one, you pick the winner of an AI Art Critic duel yourself.</p>
+    </div>
+  );
+}
+
+/** The game has just started: the shared screen says what the Party Score is for, until the host moves on. */
+function IntroCard() {
+  const { send } = useHost();
+  return (
+    <div className="card critic-note" data-testid="intro-card">
+      <div className="card-title"><Icon name="goat" /> The shared screen is explaining the Party Score</div>
+      <p className="ahead-line">Give the room a moment to read it, then press Continue and the first name is drawn. It moves on by itself after a minute.</p>
+      <button type="button" className="btn btn-gold" data-testid="intro-continue" style={{ marginTop: '.75rem' }} onClick={() => send({ type: 'intro_done' })}>Continue</button>
+    </div>
+  );
+}
 
 function LobbyHero() {
   const { game, room, send, cfg, tv } = useHost();
@@ -96,7 +125,7 @@ function LobbyHero() {
             onClick={() => send({ type: 'start' })}>Start →</button>}
         </div>
         <div className="join-url" id="join-url">{url}</div>
-        <p className="lobby-start-hint" id="lobby-start-hint">{!ready ? 'Need at least 2 players to start' : waitingGifts.length ? `Waiting for a gift from ${waitingGifts.slice(0, 6).map((id) => nm(game, id)).join(', ')}${waitingGifts.length > 6 ? ` and ${waitingGifts.length - 6} more` : ''}` : tv ? 'Everyone in? The host starts the game.' : 'Everyone in? Hit Start.'}</p>
+        <p className="lobby-start-hint" id="lobby-start-hint">{!ready ? 'It takes at least 2 players to start' : waitingGifts.length ? `Waiting for a gift from ${waitingGifts.slice(0, 6).map((id) => nm(game, id)).join(', ')}${waitingGifts.length > 6 ? ` and ${waitingGifts.length - 6} more` : ''}` : tv ? 'Everyone in? The host starts the game.' : 'Everyone in? Hit Start.'}</p>
         {/* the room does not say whether a shared screen is watching, so this is always there in the lobby, small */}
         {!tv && (
           <p className="lobby-start-hint" data-testid="lobby-screen-hint" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '6px 10px', marginTop: 6 }}>
@@ -413,7 +442,7 @@ function usePanel(host: ReturnType<typeof useHost>, setModal: ReturnType<typeof 
     case 'yield_choice': {
       const a = nm(game, t.selectedC1), b = nm(game, t.selectedC2);
       return {
-        badge: '🎲 SELECTED', badgeClass: 'reveal', action: `${a} & ${b} Selected!`,
+        badge: '🎲 TOP BIDDERS', badgeClass: 'reveal', action: `${a} & ${b} Selected!`,
         details: <>Both bid {t.bids?.[t.selectedC1!]?.amount || 0} chips.<br /><span style={{ color: 'var(--accent-green)' }}><Icon name="wait" /> Waiting for {nm(game, t.openerId)} to choose: Fight or Yield?</span></>,
         buttons: <Waiting who="Opener" what={`${nm(game, t.openerId)} is choosing on their device`} override={<>
           <button className="btn btn-primary" data-testid="override-fight" onClick={() => send({ type: 'fight' })}><Icon name="duel" /> Tiebreaker → Winner vs Opener</button>
@@ -446,7 +475,7 @@ function usePanel(host: ReturnType<typeof useHost>, setModal: ReturnType<typeof 
     case 'tiebreaker_pending': {
       // Ties are whole-table party games; they start themselves (useHostAutomation)
       const label = tiebreakLabel(game);
-      return { badge: '⚖️ TIEBREAKER', badgeClass: 'duel', action: `🎉 Starting ${label}…`, details: 'Everyone plays, and the best-placed tied bidder wins the tie.' };
+      return { badge: '⚖️ TIEBREAKER', badgeClass: 'duel', action: `🎉 Starting ${label}…`, details: 'Everyone plays. The tied bidder who finishes higher wins the tie.' };
     }
 
     case 'duel': {
@@ -455,7 +484,7 @@ function usePanel(host: ReturnType<typeof useHost>, setModal: ReturnType<typeof 
         badge: t.isTiebreak ? '⚖️ TIEBREAK' : '⚔️ DUEL', badgeClass: 'duel',
         action: `${nm(game, t.challengerId)} vs ${nm(game, t.defenderId)}`,
         details: <>
-          {t.isTiebreak ? <span style={{ color: 'var(--accent-gold)' }}>Winner becomes the Challenger!</span> : <>Fighting for: "<strong>{gift.name}</strong>"</>}
+          {t.isTiebreak ? <span style={{ color: 'var(--accent-gold)' }}>The winner goes on to duel for the gift.</span> : <>Fighting for: "<strong>{gift.name}</strong>"</>}
           <DuelNow />
         </>,
         buttons: <DuelButtons t={t} />,
@@ -495,6 +524,19 @@ function usePanel(host: ReturnType<typeof useHost>, setModal: ReturnType<typeof 
       };
     }
 
+    case 'keep_choice': {
+      const k = t.keep;
+      const who = nm(game, k?.pid);
+      const gift = (id?: string) => (id && game.gifts?.[id]?.name) || 'a gift';
+      return {
+        badge: '🎁 WHICH GIFT?', badgeClass: 'duel', action: `${who} keeps one gift`,
+        details: <>Their own ("{gift(k?.own)}") or {nm(game, k?.from)}'s old one ("{gift(k?.theirs)}"). The other goes to the Misfit pile.<br /><span style={{ color: 'var(--accent-green)' }}><Icon name="wait" /> Left alone, they keep their own.</span></>,
+        buttons: <Waiting who="Player" what={`${who} is choosing on their device`} override={<>
+          <button className="btn btn-primary" data-testid="override-keep-own" onClick={() => send({ type: 'keep_gift', take: false })}>Keep their own</button>
+          <button className="btn btn-gold" data-testid="override-keep-theirs" onClick={() => send({ type: 'keep_gift', take: true })}>Take the other gift</button>
+        </>} />,
+      };
+    }
     case 'endgame_choice': {
       const who = nm(game, t.activePlayerId);
       return {
@@ -525,7 +567,7 @@ function usePanel(host: ReturnType<typeof useHost>, setModal: ReturnType<typeof 
     case 'endgame_bidding':
       return {
         badge: '🎰 AUCTION', badgeClass: 'bidding', action: `Auction for "${t.misfitName}"`,
-        details: 'Everyone can bid! Active player duels highest bidder.', area: <SealedBids t={t} />,
+        details: auctionLine(nm(game, t.activePlayerId)), area: <SealedBids t={t} />,
         buttons: <>
           <button className="btn btn-gold" data-testid="reveal-auction" onClick={() => send({ type: 'reveal_auction' })}><Icon name="eye" /> Reveal Bids</button>
           <button className="btn btn-secondary" onClick={() => send({ type: 'skip_auction' })}>⏭️ No Bids</button>

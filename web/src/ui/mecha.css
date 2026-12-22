@@ -71,11 +71,23 @@
 .ms-pad.live.grab { background: #2f9bff; }
 .ms-pad.live.lean { background: #6c5ce7; }
 .ms-leg { display: grid; grid-template-columns: 1.7fr 1fr; gap: 10px; min-height: 0; }
+/* a job's buttons are that job's colour (ui/mecha/look.ts JOB_COLORS): the colour its part of the robot glows on the
+   shared screen. The second button of a job (JUMP, GRAB, the other way) is the same colour with a white ring. */
+.ms-pads [data-job] .ms-pad.live, .ms-pads [data-job] .ms-pad.live.jump, .ms-pads [data-job] .ms-pad.live.grab, .ms-pads [data-job] .ms-pad.live.lean { background: var(--job); color: var(--job-ink, #fff); }
+.ms-pads [data-job] .ms-pad.live.jump, .ms-pads [data-job] .ms-pad.live.grab { box-shadow: 0 6px 0 rgba(0, 0, 0, .35), inset 0 0 0 5px rgba(255, 255, 255, .7); }
+.ms-pads [data-job] > .ms-pad-job, .ms-balance > .ms-pad-job { color: var(--job); opacity: 1; }
+/* the shared screen: each job's chip in its colour, lit while that job is wanted */
+.ms-job[data-job] { background: color-mix(in srgb, var(--job) 26%, #fff); box-shadow: inset 0 0 0 .3cqh var(--job); transition: background .15s, box-shadow .15s; }
+.ms-job[data-job] i { opacity: 1; }
+.ms-job[data-job].due { background: var(--job); color: var(--job-ink, #fff); box-shadow: 0 0 0 .5cqh #fff, 0 0 2.2cqh .9cqh var(--job); }
 
 /* what a robot is coming up to, and what it takes (never when): under its team's panel on the TV, above the pads on a phone */
 .ms-next { display: flex; align-items: baseline; gap: .8cqh; margin-top: .8cqh; padding: .6cqh 1.2cqh; border-radius: 1.2cqh; background: #1d2a3a; color: #fff; font: 700 clamp(11px, 1.9cqh, 22px)/1.25 var(--f6-body, system-ui); animation: moPop .3s var(--mo-spring, ease-out) both; }
 .ms-next b { flex: none; padding: .2cqh 1cqh; border-radius: 999px; background: #ffc21a; color: #1d2a3a; font: 900 clamp(11px, 1.8cqh, 20px)/1.3 var(--f6-disp, system-ui); text-transform: uppercase; letter-spacing: .04em; }
-.ms-phone-next { display: grid; gap: 4px; justify-items: start; margin: 0 0 8px; padding: 8px 12px; border-radius: 14px; background: #1d2a3a; color: #fff; font: 700 14px/1.3 var(--f6-body, system-ui); text-align: left; animation: moPop .3s var(--mo-spring, ease-out) both; }
+/* what is coming has a place of its own that is always there, empty or not: the pads under it never move */
+.ms-phone-slot { flex: none; height: 92px; margin: 0 0 8px; }
+.ms-phone-next { display: grid; gap: 4px; justify-items: start; align-content: center; height: 100%; box-sizing: border-box; margin: 0; overflow: hidden; padding: 8px 12px; border-radius: 14px; background: #1d2a3a; color: #fff; font: 700 14px/1.3 var(--f6-body, system-ui); text-align: left; animation: moPop .3s var(--mo-spring, ease-out) both; }
+.ms-phone-next span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
 .ms-phone-next b { padding: 2px 10px; border-radius: 999px; background: #ffc21a; color: #1d2a3a; font: 900 12px/1.4 var(--f6-disp, system-ui); text-transform: uppercase; letter-spacing: .05em; }
 /* the course bar: the new things on it */
 .ms-ob.climb { width: .9cqh; height: 2.6cqh; margin-top: -1.3cqh; border-radius: .3cqh; background: #9a4b3c; box-shadow: 0 0 0 .25cqh #fff; }

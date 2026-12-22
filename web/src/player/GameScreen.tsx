@@ -20,6 +20,7 @@ import { TowerProtoCard } from './TowerProtoCard';
 import { PartyCard } from './PartyCard';
 import { usePlayer } from './PlayerContext';
 import { ReprisalCard } from './ReprisalCard';
+import { KeepCard } from './KeepCard';
 import { StatusCard } from './StatusCard';
 import { getDef } from '../core/minigames/registry';
 import { GAMES } from '../core/party';
@@ -106,13 +107,14 @@ export function GameScreen({ onLeave }: { onLeave: () => void }) {
   // Which card has the stage right now
   const iBid = t && ((t.phase === 'bidding' && t.openerId !== me) || (t.phase === 'endgame_bidding' && t.activePlayerId !== me));
   const myReprisal = t?.phase === 'reprisal' && t.reprisalPlayerId === me;
+  const myKeep = t?.phase === 'keep_choice' && t.keep?.pid === me;   // I choose which gift to keep (KeepCard)
   const party = t?.phase === 'minigame_party';
   const drawOff = t?.phase === 'minigame_draw_off'; // AI Art Critic, a duel game
   const arenaGame = t?.phase === 'minigame_arena' ? game.arenaView?.gameId : undefined;
   const arena = !!arenaGame;
   const ArenaCard = arenaGame ? ARENA_CARDS[arenaGame] : undefined;
   const briefing = arena && game.arenaView?.lifecycle === 'briefing' && !!ArenaCard;   // the instructions, before the game's own card
-  const showStatus = !iBid && !myReprisal && !party && !drawOff && !arena;
+  const showStatus = !iBid && !myReprisal && !myKeep && !party && !drawOff && !arena;
   // the table is bigger than this game holds and I am not one of its players this time (core/roster.ts)
   const partyGame = party ? game.minigame as PartyGame | undefined : undefined;
   // (unless the game has opened something to the watchers, such as the Conveyor's vote: then its own card)
@@ -146,6 +148,7 @@ export function GameScreen({ onLeave }: { onLeave: () => void }) {
       {showStatus && <StatusCard />}
       {iBid && <BidPanel key={`${t!.phase}|${t!.giftId || t!.misfitId}`} />}
       {myReprisal && <ReprisalCard />}
+      {myKeep && <KeepCard />}
       {party && !sitting && <PartyCard />}
       {sitting && <ArenaWatch testid="sitout-card" title={sittingTitle || 'Mini-game'} line={game.arenaView?.series ? 'You are sitting this round out. Watch the shared screen: a new crew plays each round.' : 'You are sitting this one out. Watch the shared screen: your turn to play is coming.'} />}
       {drawOff && <DrawOffCard />}
