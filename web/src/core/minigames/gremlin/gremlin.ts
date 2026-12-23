@@ -3,7 +3,9 @@
 // whoever just passed it, if anyone else can take it; not before a short minimum hold). A secret
 // deadline, kept by the server and never shown, makes it go berserk: whoever holds it then loses.
 //   direct_duel          the two duelists pass it; the doomed one loses, the other wins
-//   free_for_all         one loser, everyone else survives; no winner is invented
+//   free_for_all         one loser, everyone else survives; no winner is invented. With `lastStanding` (a bonus
+//                        round): whoever is caught is out and the rest play on, each fuse shorter than the
+//                        last, until one is left; the last three in are paid (`placePoints`)
 //   party_with_duelists  everyone passes it; a doomed duelist loses the duel. A doomed bystander is
 //                        out and the rest play on with a shorter fuse; after `maxOut` of them (or
 //                        when no bystander is left) the two duelists finish alone in sudden death,
@@ -16,7 +18,7 @@ import type { GameDefinition, MatchCtx, Transition } from '../contracts';
 import { singleLoser } from '../scoring';
 import { ALL_CHALLENGES, CHALLENGES, nextChallenge } from './challenges';
 import type { Challenge } from './challenges';
-import { outPoints } from './view';
+import { lastPoints, outPoints } from './view';
 import type { GremlinView } from './view';
 
 export interface GremlinConfig {
@@ -28,12 +30,16 @@ export interface GremlinConfig {
   laterMinMs: number; laterMaxMs: number;          // a round after a bystander went out: a shorter fuse
   maxOut: number;                                  // this many bystanders out, then sudden death
   surviveReward: number;                           // Party points for a bystander still in at the end
+  lastStanding: boolean;                           // a free-for-all: play on until one is left
+  lastBaseMs: number; lastPerMs: number;           // its fuses in all: this, and this much for each player
+  placePoints: number[];                           // its Party points, best first (never for the first one out)
   challenges: string[];                            // the kinds a holder may be given (each new one: another kind)
   challenge?: string;                              // (before M3: one kind)
 }
 export const DEFAULTS: GremlinConfig = {
   doomMinMs: 60_000, doomMaxMs: 100_000, tiebreakMinMs: 20_000, tiebreakMaxMs: 35_000,
   minHoldMs: 1000, wrongCooldownMs: 700, introMs: 4000, laterMinMs: 35_000, laterMaxMs: 55_000, maxOut: 2, surviveReward: 1,
+  lastStanding: false, lastBaseMs: 60_000, lastPerMs: 12_000, placePoints: [3, 2, 1],
   challenges: ALL_CHALLENGES,
 };
 
@@ -63,6 +69,7 @@ export interface GremlinState {
   stats?: Record<PlayerId, Stats>;
   bystanderDoomed?: PlayerId | null;    // the bystander it caught last
   doomed?: PlayerId | null;
+  winner?: PlayerId | null;             // the last one standing
 }
 
 export type GremlinAction = { kind: 'answer'; value: unknown } | { kind: 'pass'; to: PlayerId } | { kind: 'pass_random' };
@@ -91,6 +98,16 @@ export function survivalRewards(c: GremlinConfig, participants: PlayerId[], duel
   return rewards;
 }
 
+/** The window of a last-one-standing fuse with `left` of `all` still in. The whole game's fuses come to about
+ *  `lastBaseMs + lastPerMs * all`, whatever the table, and each is shorter than the one before. */
+export function lastWindow(c: Pick<GremlinConfig, 'lastBaseMs' | 'lastPerMs'>, all: number, left: number): [number, number] {
+  const weight = (k: number) => 5 + 3.4 * k;
+  let sum = 0;
+  for (let k = 2; k <= Math.max(2, all); k++) sum += weight(k);
+  const mid = ((c.lastBaseMs + c.lastPerMs * all) * weight(left)) / sum;
+  return [Math.round(mid * 0.75), Math.round(mid * 1.25)];
+}
+
 /** Who the holder may pass to: the pool but themselves, not straight back if anyone else can take it, and connected ones if any are. */
 export function eligible(ctx: Pick<MatchCtx, 'connected'>, s: GremlinState): PlayerId[] {
   let out = s.pool.filter((p) => p !== s.holder);
@@ -101,8 +118,11 @@ export function eligible(ctx: Pick<MatchCtx, 'connected'>, s: GremlinState): Pla
 }
 
 function newRound(ctx: MatchCtx, c: GremlinConfig, round: GremlinState['round'], pool: PlayerId[], extra: Partial<GremlinState> = {}): Transition<GremlinState> {
-  const window: [number, number] = round === 'sudden_death' ? [c.tiebreakMinMs, c.tiebreakMaxMs] : (extra.roundNo || 1) > 1 ? [c.laterMinMs, c.laterMaxMs] : [c.doomMinMs, c.doomMaxMs];
-  const holder = pool[Math.floor(ctx.rng() * pool.length)];
+  const window: [number, number] = c.lastStanding && ctx.mode === 'free_for_all' ? lastWindow(c, ctx.participants.length, pool.length) : round === 'sudden_death' ? [c.tiebreakMinMs, c.tiebreakMaxMs] : (extra.roundNo || 1) > 1 ? [c.laterMinMs, c.laterMaxMs] : [c.doomMinMs, c.doomMaxMs];
+  // (it starts with somebody who is there to hold it, when anybody is)
+  const here = c.lastStanding ? pool.filter((p) => ctx.connected(p)) : [];
+  const first = here.length ? here : pool;
+  const holder = first[Math.floor(ctx.rng() * first.length)];
   const doomAt = ctx.now + sample(ctx.rng, window);
   const state: GremlinState = {
     ...extra, cfg: c, stage: 'holding', round, pool, holder, prevHolder: null, holdSince: ctx.now,
@@ -110,6 +130,36 @@ function newRound(ctx: MatchCtx, c: GremlinConfig, round: GremlinState['round'],
   };
   state.stats = { ...(extra.stats || {}), [holder]: { ...stat(state, holder), holds: stat(state, holder).holds + 1 } };
   return { state, deadlines: [{ id: 'doom', at: doomAt }] };
+}
+
+/** Last one standing: the one caught is out. It goes on while two or more who are still at the table are in; then the
+ *  one left has won, and the last few in are paid by place. A phone that has gone cannot win by being away. */
+function caughtInLast(ctx: MatchCtx, s: GremlinState, doomed: GremlinState): Transition<GremlinState> {
+  const loser = s.holder;
+  const out = [...(s.out || []), loser];
+  const left = s.pool.filter((p) => !out.includes(p));
+  const here = left.filter((p) => ctx.connected(p));
+  if (here.length > 1) {
+    return {
+      state: { ...doomed, stage: 'out_intro', bystanderDoomed: loser, out },
+      deadlines: [{ id: 'next_round', at: ctx.now + s.cfg.introMs }],
+      events: [`👹 The Gremlin went berserk! One out, ${left.length} left.`],
+    };
+  }
+  const winner = here[0] ?? left[0] ?? loser;
+  const order = [winner, ...left.filter((p) => p !== winner), ...out.filter((p) => p !== winner).reverse()];
+  const rewards = order.map((playerId, i) => ({ playerId, points: lastPoints(i, order.length, s.cfg.placePoints), reason: i ? 'lasting' : 'the last one standing' }))
+    .filter((r) => r.points > 0 && ctx.connected(r.playerId));
+  return {
+    state: { ...doomed, out, winner },
+    result: {
+      gameId: gremlin.id, instanceId: ctx.instanceId, status: 'resolved', mode: ctx.mode, winners: [winner], losers: [loser],
+      reason: 'the last one standing', placements: order.map((playerId, i) => ({ playerId, rank: i + 1 })), rewards,
+      scoringPolicyVersion: 'last_standing@1',
+      metrics: { passes: s.passes?.length || 0, stats: s.stats || {}, out, rounds: s.roundNo || 1 },
+    },
+    events: ['👹 The Gremlin went berserk! One is left standing.'],
+  };
 }
 
 export const gremlin: GameDefinition<GremlinConfig, GremlinState, GremlinAction> = {
@@ -218,6 +268,7 @@ export const gremlin: GameDefinition<GremlinConfig, GremlinState, GremlinAction>
           : '👹 The Gremlin went berserk on a bystander! Sudden death: just the duellists now.'],
       };
     }
+    if (ctx.mode === 'free_for_all' && s.cfg.lastStanding) return caughtInLast(ctx, s, doomed);
     const out = s.out || [];
     const metrics = { passes: s.passes?.length || 0, stats: s.stats || {}, bystanderDoomed: s.bystanderDoomed ?? null, out, rounds: s.roundNo || 1 };
     const rewards = ctx.mode === 'party_with_duelists' && ctx.duelists ? survivalRewards(s.cfg, ctx.participants, ctx.duelists, out, ctx.connected) : [];
@@ -256,6 +307,7 @@ function publicView(s: GremlinState, now: number): GremlinView {
     challengeKind: s.challenge.kind, challengeLabel: CHALLENGES[s.challenge.kind].label, solved: s.stage === 'pass_ready', danger: danger(s, now),
     trail: (s.passes || []).slice(-8), bystanderDoomed: s.bystanderDoomed ?? null, doomed: s.doomed ?? null,
     roundNo: s.roundNo || 1, out: s.out || [], maxOut: s.cfg.maxOut, survive: s.cfg.surviveReward,
+    ...(s.cfg.lastStanding ? { last: true, ladder: s.cfg.placePoints, winner: s.winner ?? null } : {}),
     // for the big screen's table: since when the holder has had it, their wrong answers so far, and how
     // often each player has held it (nothing here helps anyone guess the deadline)
     holdSince: s.holdSince, misses: stat(s, s.holder).fail,

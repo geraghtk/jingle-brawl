@@ -208,7 +208,7 @@ function phoneOffers(game: Game, me: PlayerId, now: number): Offer[] {
       if (DO.mayConsent(mg, me)) return [{ type: 'drawoff_consent', ok: true }, { type: 'drawoff_consent', ok: false }];
       // the review is up until somebody has read it: either duellist (or the host) moves the duel on
       if (mg.phase === 'results' && mg.winners?.length) return [{ type: 'complete_drawoff' }];
-      return mg.phase === 'drawing' && !mg.submissions?.[me] && DO.mayBeJudged(mg, me) ? [{ type: 'sketch' }] : [];
+      return DO.mayHandIn(mg) && !mg.submissions?.[me] && DO.mayBeJudged(mg, me) ? [{ type: 'sketch' }] : [];
     }
     case 'minigame_arena': {
       const a = arenaOf(game);

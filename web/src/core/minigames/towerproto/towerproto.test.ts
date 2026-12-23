@@ -1,6 +1,7 @@
-// Elf Tower Wars on the runtime: every player an elf on a post, nine buttons, ten presents a team, no presents
-// left loses at once, more presents at the long stop (minutes: a game ends when a tree has no presents left) wins, level there is sudden death; purses of one's own; a
-// pause does not move the field; simulated hands play; and the village's geometry the screens draw from.
+// Elf Tower Wars on the runtime: every player a defender on their team's footpath, ten presents a team, no presents left
+// loses at once, more presents at the long stop wins, level there is sudden death; a charge spent on the Big One or a bear;
+// a look chosen on the Ready screen; a pause does not move the field; simulated hands play; and the village's geometry,
+// the footpaths and the thumb pad's steering among it.
 import { describe, expect, it } from 'vitest';
 import { projectGame } from '../../projection';
 import { rng } from '../../rng';
@@ -8,14 +9,14 @@ import { apply, NOW, table } from '../../testkit';
 import { Tx } from '../../tx';
 import type { Game } from '../../types';
 import type { MatchCtx } from '../contracts';
-import { CLASH_PATHS, } from '../engines/paths';
-import type { PathField, PathUnit } from '../engines/paths';
+import { alongOf, CLASH_PATHS, forkAt, fullOf, walkRunner } from '../engines/paths';
+import type { PathField, PathUnit, Shooter } from '../engines/paths';
 import { assignTeams } from '../engines/teams';
 import { getDef } from '../registry';
 import { arenaAct, arenaDeadline, arenaOf, arenaOffers, arenaPause, arenaResume, startArena } from '../runtime';
 import { handOffers, towers } from './towerproto';
 import type { ProtoAction, ProtoState } from './towerproto';
-import { FIELD, TEAM_NAMES, TOWER_FOOT, hopLabel, hopTarget, padDir, postNumber, postPoint, protoClock, protoView, stretch, streetLine, unitPoint, knocked, LANE, sidestep, unitPointBeside, MAP_COUNT, mapRules, reachLines } from './view';
+import { BELOW, FIELD, FOOTPATH, footPoint, huddle, knocked, LANE, MAP_COUNT, mapRules, protoClock, protoView, sidestep, steerTo, STREET_WIDTH, streetLine, stretch, tagRows, TEAM_NAMES, unitPoint, unitPointBeside } from './view';
 import { VILLAGE_MAPS } from './maps';
 
 const ID = 'elf_tower_wars';
@@ -70,9 +71,9 @@ describe('Elf Tower Wars: the rules', () => {
     expect(def.canAlwaysResolve('direct_duel', def.validateConfig({}), 2).ok).toBe(false);
     expect(() => def.validateConfig({ bellMs: -1 })).toThrow();
     expect(def.rules).not.toMatch(/—|\bTV\b/);
-    expect(def.rules).toContain('automatically');
+    expect(def.rules).toContain('throw by yourself');
     expect(def.rules).not.toMatch(/bell/i);                       // no round clock to tell players about
-    expect(def.version).toBe('6');
+    expect(def.version).toBe('8');
     expect((def.validateConfig({}) as { bellMs: number }).bellMs).toBe(300_000);   // a long stop, minutes, not a round
   });
 
@@ -108,17 +109,17 @@ describe('Elf Tower Wars: the rules', () => {
     let g = calm(play(4, {map:0}));
     const start = elf(g,'p1').pos!;
     g = toys(g,toy('target',0,'brute',start));
-    g = apply(g,act(g,'p1',{kind:'move', to:0.213, lane:0}, NOW));
+    g = apply(g,act(g,'p1',{kind:'move', to:0.413, lane:0}, NOW));
     g = tick(g,NOW+400);
     expect(elf(g,'p1').pos).toBeLessThan(start);
-    expect(elf(g,'p1').pos).toBeGreaterThan(0.213);
+    expect(elf(g,'p1').pos).toBeGreaterThan(0.413);
     expect(st(g).field.units[0].hp).toBeLessThan(400);
     g = tick(g,NOW+5000);
-    expect(elf(g,'p1').pos).toBe(0.213);
+    expect(elf(g,'p1').pos).toBe(0.413);
     expect(elf(g,'p1').goal).toBeUndefined();
     g = apply(g,act(g,'p1',{kind:'switch',to:'cannon'},NOW+5100));
     expect(elf(g,'p1').weapon).toBe('cannon');
-    for (const a of [{kind:'move',to:2,lane:0},{kind:'move',to:NaN,lane:0},{kind:'move',to:0.2,lane:3},{kind:'character',to:'x'},{kind:'send',unit:'brute'},{kind:'level'},{kind:'big'},{kind:'hop',dir:1}]) expect(act(g,'p1',a,NOW+5200).error).toBeDefined();
+    for (const a of [{kind:'move',to:2,lane:0},{kind:'move',to:NaN,lane:0},{kind:'move',to:0.2,lane:3},{kind:'character',to:'x'},{kind:'level'},{kind:'big'},{kind:'send'},{kind:'hop',dir:1}]) expect(act(g,'p1',a,NOW+5200).error).toBeDefined();
   });
 
   it('a toy that reaches a tree takes a present; a team with none left loses at once, and the other captain wins', () => {
@@ -132,9 +133,9 @@ describe('Elf Tower Wars: the rules', () => {
     expect(st(g)).toMatchObject({ stage: 'done', winner: 'B' });
     expect(tv(g, NOW + 5000)).toMatchObject({ stage: 'done', winner: 'B' });
     expect(act(g, 'p1', { kind: 'big' }, NOW + 2000).error).toBeDefined();
-    // a brute takes three
+    // a brute takes two
     const three = tick(wake(toys(calm(play(4)), toy('b', 1, 'brute', 0.995)), NOW + 500), NOW + 1000);
-    expect(st(three).field.sides.map((x) => x.lives)).toEqual([10, 7]);
+    expect(st(three).field.sides.map((x) => x.lives)).toEqual([10, 8]);
     expect(arenaOf(three)!.result).toBeUndefined();
   });
 
@@ -206,23 +207,43 @@ describe('Elf Tower Wars: the rules', () => {
     expect(arenaOf(tick(g, NOW + 41_000))!.result).toBeUndefined();
   });
 
-  it('a smaller team throws harder and waves award no coins', () => {
+  it('a smaller team throws harder', () => {
     const uneven = play(7);
-    const sizes = st(uneven).teams.map((t) => t.members.length);
-    expect(sizes.sort()).toEqual([3, 4]);
+    expect(st(uneven).teams.map((t) => t.members.length).sort()).toEqual([3, 4]);
     const small = st(uneven).teams.findIndex((t) => t.members.length === 3);
-    // (`evenUp` of the way to the bigger team's size over its own: all of it, at 1)
-    expect(st(uneven).field.sides[small].power).toBeCloseTo(1 + st(uneven).cfg.rules.evenUp * (4 / 3 - 1));
-    expect(st(uneven).field.sides[small].power).toBeGreaterThan(1);
+    expect(st(uneven).field.sides[small].power).toBeCloseTo(4 / 3);
     expect(st(uneven).field.sides[1 - small].power).toBe(1);
     expect(st(uneven).cfg.rules.crowd).toBe(4);
-    expect(st(tick(uneven, NOW + 10000)).field.sides.every(s => Object.values(s.purses).every(n => n === 0))).toBe(true);
+  });
+
+  it('a full charge is spent on the Big One or on a bear, from the buttons, and the result counts them', () => {
+    let g = calm(play(4, { map: 0 }));
+    const full = (who: string) => field(g, (f) => ({ shooters: f.shooters.map((s) => (s.id === who ? { ...s, charge: fullOf(st(g).cfg.rules) } : s)) }));
+    for (const kind of ['big', 'send']) expect(act(g, 'p1', { kind }, NOW + 100).error).toMatch(/charging/);
+    g = toys(full('p1'), toy('x', 0, 'brute', elf(g, 'p1').pos));
+    g = apply(g, act(g, 'p1', { kind: 'big' }, NOW + 100));
+    expect(tv(g, NOW + 100).field.events.at(-1)).toMatchObject({ kind: 'big', who: 'p1' });
+    expect(phone(g, 'p1', NOW + 100).field.shooters.find((s) => s.id === 'p1')!.charge).toBe(0);
+    g = apply(full('p1'), act(full('p1'), 'p1', { kind: 'send' }, NOW + 300));
+    expect(tv(g, NOW + 300).field.units.find((u) => u.by === 'p1')).toMatchObject({ foe: 1, kind: 'brute' });
+    const end = tick(wake(lives(toys(g, toy('z', 1, 'soldier', 0.999)), 10, 1), NOW + 500), NOW + 1500);
+    expect(arenaOf(end)!.result!.metrics).toMatchObject({ bigs: { A: 1, B: 0 }, sends: { A: 1, B: 0 } });
+  });
+
+  it('a look may be chosen while the instructions are up, and nothing else may; it does not start the clock', () => {
+    expect(def.beforeStart!({ kind: 'character', to: 'penguin' })).toBe(true);
+    for (const kind of ['big', 'send', 'move', 'switch']) expect(def.beforeStart!({ kind }), kind).toBe(false);
+    const g = play(4), m: MatchCtx = { ...ctx(NOW + 60_000), instanceId: 'x', mode: 'captain_teams', participants: ['p1', 'p2', 'p3', 'p4'], duelists: ['p1', 'p2'], connected: () => true };
+    const next = def.reduce(m, st(g), 'p1', { kind: 'character', to: 'penguin' }).state as ProtoState;
+    expect(next.field.shooters.find((s) => s.id === 'p1')).toMatchObject({ character: 'penguin', chosen: true });
+    expect(next.field.asOf).toBe(st(g).field.asOf);
+    expect(next.field.units).toEqual([]);
   });
 
   it('puts a helper on the short team and lets it intercept a toy', () => {
     const bot = 'fill_abc123';
     let g = calm(play(3, { extra:[bot], b:['p2', bot], map:0 }));
-    g = toys(g, toy('x',1,'brute',0.15));
+    g = toys(field(g, (f) => ({ shooters: f.shooters.map((s) => (s.id === 'p2' ? { ...s, pos: 0.4 } : s)) })), toy('x',1,'brute',0.72));
     const offers = arenaOffers(g,bot,NOW+100,rng(2)) as ProtoAction[];
     expect(offers[0].kind).toBe('move');
     g = apply(g,act(g,bot,offers[0],NOW+100));
@@ -236,21 +257,40 @@ describe('simulated hands', () => {
   const scene = () => calm(play(4, { map: 0 }));
   const hands = (g: Game, who: string, now = NOW + 100, skill?: number) => handOffers(mctx(now, skill), st(g), who);
 
-  it('the cannon for a crowd, the frost for a brute a teammate is hurting; a beginner leaves the launcher alone', () => {
-    const g0 = scene();
-    const [me, mate] = st(g0).teams[0].members, p = st(g0).cfg.rules;
-    const post = p.posts[elf(g0, me).post];
-    const busy = (g: Game) => field(g, (f) => ({ shooters: f.shooters.map((s) => (s.id === me ? { ...s, bigAt: NOW + 5000 } : s)) }));
-    const crowd = busy(toys(g0, toy('a', 0, 'mouse', post), toy('b', 0, 'mouse', post - 0.02), toy('c', 0, 'mouse', post - 0.04)));
+  it('the cannon for a crowd, the frost for a bear a teammate is hurting; a beginner leaves the launcher alone', () => {
+    const g0 = scene(), [me, mate] = st(g0).teams[0].members, at = elf(g0, me).pos;
+    const crowd = toys(g0, toy('a', 0, 'mouse', at), toy('b', 0, 'mouse', at - 0.02), toy('c', 0, 'mouse', at - 0.04));
     expect(hands(crowd, me, NOW + 100, 0.6)).toEqual([{ kind: 'switch', to: 'cannon' }]);
     expect(hands(crowd, me, NOW + 100, 0)).toEqual([]);
-    // a brute with a teammate on the next post throwing at it: one press, straight to the frost
-    const beside = field(busy(toys(g0, toy('big', 0, 'brute', post + 0.05))), (f) => ({ shooters: f.shooters.map((s) => (s.id === mate ? { ...s, pos: post + 0.05 } : s)) }));
+    const beside = field(toys(g0, toy('big', 0, 'brute', at + 0.05)), (f) => ({ shooters: f.shooters.map((s) => (s.id === mate ? { ...s, pos: at + 0.05 } : s)) }));
     expect(hands(beside, me, NOW + 100, 0.6)).toEqual([{ kind: 'switch', to: 'frost' }]);
-    const frosty = field(beside, (f) => ({ shooters: f.shooters.map((s) => (s.id === me ? { ...s, weapon: 'frost' } : s)) }));
-    expect(hands(frosty, me, NOW + 100, 0.6)).toEqual([]);                        // it is where it wants to be
-    // alone on the brute it keeps hurting it
-    expect(hands(busy(toys(g0, toy('big', 0, 'brute', post))), me, NOW + 100, 0.6)).toEqual([]);
+    expect(hands(toys(g0, toy('big', 0, 'brute', at)), me, NOW + 100, 0.6)).toEqual([]);   // alone on the bear it keeps hurting it
+  });
+
+  it('somebody comes home for a toy that has got past everyone, and leaves the one in front of them to do it', () => {
+    const g0 = scene(), [me, mate] = st(g0).teams[0].members;
+    const up = field(g0, (f) => ({ shooters: f.shooters.map((s) => (s.id === me ? { ...s, pos: 0.5 } : s.id === mate ? { ...s, pos: 0.45 } : s)) }));
+    const past = toys(up, toy('front', 0, 'soldier', 0.5), toy('past', 0, 'soldier', 0.75));
+    for (const who of [me, mate]) { const [a] = hands(past, who); expect(a, who).toMatchObject({ kind: 'move' }); expect((a as { to: number }).to).toBeGreaterThan(0.75); }
+    // once a teammate is on the way, the other stays where they are
+    const going = field(past, (f) => ({ shooters: f.shooters.map((s) => (s.id === mate ? { ...s, goal: 0.82 } : s)) }));
+    expect(hands(going, me).filter((a) => a.kind === 'move')).toEqual([]);
+  });
+  it('they do not run up the road after toys, and with nothing to do each goes back to a place of their own', () => {
+    const g0 = scene(), [me, mate] = st(g0).teams[0].members;
+    const [far] = hands(toys(g0, toy('x', 0, 'soldier', 0.1)), me);
+    if (far) expect((far as { to: number }).to).toBeGreaterThanOrEqual(0.45);
+    const both = field(g0, (f) => ({ shooters: f.shooters.map((s) => (s.side === 0 ? { ...s, pos: 0.36 } : s)) }));
+    const to = [me, mate].map((who) => (hands(both, who)[0] as { to: number }).to);
+    expect(Math.min(...to)).toBeGreaterThan(0.5);
+    expect(Math.abs(to[0] - to[1])).toBeGreaterThan(0.1);
+  });
+  it('a full charge: the Big One on a crowd or a bear, a bear of its own when home is quiet', () => {
+    const g0 = scene(), me = st(g0).teams[0].members[0], at = elf(g0, me).pos;
+    const full = field(g0, (f) => ({ shooters: f.shooters.map((s) => (s.id === me ? { ...s, charge: fullOf(st(g0).cfg.rules) } : s)) }));
+    expect(hands(toys(full, toy('big', 0, 'brute', at)), me)).toEqual([{ kind: 'big' }]);
+    expect(hands(full, me)).toEqual([{ kind: 'send' }]);
+    expect(hands(g0, me)).toEqual([]);
   });
 });
 
@@ -273,45 +313,104 @@ describe('the picture the screens draw from', () => {
     expect(along(0)).toEqual(line[0]);
     expect(along(1)).toEqual(line[line.length - 1]);
   });
-  it('the village towers: beside the street near their own stretch of it, apart, their feet on the map', () => {
-    const rules = towers.validateConfig({}).rules, F = FIELD;
-    const pts = [0, 1].flatMap((side) => rules.posts.map((_, k) => ({ side, k, q: postPoint(rules, side, k) })));
-    for (const { side, k, q } of pts) {
-      expect(q.x).toBeGreaterThan(6); expect(q.x).toBeLessThan(F.w - 6); expect(q.y + TOWER_FOOT - 12.6).toBeGreaterThan(14.5);   // (a manned tower clears the top bar)
-      expect(q.y + TOWER_FOOT).toBeLessThan(F.h - 2);
-      const on = unitPoint(rules, side, rules.posts[k]), far = Math.hypot(on.x - q.x, on.y - q.y);
-      expect(far, `post ${side} ${k}`).toBeGreaterThan(7);                        // off the cobbles
-      expect(far, `post ${side} ${k}`).toBeLessThan(11.5);                        // by the stretch it covers
-    }
-    for (let a = 0; a < pts.length; a++) for (let b = a + 1; b < pts.length; b++) expect(Math.hypot(pts[a].q.x - pts[b].q.x, pts[a].q.y - pts[b].q.y), `${a} ${b}`).toBeGreaterThan(11);
-  });
-  it('an elf\'s reach is a stretch of the street', () => {
+  it('a stretch of the street, and the teams by name', () => {
     const rules = towers.validateConfig({}).rules;
     for (const side of [0, 1]) {
-      const piece = stretch(rules, side, rules.posts[3] - rules.range, rules.posts[3] + rules.range, 8);
+      const piece = stretch(rules, side, 0.6, 0.8, 8);
       expect(piece).toHaveLength(9);
-      expect(piece[0]).toEqual(unitPoint(rules, side, rules.posts[3] - rules.range));
-      expect(piece[8]).toEqual(unitPoint(rules, side, rules.posts[3] + rules.range));
+      expect(piece[0]).toEqual(unitPoint(rules, side, 0.6));
+      expect(piece[8]).toEqual(unitPoint(rules, side, 0.8));
     }
-  });
-  it('the teams by name, post numbers and the pad\'s two hop buttons: back toward a team\'s own tree, forward toward the middle', () => {
-    const rules = towers.validateConfig({}).rules;
     expect(TEAM_NAMES).toEqual(['Red elves', 'Green elves']);                     // side 0 (team A) is red
-    // the street winds, so a pad says forward and back: post 1 is each team's front post, by the middle
-    expect([0, 7].map((k) => postNumber(rules, 0, k))).toEqual([1, 8]);
-    expect([0, 7].map((k) => postNumber(rules, 1, k))).toEqual([1, 8]);
-    expect([hopLabel(-1), hopLabel(1)]).toEqual(['Hop back', 'Hop forward']);
-    expect(padDir(1)).toBe(-1); expect(padDir(-1)).toBe(1);
-    // back on the pad is nearer the team's own tree (further along the walk their foes make)
-    const back = 3 + padDir(-1);
-    expect(rules.posts[back]).toBeGreaterThan(rules.posts[3]);
-    const f = { shooters: [{ id: 'a', side: 0, post: 2 }, { id: 'b', side: 0, post: 3 }, { id: 'c', side: 1, post: 1 }] } as unknown as PathField;
-    expect(hopTarget(f, rules, 'a', 1)).toBe(4);
-    expect(hopTarget(f, rules, 'a', -1)).toBe(1);
-    expect(hopTarget(f, rules, 'b', 1)).toBe(4);
-    expect(hopTarget({ shooters: [{ id: 'a', side: 0, post: 0 }] } as unknown as PathField, rules, 'a', -1)).toBeNull();
     expect(protoClock({ stage: 'done', field: { asOf: 5 } as PathField }, 99)).toBe(5);
     expect(protoClock({ stage: 'running', field: { asOf: 5 } as PathField }, 99)).toBe(99);
+  });
+});
+
+describe('the footpaths', () => {
+  const maps = Array.from({ length: MAP_COUNT }, (_, m) => ({ m, p: { ...CLASH_PATHS, ...mapRules(m) } }));
+  it.each(maps)('map $m: each team on its own side of the street, off the cobbles, on the picture, and never a jump on the way', ({ p }) => {
+    for (const lane of [0, 1]) {
+      for (let k = 4; k <= 96; k++) {
+        const at = k / 100, on = forkAt(p, at) < 0 ? 0 : lane;
+        const red = footPoint(p, 0, 1 - at, on), green = footPoint(p, 1, at, on), mid = unitPoint(p, 1, at, on);
+        for (const q of [red, green]) {
+          expect(q.x, `${k}`).toBeGreaterThan(4); expect(q.x).toBeLessThan(FIELD.w - 4);
+          expect(q.y, `${k}`).toBeGreaterThan(20); expect(q.y).toBeLessThan(FIELD.h - 2);
+          expect(Math.hypot(q.x - mid.x, q.y - mid.y), `${k}`).toBeGreaterThan(STREET_WIDTH / 2 - 1.4);
+        }
+        expect(Math.hypot(red.x - green.x, red.y - green.y), `${k}`).toBeGreaterThan(STREET_WIDTH);
+        const next = footPoint(p, 1, at + 0.004, forkAt(p, at + 0.004) < 0 ? 0 : lane);
+        if (forkAt(p, at) === forkAt(p, at + 0.004)) expect(Math.hypot(next.x - green.x, next.y - green.y), `${k}`).toBeLessThan(3.4);
+      }
+    }
+  });
+  it('a path below the street runs further out than one above it: defenders stand up from their feet, clear of the toys', () => {
+    const p = { ...CLASH_PATHS, map: 0 }, far = (side: number, pos: number) => { const a = footPoint(p, side, pos), b = unitPoint(p, side, pos); return Math.hypot(a.x - b.x, a.y - b.y); };
+    // (the first map leaves the red tree level, to the right: the red path is above it, the green below)
+    expect(footPoint(p, 1, 0.05).y).toBeGreaterThan(unitPoint(p, 1, 0.05).y);
+    expect(far(1, 0.05)).toBeCloseTo(FOOTPATH + BELOW, 0);
+    expect(far(0, 0.95)).toBeCloseTo(FOOTPATH, 0);
+    expect(FOOTPATH - STREET_WIDTH / 2).toBeGreaterThan(3);
+  });
+  it('teammates in one place are drawn side by side; one alone, or on another branch, is where they are', () => {
+    const s = (id: string, side: number, pos: number, lane = 0) => ({ id, side, pos, lane }) as Shooter;
+    const two = [s('a', 0, 0.6), s('b', 0, 0.6), s('c', 1, 0.6), s('d', 0, 0.6, 1)];
+    expect(huddle(two, 'b') - huddle(two, 'a')).toBeGreaterThan(0.02);
+    expect(huddle(two, 'c')).toBe(0);
+    expect(huddle(two, 'd')).toBe(0);
+  });
+  it('name tags never lie over each other: the lower keeps its place and the next goes up a row', () => {
+    const at = [{ x: 50, y: 40 }, { x: 52, y: 40.5 }, { x: 54, y: 41 }, { x: 90, y: 40 }], w = [12, 8, 12, 12], h = 2.7;
+    const rows = tagRows(at, w, h);
+    expect(rows[2]).toBe(0); expect(rows[3]).toBe(0);
+    for (let i = 0; i < 4; i++) for (let j = 0; j < i; j++) {
+      const clear = Math.abs(at[i].x - at[j].x) >= (w[i] + w[j]) / 2 || Math.abs(at[i].y - rows[i] * h - at[j].y + rows[j] * h) >= h - 1e-6;
+      expect(clear, `${i} ${j}`).toBe(true);
+    }
+    expect(tagRows([at[0], { x: 59, y: 40 }], [4, 4], h)).toEqual([0, 0]);          // short names side by side stay level
+  });
+});
+
+describe('the thumb pad', () => {
+  const step = (p: typeof CLASH_PATHS, s: Shooter, dx: number, dy: number, ms = 200) => {
+    const to = steerTo(p, s.side, s, dx, dy);
+    if (to) { s.goal = to.to; s.goalLane = to.lane; if (forkAt(p, alongOf(s.side, s.pos)) < 0) s.lane = to.lane; walkRunner(s, p, ms); }
+    return !!to;
+  };
+  it('a push goes the way it points on the shared screen, for either team, on every map', () => {
+    for (let m = 0; m < MAP_COUNT; m++) for (const side of [0, 1]) for (const pos of [0.3, 0.5, 0.7]) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const p = { ...CLASH_PATHS, ...mapRules(m) }, to = steerTo(p, side, { pos, lane: 0 }, dx, dy);
+      if (!to) continue;
+      const a = unitPoint(p, side, pos, 0), b = unitPoint(p, side, to.to, to.lane);
+      expect((b.x - a.x) * dx + (b.y - a.y) * dy, `map ${m} side ${side} at ${pos}: ${dx},${dy}`).toBeGreaterThan(1.5);
+    }
+  });
+  it('held right, a runner gets from the front to their own tree on every map, without being stuck at a bend or a fork', () => {
+    for (let m = 0; m < MAP_COUNT; m++) {
+      const p = { ...CLASH_PATHS, ...mapRules(m) }, s = { id: 'a', side: 1, pos: 0.36, lane: 0 } as Shooter;
+      for (let i = 0; i < 90; i++) step(p, s, 1, 0);
+      expect(s.pos, `map ${m}`).toBeGreaterThan(0.85);
+    }
+  });
+  it('held toward the other tree they stop at the front, past the last fork and well short of where its toys set out', () => {
+    for (let m = 0; m < MAP_COUNT; m++) for (const side of [0, 1]) {
+      const p = { ...CLASH_PATHS, ...mapRules(m) }, s = { id: 'a', side, pos: 0.6, lane: 0 } as Shooter, dx = side === 0 ? 1 : -1;
+      for (const k of p.forks || []) expect(side === 1 ? k.from > p.front! || k.to < p.front! : 1 - k.to > p.front! || 1 - k.from < p.front!, `map ${m}`).toBe(true);
+      for (let i = 0; i < 90; i++) for (const dy of [0, 1, -1]) step(p, s, dx, dy);
+      expect(s.pos, `map ${m} side ${side}`).toBeGreaterThanOrEqual(p.front!);
+    }
+  });
+  it('at a fork, which way they push chooses the branch; no push, or one at the end of the street, goes nowhere', () => {
+    let both = 0;
+    for (let m = 1; m < MAP_COUNT; m++) {
+      const p = { ...CLASH_PATHS, ...mapRules(m) }, k = p.forks![1], at = { pos: k.from - 0.01, lane: 0 };
+      const lanes = new Set(Array.from({ length: 16 }, (_, i) => steerTo(p, 1, at, Math.cos((i * Math.PI) / 8), Math.sin((i * Math.PI) / 8))).filter((t) => t && t.to > k.from).map((t) => t!.lane));
+      if (lanes.size === 2) both += 1;
+    }
+    expect(both).toBe(MAP_COUNT - 1);
+    expect(steerTo({ map: 0 }, 1, { pos: 0.5 }, 0, 0)).toBeNull();
+    expect(steerTo({ map: 0 }, 1, { pos: 1 }, 1, 0)).toBeNull();
   });
 });
 
@@ -358,7 +457,7 @@ describe('toys getting round each other on the shared screen', () => {
 });
 
 describe('the village maps', () => {
-  const C = CLASH_PATHS, F = FIELD;
+  const C = CLASH_PATHS;
   const rules = (map: number) => ({ ...C, ...mapRules(map) });
 
   it('there is the first map and eight with forks; a map the set does not have is the first', () => {
@@ -394,47 +493,18 @@ describe('the village maps', () => {
     }
   });
 
-  it('both branches of a fork have a post beside them, and every tower is on the map, off the cobbles and apart from the rest', () => {
-    for (const m of VILLAGE_MAPS) {
-      const p = rules(m.id), k = p.forks![1];
-      const beside = p.posts.map((q, i) => ({ q, lane: p.postLanes![i] })).filter((x) => x.q > k.from && x.q < k.to);
-      expect(beside.some((x) => x.lane === 0) && beside.some((x) => x.lane === 1), `map ${m.id}`).toBe(true);
-      const pts = [0, 1].flatMap((side) => p.posts.map((_, i) => ({ side, i, q: postPoint(p, side, i) })));
-      for (const { side, i, q } of pts) {
-        expect(q.x, `map ${m.id} post ${side} ${i}`).toBeGreaterThan(6); expect(q.x).toBeLessThan(F.w - 6);
-        expect(q.y + TOWER_FOOT - 12.6, `map ${m.id} post ${side} ${i}`).toBeGreaterThan(14.5);           // (a manned tower clears the top bar)
-        expect(q.y + TOWER_FOOT, `map ${m.id} post ${side} ${i}`).toBeLessThan(F.h - 2);
-        const on = unitPoint(p, side, p.posts[i], p.postLanes![i]), far = Math.hypot(on.x - q.x, on.y - q.y);
-        expect(far, `map ${m.id} post ${side} ${i}`).toBeGreaterThan(7);                                  // off the cobbles
-        expect(far, `map ${m.id} post ${side} ${i}`).toBeLessThan(17.5);                                  // by the stretch it covers (a tight corner moves one a little along)
-      }
-      for (let a = 0; a < pts.length; a++) for (let b = a + 1; b < pts.length; b++) expect(Math.hypot(pts[a].q.x - pts[b].q.x, pts[a].q.y - pts[b].q.y), `map ${m.id} ${a} ${b}`).toBeGreaterThan(10);
-    }
-  });
-
-  it('a post beside a branch shows its reach on that branch; one where the street is one shows it on both', () => {
-    const p = rules(1), k = p.forks![1];
-    const on = p.posts.findIndex((q) => q > k.from + 0.03 && q < k.to - 0.03), off = 0;
-    expect(reachLines(p, 1, on, 0.02)).toHaveLength(1);
-    const q = reachLines(p, 1, on, 0.02)[0][10], want = unitPoint(p, 1, p.posts[on], p.postLanes![on]);
-    expect(Math.hypot(q.x - want.x, q.y - want.y)).toBeLessThan(0.5);
-    expect(reachLines(p, 1, off, C.range).length).toBe(p.posts[off] + C.range > k.from ? 2 : 1);
-    expect(reachLines(rules(0), 1, 0, C.range)).toHaveLength(1);
-  });
-
-  it('a game picks its map from its seed, and the rules get that map\'s forks and post branches; a config can name one', () => {
+  it('a game picks its map from its seed, and the rules get that map\'s forks; a config can name one', () => {
     const start = (seedRng: () => number, cfg: Record<string, unknown> = {}) => {
       const g = table(4); const ctx = { now: NOW, rng: seedRng, duelists: ['p1', 'p2'] as [string, string], mode: 'captain_teams' as const, instanceId: 'x', participants: ['p1', 'p2', 'p3', 'p4'], connected: () => true, players: g.players! } as unknown as MatchCtx;
       return (towers.createInitialState(ctx, towers.validateConfig(cfg)).state as ProtoState).cfg.rules;
     };
     const seen = new Set<number>();
-    for (let i = 0; i < 60; i++) { const r = rng(i + 1); const rules = start(r); seen.add(rules.map!); expect(rules.forks?.length ?? 0).toBe(rules.map ? 2 : 0); expect(rules.postLanes).toEqual(mapRules(rules.map!).postLanes); }
+    for (let i = 0; i < 60; i++) { const r = rng(i + 1); const rules = start(r); seen.add(rules.map!); expect(rules.forks?.length ?? 0).toBe(rules.map ? 2 : 0); }
     expect(seen.size).toBeGreaterThan(5);                                       // different games, different maps
     const named = start(rng(3), { rules: { map: 4 } });
     expect(named.map).toBe(4);
     expect(named.forks).toEqual(mapRules(4).forks);
-    // the first map: no forks, and no post beside a branch
     const first = start(rng(3), { rules: { map: 0 } });
-    expect(first.map).toBe(0); expect(first.forks).toBeUndefined(); expect(first.postLanes).toBeUndefined();
+    expect(first.map).toBe(0); expect(first.forks).toBeUndefined();
   });
 });

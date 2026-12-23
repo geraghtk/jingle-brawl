@@ -97,7 +97,7 @@ export function projectGame(game: Game, viewer: Viewer, now = Date.now()): Game 
 
   const mg = g.minigame;
   const drawing = mg && 'type' in mg && ((mg.type === 'sketch_off' && mg.phase === 'playing')
-    || (mg.type === 'draw_off' && (mg.phase === 'prompt_reveal' || mg.phase === 'drawing')));
+    || (mg.type === 'draw_off' && (mg.phase === 'prompt_reveal' || mg.phase === 'drawing' || mg.phase === 'photo')));
   // Sketch-Off: the TV and the console get the drawings as they grow, shuffled and without names
   // (Kevin, 2026-11-18: fun to watch); phones get nobody's but their own.
   if (mg && 'type' in mg && mg.type === 'sketch_off') {

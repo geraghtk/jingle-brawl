@@ -4,6 +4,7 @@ import { GAMES, rank, WHACK_ROLL, whackScores, whackSequence, whackTap } from '.
 import type { PartyGame } from '../core/party';
 import { useSecondsLeft, useServerOffset } from '../net/hooks';
 import { PartyReady } from '../ui/PartyReady';
+import { BonusBand } from '../ui/BonusBanner';
 import { PartyCeremony } from '../ui/Ceremony';
 import '../ui/motion.css';
 import '../ui/party.css';
@@ -37,12 +38,13 @@ function Screen({ mg }: { mg: PartyGame }) {
     const tied = (mg.tiedBidders || []).includes(me);
     return (
       <>
+        {mg.minigameGoal === 'bonus' && <BonusBand where="phone" />}
         <h3><Glyphs>{g.emoji}</Glyphs> {g.label}!</h3>
         <p className="pg-sub">{g.rules}</p>
         {mg.type === 'whack_elf' && <WhackLegend />}
         {mg.prompt && <div className="pg-prompt">“{mg.prompt}”</div>}
         <p className="pg-sub">
-          {mg.minigameGoal === 'lab' ? 'Practice: nothing is won or lost.' : mg.minigameGoal === 'bonus' ? 'Bonus round: Party points for the top three. No gift is at stake.' : tied ? <><b>You're in the tie!</b> Beat the other tied bidders to win it.</>
+          {mg.minigameGoal === 'lab' ? 'Practice: nothing is won or lost.' : mg.minigameGoal === 'bonus' ? 'Party points for the top three.' : tied ? <><b>You're in the tie!</b> Beat the other tied bidders to win it.</>
             : `Not in the tie? Play for party points${cfg.partyPrize === 'points_chips' ? ' and the Elf Bonus chip!' : '!'}`}
         </p>
         {mg.awaiting ? <PartyReady mg={mg} game={game} me={me} onReady={() => { buzz(20); void send({ type: 'party_ready' }, { quiet: true }); }} />

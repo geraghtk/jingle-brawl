@@ -8,7 +8,7 @@ import { cupRoundOver, scoreCup } from './minigames/cup';
 import { finishUnwrap, UNWRAP_MS } from './pledge';
 import { arenaOver } from './tiegame';
 import { arenaBegin, arenaCountdown, arenaDeadline, arenaForReal, arenaOf, awaited, PRACTICE_END_MS, RESULT_HOLD_MS } from './minigames/runtime';
-import { completeDrawOff, consentAwaited, DRAW_GRACE_MS, drawOffGo, everyoneDrew, isDrawOff, startDrawing, startJudging } from './drawoff';
+import { completeDrawOff, consentAwaited, DRAW_GRACE_MS, drawOffGo, everyoneDrew, isDrawOff, pensDown, photoMissing, startDrawing, startJudging } from './drawoff';
 import * as A from './actions';
 import { botDuel, duelAppWinner, duelGameStep, SPIN_MS, spinDuelGame, startDuelApp, WHEEL_HOLD_MS } from './duelgame';
 import { checkEndgameContinue, keepChoice, resolveDuel, revealAuction, startEndgame } from './duel';
@@ -171,7 +171,12 @@ export function hostAuto(game: Game): AutoStep[] {
     if (dOff.phase === 'prompt_reveal') out.push({ key: `draw|${s}|reveal`, at: dOff.promptRevealEndTime, quiet: true, run: (g, ctx) => startDrawing(g, ctx.now) });
     if (dOff.phase === 'drawing') {
       const done = everyoneDrew(dOff);
-      out.push({ key: `draw|${s}|drawing|${done}`, at: done ? 0 : (dOff.drawingEndTime || 0) + DRAW_GRACE_MS, quiet: true, run: (g) => startJudging(g) });
+      if (dOff.paper && !done) out.push({ key: `draw|${s}|pens`, at: dOff.drawingEndTime || 0, quiet: true, run: (g, ctx) => pensDown(g, ctx.now) });
+      else out.push({ key: `draw|${s}|drawing|${done}`, at: done ? 0 : (dOff.drawingEndTime || 0) + DRAW_GRACE_MS, quiet: true, run: (g, ctx) => startJudging(g, ctx.now) });
+    }
+    if (dOff.phase === 'photo') {
+      const done = everyoneDrew(dOff);
+      out.push({ key: `draw|${s}|photo|${done}`, at: done ? 0 : dOff.photoEndTime || 0, quiet: true, run: (g, ctx) => (done ? startJudging(g, ctx.now) : photoMissing(g, ctx.now)) });
     }
     if (dOff.phase === 'results') out.push({ key: `draw|${s}|results`, at: dOff.resultsEndTime || 0, quiet: true, run: (g) => completeDrawOff(g) });
   }

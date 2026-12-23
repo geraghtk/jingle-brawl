@@ -17,7 +17,7 @@ const LIMITS: Record<ScreenSpot, [number, number]> = {
   verdictWin: [12, 16], verdictLose: [12, 16], verdictWinChip: [36, 16], verdictLoseChip: [36, 16], verdictLoseNoReprisal: [36, 15],
   gameWon: [18, 16], gameLost: [18, 15], gameMadeIt: [18, 10], tooClose: [18, 10], nowForReal: [20, 10], thatWasPractice: [24, 10],
   lobbyWaitingTv: [40, 6], lobbyJustYou: [30, 6], lobbyWaitingHost: [50, 6], lobbyTagline: [48, 6],
-  drawOffSharpening: [40, 6], drawOffJudging: [40, 10],
+  drawOffSharpening: [40, 6], drawOffJudging: [40, 10], drawOffStages: [40, 3],
   stealTitle: [30, 9], reprisalTitle: [30, 10], yieldTitle: [30, 10],
   finalKicker: [20, 6], finalTitle: [26, 6], thanks: [56, 6], notFound: [32, 6], reconnecting: [80, 6],
 };

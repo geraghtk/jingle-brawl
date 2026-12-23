@@ -6,8 +6,19 @@ marked as such. The product was renamed YuleDuel on 2026-11-23 (the repo folder 
 
 ## 2026-12-22
 
+- Fights over a present are in person (Kevin): Setup starts there, with the six no-props games ticked and a "What have you got handy?" list that adds more. The phones' games settle ties and fill bonus rounds, and a game gets one bonus round at least. A room duel fought is off the list until the others have had a turn, and the shared screen shows its steps.
+- AI Art Critic can be drawn on real paper (Kevin): two minutes with a pen, then each duellist photographs their page from their own phone, looks at the photo and sends it to the critic. On paper it is one of the in-person fights; Setup starts there when fights are in person.
+- The Naughty Level is said in words on every screen, with what a challenge costs (guests asked what the dots meant).
+- Pass the Gremlin and Reindeer Ring Toss paid nobody in a bonus round. Ring Toss now pays its top three; the Gremlin is last one standing there (Kevin). The Gremlin's hop could stay lit on the shared screen.
+- Sketch-Off and AI Art Critic are heard on the shared screen: counted in, the start, time up, the winner.
+- A bonus round announces itself (Kevin): BONUS ROUND! across the shared screen and every phone, then a gold band over the instructions. The long instructions (Mecha Santa, the Conveyor) fit the shared screen again, and Whack-an-Elf's "Waiting for" line is a readable size there.
+- While the AI critic is judging, the screens say what it is doing and the line changes every few seconds: reviewing, contemplating, critiquing (Kevin).
+- The AI critic writes to be heard (Kevin): short sentences, a pause before the punchline, no trailing dots, numbers as words. What comes back is cleaned the same way, and a long reply stops at the end of a sentence.
+- Elf Tower Wars reworked after a review (Kevin: all seven suggestions, and no map on the phones). The phone is a thumb pad, three launchers, Big One and Send a bear. Characters are picked on the Ready screen and wear their team's colour. Players run on a footpath beside the road (Kevin). Toys get through earlier and more evenly. A Big One stuns, and a teammate's second one lands three times as hard. Frozen toys take extra damage. The old coins, levels and hopping are gone.
+- Elf Tower Wars after Kevin played it: the footpaths are further from the road and stop short of the other team's end; defenders have a white edge and people's names are larger than bots'; bots come home for a toy that gets past; games run about two minutes, not a minute and a quarter; a bear steals two presents, not three; the instructions and the demonstration say what each launcher does and what each toy steals (Kevin).
 - The shared screen's line while a gift is being named now tells the opener what to do: "Ann, type what it is on
   your device. The sooner it has a name, the sooner someone tries to take it."
+- The shared screen's line under the bids was cut off when it took two lines ("...and swap if you win"), and the passes above it lost their bottom edge. The row now holds both.
 
 ## 2026-12-21
 

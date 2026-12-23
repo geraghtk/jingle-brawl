@@ -1,11 +1,12 @@
 // AI Art Critic on the phone: the two duellists read the prompt, draw against the clock and see how
 // the critic rated them; everyone else watches the TV.
-import { screenLine } from '../ui/quips/pick';
+import { CriticLine } from '../ui/CriticLine';
 import { useEffect, useRef, useState } from 'react';
 import type { DrawOff } from '../core/drawoff';
-import { consentAsk, consentLine, mayBeJudged, mayConsent } from '../core/drawoff';
+import { consentAsk, consentLine, mayBeJudged, mayConsent, mayHandIn } from '../core/drawoff';
 import { useSecondsLeft } from '../net/hooks';
 import { usePlayer } from './PlayerContext';
+import { PaperPad } from './PaperPad';
 import { Icon } from '../ui/icons';
 import { StakesLines } from '../ui/Stakes';
 
@@ -28,7 +29,8 @@ export function DrawOffCard() {
   const submitted = !!mg?.submissions?.[me];
   const participant = (mg?.participants || []).includes(me);
   // (no pad until this duellist has said yes to the critic's company: drawoff.ts)
-  const drawing = mg?.type === 'draw_off' && mg.phase === 'drawing' && participant && !submitted && mayBeJudged(mg, me);
+  const drawing = mg?.type === 'draw_off' && !mg.paper && mg.phase === 'drawing' && participant && !submitted && mayBeJudged(mg, me);
+  const onPaper = mg?.type === 'draw_off' && !!mg.paper && mayHandIn(mg) && participant && !submitted && mayBeJudged(mg, me);
 
   const dirty = useRef(false);
   const paint = () => {
@@ -90,9 +92,10 @@ export function DrawOffCard() {
     return (
       <div className="card minigame-card drawoff-ask" id="minigame-card" data-testid="drawoff-consent">
         <div className="card-title"><Icon name="palette" /> AI Art Critic</div>
-        <p className="drawoff-ask-text">{consentAsk(mg)} Your name is not sent.</p>
+        {mg.paper && <p className="drawoff-ask-text"><b>This one is on real paper.</b> Find a page and something to draw with. You will photograph it at the end.</p>}
+        {mg.sentTo && <p className="drawoff-ask-text">{consentAsk(mg)} Your name is not sent.</p>}
         <div className="drawoff-ask-actions">
-          <button className="btn btn-primary" data-testid="drawoff-consent-ok" disabled={answering} onClick={() => answer(true)}><Icon name="palette" /> Draw</button>
+          <button className="btn btn-primary" data-testid="drawoff-consent-ok" disabled={answering} onClick={() => answer(true)}><Icon name="palette" /> {mg.paper ? 'I have paper: let me draw' : 'Draw'}</button>
           <button className="btn btn-secondary" data-testid="drawoff-consent-no" disabled={answering} onClick={() => answer(false)}>I&apos;d rather not</button>
         </div>
         <p className="drawoff-ask-note">If you would rather not, the wheel picks another duel. Nobody wins or loses anything for it.</p>
@@ -113,6 +116,15 @@ export function DrawOffCard() {
           <div style={{ color: 'var(--muted)' }}>{participant ? 'Drawing starts in a moment. Get ready!' : `${names.join(' and ')} are about to draw. Watch the shared screen!`}</div>
         </>}
         {mg.phase === 'drawing' && !participant && <div>{names.join(' and ')} are drawing. Watch the shared screen!</div>}
+        {mg.phase === 'photo' && !participant && <div>Pens down! {names.join(' and ')} are photographing their drawings. Watch the shared screen!</div>}
+        {mg.phase === 'photo' && participant && submitted && <div><Icon name="check" /> Your photo is in. Waiting for your opponent...</div>}
+        {onPaper && <>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, marginBottom: 6 }}>
+            <span className="f6-chip critic-chip"><Icon name="critic" /> AI critic</span>
+            {mg.phase === 'drawing' ? <span className="drawoff-timer f6-disp f6-num" id="drawoff-timer">{secs}s</span> : <b className="drawoff-timer f6-disp" data-testid="pens-down">Pens down!</b>}
+          </div>
+          <div className="drawoff-prompt f6-disp">“{mg.prompt}”</div>
+        </>}
         {mg.phase === 'drawing' && participant && submitted && <>
           <div style={{ color: 'var(--accent-green)', fontWeight: 700 }}><Icon name="check" /> Submitted!</div>
           <div>Waiting for your opponent... {secs}s left</div>
@@ -125,8 +137,8 @@ export function DrawOffCard() {
           <div className="drawoff-prompt f6-disp">“{mg.prompt}”</div>
         </>}
         {mg.phase === 'judging' && <>
-          <div style={{ fontSize: '1.1rem', color: 'var(--accent-gold)' }}>Draw: "{mg.prompt}"</div>
-          <div style={{ marginTop: '0.5rem' }}><Icon name="critic" /> {screenLine('drawOffJudging', game)}</div>
+          <div className="drawoff-prompt f6-disp">“{mg.prompt}”</div>
+          <div style={{ marginTop: '0.75rem', fontSize: '1.15rem', fontWeight: 700 }}><Icon name="critic" /> <CriticLine game={game} /></div>
         </>}
         {mg.phase === 'results' && <>
           <div style={{ fontSize: '1.1rem', fontWeight: 700, color: 'var(--accent-gold)', marginBottom: '0.5rem' }}>Draw: "{mg.prompt}"</div>
@@ -140,6 +152,7 @@ export function DrawOffCard() {
           {participant && winner && <button type="button" className="btn btn-primary" data-testid="drawoff-continue" style={{ marginTop: '0.9rem', width: '100%' }} onClick={() => send({ type: 'complete_drawoff' })}>Continue</button>}
         </>}
       </div>
+      {onPaper && <PaperPad late={mg.phase === 'photo'} onSend={async (drawing) => { const ok = await send({ type: 'sketch', drawing }); if (ok) toast('Your photo is in! ✅'); return !!ok; }} />}
       <div id="canvas-container" style={{ position: 'relative', background: 'white', borderRadius: 12, overflow: 'hidden', marginBottom: '1rem', minHeight: 200, display: drawing ? 'block' : 'none' }}>
         <canvas ref={canvas} id="drawing-canvas" data-strokes={count} style={{ display: 'block', width: '100%', height: 'auto', touchAction: 'none', cursor: 'crosshair' }}
           onPointerDown={(e) => { if (!drawing) return; canvas.current!.setPointerCapture?.(e.pointerId); last.current = pos(e); }}

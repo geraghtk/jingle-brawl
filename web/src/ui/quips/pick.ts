@@ -8,7 +8,7 @@
 //     consecutive steps are all different).
 // Nothing is remembered, so a screen that reloads mid-turn shows the line it showed.
 import type { Game } from '../../core/types';
-import { SCREEN_LINES, type ScreenSpot } from './screenPools';
+import { BONUS_CHEEK, SCREEN_LINES, type ScreenSpot } from './screenPools';
 
 /** A small, well-spread 32-bit hash of a string (FNV-1a). */
 function hash(s: string): number {
@@ -107,6 +107,24 @@ const BY_DUEL: ReadonlySet<ScreenSpot> = new Set<ScreenSpot>([
 export function screenLine(spot: ScreenSpot, game: Game, salt = '', extra = 0): string {
   const step = (BY_DUEL.has(spot) ? duelStep(game) : turnStep(game)) + extra;
   return quip(SCREEN_LINES[spot], `${roomSeedOf(game)}|${spot}|${salt}`, step);
+}
+
+/** The line under BONUS ROUND: another each round. */
+export const bonusCheek = (game: Game): string => quip(BONUS_CHEEK, `${roomSeedOf(game)}|bonusCheek|`, game.bonus?.count ?? 0);
+
+/** How long each line stays up while the critic judges. */
+export const CRITIC_LINE_MS = 3500;
+
+/** What the critic is doing, for as long as the wait lasts (the drawings going out, the answer coming back): reviewing,
+ *  contemplating, critiquing, each with a line of the pool after it, then the rest of the pool. No line comes up
+ *  twice until every one has. By the room's clock, so every screen says the same. */
+export function criticLine(game: Game, now: number): string {
+  const mg = game.minigame as { startedAt?: number; judgingStartedAt?: number } | undefined;
+  const beat = Math.max(0, Math.floor((now - (mg?.judgingStartedAt ?? mg?.startedAt ?? now)) / CRITIC_LINE_MS));
+  const stages = SCREEN_LINES.drawOffStages, pool = SCREEN_LINES.drawOffJudging;
+  const at = beat % (stages.length + pool.length);
+  if (at < stages.length * 2 && at % 2 === 0) return stages[at / 2]!;
+  return screenLine('drawOffJudging', game, '', at < stages.length * 2 ? (at - 1) / 2 : at - stages.length);
 }
 
 /** Every line of a spot, as one pattern, for a test that must not pin the app to a line. */

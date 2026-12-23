@@ -128,6 +128,12 @@
    the card keeps its height at any size of screen */
 .brief-tv.brief-with-extra .brief-card { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); column-gap: 2.6vw; row-gap: calc(var(--bu) * 1.8); padding-top: calc(var(--bu) * 3); padding-bottom: calc(var(--bu) * 3); align-items: center; max-width: min(1500px, 92vw); }
 .brief-tv.brief-with-extra .brief-how li { font-size: clamp(13px, calc(var(--bu) * 3.1), 36px); }
+/* (seven rules beside a demonstration: smaller, so the card and its waiting line stay on the screen) */
+.brief-tv.brief-long.brief-with-extra .brief-card { grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr); row-gap: calc(var(--bu) * 1); padding-top: calc(var(--bu) * 2.4); padding-bottom: calc(var(--bu) * 2); }
+.brief-tv.brief-long.brief-with-extra .demo-caption { font-size: clamp(12px, calc(var(--bu) * 2.2), 28px); }
+.brief-tv.brief-long.brief-with-extra .brief-practice { font-size: clamp(12px, calc(var(--bu) * 2.2), 26px); padding-block: calc(var(--bu) * .5); }
+.brief-tv.brief-long.brief-with-extra .brief-how li { font-size: clamp(12px, calc(var(--bu) * 2.5), 29px); padding: calc(var(--bu) * .5) 0; }
+.brief-tv.brief-long.brief-with-extra .brief-how { padding: calc(var(--bu) * 2.2) calc(var(--bu) * 2.2) calc(var(--bu) * .6); }
 .brief-tv.brief-with-extra .brief-wait { font-size: clamp(13px, calc(var(--bu) * 3.2), 36px); }
 .brief-tv.brief-with-extra .brief-card > * { grid-column: 1 / -1; }
 .brief-tv.brief-with-extra .brief-title { grid-row: 1; }
@@ -177,7 +183,7 @@
 /* the console in full-screen view: the instructions lie over the stage (the bar above stays usable) */
 /* a party game's intro waiting for the table (ui/PartyReady.tsx) */
 .party-ready { display: grid; gap: 12px; justify-items: center; width: 100%; margin-top: 8px; }
-.party-ready.brief-tv-inline { gap: calc(var(--bu) * 2); }
+.party-ready.brief-tv-inline { --bu: min(1vh, 0.5625vw); gap: calc(var(--bu) * 2); }
 .party-ready.brief-tv-inline .brief-roster { gap: 1vw; }
 .party-ready.brief-tv-inline .brief-roster li { padding: calc(var(--bu) * 1) 1vw calc(var(--bu) * .8); min-width: calc(var(--bu) * 9); border-radius: calc(var(--bu) * 2); background: rgba(255, 255, 255, .85); }
 .party-ready.brief-tv-inline .brief-roster li.ready { background: #e3f8ef; }
@@ -312,3 +318,24 @@ body:has(.arena-full .practice-ribbon)::after { border-width: 1.2vh; }
 .ah-clock.ah-px .ah-clock-label { font-size: 14px; letter-spacing: .04em; }
 .ah-clock.ah-px .ah-secs { font-size: 34px; font-variant-numeric: normal; }
 @media (max-width: 760px) { .ah-clock.ah-px .ah-secs { font-size: 22px; } }
+
+/* A bonus round (ui/BonusBanner.tsx): the words across the whole screen for a moment, then a gold band over the
+   instructions. Sized in --bx: a hundredth of the shared screen's picture, or of the phone's width. */
+.bonus-tv { --bx: min(1vh, 0.5625vw); }
+.bonus-phone { --bx: min(1vw, 0.6vh); }
+.bonus-splash { position: fixed; inset: 0; z-index: 2000; display: grid; place-content: center; justify-items: center; background: #ffc21a; color: #1d2a3a; text-align: center; overflow: hidden; }
+.bonus-word { display: grid; font: 900 calc(var(--bx) * 25)/.88 var(--f6-disp, system-ui); text-transform: uppercase; letter-spacing: -.03em; color: #fff; -webkit-text-stroke: calc(var(--bx) * 2) #1d2a3a; paint-order: stroke fill; text-shadow: 0 calc(var(--bx) * 1.8) 0 #1d2a3a; }
+.bonus-cheek { margin: calc(var(--bx) * 7) 6vw 0; font: 800 calc(var(--bx) * 6)/1.15 var(--f6-disp, system-ui); }
+.bonus-facts { margin: calc(var(--bx) * 5) 5vw 0; padding: calc(var(--bx) * 1.6) calc(var(--bx) * 4); border-radius: calc(var(--bx) * 6); background: #1d2a3a; color: #fff; font: 800 calc(var(--bx) * 4.4)/1.2 var(--f6-body, system-ui); }
+.bonus-phone .bonus-word { font-size: calc(var(--bx) * 24); }
+.bonus-phone .bonus-cheek { font-size: calc(var(--bx) * 7.5); }
+.bonus-phone .bonus-facts { padding: calc(var(--bx) * 2.4) calc(var(--bx) * 4); font-size: calc(var(--bx) * 4.3); }
+.bonus-band { justify-self: center; align-self: center; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: calc(var(--bx) * .4) calc(var(--bx) * 2); padding: calc(var(--bx) * 1.2) calc(var(--bx) * 3); border: calc(var(--bx) * .5) solid #1d2a3a; border-radius: calc(var(--bx) * 2.4); background: #ffc21a; color: #1d2a3a; text-align: center; }
+.bonus-band b { font: 900 calc(var(--bx) * 5)/1 var(--f6-disp, system-ui); text-transform: uppercase; letter-spacing: -.01em; }
+.bonus-band span { font: 700 calc(var(--bx) * 2.7)/1.2 var(--f6-body, system-ui); }
+/* on a briefing on the shared screen it is a tab on the card's top edge */
+.brief-tv .bonus-band { position: absolute; top: 0; left: 50%; translate: -50% -55%; z-index: 2; width: max-content; }
+.brief-tv .bonus-band + .brief-title { margin-top: calc(var(--bu) * 1.6); }
+.bonus-band.bonus-phone { flex-direction: column; margin-bottom: 10px; padding: 10px 16px; border-width: 3px; border-radius: 16px; }
+.bonus-band.bonus-phone b { font-size: 28px; }
+.bonus-band.bonus-phone span { font-size: 15px; }

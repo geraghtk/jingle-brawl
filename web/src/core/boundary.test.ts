@@ -13,7 +13,7 @@ const ACTION_MODULES = ['actions', 'duel', 'admin', 'partyflow', 'duelgame', 'vo
 const READ_ONLY = new Set([
   'cleanName', 'NAME_MAX', 'voteStatus', 'duelGameStep', 'duelOptions', 'duelPicker', 'duelAppWinner', 'SPIN_MS', 'WHEEL_HOLD_MS', 'UNDER',
   'DEFAULT_DUEL_GAMES', 'DRAW_OFF_MS', 'PROMPT_REVEAL_MS', 'duelAppInfo', 'isDrawOff', 'everyoneDrew',
-  'consentLine', 'consentAsk', 'judgedBy', 'criticPlace', 'criticCompany', 'COMPANY_NAME', 'mayConsent', 'mayBeJudged',
+  'consentLine', 'consentAsk', 'judgedBy', 'criticPlace', 'criticCompany', 'COMPANY_NAME', 'mayConsent', 'mayBeJudged', 'mayHandIn',
   'whoPlays', 'WHO_PLAYS', 'whoPlaysLine', 'maxPlayers', 'seriesOf', 'tableGames', 'duelApps', 'betsOpen', 'TEAM_TABLE',
   'pendingDuel', 'awaitedDuelists', 'mayReady', 'duelGoAt', 'DUEL_GO_MS', 'REVEAL_BEAT_MS',
 ]);

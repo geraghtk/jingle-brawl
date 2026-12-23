@@ -5,7 +5,7 @@ import type { CSSProperties, ReactNode } from 'react';
 import type { Gift, PlayerId } from '../core/types';
 import { chipWord, nameOf } from '../core/names';
 import { Avatar, avatarColor } from '../ui/avatar';
-import { GiftBox as GiftBoxArt, NaughtyDots, naughtyOf } from '../ui/GiftBox';
+import { GiftBox as GiftBoxArt, naughtyWord } from '../ui/GiftBox';
 import { breakable, fitRow, fitText, PIC_W, railShape, railWidths } from '../ui/tvLayout';
 import { useHost } from './HostContext';
 import { leaderOf } from '../core/standings';
@@ -67,10 +67,7 @@ export function GiftBox({ name, size, color }: { name?: string; size: number; co
   );
 }
 
-export const Naughty = ({ level }: { level?: number }) => {
-  const n = naughtyOf(level);
-  return <span className="tvs-naughty" aria-label={`Naughty level ${n}`}>NAUGHTY <i><NaughtyDots level={n} /></i></span>;
-};
+export const Naughty = ({ level }: { level?: number }) => <span className="tvs-naughty" data-testid="tv-naughty">{naughtyWord(level)}</span>;
 
 /** A line that says who the table is waiting for. */
 export const Wait = ({ children }: { children: ReactNode }) => <div className="tvs-wait mo-up"><span className="tvs-wait-dot" />{children}</div>;

@@ -15,6 +15,7 @@ import { botDuel, COIN_TOSS, duelOptions } from './duelgame';
 import { DRAW_PROMPTS_MORE } from './botPools';
 import type { DuelGameChoice, WheelSpin } from './duelgame';
 import { nameList, nameOf } from './names';
+import { config } from './settings';
 import type { Rng } from './rng';
 import { pick } from './rng';
 import { refuse, Tx } from './tx';
@@ -22,6 +23,9 @@ import type { Game, Plan, PlayerId, Settings } from './types';
 
 export const PROMPT_REVEAL_MS = 6 * 1000;
 export const DRAW_OFF_MS = 90 * 1000;
+/** On paper: longer to draw, then as long as it should ever take to photograph a page and send it. */
+export const PAPER_DRAW_MS = 120 * 1000;
+export const PHOTO_MS = 3 * 60 * 1000;
 export const RESULTS_MS = 15 * 1000;
 /** With a winner, the critic's review stays up until the host or a duellist presses Continue: it is long, and read
  *  aloud. This is only the longest it waits when nobody does. */
@@ -110,7 +114,11 @@ export function judgedBy(mg: Pick<DrawOff, 'sentTo' | 'sentToName'>): string {
   return `Judged by an AI at ${place}`;
 }
 
-export function consentAsk(mg: Pick<DrawOff, 'sentTo' | 'sentToName'>): string {
+export function consentAsk(mg: Pick<DrawOff, 'sentTo' | 'sentToName' | 'paper'>): string {
+  const ask = consentWords(mg);
+  return mg.paper ? ask.replace('look at your drawing', 'look at the photo of your drawing') : ask;
+}
+function consentWords(mg: Pick<DrawOff, 'sentTo' | 'sentToName'>): string {
   const place = criticPlace(mg);
   if (mg.sentTo === 'custom') return `${place.charAt(0).toUpperCase()}${place.slice(1)} will look at your drawing to judge this duel.`;
   if (mg.sentTo && isCriticId(mg.sentTo) && criticInfo(mg.sentTo).passesOn) {
@@ -121,8 +129,11 @@ export function consentAsk(mg: Pick<DrawOff, 'sentTo' | 'sentToName'>): string {
 
 export interface DrawOff {
   type: 'draw_off';
-  /** consent: the duellists are asked whether their drawing may go to the critic's company (only when it is one). */
-  phase: 'consent' | 'prompt_reveal' | 'drawing' | 'judging' | 'results';
+  /** consent: the duellists are asked whether their drawing may go to the critic's company (only when it is one), and
+   *  on paper whether they have some. photo: on paper only, pens down and the photographs still to come. */
+  phase: 'consent' | 'prompt_reveal' | 'drawing' | 'photo' | 'judging' | 'results';
+  /** They draw on paper and photograph it (settings.criticDraw; never with a bot in the duel). */
+  paper?: true;
   prompt: string;
   participants: PlayerId[];                // the two duelists
   /** The company the drawings go to, fixed when the Draw Off starts (absent: they stay on the server). The room
@@ -143,6 +154,10 @@ export interface DrawOff {
   promptRevealEndTime: number;             // (0 while the duellists are still being asked)
   drawingStartTime?: number;
   drawingEndTime?: number;
+  /** On paper: how long the room waits for the photographs. */
+  photoEndTime?: number;
+  /** When the drawings went to the critic: what the screens say while everyone waits goes by it (ui/quips/pick.ts `criticLine`). */
+  judgingStartedAt?: number;
   resultsEndTime?: number;
   startedAt: number;
   claims?: Record<string, true>;
@@ -153,23 +168,28 @@ export interface DrawOff {
 export const isDrawOff = (mg: unknown): mg is DrawOff => !!mg && (mg as DrawOff).type === 'draw_off';
 const drawOffOf = (game: Game) => (isDrawOff(game.minigame) ? game.minigame : undefined);
 
+/** Is there anything to ask before the prompt: a company to agree to, or paper to find? */
+const asks = (mg: DrawOff) => !!mg.sentTo || !!mg.paper;
+/** Drawing, or (on paper) photographing: a drawing can be handed in. */
+export const mayHandIn = (mg: DrawOff) => mg.phase === 'drawing' || mg.phase === 'photo';
+
 /** The duellists the room still waits on to answer: not asked yet, not a bot, their phone still here. */
 export function consentAwaited(game: Game, mg = drawOffOf(game)): PlayerId[] {
-  if (!mg?.sentTo || mg.phase !== 'consent') return [];
+  if (!mg || !asks(mg) || mg.phase !== 'consent') return [];
   return mg.participants.filter((p) => !mg.consent?.[p] && !game.players?.[p]?.isBot && game.players?.[p]?.connected !== false);
 }
 
 /** May `me` still say yes or no? Until their drawing is in: a duellist whose phone was away when the other answered
  *  is asked when it comes back, and cannot draw until they have said yes. */
 export function mayConsent(mg: DrawOff, me: PlayerId): boolean {
-  return !!mg.sentTo && mg.participants.includes(me) && !mg.consent?.[me] && !mg.submissions?.[me]
-    && (mg.phase === 'consent' || mg.phase === 'prompt_reveal' || mg.phase === 'drawing');
+  return asks(mg) && mg.participants.includes(me) && !mg.consent?.[me] && !mg.submissions?.[me]
+    && (mg.phase === 'consent' || mg.phase === 'prompt_reveal' || mayHandIn(mg));
 }
 
 /** What the shared screen and the console say while the duellists are asked: "Waiting for Ada to agree". */
 export function consentLine(game: Game, mg: DrawOff): string {
   const waiting = mg.participants.filter((p) => !mg.consent?.[p]).map((p) => nameOf(game, p, 'a duellist'));
-  return waiting.length ? `Waiting for ${nameList(waiting)} to agree` : 'Both agreed';
+  return waiting.length ? `Waiting for ${nameList(waiting)} to ${mg.paper ? 'find paper and a pen' : 'agree'}` : mg.paper ? 'Both have paper' : 'Both agreed';
 }
 
 /** May this duellist's drawing go to the critic? (Always, when it stays on the server.) */
@@ -181,16 +201,18 @@ export function startDrawOff(tx: Tx, duelists: [PlayerId, PlayerId], ctx: { now:
   const game = tx.game;
   const sentTo = criticCompany(game.settings);
   const mg: DrawOff = { type: 'draw_off', prompt, participants: duelists, phase: 'prompt_reveal', promptRevealEndTime: ctx.now + PROMPT_REVEAL_MS, startedAt: ctx.now };
-  if (sentTo) {
-    mg.sentTo = sentTo;
+  const bots = duelists.filter((p) => game.players?.[p]?.isBot);
+  if (config(game.settings).criticDraw === 'paper' && !bots.length) mg.paper = true;   // (a bot has no paper: its duel is on the phones)
+  if (sentTo) mg.sentTo = sentTo;
+  if (asks(mg)) {
     if (sentTo === 'custom') mg.sentToName = criticCompanyName('custom', game.settings?.aiCriticCustom);
-    const bots = duelists.filter((p) => game.players?.[p]?.isBot);
     if (bots.length) mg.consent = Object.fromEntries(bots.map((p) => [p, true as const]));
     // nobody here to ask (bots, phones away): straight to the prompt; an away duellist is asked when they come back
     if (consentAwaited(game, { ...mg, phase: 'consent' }).length) { mg.phase = 'consent'; mg.promptRevealEndTime = 0; }
   }
   tx.set('minigame', mg).set('currentTurn/phase', 'minigame_draw_off');
-  if (mg.phase === 'consent') tx.event(`🎨 AI Art Critic: first the duellists are asked, as their drawings would go to ${criticPlace(mg)}`, 'duel');
+  if (mg.phase === 'consent' && mg.paper) tx.event('🎨 AI Art Critic, on paper: the duellists are finding something to draw with', 'duel');
+  else if (mg.phase === 'consent') tx.event(`🎨 AI Art Critic: first the duellists are asked, as their drawings would go to ${criticPlace(mg)}`, 'duel');
   else tx.event(`🎨 AI Art Critic: draw "${prompt}"!`, 'duel');
 }
 
@@ -200,7 +222,7 @@ export function drawOffConsent(game: Game, pid: PlayerId, ok: boolean, ctx: { no
   const mg = drawOffOf(game);
   if (!mg || !mayConsent(mg, pid)) return refuse('Nothing to agree to');
   if (!ok) return callOff(game, mg, pid, ctx);
-  const tx = new Tx(game).claim(`minigame/consent/${pid}`, true).event(`👍 ${nameOf(game, pid, 'A duellist')} agrees to the AI critic`, 'duel');
+  const tx = new Tx(game).claim(`minigame/consent/${pid}`, true).event(mg.paper ? `📝 ${nameOf(game, pid, 'A duellist')} has paper and is ready to draw` : `👍 ${nameOf(game, pid, 'A duellist')} agrees to the AI critic`, 'duel');
   const after: DrawOff = { ...mg, consent: { ...(mg.consent || {}), [pid]: true } };
   if (mg.phase === 'consent' && !consentAwaited(game, after).length) begin(tx, mg, ctx.now);
   return tx.plan();
@@ -226,7 +248,7 @@ function begin(tx: Tx, mg: DrawOff, now: number) {
 function callOff(game: Game, mg: DrawOff, pid: PlayerId, ctx: { now: number; rng: Rng }): Plan {
   const tx = new Tx(game).claim('currentTurn/drawOffDeclined', pid)
     .set('minigame', null).set('currentTurn/phase', 'duel').set('currentTurn/duelAppStartedAt', null)
-    .event(`🎨 ${nameOf(game, pid, 'A duellist')} would rather not send a drawing to ${criticPlace(mg)}, so the AI Art Critic is off`, 'duel');
+    .event(`🎨 ${nameOf(game, pid, 'A duellist')} would rather not ${mg.sentTo ? `send a drawing to ${criticPlace(mg)}` : 'draw'}, so the AI Art Critic is off`, 'duel');
   let others = duelOptions(game).filter((o) => o.app !== 'draw_off');
   if (!others.length && botDuel(game)) others = [{ name: COIN_TOSS, kind: 'table' }];
   if (!others.length) {
@@ -240,21 +262,43 @@ function callOff(game: Game, mg: DrawOff, pid: PlayerId, ctx: { now: number; rng
     .event(`🎡 The wheel spins again… ${choice.name}!`, 'duel').plan();
 }
 
+const drawMs = (mg: DrawOff) => (mg.paper ? PAPER_DRAW_MS : DRAW_OFF_MS);
+
 export function startDrawing(game: Game, now: number): Plan {
   const mg = drawOffOf(game);
   if (mg?.phase !== 'prompt_reveal') return refuse('Not in the prompt reveal');
   return new Tx(game).claim('minigame/claims/prompt_reveal', true)
-    .set('minigame/phase', 'drawing').set('minigame/drawingStartTime', now).set('minigame/drawingEndTime', now + DRAW_OFF_MS)
-    .event(`✏️ Drawing time! ${DRAW_OFF_MS / 1000} seconds to draw "${mg.prompt}"`, 'duel').plan();
+    .set('minigame/phase', 'drawing').set('minigame/drawingStartTime', now).set('minigame/drawingEndTime', now + drawMs(mg))
+    .event(`✏️ Drawing time! ${drawMs(mg) / 1000} seconds to draw "${mg.prompt}"`, 'duel').plan();
 }
 
 /** Both drawings are in (or time is up). */
 export const everyoneDrew = (mg: DrawOff) => mg.participants.every((p) => mg.submissions?.[p]);
 
-export function startJudging(game: Game): Plan {
+/** On paper, the drawing clock is over: pens down, and the photographs. */
+export function pensDown(game: Game, now: number): Plan {
   const mg = drawOffOf(game);
-  if (mg?.phase !== 'drawing') return refuse('Not drawing');
-  return new Tx(game).claim('minigame/claims/drawing', true).set('minigame/phase', 'judging').set('minigame/live', null)
+  if (mg?.phase !== 'drawing' || !mg.paper) return refuse('Not drawing on paper');
+  return new Tx(game).claim('minigame/claims/drawing', true).set('minigame/phase', 'photo').set('minigame/photoEndTime', now + PHOTO_MS)
+    .event('📸 Pens down! Now photograph the drawings', 'duel').plan();
+}
+
+/** A photograph never came (a camera that would not open, a phone gone flat): nobody loses for that, the host picks. */
+export function photoMissing(game: Game, now: number): Plan {
+  const mg = drawOffOf(game);
+  if (mg?.phase !== 'photo') return refuse('Nobody is taking a photo');
+  const missing = mg.participants.filter((p) => !mg.submissions?.[p]).map((p) => nameOf(game, p, 'a duellist'));
+  if (!missing.length) return refuse('Both photos are in');
+  const why = `no photo came from ${nameList(missing)}`;
+  return new Tx(game).claim('minigame/claims/photo', true).set('minigame/phase', 'results').set('minigame/resultsEndTime', now + RESULTS_MS)
+    .set('minigame/winners', []).set('minigame/failed', why).event(`📸 ${why.charAt(0).toUpperCase()}${why.slice(1)}. The host picks the winner.`, 'duel').plan();
+}
+
+export function startJudging(game: Game, now: number): Plan {
+  const mg = drawOffOf(game);
+  if (!mg || !mayHandIn(mg)) return refuse('Not drawing');
+  if (mg.paper && !everyoneDrew(mg)) return refuse('Waiting for the photos');
+  return new Tx(game).claim(`minigame/claims/${mg.phase}`, true).set('minigame/phase', 'judging').set('minigame/judgingStartedAt', now).set('minigame/live', null)
     .event('🤖 The AI Art Critic is judging...', 'duel').plan();
 }
 
@@ -264,7 +308,7 @@ export const MAX_DRAW_LIVE = 40_000;
  *  to the critic: only the drawing handed in is. */
 export function drawOffLive(game: Game, pid: PlayerId, dataUrl: string): Plan {
   const mg = drawOffOf(game);
-  if (mg?.phase !== 'drawing' || !mg.participants.includes(pid) || !mayBeJudged(mg, pid)) return refuse('Nobody is drawing now');
+  if (mg?.phase !== 'drawing' || !mg.participants.includes(pid) || mg.paper || !mayBeJudged(mg, pid)) return refuse('Nobody is drawing now');
   if (mg.submissions?.[pid]) return refuse('Already handed in');
   if (!/^data:image\/jpeg;base64,/.test(dataUrl) || dataUrl.length > MAX_DRAW_LIVE) return refuse('That snapshot is too big');
   return new Tx(game).set(`minigame/live/${pid}`, dataUrl).plan();

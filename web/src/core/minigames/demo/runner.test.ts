@@ -1,5 +1,6 @@
 // The demonstration runner (demo/runner.ts): the clock that slows and stands still, and the game's own engine playing a script.
 import { describe, expect, it } from 'vitest';
+import { protoView } from '../towerproto/view';
 import { conveyorView } from '../conveyor/view';
 import { mechaView } from '../mecha/view';
 import { ringView } from '../ringtoss/view';
@@ -122,8 +123,9 @@ describe('each demonstration stages the thing to learn, and says it as it happen
     expect(says(s.gameId)).toMatch(/has the Gremlin.*Task done.*Passed.*too long.*berserk/s);
     expect(s.presses.filter((p) => (p.action as { kind: string }).kind.startsWith('pass'))).toHaveLength(3);
   });
-  it('Elf Tower Wars: a hop forward, the toys coming, the Big One and toys sent; Snowboard Cross: a turn, a jump taken and a jump missed', () => {
-    expect(says('elf_tower_wars')).toMatch(/taps the road.*throws automatically.*Cannon/s);
+  it('Elf Tower Wars: running to meet the toys, each launcher, two Big Ones together, and a bear sent; Snowboard Cross: a turn, a jump taken and a jump missed', () => {
+    expect(says('elf_tower_wars')).toMatch(/run to meet them.*SNOWBALL hits one toy.*CANNON.*whole group.*FROST.*slow toys.*BIG ONE.*Together!.*bear.*two presents.*bare tree loses/s);
+    expect(protoView(new DemoRun(demoFor('elf_tower_wars')!).view(demoFor('elf_tower_wars')!.length)!.av.view).field.sides[0]).toMatchObject({ pairs: 1, sent: 1 });
     const snow = demoFor('north_pole_snowboard_cross')!;
     expect(says(snow.gameId)).toMatch(/steer.*lean into it.*JUMP right at the lip.*did not press/s);
     expect(snow.presses.filter((p) => p.who === 'green' && (p.action as { kind: string }).kind === 'jump')).toHaveLength(0);

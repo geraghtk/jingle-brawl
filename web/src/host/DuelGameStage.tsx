@@ -1,5 +1,6 @@
 // What the duellists play, on the shared screen: the defender picking, the wheel spinning and then held where it landed, then the duel itself. The winner buttons wait until it's known.
 import { roomGameHow } from '../core/settings';
+import { roomGameSteps } from '../core/minigames/roomHowTo';
 import { useState } from 'react';
 import { duelAppInfo, duelGameStep, duelOptions, duelPicker, SPIN_MS, UNDER, WHEEL_HOLD_MS, maxPlayers, seriesOf, whoPlays } from '../core/duelgame';
 import { nameOf } from '../core/names';
@@ -66,6 +67,7 @@ function ChosenDuel({ by, spunAt }: { by: string; spunAt?: unknown }) {
   const { game } = useHost();
   const offset = useServerOffset();
   const choice = game.currentTurn!.duelGame!;
+  const steps = choice.kind === 'table' ? roomGameSteps(game.settings, choice.name) : undefined;
   const [fresh] = useState(() => typeof spunAt === 'number' && Date.now() + offset < spunAt + SPIN_MS + WHEEL_HOLD_MS + FRESH_MS);
   return (
     <div className="duel-game-stage chosen" data-testid="duel-game-stage">
@@ -74,6 +76,8 @@ function ChosenDuel({ by, spunAt }: { by: string; spunAt?: unknown }) {
       <span className={`dgs-game f6-disp${fresh ? ' mo-slam' : ''}`} data-testid="duel-game-name"><img className="yd-icon" src={wheelIcon(choice)} alt="" draggable={false} onError={iconMissing} /> {choice.name}</span>
       {choice.kind === 'table' && roomGameHow(game.settings, choice.name) && <span className={`dgs-how${fresh ? ' mo-fade' : ''}`} data-testid="duel-game-how">{roomGameHow(game.settings, choice.name)}</span>}
       <span className={`dgs-by${fresh ? ' mo-fade' : ''}`}>{by}</span>
+      {/* how it is set up and played, while the two get ready */}
+      {steps && <ol className={`dgs-steps${fresh ? ' mo-fade' : ''}`} data-testid="duel-game-steps">{steps.map((s) => <li key={s}>{s}</li>)}</ol>}
     </div>
   );
 }

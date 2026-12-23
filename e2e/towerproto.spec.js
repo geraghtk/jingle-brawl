@@ -1,7 +1,7 @@
 // @ts-check
 // Elf Tower Wars on real pages, from the Game Lab: it is an ordinary game there (not marked a prototype), two
-// people and two bots play it in teams, the village is on the shared screen, a phone names its team and its Hop
-// and Switch move that player's elf and change its launcher on the shared screen, and the game reaches a result.
+// people and two bots play it in teams, the village is on the shared screen, a phone is only a controller whose pad and
+// launchers move that player's defender and change what it throws there, and the game reaches a result.
 const { test, expect } = require('@playwright/test');
 const H = require('./helpers');
 const shot = H.shotter('TOWER_SHOTS');
@@ -13,7 +13,7 @@ const gameId = 'elf_tower_wars';
 
 test('Elf Tower Wars: the Game Lab starts it, the pad moves the elf on the shared screen, and the game ends', async ({ browser }) => {
   test.setTimeout(180000);
-  const r = await H.createGame(browser, {});
+  const r = await H.createGame(browser, { 'ready-check': 'on' });
   const { pages, contexts, errors: phoneErrors } = await H.joinPlayers(browser, r.roomCode, NAMES);
   const { ctx: tvCtx, tv, errors: tvErrors } = await H.openTv(browser, r.roomCode);
   try {
@@ -31,6 +31,15 @@ test('Elf Tower Wars: the Game Lab starts it, the pad moves the elf on the share
     await expect(r.host.getByTestId('lab-prototype')).toHaveCount(0);
     await expect(r.host.getByTestId('lab-mode')).toHaveValue('captain_teams');
     await r.host.getByTestId('lab-start').click();
+
+    // a character on the Ready screen: one is chosen already, and another is one tap away
+    const pick = pages.Alice.getByTestId('tp-pick');
+    await expect(pick.locator('[aria-checked=true]')).toHaveCount(1);
+    await shot(pages.Alice, 'characters');
+    await pages.Alice.getByTestId('tp-pick-polar_bear').click();
+    await expect(pages.Alice.getByTestId('tp-pick-polar_bear')).toHaveAttribute('aria-checked', 'true');
+    for (const n of NAMES) await pages[n].getByTestId('briefing-ready').click();
+    await H.waitForGame(r.roomCode, (g) => (g.arena?.lifecycle === 'active' ? g : false), { label: 'the game itself', timeout: 30000 });
 
     // the stage on the shared screen: both teams' presents, every elf on a post
     await expect(tv.getByTestId('tp-stage')).toBeVisible();
@@ -66,13 +75,18 @@ test('Elf Tower Wars: the Game Lab starts it, the pad moves the elf on the share
 
     const alice = pages.Alice, me = p.Alice.id;
     const elf = tv.getByTestId('tp-elf-' + me);
-    await expect(alice.getByRole('button',{name:'Polar bear'})).toBeVisible();
-    await shot(alice, 'characters');
-    await alice.getByRole('button',{name:'Polar bear'}).click();
+    // people's names stand out from bots', and a person has the ring that shows who set off
+    await expect(tv.getByTestId('tp-name-' + me)).not.toHaveClass(/\bbot\b/);
+    await expect(tv.locator('.vl-name.bot')).toHaveCount(2);
+    await expect(tv.locator('.vl-runner .vl-ping')).toHaveCount(2);
     await expect(elf).toHaveAttribute('data-character','polar_bear');
     const before = await elf.getAttribute('data-pos');
-    await alice.getByTestId('tp-road').click();
-    await expect(elf).not.toHaveAttribute('data-pos',before);
+    // the thumb pad: held the way of either end of the road, one of them is a way to go
+    const pad = await alice.getByTestId('tp-pad').boundingBox(), cx = pad.x + pad.width / 2, cy = pad.y + pad.height / 2;
+    for (const dx of [45, -45]) { await alice.mouse.move(cx, cy); await alice.mouse.down(); await alice.mouse.move(cx + dx, cy, { steps: 3 }); await alice.waitForTimeout(500); await alice.mouse.up(); }
+    await expect(elf).not.toHaveAttribute('data-pos', before);
+    // no map and no toys on the phone
+    await expect(alice.locator('.vl-map, .vl-toy')).toHaveCount(0);
     if (process.env.TOWER_SHOTS) {
       for (const n of [1, 2, 3]) {
         await shot(tv, 'run-' + n);
@@ -82,14 +96,13 @@ test('Elf Tower Wars: the Game Lab starts it, the pad moves the elf on the share
     await alice.getByTestId('tp-weapon-cannon').click();
     await expect(elf).toHaveAttribute('data-weapon','cannon');
     await alice.reload();
-    await expect(alice.getByRole('button',{name:/Polar bear.*Choose character/})).toBeVisible();
-    await expect(alice.getByTestId('tp-weapon-cannon')).toHaveAttribute('aria-pressed', 'true');
+    await expect(alice.getByTestId('tp-weapon-cannon')).toHaveAttribute('aria-checked', 'true');
     const myTeam = s0.teams.find((t) => t.members.includes(me)).teamId;
     await shot(tv, 'village');
     await shot(alice, 'pad');
     for (const [width, height] of [[360, 640], [320, 568]]) {
       await alice.setViewportSize({ width, height });
-      for (const b of await alice.locator('.tp-btn').all()) {
+      for (const b of await alice.locator('.tp-launcher, .tp-spend, .tp-thumb').all()) {
         const box = await b.boundingBox();
         expect(box.height).toBeGreaterThanOrEqual(48);
         expect(box.y + box.height).toBeLessThanOrEqual(height);

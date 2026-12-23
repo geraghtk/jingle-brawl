@@ -2,7 +2,7 @@
 // well short of the length it aims for.
 import { describe, expect, it } from 'vitest';
 import * as A from './actions';
-import { autoMinutes, bonusDue, bonusGames, bonusOutlook, bonusOver, lengthOf, queueBonus, startBonus, targetMinutes } from './bonus';
+import { autoMinutes, BONUS_CONFIG, bonusDue, bonusGames, bonusOutlook, bonusOver, lengthOf, queueBonus, startBonus, targetMinutes } from './bonus';
 import { resolveDuel } from './duel';
 import { hostAuto } from './hostauto';
 import { parseIntent } from './intents';
@@ -13,6 +13,9 @@ import { HOST, isOffered, perform } from './table';
 import { apply, ctx, NOW, table } from './testkit';
 import type { Game, Settings } from './types';
 import { STANDINGS_MS } from './standings';
+import { GAMES } from './party';
+import { registered } from './minigames/registry';
+import { simGame } from '../sim/arena-sim';
 
 const MIN = 60_000;
 /** A full game of `n`, started `agoMin` minutes ago, with `opened` gifts open and nothing on. */
@@ -69,7 +72,7 @@ describe('when the room adds one', () => {
     expect(bonusDue({ ...mid(8, 2, 6), startedAt: null }, NOW)).toBe(false);
   });
   it('not when the game is on pace or running long, and not when the host said no', () => {
-    expect(bonusDue({ ...mid(8, 4, 40), bonus: { quiet: 1 } }, NOW)).toBe(false);        // 40 min for four gifts: it will run past the hour
+    expect(bonusDue({ ...mid(8, 4, 40), bonus: { quiet: 1, count: 1 } }, NOW)).toBe(false);        // 40 min for four gifts: it will run past the hour
     expect(bonusDue({ ...mid(8, 2, 6, { gameLength: 'off' }), bonus: { quiet: 1 } }, NOW)).toBe(false);
     expect(bonusDue({ ...mid(8, 2, 6), bonus: { quiet: 1, length: 'off' } }, NOW)).toBe(false);
   });
@@ -80,9 +83,15 @@ describe('when the room adds one', () => {
   it('after a turn that had its duel it holds off unless well behind', () => {
     const close = { ...mid(8, 6, 46) };                              // about three minutes short: room for a short round, not for two
     expect(Math.round(bonusOutlook(close, NOW)!.gap / MIN)).toBe(1);
-    const behind = (quiet: number) => ({ ...mid(8, 4, 23.5, { gameLength: 45 }), bonus: { quiet } });   // about two minutes short of 45: room for one short round, not two
+    const behind = (quiet: number) => ({ ...mid(8, 4, 23.5, { gameLength: 45 }), bonus: { quiet, count: 1 } });   // about two minutes short of 45: room for one short round, not two
     expect(bonusDue(behind(1), NOW)).toBe(true);
     expect(bonusDue(behind(0), NOW)).toBe(false);
+  });
+  it('one at least, once half the gifts are open, however long the game is running; unless the host said no', () => {
+    expect(bonusDue({ ...mid(8, 3, 40), bonus: { quiet: 0 } }, NOW)).toBe(false);
+    expect(bonusDue({ ...mid(8, 4, 40), bonus: { quiet: 0 } }, NOW)).toBe(true);
+    expect(bonusDue({ ...mid(8, 5, 60), bonus: { quiet: 0, count: 1, atOpened: 4 } }, NOW)).toBe(false);   // (it has had it)
+    expect(bonusDue({ ...mid(8, 4, 40), bonus: { quiet: 0, length: 'off' } }, NOW)).toBe(false);
   });
   it('neither classic game has them', () => {
     for (const style of ['classic', 'classic_duels'] as const) expect(bonusDue({ ...mid(8, 2, 6, { style }), bonus: { quiet: 1 } }, NOW)).toBe(false);
@@ -146,6 +155,20 @@ describe('a round', () => {
     expect(g.arena).toBeUndefined();
     expect([g.players!.p1.partyPoints, g.players!.p2.partyPoints, g.players!.p3.partyPoints ?? 0]).toEqual([1, 1, 0]);
     expect(Object.values(g.players!).every((p) => !p.duelsFought && !p.duelWins)).toBe(true);
+  });
+  // (Pass the Gremlin and Ring Toss paid nobody as a bonus round: they paid only the table round a duel)
+  it('every game a bonus round can be pays somebody Party points', () => {
+    const all = bonusGames(mid(8, 2, 6, { duelAppGames: [...registered().map((d) => d.id), ...Object.keys(GAMES)] as never }));
+    expect(all).toEqual(expect.arrayContaining(['pass_the_gremlin', 'reindeer_ring_toss', 'mecha_santa', 'whack_elf']));
+    for (const app of all.filter((a) => !(a in GAMES))) {
+      const g = apply({ ...mid(8, 2, 6, { duelAppGames: [app] }), bonus: { quiet: 1 } }, startBonus({ ...mid(8, 2, 6, { duelAppGames: [app] }), bonus: { quiet: 1 } }, ctx()));
+      const a = g.arena!;
+      const r = simGame({ gameId: app, mode: a.mode, players: 8, seed: 3, config: BONUS_CONFIG[app] });
+      expect(r.ended, app).toBe(true);
+      expect(Object.values(r.rewards).reduce((s, x) => s + x, 0), app).toBeGreaterThan(0);
+      const told = (a.state as { cfg?: Record<string, unknown> }).cfg ?? {};
+      for (const [k, v] of Object.entries(BONUS_CONFIG[app] ?? {})) expect(told[k], `${app} ${k}`).toEqual(v);
+    }
   });
   it('the same game does not come up twice running while there is another', () => {
     const g = { ...mid(8, 2, 6), bonus: { quiet: 1, last: 'whack_elf' } };

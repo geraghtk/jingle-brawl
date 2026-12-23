@@ -63,6 +63,10 @@ export interface Settings {
   /** Which whole-table games come up for a regular duel when the host ticked none themselves: the team games
    *  (the default: everyone is on a duelist's team), every whole-table game, or none. */
   duelTableGames?: DuelTableGames;
+  /** Fights over a gift: `room`, played in the room (the phones' games settle ties and fill bonus rounds); `any`, everything ticked. */
+  fightGames?: 'room' | 'any';
+  /** AI Art Critic: the two draw on their phones, or on paper and photograph it (a fight in the room, then). */
+  criticDraw?: 'phone' | 'paper';
   /** Pass the Gremlin's challenges: all three in turn, or just one kind. */
   gremlinChallenges?: GremlinChallenges;
   readyCheck?: boolean;
@@ -283,6 +287,8 @@ export interface Game {
   /** When the host started the game (the room's clock), and the bonus rounds' books (core/bonus.ts). */
   startedAt?: number | ServerTime | null;
   bonus?: import('./bonus').BonusState | null;
+  /** The room duels fought so far, in order (`fightGames: 'room'`: none comes up again until all have had a turn). */
+  roomPlayed?: string[];
   /** Classic: who was drawn first (the last swap is theirs), and that the last swap has been offered. */
   classicFirst?: PlayerId | null;
   classicSwapped?: boolean | null;

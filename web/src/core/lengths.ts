@@ -8,6 +8,11 @@ export const ABOUT_SECS: Record<string, number> = {
   pass_the_gremlin: 82, reindeer_ring_toss: 45, gift_conveyor: 99, nutcracker_knockout: 97, mecha_santa: 90, elf_tower_wars: 105,
   north_pole_snowboard_cross: 390,   // the knockout for six riders (two at the table: one race, about a minute)
 };
+/** The same for a bonus round, where Pass the Gremlin plays on until one is left (its fuses and the beats between). */
+export const bonusSecs = (app: string, players: number): number => {
+  const n = Math.max(2, Math.min(8, players));
+  return app === 'pass_the_gremlin' ? 60 + 12 * n + 4 * (n - 2) : ABOUT_SECS[app] ?? 90;
+};
 /** The length a game's card says ('' for a game with no measure). */
 export function aboutLength(app: DuelApp): string {
   const secs = ABOUT_SECS[app];

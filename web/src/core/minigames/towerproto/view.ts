@@ -1,10 +1,10 @@
 // Elf Tower Wars as a screen receives it (towerproto.ts publicView / projectForPlayer), and where things are
-// drawn: the village street and the towers beside it, in one fixed picture (`FIELD`, the map's own units) that
-// both the shared screen's stage and the tests read. Everything is public: both teams' presents, every toy and
-// elf, every purse. A view drops empty lists and maps, so a screen reads it through `protoView`. No DOM, and
-// nothing from the screens.
-import { alongOf, gapOf, postBranch, wholePaths } from '../engines/paths';
-import type { PathField, PathFork, PathParams, PathUnit } from '../engines/paths';
+// drawn: the village street the toys walk, and the footpath either side of it the two teams run on, in one fixed
+// picture (`FIELD`, the map's own units); and how a push on a phone's thumb pad becomes a run along that street
+// (`steerTo`). Everything is public: both teams' presents, every toy and defender. A view drops empty lists and maps,
+// so a screen reads it through `protoView`. No DOM, and nothing from the screens.
+import { alongOf, forkAt, gapOf, wholePaths } from '../engines/paths';
+import type { PathField, PathFork, PathParams, PathUnit, Shooter } from '../engines/paths';
 import { VILLAGE_MAPS } from './maps';
 
 export interface ProtoTeamView { teamId: 'A' | 'B'; captainId: string; members: string[] }
@@ -57,31 +57,20 @@ function rounded(pts: Pt[], n: number): Pt[] {
  *  either end. These corners are the ones the map was painted from: move one and the art no longer fits. */
 const CLASH_HALF: Pt[] = [{ x: 15, y: 87 }, { x: 48, y: 87 }, { x: 48, y: 40 }, { x: 80, y: 40 }, { x: 80, y: 60 }, { x: 96, y: 60 }];
 const CLASH: Pt[] = rounded([...CLASH_HALF, ...CLASH_HALF.slice(0, -1).reverse().map((q) => ({ x: 192 - q.x, y: 120 - q.y }))], 3);
-/** Where the village's towers stand, by team and post: the place its elf's face is drawn (the tower's foot is
- *  `TOWER_FOOT` below it). By turns either side of the street, and never two shoulder to shoulder inside a bend;
- *  the map keeps these spots clear. */
-const CLASH_POSTS: Pt[][] = [
-  [[70.24, 57.6], [85, 35.66], [65.33, 29], [46.62, 35.44], [38.07, 52.37], [37.15, 66.22], [54.87, 83.61], [37.24, 97.07]],
-  [[100.89, 67.56], [122.58, 68.98], [126.67, 90.6], [145.38, 84.16], [153.93, 67.23], [133.36, 51.23], [157.03, 44.37], [154.76, 23.2]],
-].map((row) => row.map(([x, y]) => ({ x, y })));
-/** The village's streets. Map 0 is the first one (`CLASH`, `CLASH_POSTS`, laid out by hand, no fork); the others are
+/** The village's streets. Map 0 is the first one (`CLASH`, laid out by hand, no fork); the others are
  *  in `maps.ts`, each with a fork in either half, painted as `/art/village/map-<id>.webp`. */
-type Street = { line: Pt[]; forks: { from: number; to: number; alt: Pt[] }[]; posts: Pt[][] };
+type Street = { line: Pt[]; forks: { from: number; to: number; alt: Pt[] }[] };
 const pt = ([x, y]: [number, number]): Pt => ({ x, y });
-const STREETS: Street[] = [{ line: CLASH, forks: [], posts: CLASH_POSTS },
-  ...VILLAGE_MAPS.map((m) => ({ line: m.line.map(pt), forks: m.forks.map((k) => ({ from: k.from, to: k.to, alt: k.alt.map(pt) })), posts: m.posts.map((row) => row.map(pt)) }))];
+const STREETS: Street[] = [{ line: CLASH, forks: [] },
+  ...VILLAGE_MAPS.map((m) => ({ line: m.line.map(pt), forks: m.forks.map((k) => ({ from: k.from, to: k.to, alt: k.alt.map(pt) })) }))];
 /** How many village maps there are (a game picks one from its seed). */
 export const MAP_COUNT = STREETS.length;
 const streetOf = (p: { map?: number }): Street => STREETS[p.map || 0] || STREETS[0];
-/** What the rules need to know about a map: which one, where its street forks, and the branch each post is beside. */
-export function mapRules(map: number): { map: number; forks?: PathFork[]; postLanes?: number[] } {
+/** What the rules need to know about a map: which one, and where its street forks. */
+export function mapRules(map: number): { map: number; forks?: PathFork[] } {
   const m = VILLAGE_MAPS.find((x) => x.id === map);
-  return m ? { map, forks: m.forks.map((k) => ({ from: k.from, to: k.to })), postLanes: m.postLanes } : { map: 0 };
+  return m ? { map, forks: m.forks.map((k) => ({ from: k.from, to: k.to })) } : { map: 0 };
 }
-/** How far below an elf's face its tower meets the ground, in the village's units. */
-export const TOWER_FOOT = 4;
-/** How far a post with no spot of its own on the map stands from the street. */
-const POST_OFF = 5.5;
 
 const lengthOf = (pts: Pt[]) => pts.slice(1).reduce((n, q, i) => n + Math.hypot(q.x - pts[i].x, q.y - pts[i].y), 0);
 /** The corners of a map's street (its main line), in the picture's units. */
@@ -96,29 +85,6 @@ function walk(pts: Pt[], along: number): Pt & { dx: number; dy: number } {
     left -= len;
   }
   return { ...pts[0], dx: 1, dy: 0 };
-}
-/** Where `side`'s post `k` stands: its tower's spot on the map (each team's along its own half, by turns either
- *  side of the street); a post the map has no spot for, beside the street where it reaches. */
-export function postPoint(p: Pick<PathParams, 'posts' | 'map'>, side: number, k: number): Pt {
-  const spot = streetOf(p).posts[side]?.[k];
-  return spot ?? unitPointBeside(p, side, p.posts[k] ?? 0, k % 2 ? -POST_OFF : POST_OFF);
-}
-/** The number a post wears on the shared screen (from 1). Number 1 is a team's front post, the one nearest the
- *  middle, and the numbers climb back toward its own tree. */
-export const postNumber = (_p: Pick<PathParams, 'posts'>, _side: number, k: number) => k + 1;
-/** Which way along its posts a pad's first (-1) or second (1) hop button goes. The street winds, so left and right
- *  mean nothing on it: the first button is back toward the team's own tree (a higher number), the second forward
- *  toward the middle (a lower one), for both teams. */
-export const padDir = (lr: -1 | 1): -1 | 1 => (lr === 1 ? -1 : 1);
-/** What a pad's hop button says. */
-export const hopLabel = (lr: -1 | 1) => (lr < 0 ? 'Hop back' : 'Hop forward');
-/** The post a hop that way would end on (the next free one), or null. */
-export function hopTarget(f: Pick<PathField, 'shooters'>, p: Pick<PathParams, 'posts'>, who: string, dir: number): number | null {
-  const me = (f.shooters || []).find((s) => s.id === who);
-  if (!me) return null;
-  const taken = new Set((f.shooters || []).filter((s) => s.side === me.side && s !== me).map((s) => s.post));
-  for (let k = me.post + dir; k >= 0 && k < p.posts.length; k += dir) if (!taken.has(k)) return k;
-  return null;
 }
 /** Where something `pos` along the line walked at `foe` is (a toy: `alongOf`, then the street's shape), on branch
  *  `lane` where the street forks. */
@@ -172,16 +138,87 @@ export function stretch(p: Pick<PathParams, 'map'>, foe: number, from: number, t
   const a = Math.max(0, Math.min(1, from)), b = Math.max(0, Math.min(1, to));
   return Array.from({ length: steps + 1 }, (_, i) => unitPoint(p, foe, a + ((b - a) * i) / steps, lane));
 }
-/** The stretches of street `side`'s post `k` reaches `r` either way: the branch it is beside; from a post where the
- *  street is one, the main line and as much of a fork's other branch as is in reach. */
-export function reachLines(p: Pick<PathParams, 'map' | 'posts' | 'forks' | 'postLanes'>, side: number, k: number, r: number, steps = 20): Pt[][] {
-  const at = p.posts[k] ?? 0, branch = postBranch(side, k, p);
-  if (branch >= 0) return [stretch(p, side, at - r, at + r, steps, branch % 2)];
-  const out = [stretch(p, side, at - r, at + r, steps, 0)];
-  for (const f of p.forks || []) {
-    // (the fork as places on this side's own line, then the part of it in reach)
-    const lo = Math.max(at - r, Math.min(alongOf(side, f.from), alongOf(side, f.to))), hi = Math.min(at + r, Math.max(alongOf(side, f.from), alongOf(side, f.to)));
-    if (hi - lo > 0.004) out.push(stretch(p, side, lo + 0.001, hi - 0.001, steps, 1));
+
+// ---- the footpaths ---------------------------------------------------------------------------------
+
+/** How far from the middle of the street a team's footpath runs: clear of the cobbles (`STREET_WIDTH` across), with
+ *  snow between. Where the path is below the street on the picture it runs `BELOW` further out: a defender stands up
+ *  from their feet, so there they would otherwise stand in front of the toys. */
+export const FOOTPATH = 9.4, BELOW = 3.8;
+/** Where a runner of `side` at `pos` is drawn: on its team's own footpath, one side of the street for each team. A
+ *  tight corner is rounded off (the average of the places just before and after), so nobody jumps or walks backwards on
+ *  the inside of a bend. `out` steps further from the street (teammates standing in one place). */
+export function footPoint(p: Pick<PathParams, 'map' | 'forks'>, side: number, pos: number, lane = 0, out = 0): Pt {
+  const k = forkAt(p, alongOf(side, pos));
+  let x = 0, y = 0, n = 0;
+  for (let i = -4; i <= 4; i++) {
+    const at = Math.max(0, Math.min(1, pos + i * 0.01));
+    const on = k < 0 ? 0 : lane, m = unitPoint(p, side, at, on), b = unitPointBeside(p, side, at, 1, on), far = FOOTPATH + BELOW * Math.max(0, b.y - m.y) + out, w = 5 - Math.abs(i);
+    const q = { x: m.x + (b.x - m.x) * far, y: m.y + (b.y - m.y) * far };
+    x += q.x * w; y += q.y * w; n += w;
   }
-  return out;
+  return { x: x / n, y: y / n };
+}
+/** Teammates who stand in one place are drawn in a row: how far each is moved along the path and out from it. */
+export function huddle(shooters: Shooter[], who: string): number {
+  const me = shooters.find((s) => s.id === who)!;
+  let by = 0;
+  const mates = shooters.filter((s) => s.side === me.side);
+  const mine = mates.indexOf(me);
+  mates.forEach((s, i) => { const gap = Math.abs(s.pos - me.pos); if (s !== me && gap < HUDDLE && (s.lane ?? 0) === (me.lane ?? 0)) by += (Math.sign(mine - i) * (HUDDLE - gap)) / 2; });
+  return by;
+}
+const HUDDLE = 0.034;
+/** Name tags that would lie over each other are stacked: how many rows up each goes. `at` is where each tag's middle
+ *  is, `w` how wide each is, `h` how tall they all are. The lowest on the picture keeps its place. */
+export function tagRows(at: Pt[], w: number[], h: number): number[] {
+  const rows = at.map(() => 0), placed: number[] = [];
+  for (const i of at.map((_, k) => k).sort((a, b) => at[b].y - at[a].y || a - b)) {
+    for (let tries = 0; tries < at.length && placed.some((j) => Math.abs(at[i].x - at[j].x) < (w[i] + w[j]) / 2 && Math.abs(at[i].y - rows[i] * h - (at[j].y - rows[j] * h)) < h - 1e-6); tries++) rows[i] += 1;
+    placed.push(i);
+  }
+  return rows;
+}
+
+// ---- a push on the thumb pad -----------------------------------------------------------------------
+
+/** How far a push looks along the street, and how far back against the push it will follow a bend to get further on. */
+const LOOK = 0.4, BACK = 14, STEP = 0.01;
+/** Where a push (`dx`, `dy`, as on the shared screen: right and down) sends a runner: along the street whichever way
+ *  gets them furthest in that direction, round any bend on the way, and into whichever branch of a fork does. Null
+ *  when they are already as far that way as they may go (`front`: a runner stops short of the other team's end). */
+export function steerTo(p: Pick<PathParams, 'map' | 'forks' | 'front'>, side: number, me: { pos: number; lane?: number }, dx: number, dy: number): { to: number; lane: number } | null {
+  const len = Math.hypot(dx, dy);
+  if (!len) return null;
+  const least = Math.min(me.pos, p.front ?? 0);
+  const from = me.pos, fork = (pos: number) => forkAt(p, alongOf(side, pos)), start = fork(from);
+  const at = (pos: number, lane: number) => { const q = unitPoint(p, side, pos, fork(pos) < 0 ? 0 : lane); return (q.x * dx + q.y * dy) / len; };
+  const here = at(from, me.lane ?? 0);
+  type Way = { gain: number; to: number; lane: number; /** The fork it goes into (-1: none). */ into: number };
+  const best: (Way | null)[] = [null, null];
+  for (const lane of start < 0 ? [0, 1] : [me.lane ?? 0]) for (const dir of [1, -1]) {
+    let top = 0, met = start;
+    for (let n = 1; n * STEP <= LOOK; n++) {
+      const pos = Math.max(least, Math.min(1, from + dir * n * STEP)), k = fork(pos);
+      // (one fork at a time: the branch of the next is chosen when they get there)
+      if (k >= 0 && met >= 0 && k !== met) break;
+      if (k >= 0) met = k;
+      const gain = at(pos, lane) - here;
+      if (gain > Math.max(2, (best[lane]?.gain ?? 0) + 1e-6)) best[lane] = { gain, to: pos, lane, into: start < 0 ? met : -1 };
+      top = Math.max(top, gain);
+      if (gain < top - BACK || pos === least || pos === 1) break;
+    }
+  }
+  let way = (best[1]?.gain ?? 0) > (best[0]?.gain ?? 0) + 1e-6 ? best[1] : best[0];
+  // at a fork, both ways on: the branch that lies further the way they push, not the one that happens to end further on
+  const [a, b] = best;
+  if (a && b && start < 0) {
+    const k = way!.into;
+    if (k >= 0 && a.into === b.into) {
+      const f = p.forks![k], mid = side === 1 ? (f.from + f.to) / 2 : 1 - (f.from + f.to) / 2;
+      const more = at(mid, 1) - at(mid, 0);
+      if (Math.abs(more) > 3) way = more > 0 ? b : a;
+    }
+  }
+  return way && { to: Math.round(way.to * 1000) / 1000, lane: way.lane };
 }

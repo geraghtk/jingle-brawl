@@ -2,6 +2,7 @@
 // line under a game's name says how it is won (remote.ts `how`); this is the rest: how to set it up and play it,
 // in two or three steps, and the win said in full. A game the host adds has no card (its line is the host's own).
 import { MORE_ROOM_GAMES, ROOM_GAMES, ROOM_IDEAS } from './remote';
+import type { Settings } from '../types';
 
 export interface RoomHowTo { steps: string[]; won: string }
 
@@ -39,3 +40,11 @@ export const ROOM_HOW_TO: Record<string, RoomHowTo> = {
 
 /** Every room game Setup offers, by name (a host's own are not among them). */
 export const OFFERED_ROOM_GAMES = [...ROOM_GAMES, ...MORE_ROOM_GAMES, ...ROOM_IDEAS].map((g) => g.name);
+
+/** A room duel's steps for the shared screen. None for a game the host wrote a line of their own for: theirs may be
+ *  another game by the same name. */
+export function roomGameSteps(s: Settings | undefined, name: string): string[] | undefined {
+  const key = name.trim().toLowerCase();
+  if (Object.values(s?.roomGames || {}).some((g) => g?.name?.trim().toLowerCase() === key)) return undefined;
+  return Object.entries(ROOM_HOW_TO).find(([n]) => n.toLowerCase() === key)?.[1].steps;
+}

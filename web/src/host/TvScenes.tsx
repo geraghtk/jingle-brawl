@@ -25,11 +25,14 @@ import { useServerNow } from '../net/hooks';
 import { secsLeft } from '../ui/clock';
 import { Icon } from '../ui/icons';
 import { StakesLines } from '../ui/Stakes';
+import { CriticLine } from '../ui/CriticLine';
 import { bestGrid, fitBlock, fitText, PIC_W } from '../ui/tvLayout';
 import { screenLine } from '../ui/quips/pick';
 import { DuelGameStage, useDuelGame } from './DuelGameStage';
 import { DeviceCue } from '../ui/DeviceCue';
 import { useHost } from './HostContext';
+import { DRAWOFF_SOUNDS, PAPER_SOUNDS, useClockSounds } from '../ui/clockSounds';
+import { challengeWord } from '../ui/GiftBox';
 import { Av, chipWord, Fit, GiftBox, GiftTiles, Naughty, nameOf, u, usePicWidth, vars, Wait } from './TvParts';
 import { useBarsUp } from './TurnPanel';
 
@@ -320,7 +323,7 @@ function GiftCard({ t, small = false, help }: { t: Turn; small?: boolean; help?:
       <span className="fz-sticker tvs-sticker tvs-giftcard-sticker">{gift.misfit ? 'THE MISFIT' : 'CONTESTED'}</span>
       <div className="tvs-giftcard-box">{t.giftId && game.giftPhotos?.[t.giftId] && !gift.misfit ? <GiftPhoto game={game} giftId={t.giftId} /> : <GiftBox name={name} size={small ? 15 : 19} />}</div>
       <Fit key={name} text={name} width={w} max={small ? 4.6 : 5.6} min={2.4} lines={2} className="tvs-giftcard-name f6-disp mo-slam" testid="tv-gift-name" />
-      <div className="tvs-giftcard-meta"><Naughty level={gift.naughty} /><span className="tvs-min" data-testid="tv-challenge-cost">to challenge: {cost}</span></div>
+      <div className="tvs-giftcard-meta"><Naughty level={gift.naughty} /><span className="tvs-min" data-testid="tv-challenge-cost">{challengeWord(cost)}</span></div>
       {sitter && (
         <div className="tvs-giftcard-by">
           <Av id={sitter} size={small ? 5 : 6} />
@@ -532,9 +535,12 @@ export function Paths({ who }: { who: string }) {
  *  The sizes the words are set at come from these (ui/tvstage.css gives the boxes the same room). */
 const CRITIQUE_W = 48, CRITIQUE_H = 24, VERDICT_W = 84, VERDICT_H = 18;
 export function DrawOffScene() {
-  const { game } = useHost();
+  const { game, tv } = useHost();
   const now = useServerNow(250);
   const mg = game.minigame as DrawOff | undefined;
+  const ends = mg?.phase === 'prompt_reveal' ? mg.promptRevealEndTime : mg?.phase === 'drawing' ? mg.drawingEndTime : null;
+  // (a contest the critic could not decide has no winner to sound)
+  useClockSounds(mg?.type === 'draw_off' && !mg.failed ? mg.phase : '', ends ? secsLeft(ends, now) : 0, tv, mg?.paper ? PAPER_SOUNDS : DRAWOFF_SOUNDS);
   if (!mg || mg.type !== 'draw_off') return <SpotScene kicker="AI DRAW OFF" title={screenLine('drawOffSharpening', game)} />;
   const subs = mg.submissions || {};
   const winners = new Set(mg.winners || []);
@@ -546,14 +552,16 @@ export function DrawOffScene() {
   const asking = mg.phase === 'consent';   // (each duellist says on their phone whether their drawing may go to the critic)
   const head = asking ? consentLine(game, mg)
     : mg.phase === 'prompt_reveal' ? 'Drawing starts in a moment…'
+    : mg.phase === 'photo' ? 'Pens down! Photograph your drawings'
+    : mg.phase === 'drawing' && mg.paper ? 'Drawing on paper'
     : mg.phase === 'drawing' ? `${drawOffDone(mg).done} of ${drawOffDone(mg).total} done`
-    : mg.phase === 'judging' ? screenLine('drawOffJudging', game)
+    : mg.phase === 'judging' ? <CriticLine game={game} />
     : mg.winners?.length ? `${nameOf(game, mg.winners[0])} wins the drawing duel!` : 'The critic could not decide: the host picks';
   return (
     <div className={`tvs-drawoff ${mg.phase}${read ? ' read' : ''}`}>
       <header className="tvs-drawoff-head">
         {!read && <span className="tvs-pill ink"><Icon name="critic" /> AI critic</span>}
-        <Fit text={asking ? judgedBy(mg) : `“${mg.prompt}”`} width={150} max={read ? 3.4 : results || mg.phase === 'drawing' || mg.phase === 'judging' ? 4.6 : 7} min={read ? 2.2 : 2.6} lines={read ? 1 : 2} className="tvs-drawoff-prompt f6-disp mo-slam" />
+        <Fit text={asking ? judgedBy(mg) : `“${mg.prompt}”`} width={150} max={read ? 3.4 : results || mg.phase === 'drawing' || mg.phase === 'photo' || mg.phase === 'judging' ? 4.6 : 7} min={read ? 2.2 : 2.6} lines={read ? 1 : 2} className="tvs-drawoff-prompt f6-disp mo-slam" />
         <div className="tvs-drawoff-status" hidden={read}>
           <span data-testid="tv-drawoff-status">{head}</span>
           {mg.phase === 'drawing' && mg.drawingEndTime != null && <span className="tvs-clock f6-disp f6-num">{secsLeft(mg.drawingEndTime, now)}s</span>}
@@ -563,7 +571,7 @@ export function DrawOffScene() {
         {order.map((pid, i) => {
           const s = mg.scores?.[pid];
           // the drawing as it grows (the phone sends what is on its pad), then the one handed in
-          const img = results ? mg.submissions?.[pid] : mg.phase === 'drawing' ? (mg.submissions?.[pid] || mg.live?.[pid]) : mg.phase === 'judging' ? mg.submissions?.[pid] : undefined;
+          const img = results ? mg.submissions?.[pid] : mg.phase === 'drawing' ? (mg.submissions?.[pid] || mg.live?.[pid]) : mg.phase === 'judging' || mg.phase === 'photo' ? mg.submissions?.[pid] : undefined;
           return (
             <div key={pid} className={`tvs-drawcard${winners.has(pid) ? ' winner' : ''} mo-up`} style={vars({ '--i': i })}>
               {winners.has(pid) && <span className="fz-sticker mint tvs-sticker big tvs-drawcard-sticker"><Icon name="trophy" /> WINNER</span>}
@@ -572,7 +580,7 @@ export function DrawOffScene() {
               <div className="tvs-drawcard-well" data-testid={`tv-drawcard-${pid}`}>
                 {!results && img && img !== 'data:,' && subs[pid] && <span className="tvs-drawcard-done"><Icon name="check" /> {mg.phase === 'judging' ? 'With the critic' : 'Done!'}</span>}
                 {img && img !== 'data:,' ? <img src={img} alt={`${nameOf(game, pid)}'s drawing`} />
-                  : <span className="tvs-drawcard-wait">{results ? 'No drawing' : mg.phase === 'judging' ? 'With the critic' : subs[pid] ? <><Icon name="check" /> Done!</> : mg.phase === 'drawing' ? 'Drawing…' : asking ? (mg.consent?.[pid] ? <><Icon name="check" /> Agreed</> : 'Deciding…') : 'Get ready'}</span>}
+                  : <span className="tvs-drawcard-wait">{results ? 'No drawing' : mg.phase === 'judging' ? 'With the critic' : subs[pid] ? <><Icon name="check" /> Done!</> : mg.phase === 'photo' ? 'Taking the photo…' : mg.phase === 'drawing' ? (mg.paper ? 'Drawing on paper…' : 'Drawing…') : asking ? (mg.consent?.[pid] ? <><Icon name="check" /> {mg.paper ? 'Ready' : 'Agreed'}</> : mg.paper ? 'Finding paper…' : 'Deciding…') : 'Get ready'}</span>}
               </div>
               {results && (s || mg.failed) && (
                 <div className="tvs-drawcard-score">

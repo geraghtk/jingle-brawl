@@ -1,7 +1,7 @@
 # AI Art Critic
 
-AI Art Critic is an in-app **duel game**: the two duellists get the same prompt and draw on their
-phones, the room watches on the TV, and an AI art critic scores both drawings. The higher score
+AI Art Critic is an in-app **duel game**: the two duellists get the same prompt and draw it on their
+phones, or on paper which they photograph from their phones (Setup: "AI Art Critic: how they draw"), the room watches on the TV, and an AI art critic scores both drawings. The higher score
 wins the duel; a short witty verdict names the winner (flavour only: it can't overrule the
 scores). The room server calls the critic (`server/src/critic/`); no screen ever talks to an AI
 provider.
@@ -47,8 +47,10 @@ extra fields (Groq: `reasoning_format: hidden`, as its vision model thinks first
 reply is dropped. Claude is asked with a base64 image block, `output_config.effort: low` and server-side
 fallbacks (`fallbacks: default`) for the models that take them. Model ids churn: the model variables override them.
 
-Every critic is sent the same instructions (`critiquePrompt`, `verdictPrompt`), and the same parsing cleans
-every reply (`parseCritique`, `noDashes`, the length caps, a score clamped to 0 to 100). Every request has a
+Every critic is sent the same instructions (`critiquePrompt`, `verdictPrompt`), written for the ear: `SPOKEN` asks for
+short sentences and punctuation that times the pauses, and `spoken` cleans what comes back (trailing dots, formatting,
+emoji, a missing full stop, a cut in mid-sentence). The local critic's file holds the same words, and a test keeps them
+the same. The same parsing cleans every reply (`parseCritique`, `noDashes`, the length caps, a score clamped to 0 to 100). Every request has a
 45 s timeout, follows no redirect, and reads at most 512 KB of reply.
 
 ## Your key (BYO)

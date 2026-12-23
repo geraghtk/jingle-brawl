@@ -26,7 +26,7 @@ export const REMOTE_GAMES: RemoteGame[] = [
   { id: 'north_pole_snowboard_cross', label: 'North Pole Snowboard Cross', remote: 'own-screen', why: 'You steer by watching your rider on the shared screen.' },
   { id: 'sketch_off', label: 'Sketch-Off', remote: 'fine', why: 'You draw and vote on your phone.' },
   { id: 'whack_elf', label: 'Whack-an-Elf', remote: 'fine', why: 'The elves pop up on your own phone.' },
-  { id: 'draw_off', label: 'AI Art Critic', remote: 'fine', why: 'The two duellists draw on their phones.' },
+  { id: 'draw_off', label: 'AI Art Critic', remote: 'fine', why: 'The two duellists draw on their phones, or on paper.' },
 ];
 
 /** A duel played in the room, as Setup lists it: how it is won (said when it comes up), and whether a camera can
@@ -85,6 +85,22 @@ export const ROOM_IDEAS: RoomIdea[] = [
   { kind: 'daft', name: 'Tail Hook', need: 'A tail on a belt and rings on the floor', remote: 'room', why: 'The room has to see it to believe it.', how: 'Hook rings off the floor with your tail. Most in a minute wins.' },
   { kind: 'daft', name: 'Snowman Roll', need: 'Two rolls of paper and two helpers', remote: 'room', why: 'Each needs a helper to wrap.', how: 'Wrap your helper as a snowman. The room picks the best.' },
 ];
+
+/** Things a house may have, as Setup asks for them ("What have you got handy?"), and the room games each needs: a
+ *  game is ticked once everything it needs is. */
+export const HANDY: { id: string; label: string }[] = [
+  { id: 'paper', label: 'Paper' }, { id: 'cups', label: 'Plastic cups' }, { id: 'balls', label: 'Ping-pong balls' },
+  { id: 'socks', label: 'Socks' }, { id: 'cards', label: 'Two packs of cards' }, { id: 'blocks', label: 'Building blocks' },
+  { id: 'biscuits', label: 'Cookies' }, { id: 'sweets', label: 'Mixed sweets' }, { id: 'canes', label: 'Candy canes' },
+  { id: 'wrap', label: 'Wrapping paper and tape' }, { id: 'lights', label: 'String lights' }, { id: 'rolls', label: 'Toilet rolls' },
+];
+export const HANDY_GAMES: Record<string, string[]> = {
+  'Paper Plane Throw': ['paper'], 'Cup Stack': ['cups'], 'Snowball in a Cup': ['cups', 'balls'], 'Sock in the Stocking': ['socks'],
+  'Card House': ['cards'], 'Speed Block Tower': ['blocks'], 'Wobbly Tower': ['blocks'], 'Cookie Face': ['biscuits'],
+  'Sweet Sort': ['sweets'], 'Candy Cane Hook': ['canes'], 'Wrap It': ['wrap'], 'Untangle the Lights': ['lights'], 'Snowman Roll': ['rolls'],
+};
+/** The room games that can be played with these things. */
+export const gamesWith = (things: string[]): string[] => Object.keys(HANDY_GAMES).filter((g) => HANDY_GAMES[g].every((x) => things.includes(x)));
 
 export const ON_CAMERA_ROOM_GAMES: string[] = ROOM_GAMES.filter((g) => g.remote === 'fine').map((g) => g.name);
 

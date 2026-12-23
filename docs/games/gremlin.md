@@ -4,6 +4,8 @@ A gremlin jumps from phone to phone. Whoever holds it solves a quick challenge, 
 
 It supports three modes, read from `supportedModes`: `direct_duel` (the two duelists pass it), `party_with_duelists` (the whole table passes it, a caught bystander is out) and `free_for_all` (one loser, no winner invented; it cannot settle a duel, so `canAlwaysResolve` refuses it there). The duel picker offers it to a table of three or more as `party_with_duelists`, to two as `direct_duel`.
 
+In a bonus round it is `free_for_all` with `lastStanding`: whoever is caught is out (`out_intro`, then `next_round`), the fuse gets shorter, and it ends when one connected player is left. The last three earn `placePoints`; at two or three players the last place earns nothing.
+
 ## How it plays
 
 1. Start. The pool is the two duelists in `direct_duel`, everyone at the table otherwise. A random pool member holds the gremlin. The server draws a secret deadline (`doomAt`) from a window: `doomMinMs` to `doomMaxMs`. The stage is `holding`.

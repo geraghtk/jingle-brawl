@@ -153,7 +153,7 @@ async function createGame(browser, settings = {}) {
   // …and only the in-app duel games a test ticks itself ('duel-table-games' off: the screen's default ticks the team games)
   // …and no instructions-and-ready stage before a mini-game ('ready-check' off) unless a test asks for it
   // …and only the games on phones a test ticks itself ('phone-games' none: the screen's default ticks nearly all of them)
-  // …and the six room duels Setup used to tick by itself (it now starts with none: a host picks their own)
+  // …and the six room duels Setup starts with, fights being any ticked game (setup-form.js) unless a test says 'room'
   const ROOM_SIX = ['Rock, Paper, Scissors', 'Thumb War', 'Staring Contest', 'Odds & Evens', 'Arm Wrestle', 'Rhyme Battle'].join('\n');
   const all = { 'vote-window': '0', 'duel-pick': 'off', 'phone-games': 'none', 'ready-check': 'off', 'practice-round': 'off', 'auto-draw': 'off', 'game-length': 'off', 'duel-games': ROOM_SIX, ...settings };
   if ('duel-table-games' in settings) delete all['phone-games'];

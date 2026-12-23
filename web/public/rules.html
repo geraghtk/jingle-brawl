@@ -293,16 +293,18 @@
                         </div>
                     </article>
                     <article class="game team" id="game-towers">
-                        <div class="game-art"><img src="art/village/defenders/elf.png" alt="Elf defender"></div>
+                        <div class="game-art"><img src="art/village/defenders/elf-red.png" alt="Elf defender"></div>
                         <div class="game-body">
                             <h3>Elf Tower Wars</h3>
                             <div class="tags"><span class="tag team">Teams, 4 or more</span><span class="tag tv">Shared screen</span></div>
                             <ul>
-                                <li>Protect your presents. Wind-up toys march from both trees automatically.</li>
-                                <li>Choose your character on your phone. Tap the road to run there. Your character throws automatically.</li>
-                                <li>Use Snowball for one toy, Cannon for a crowd, or Frost to slow them. The first tree left bare loses.</li>
+                                <li>Toys are marching on your tree to steal its ten presents. A soldier or a mouse takes one. A bear takes two! The first bare tree loses.</li>
+                                <li>Push the pad to run and meet them. You throw by yourself.</li>
+                                <li>Snowball hits one toy hard. Cannon hits a whole group, but softer. Frost does no damage: it slows toys, so everyone gets more throws in.</li>
+                                <li>Stopping toys charges you up. Spend a full charge on a Big One, which hits and stuns every toy near you, or on a bear sent at the other tree.</li>
+                                <li>Two Big Ones on the same toys: the second hits three times as hard.</li>
                             </ul>
-                            <p class="more">The Red elves against the Green elves. Tap either branch to defend it. Your character keeps throwing while running. A new wave sets out every few seconds, each sturdier than the last. Each team has ten presents, and the game runs until one tree has none left: that team loses. There is no round clock. Everyone on the winning team earns 1 Party point.</p>
+                            <p class="more">The Red elves against the Green elves. Pick your character before the start: they are all as strong as each other. You run along the footpath beside the road, and where the road forks, push toward the branch you want. Your phone is only the controls: eyes on the shared screen. The footpath stops short of the other team's end: toys there are theirs to send, not yours to wait for. A new wave sets out every few seconds, each a little sturdier than the last. The game runs until one tree has no presents left. There is no round clock. Everyone on the winning team earns 1 Party point.</p>
                         </div>
                     </article>
                     <article class="game team" id="game-snowcross">
@@ -353,7 +355,7 @@
                             <h3>AI Art Critic</h3>
                             <div class="tags"><span class="tag two">Just the two</span></div>
                             <ul>
-                                <li>The two duellists draw the same prompt on their phones for 90 seconds. Nobody sees the other drawing until the end.</li>
+                                <li>The two duellists draw the same prompt: on their phones for 90 seconds, or on real paper for 2 minutes and then a photo from each phone. The host picks which. No phone shows the other's drawing until the end.</li>
                                 <li>An AI art critic scores both and gives its verdict. The higher score wins.</li>
                                 <li>If the critic cannot decide, the host picks.</li>
                                 <li>With a company's AI as the critic, each duellist is asked on their phone first, as their drawing goes to that company (their name does not). If one says no, the wheel picks another duel, and nobody wins or loses anything for it.</li>
@@ -513,7 +515,8 @@
                         <li><b>The length</b>: automatic unless the host says otherwise, about seven and a half minutes a player, never under 30 minutes or over 90. Eight players: an hour.</li>
                         <li><b>When</b>: between two turns, when the game is on course to end well short. Never before the first gift, never during the Misfit Lottery, and at most one between two gifts.</li>
                         <li><b>Which game</b>: one of the host's ticked games that the whole table plays, team games included from four players. Not the same one twice running.</li>
-                        <li><b>What it pays</b>: Party points, as that game pays them. No gift moves and no chips move.</li>
+                        <li><b>One at least</b>: once half the gifts are open, a game that has had none gets one, unless they are switched off.</li>
+                        <li><b>What it pays</b>: Party points, as that game pays them. Ring Toss pays the top three 3, 2 and 1. Pass the Gremlin is last one standing: caught is out, and the last three earn 3, 2 and 1 (nothing for last at a table of two or three). No gift moves and no chips move.</li>
                         <li><b>The host</b> can change the length during the game, switch bonus rounds off, stop one that is on, or ask for one.</li>
                     </ul>
                 </div>
@@ -573,6 +576,8 @@
                             <tr data-setting="giftsAhead"><td><span class="lbl">We're playing on a video call</span><span class="key">giftsAhead</span></td><td data-label="Default" class="def">Off</td><td data-label="Options">Off, on (with the video-call switch)</td><td>Everyone enters their gift on their phone before the start, and each one is unwrapped on screen when a name is drawn.</td></tr>
                             <tr data-setting="publicChips"><td><span class="lbl">Show everyone's chip counts</span><span class="key">publicChips</span></td><td data-label="Default" class="def">Off</td><td data-label="Options">On, off</td><td>Every phone and the shared screen show all chip counts.</td></tr>
                             <tr data-setting="joinApproval"><td><span class="lbl">Ask me before anyone joins</span><span class="key">joinApproval</span></td><td data-label="Default" class="def">Off</td><td data-label="Options">On, off</td><td>Each new name waits until the host lets them in. Once the game has started that is always so.</td></tr>
+                            <tr data-setting="criticDraw"><td><span class="lbl">AI Art Critic: how they draw</span><span class="key">criticDraw</span></td><td data-label="Default" class="def">On paper when fights are in person</td><td data-label="Options">On real paper, then a photo; on their phones</td><td>On paper it is one of the fights in person. On phones it does not come up while fights are in person.</td></tr>
+                            <tr data-setting="fightGames"><td><span class="lbl">Fights over a present</span><span class="key">fightGames</span></td><td data-label="Default" class="def">In person</td><td data-label="Options">In person; in person or on your phones</td><td>In person: the games on phones settle ties and fill bonus rounds. With a bot in the fight it is always a phone game.</td></tr>
                             <tr data-setting="duelPick"><td><span class="lbl">Who picks the duel</span><span class="key">duelPick</span></td><td data-label="Default" class="def">The defender</td><td data-label="Options">The defender (or a spin), always the wheel, off</td><td>Off: the duellists agree on a game; no list, no wheel, no phone games.</td></tr>
                             <tr data-setting="voteWindow"><td><span class="lbl">Calling the winner</span><span class="key">voteWindow</span></td><td data-label="Default" class="def">Up to 30 s</td><td data-label="Options">30 s, 60 s, don't wait</td><td>How long a duel waits for the table's calls.</td></tr>
                             <tr data-setting="maxReprisalDepth"><td><span class="lbl">Reprisals</span><span class="key">maxReprisalDepth</span></td><td data-label="Default" class="def">One</td><td data-label="Options">None, one, chain to 2, chain to 3</td><td>How many Reprisals can follow each other.</td></tr>

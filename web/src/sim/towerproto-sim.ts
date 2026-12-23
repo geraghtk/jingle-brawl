@@ -1,8 +1,9 @@
 // Elf Tower Wars, hundreds of games through the real runtime, played by the shared simulator (arena-sim.ts):
 // every player presses what the game's own offers() says a simulated hand would, after a person's reaction time.
-// Measures who wins by side, how long a game takes and how it ends, the presents left, what was bought (sends,
-// levels) and which launcher did the hurting.
+// Measures who wins by side, how long a game takes and how it ends, the presents left, what charges were spent on (Big
+// Ones, bears) and which launcher did the hurting.
 //   npm run analyze:towers [-- --games 200]   (towerproto-report.ts)
+import { CLASH_PATHS } from '../core/minigames/engines/paths';
 import type { ProtoState } from '../core/minigames/towerproto/towerproto';
 import { simGame } from './arena-sim';
 import type { Person } from './arena-sim';
@@ -10,7 +11,9 @@ import type { Person } from './arena-sim';
 export const GAME_ID = 'elf_tower_wars';
 export interface ProtoGame {
   winner: 'A' | 'B' | null; reason: string; ms: number; ended: boolean;
-  presents: [number, number]; sends: [number, number]; levels: [number, number]; waves: number;
+  presents: [number, number]; sends: [number, number]; bigs: [number, number]; pairs: [number, number]; waves: number;
+  /** When each present went, in seconds, both trees together. */
+  thefts: number[];
   /** Hurt done, both teams together, by what did it. */
   dealt: Record<string, number>;
   /** The village map the game was on (0 is the first, the others have forks). */
@@ -30,16 +33,22 @@ export interface ProtoHow {
 /** One game: `sizes` players a side. */
 export function protoGame(sizes: [number, number], seed: number, o: ProtoHow = {}): ProtoGame {
   const person = (team: 0 | 1 | null): Person => ({ react: o.reactBy?.[team ?? 0] ?? o.react ?? 700, spread: 1, ...(o.skill != null ? { skill: o.skill } : {}) });
+  const thefts: number[] = [];
+  let had = CLASH_PATHS.lives * 2;
   const g = simGame({
     gameId: GAME_ID, mode: 'captain_teams', players: sizes, seed, config: o.config,
     people: o.people ?? ((_seat, _id, team) => person(team)),
+    watch: ({ after }) => {
+      const now = after as ProtoState | null, left = now?.field?.sides.reduce((n, s) => n + Math.max(0, s.lives), 0) ?? had;
+      for (; had > left; had--) thefts.push((now!.field.asOf - now!.startedAt) / 1000);
+    },
   });
   const s = g.state as ProtoState, [x, y] = s.field.sides;
   const dealt: Record<string, number> = {};
   for (const side of [x, y]) for (const [k, n] of Object.entries(side.dealt || {})) dealt[k] = (dealt[k] || 0) + n;
   return {
     winner: g.winner, reason: g.reason, ms: g.ms, ended: g.ended,
-    presents: [Math.max(0, x.lives), Math.max(0, y.lives)], sends: [x.sent, y.sent], levels: [x.levels, y.levels], waves: s.field.wave, dealt, map: s.cfg.rules.map ?? 0,
+    presents: [Math.max(0, x.lives), Math.max(0, y.lives)], sends: [x.sent, y.sent], bigs: [x.bigs, y.bigs], pairs: [x.pairs, y.pairs], thefts, waves: s.field.wave, dealt, map: s.cfg.rules.map ?? 0,
   };
 }
 

@@ -5,6 +5,7 @@ import { dueJobs, LEAN_DUE, mechaView } from '../mecha/view';
 import { conveyorView } from '../conveyor/view';
 import { pathFor } from '../engines/gesture';
 import type { Launch } from '../engines/gesture';
+import { bigTargets, charged, CLASH_PATHS, stunned, targetsOf } from '../engines/paths';
 import { DEFAULT_FLIGHT } from '../engines/projectile';
 import type { GremlinView } from '../gremlin/view';
 import { PEGS } from '../ringtoss/ringtoss';
@@ -176,27 +177,43 @@ function conveyor(): DemoScript {
   });
 }
 
-/** Elf Tower Wars: an elf hops forward to meet the toys, the elves throw by themselves, somebody fires the Big One and somebody sends more toys. */
+/** Elf Tower Wars: Holly runs to meet the toys, everyone throws by themselves, two teammates land a Big One together on
+ *  the same toys, and somebody sends a bear. */
 function towers(): DemoScript {
   const told = new Set<string>();   // (each caption once: a moment that has been said does not hide the next)
   const once = new Set<string>();
   const first = (k: string) => { if (once.has(k)) return false; once.add(k); return true; };
-  return bake({ gameId: 'elf_tower_wars', mode: 'captain_teams', players: four, duelists: [A[0], B[0]], length: 24000, seed: 4, config: { teams: TEAMS } }, {
+  let one = 0, thrown = 0, frosty = 0;
+  // (a bear in the first wave and charges that fill fast, so all of it is seen in half a minute; the rest is the game's own)
+  const rules = { map: 0, full: 2, firstWaveMs: 1200, waveMs: 9000, wave: [{ kind: 'soldier', from: 1, base: 2 }, { kind: 'brute', from: 1, until: 1, base: 1 }] };
+  return bake({ gameId: 'elf_tower_wars', mode: 'captain_teams', players: four, duelists: [A[0], B[0]], length: 30000, seed: 4, config: { teams: TEAMS, rules } }, {
     pilot: (av, t) => {
-      const f = protoView(av.view).field, out: Press[] = [];
-      if (t >= 600 && first('character')) out.push({ who: A[0], action: { kind: 'character', to: 'penguin' } });
-      if (t >= 3500 && first('guard')) out.push({ who: A[1], action: { kind: 'move', to: 0.84, lane: 0 } });
-      if (t >= 2400 && first('move')) out.push({ who: A[0], action: { kind: 'move', to: 0.42, lane: 0 } });
-      if (f.wave >= 1 && t >= 13500 && first('cannon')) out.push({ who: A[0], action: { kind: 'switch', to: 'cannon' } });
+      const v = protoView(av.view), f = v.field, now = av.pausedAt ?? 0, out: Press[] = [];
+      const elf = (id: string) => f.shooters.find((s) => s.id === id)!;
+      if (t >= 1800 && first('meet')) out.push({ who: A[0], action: { kind: 'move', to: 0.36, lane: 0 } }, { who: A[1], action: { kind: 'move', to: 0.39, lane: 0 } });
+      if (t >= 2600 && first('mari')) out.push({ who: B[0], action: { kind: 'move', to: 0.45, lane: 0 } });
+      const [holly, sam] = [elf(A[0]), elf(A[1])];
+      const near = (s: typeof holly) => bigTargets(f, s, v.rules);
+      // each launcher in turn, on toys in reach, before anything is spent
+      if (told.has('throw') && t >= thrown + 1500 && near(sam).length && first('cannon')) out.push({ who: A[1], action: { kind: 'switch', to: 'cannon' } });
+      if (told.has('cannon') && t >= thrown + 3600 && near(holly).length && first('frost')) out.push({ who: A[0], action: { kind: 'switch', to: 'frost' } });
+      if (!one && told.has('frost') && t >= frosty + 1000 && charged(holly, v.rules) && charged(sam, v.rules) && near(holly).some((u) => u.kind === 'brute') && near(sam).some((u) => u.kind === 'brute')) { one = t; out.push({ who: A[0], action: { kind: 'big' } }); }
+      else if (one && t >= one + 700 && !once.has('two') && near(sam).some((u) => stunned(u, now)) && first('two')) out.push({ who: A[1], action: { kind: 'big' } });
+      if (once.has('two') && t >= one + 2500 && charged(holly, v.rules) && first('bear')) out.push({ who: A[0], action: { kind: 'send' } });
       return out;
     },
     cue: (av, t): Cue => {
       const f = protoView(av.view).field;
-      if (!told.has('start') && t < 100) { told.add('start'); return { key: 'start', caption: 'Choose your character and protect your tree.' }; }
-      if (!told.has('move') && once.has('move')) { told.add('move'); return { key: 'move', caption: 'Holly taps the road to run and meet the toys.', hold: 1500 }; }
-      if (!told.has('wave') && f.wave >= 1) { told.add('wave'); return { key: 'wave', caption: 'Both trees send toys. Your character throws automatically.', hold: 1600 }; }
-      if (!told.has('cannon') && once.has('cannon')) { told.add('cannon'); return { key: 'cannon', caption: 'Holly picks Cannon to hit a crowd.', hold: 1600 }; }
-      if (!told.has('end') && (t >= 20000)) { told.add('end'); return { key: 'end', caption: 'A toy that reaches a tree steals a present. Bare tree loses.', hold: 1600 }; }
+      const cue = (key: string, caption: string, more: Record<string, number>) => { told.add(key); return { key, caption, ...more }; };
+      if (!told.has('start') && t < 100) return cue('start', 'Toy soldiers want the presents under your tree.', {});
+      if (!told.has('move') && t >= 2300) return cue('move', 'Holly and Sam push their pads and run to meet them.', { hold: 1300 });
+      if (!told.has('throw') && f.shooters.some((s) => s.side === 0 && targetsOf(f, s, CLASH_PATHS).length > 0)) { thrown = t; return cue('throw', 'They throw by themselves. SNOWBALL hits one toy hard.', { hold: 1700 }); }
+      if (!told.has('cannon') && f.shooters.some((s) => s.id === A[1] && s.weapon === 'cannon') && t >= thrown + 2300) return cue('cannon', 'Sam picks CANNON: softer, but it hits the whole group.', { hold: 1900 });
+      if (!told.has('frost') && f.units.some((u) => u.foe === 0 && u.cold)) { frosty = t; return cue('frost', 'Holly picks FROST. No damage: slow toys take more throws.', { hold: 1900 }); }
+      if (!told.has('one') && one && t >= one + 250) return cue('one', 'Toys stopped fill a charge. Holly spends it on a BIG ONE.', { hold: 1600 });
+      if (!told.has('two') && f.events.some((e) => e.kind === 'big' && e.pair)) return cue('two', 'Sam hits them with another: three times as hard. Together!', { hold: 1700 });
+      if (!told.has('bear') && f.events.some((e) => e.kind === 'sent' && e.who === A[0])) return cue('bear', 'Or send a bear at the other tree. It steals two presents.', { hold: 1500 });
+      if (!told.has('end') && told.has('bear') && t >= 25000) return cue('end', 'Soldiers and mice steal one, bears two. The first bare tree loses.', { hold: 1800 });
       return null;
     },
   });

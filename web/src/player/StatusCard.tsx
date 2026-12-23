@@ -34,6 +34,7 @@ import { usePlayer } from './PlayerContext';
 import { awaitedDuelists, pendingDuel } from '../core/duelready';
 import { RevealedBids } from './RevealedBids';
 import './names.css';
+import { naughtyWord } from '../ui/GiftBox';
 import { Glyphs, Icon } from '../ui/icons';
 
 
@@ -433,8 +434,8 @@ export function TargetOption({ title, sub, naughty, cost, afford, onPick, testid
           <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>{sub}</div>
         </div>
         <div style={{ textAlign: 'right' }}>
-          {naughty > 0 && <span style={{ background: 'var(--accent-red)', padding: '2px 6px', borderRadius: 4, fontSize: '0.75rem' }}><Icon name="naughty" /> {naughty}</span>}
-          <div style={{ fontSize: '0.85rem', color: afford ? 'var(--accent-gold)' : 'var(--accent-red)' }}><Icon name="moneybag" /> {cost} chip{cost > 1 ? 's' : ''}</div>
+          <span className={`naughty-badge${naughty > 0 ? '' : ' none'}`}>{naughtyWord(naughty)}</span>
+          <div style={{ fontSize: '0.85rem', color: afford ? '#8a5200' : 'var(--accent-red)' }}><Icon name="moneybag" /> {cost} chip{cost > 1 ? 's' : ''}</div>
         </div>
       </div>
     </div>

@@ -119,19 +119,19 @@ describe('the AI critic is never handed a name', () => {
     const room = read('server/src/room/critic-room.test.ts');
     expect(room).toContain('no player name reaches the critic');
     const actor = read('server/src/room/actor.ts');
-    // the judge is given only a drawing and the prompt; the verdict only the stand-ins
-    expect(actor).toMatch(/critic\.c\.judge\(img, mg\.prompt\)/);
+    // the judge is given only a drawing, the prompt and whether it is a photo of paper; the verdict only the stand-ins
+    expect(actor).toMatch(/critic\.c\.judge\(img, mg\.prompt, !!mg\.paper\)/);
     expect(actor).toMatch(/critic\.c\.verdict\(mg\.prompt, aliases\[top\], mg\.participants\.map\(\(p\) => \(\{ name: aliases\[p\]/);
   });
 
   it('every critic builds its request from only what it is handed: the drawing and the prompt, the stand-ins for the verdict', () => {
     const src = read('server/src/critic/critic.ts');
-    const judges = [...src.matchAll(/async judge\(image, prompt\) \{([\s\S]*?)\n {4}\},/g)].map((m) => m[1]);
+    const judges = [...src.matchAll(/async judge\(image, prompt, paper\) \{([\s\S]*?)\n {4}\},/g)].map((m) => m[1]);
     const verdicts = [...src.matchAll(/async verdict\(prompt, winner, entries\) \{([\s\S]*?)\n {4}\},/g)].map((m) => m[1]);
     // the OpenAI-compatible adapter (OpenAI, OpenRouter, Groq, Together AI, Mistral AI, an operator's endpoint), Anthropic, Gemini, the local critic
     expect(judges.length).toBe(4);
     expect(verdicts.length).toBe(4);
-    for (const j of judges.slice(0, 3)) expect(j).toContain('critiquePrompt(prompt)');
+    for (const j of judges.slice(0, 3)) expect(j).toContain('critiquePrompt(prompt, paper)');
     for (const v of verdicts.slice(0, 3)) expect(v).toContain('verdictPrompt(prompt, winner, entries)');
     // nothing about the game reaches a critic module: it never sees players, the room or its settings
     for (const f of ['server/src/critic/critic.ts', 'server/src/critic/providers.ts']) expect(code(read(f), f)).not.toMatch(/\bplayers\b|\bgame\.|settings/);

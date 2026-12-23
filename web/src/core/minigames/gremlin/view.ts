@@ -6,6 +6,12 @@ import type { Danger, Pass } from './gremlin';
  *  never being caught (with the default of 1 for that: nothing). */
 export const outPoints = (i: number, survive: number) => Math.max(0, Math.min(i, survive - 1));
 
+/** Last one standing: the Party points of place `i` (0 = the last one in) of `n`. The first one out never has any. */
+export const lastPoints = (i: number, n: number, ladder: number[]) => (i < n - 1 ? ladder[i] || 0 : 0);
+
+/** What a last-one-standing game pays, in words, for a table of `n`. */
+export const lastStake = (n: number) => (n > 3 ? 'The last three in win 3, 2 and 1 Party points.' : n === 3 ? 'The last two in win 3 and 2 Party points.' : 'The last one in wins 3 Party points.');
+
 export interface GremlinView {
   stage: 'holding' | 'pass_ready' | 'out_intro' | 'sudden_death_intro' | 'doomed';
   round: 'main' | 'sudden_death';
@@ -16,6 +22,8 @@ export interface GremlinView {
   roundNo?: number; out?: string[];
   /** How many bystanders can be caught before sudden death, and the Party points for one never caught. */
   maxOut?: number; survive?: number;
+  /** Last one standing (a bonus round): play on until one is left, what each place pays, and who won. */
+  last?: boolean; ladder?: number[]; winner?: string | null;
   /** The table on the big screen (a view from an older room has none of these). */
   holdSince?: number; misses?: number; held?: Record<string, number>;
   // the holder's own challenge

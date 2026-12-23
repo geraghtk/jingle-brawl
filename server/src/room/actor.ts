@@ -466,7 +466,7 @@ export class RoomActor {
       const scores: Record<string, DrawOffScore> = {};
       await Promise.all(mg.participants.map(async (p) => {
         const img = mayBeJudged(mg, p) ? mg.submissions?.[p] : undefined;   // (only a drawing whose artist said yes)
-        scores[p] = img ? await critic.c.judge(img, mg.prompt) : { rating: 0, description: 'No drawing', critique: 'Nothing on the page!' };
+        scores[p] = img ? await critic.c.judge(img, mg.prompt, !!mg.paper) : { rating: 0, description: 'No drawing', critique: 'Nothing on the page!' };
       }));
       const [a, b] = mg.participants;
       const top = (scores[a].rating || 0) === (scores[b].rating || 0) ? null : (scores[a].rating > scores[b].rating ? a : b);

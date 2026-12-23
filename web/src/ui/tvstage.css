@@ -47,7 +47,6 @@ html:has(.tv-screen), html:has(.tv-screen) body { overflow: hidden; height: 100%
 .tvs-wait-dot { width: calc(var(--tvu) * 1.5); height: calc(var(--tvu) * 1.5); border-radius: 50%; background: var(--accent2); animation: tvsWait 1.2s ease-in-out infinite; }
 @keyframes tvsWait { 50% { opacity: .25; } }
 .tvs-naughty { display: inline-flex; align-items: center; gap: calc(var(--tvu) * .8); padding: calc(var(--tvu) * .5) calc(var(--tvu) * 1.4); border-radius: calc(var(--tvu) * 99); background: var(--ink); color: #fff; font: 400 calc(var(--tvu) * 1.7)/1.2 var(--f6-zine); white-space: nowrap; }
-.tvs-naughty i { font-style: normal; letter-spacing: .1em; color: #ffc53d; }
 .tvs-min { font: 800 calc(var(--tvu) * 1.9)/1.2 var(--f6-body); color: var(--muted); text-transform: uppercase; letter-spacing: .08em; }
 
 /* the frame: the name, what is happening, the room */
@@ -201,7 +200,7 @@ html:has(.tv-screen), html:has(.tv-screen) body { overflow: hidden; height: 100%
 
 /* the reveal: the bars rise one at a time, then what they mean */
 .tvs-reveal { display: grid; grid-template-columns: calc(var(--tvu) * 46) minmax(0, 1fr); gap: calc(var(--tvu) * 4); }
-.tvs-reveal-main { display: grid; grid-template-rows: auto minmax(0, 1fr) auto calc(var(--tvu) * 11.5); gap: calc(var(--tvu) * 1.4); min-width: 0; min-height: 0; }
+.tvs-reveal-main { display: grid; grid-template-rows: auto minmax(0, 1fr) auto minmax(calc(var(--tvu) * 11.5), auto); gap: calc(var(--tvu) * 1.4); min-width: 0; min-height: 0; }
 .tvs-reveal-head { display: flex; align-items: center; gap: calc(var(--tvu) * 2.4); }
 .tvs-chart { display: flex; justify-content: center; align-items: stretch; gap: calc(var(--tvu) * 1.6); min-height: 0; }
 .tvs-col { width: var(--col); display: flex; flex-direction: column; align-items: center; gap: calc(var(--tvu) * .7); min-height: 0; text-align: center; }
@@ -215,12 +214,13 @@ html:has(.tv-screen), html:has(.tv-screen) body { overflow: hidden; height: 100%
 .tvs-col-name { font-family: var(--f6-disp); font-weight: 700; letter-spacing: -.01em; }
 .tvs-nobids { display: grid; place-items: center; }
 .tvs-outcome { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(var(--tvu) * 1.2); text-align: center; }
-.tvs-outcome-line { font: 600 calc(var(--tvu) * 3.1)/1.2 var(--f6-body); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+/* (its row grows for a second line, so the line is never squeezed; one line leaves the height to the bars) */
+.tvs-outcome-line { flex: none; text-wrap: balance; font: 600 calc(var(--tvu) * 3.1)/1.2 var(--f6-body); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .tvs-outcome-line strong { font-weight: 800; }
-.tvs-outcome-line.why { font-size: calc(var(--tvu) * 2.7); -webkit-line-clamp: 3; }
+.tvs-outcome-line.why { font-size: calc(var(--tvu) * 2.7); }
 
 /* a big table: the lower bids and the passes, small, under the bars */
-.tvs-rest { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: calc(var(--tvu) * .8) calc(var(--tvu) * 1.2); max-height: calc(var(--tvu) * 10.4); overflow: hidden; }
+.tvs-rest { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: calc(var(--tvu) * .8) calc(var(--tvu) * 1.2); max-height: calc(var(--tvu) * 10.8); padding: calc(var(--tvu) * .2) 0; overflow: hidden; }
 .tvs-rest:empty { display: none; }
 .tvs-rest-item { display: inline-flex; align-items: center; gap: calc(var(--tvu) * .8); padding: calc(var(--tvu) * .4) calc(var(--tvu) * 1.4) calc(var(--tvu) * .4) calc(var(--tvu) * .4); border-radius: calc(var(--tvu) * 99); background: var(--surface); border: calc(var(--tvu) * .15) solid var(--line); }
 .tvs-rest-item b { font: 700 calc(var(--tvu) * 2.2)/1 var(--f6-disp); }
@@ -256,6 +256,9 @@ html:has(.tv-screen), html:has(.tv-screen) body { overflow: hidden; height: 100%
 .tvs-drawoff-prompt { letter-spacing: -.02em; font-weight: 700; }
 .tvs-drawoff-status { display: flex; align-items: center; gap: calc(var(--tvu) * 2); font: 700 calc(var(--tvu) * 3)/1.2 var(--f6-body); color: var(--ink2); }
 .tvs-clock { padding: calc(var(--tvu) * .4) calc(var(--tvu) * 1.8); border-radius: calc(var(--tvu) * 99); background: #ffc53d; border: calc(var(--tvu) * .3) solid var(--ink); font-size: calc(var(--tvu) * 3.4); color: var(--ink); }
+/* the critic at work: its line is the thing to watch */
+.tvs-drawoff.judging .tvs-drawoff-status { font: 700 calc(var(--tvu) * 4.4)/1.2 var(--f6-disp); color: var(--ink); }
+.critic-line { display: inline-block; }
 .tvs-drawoff-cards { width: 100%; max-width: calc(var(--tvu) * 150); min-height: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: calc(var(--tvu) * 4); }
 .tvs-drawcard { position: relative; min-height: 0; display: grid; grid-template-rows: auto minmax(0, 1fr); gap: calc(var(--tvu) * 1.2); padding: calc(var(--tvu) * 1.8); border-radius: calc(var(--tvu) * 3); background: var(--surface); border: calc(var(--tvu) * .3) solid var(--line); }
 .tvs-drawoff.results .tvs-drawcard { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
@@ -263,7 +266,7 @@ html:has(.tv-screen), html:has(.tv-screen) body { overflow: hidden; height: 100%
 .tvs-drawcard.winner { border-color: var(--ink); box-shadow: calc(var(--tvu) * .8) calc(var(--tvu) * .8) 0 var(--accent2); }
 .tvs .fz-sticker.tvs-drawcard-sticker { position: absolute; top: calc(var(--tvu) * -1.6); right: calc(var(--tvu) * -1); z-index: 2; }
 .tvs-drawcard-who { display: flex; align-items: center; gap: calc(var(--tvu) * 1.2); min-width: 0; }
-.tvs-drawcard-well { min-height: 0; display: grid; place-items: center; border-radius: calc(var(--tvu) * 2); background: var(--bg2); overflow: hidden; }
+.tvs-drawcard-well { min-height: 0; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; border-radius: calc(var(--tvu) * 2); background: var(--bg2); overflow: hidden; }
 .tvs-drawcard-well img { max-width: 100%; max-height: 100%; width: 100%; height: 100%; object-fit: contain; background: #fff; }
 .tvs-drawcard-well { position: relative; }
 .tvs-drawcard-done { position: absolute; left: calc(var(--tvu) * 1.2); bottom: calc(var(--tvu) * 1.2); z-index: 1; display: inline-flex; align-items: center; gap: calc(var(--tvu) * .6); padding: calc(var(--tvu) * .5) calc(var(--tvu) * 1.4); border-radius: calc(var(--tvu) * 99); background: var(--ink); color: #fff; font: 700 calc(var(--tvu) * 2)/1.2 var(--f6-body); }
@@ -336,6 +339,7 @@ html:has(.tv-screen), html:has(.tv-screen) body { overflow: hidden; height: 100%
 .tv-screen ~ #duel-modal-overlay .dgs-k, .tv-screen ~ #duel-modal-overlay .dgs-by, .tv-screen ~ #duel-modal-overlay .dgs-rule { font-size: calc(var(--tvu) * 2.3); }
 .tv-screen ~ #duel-modal-overlay .dgs-game { font-size: calc(var(--tvu) * 5.4); }
 .tv-screen ~ #duel-modal-overlay .dgs-how { font-size: calc(var(--tvu) * 2.4); }
+.tv-screen ~ #duel-modal-overlay .dgs-steps { font-size: calc(var(--tvu) * 2.1); max-width: calc(var(--tvu) * 110); margin: 0; }
 .tv-screen ~ #duel-modal-overlay .vote-gate { padding: calc(var(--tvu) * 1.4) calc(var(--tvu) * 3); gap: calc(var(--tvu) * 1.2) calc(var(--tvu) * 2.4); flex-shrink: 0; }
 .tv-screen ~ #duel-modal-overlay .vote-gate-head { gap: calc(var(--tvu) * 1.4); }
 .tv-screen ~ #duel-modal-overlay .vote-gate-title, .tv-screen ~ #duel-modal-overlay .vote-gate-count { font-size: calc(var(--tvu) * 2.8); }

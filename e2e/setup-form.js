@@ -64,7 +64,10 @@ const stepOf = (el) => el.evaluate((e) => (e.closest('[role=tabpanel]')?.id || '
 async function fillSetup(host, settings, optional = []) {
   await showTab(host, 'rules');
   if ((await host.getByTestId('setup-open-all').getAttribute('aria-pressed')) !== 'true') await host.getByTestId('setup-open-all').click();
-  const entries = Object.entries(settings);
+  // a test or a tool names the games it wants: unless it says otherwise, no room game is ticked and a fight may be
+  // any ticked game (Setup itself starts with the no-props room games in, and fights in the room)
+  const fights = (await host.locator('#setting-fight-games').count()) ? { 'fight-games': 'any' } : {};
+  const entries = Object.entries({ ...fights, 'duel-games': '', ...settings });
   // the whole lists first, then the single ticks laid over them
   const order = (id) => (id === 'remote' ? -2 : id === 'remote-own' || id === 'remote-shared' ? -1 : id === 'duel-pick' ? 0 : id === 'phone-games' || id === 'duel-table-games' ? 1 : id === 'duel-games' ? 2 : 3);
   entries.sort((a, b) => order(a[0]) - order(b[0]));
@@ -74,7 +77,7 @@ async function fillSetup(host, settings, optional = []) {
     if (id === 'duel-games') { if (await host.locator('[data-room-game]').count()) await setRoomGames(host, String(value)); continue; }
     if (id === 'tiebreaker-method') { if (value === 'sketch_off' || value === 'whack_elf') await host.locator(`#setting-duel-app-${value}`).setChecked(true); continue; }
     const el = host.locator(`#setting-${id}`);
-    if (optional.includes(id) && !(await el.count())) continue;
+    if ((optional.includes(id) || id === 'fight-games') && !(await el.count())) continue;   // (no such row in a classic game, or with no duel list)
     await showTab(host, /** @type {any} */ (await stepOf(el)));
     const kind = await el.evaluate((e) => (e.tagName === 'INPUT' ? /** @type {HTMLInputElement} */ (e).type : e.tagName.toLowerCase()));
     if (kind === 'select') await el.selectOption(String(value));

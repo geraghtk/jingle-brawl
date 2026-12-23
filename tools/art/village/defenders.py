@@ -1,13 +1,40 @@
-"""Render board-free character sprites from the shared Blender models, viewed from the village camera."""
+"""Render board-free character sprites from the shared Blender models, viewed from the village camera.
+
+Each character is rendered twice, dressed in its team's colour (<kind>-red.png, <kind>-green.png), so the two teams
+tell apart at a glance on the shared screen."""
+import sys
 from pathlib import Path
 import bpy
 from mathutils import Vector
 
 root = Path(__file__).resolve().parents[3]
 art = root / 'web/public/art'
-for kind in ('elf', 'snowman', 'penguin', 'reindeer', 'polar_bear', 'gingerbread'):
+# the teams' colours as the screens have them (web/src/ui/teamColors.ts), a little deeper to hold up in the light
+TEAMS = {'red': (0.80, 0.012, 0.045), 'green': (0.006, 0.36, 0.17)}
+# how far up the gingerbread its neck is
+SCARF = .8
+# the materials that are clothes: the outfit's own, and the ones named for the team
+CLOTHES = ('team', 'jacket', 'club_shell')
+
+
+def dress(rgb, clothes=CLOTHES):
+    for mat in bpy.data.materials:
+        if mat.name.split('.')[0] not in clothes or not mat.use_nodes:
+            continue
+        for node in mat.node_tree.nodes:
+            if node.type != 'BSDF_PRINCIPLED':
+                continue
+            colour = node.inputs['Base Color']
+            for link in list(colour.links):
+                mat.node_tree.links.remove(link)
+            colour.default_value = (*rgb, 1)
+
+
+only = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else None   # (some of them: `-- gingerbread`)
+for kind, team in [(k, t) for k in ('elf', 'snowman', 'penguin', 'reindeer', 'polar_bear', 'gingerbread') for t in TEAMS if not only or k in only]:
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bpy.ops.import_scene.gltf(filepath=str(art / 'snowcross' / (kind + '.glb')))
+    dress(TEAMS[team], CLOTHES + (('trim', 'pine') if kind == 'gingerbread' else ()))   # (a biscuit wears only its icing)
     scene = bpy.context.scene
     for obj in scene.objects:
         if obj.type == 'ARMATURE':
@@ -16,6 +43,17 @@ for kind in ('elf', 'snowman', 'penguin', 'reindeer', 'polar_bear', 'gingerbread
     graph = bpy.context.evaluated_depsgraph_get()
     bounds = [mesh.matrix_world @ vert.co for obj in scene.objects if obj.type == 'MESH'
               for mesh in [obj.evaluated_get(graph)] for vert in mesh.data.vertices]
+    if kind == 'gingerbread':   # and a scarf, so its team shows as well as the others'
+        low, high = min(v.z for v in bounds), max(v.z for v in bounds)
+        neck = [v for v in bounds if abs(v.z - (low + (high - low) * SCARF)) < (high - low) * .02]
+        mid = [(max(v[i] for v in neck) + min(v[i] for v in neck)) / 2 for i in (0, 1)]
+        wide = (max(v.x for v in neck) - min(v.x for v in neck)) / 2
+        cloth = bpy.data.materials.new('scarf')
+        cloth.use_nodes = True
+        cloth.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value = (*TEAMS[team], 1)
+        bpy.ops.mesh.primitive_torus_add(location=(*mid, low + (high - low) * SCARF), major_radius=wide * .95, minor_radius=(high - low) * .03)
+        bpy.context.object.data.materials.append(cloth)
+        bpy.ops.object.shade_smooth()
     center = Vector([(max(v[i] for v in bounds) + min(v[i] for v in bounds)) / 2 for i in range(3)])
     bpy.ops.object.camera_add(location=center + Vector((2.2, 5, 2.2)))
     cam = bpy.context.object
@@ -41,7 +79,7 @@ for kind in ('elf', 'snowman', 'penguin', 'reindeer', 'polar_bear', 'gingerbread
     scene.render.resolution_x = scene.render.resolution_y = 256
     scene.render.resolution_percentage = 100
     scene.render.image_settings.file_format = 'PNG'
-    scene.render.filepath = str(art / 'village/defenders' / (kind + '.png'))
+    scene.render.filepath = str(art / 'village/defenders' / f'{kind}-{team}.png')
     bpy.ops.render.render(write_still=True)
 
     # Transparent space below the mesh makes the feet float above the team marker.

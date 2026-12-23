@@ -25,8 +25,9 @@ import { chipWord, nameOf } from '../core/names';
 import { sharedScreenUrl, useJoinUrl } from '../net/lan';
 import { useQrSvg } from '../ui/qr';
 import { overheardFor } from '../ui/overheard';
-import { GiftBox, NaughtyDots, naughtyOf } from '../ui/GiftBox';
+import { GiftBox, naughtyWord } from '../ui/GiftBox';
 import { useServerNow } from '../net/hooks';
+import { CriticLine } from '../ui/CriticLine';
 import { secsLeft } from '../ui/clock';
 import { Avatar, avatarColor } from '../ui/avatar';
 import { FitName } from '../ui/FittedName';
@@ -171,7 +172,6 @@ function SealedBids({ t }: { t: Turn }) {
   const { game, cfg, tv } = useHost();
   const { sitter, bidders: eligible, sealed: bidsIn, allIn } = bidProgress(game, t);
   const gift = giftOnTable(game, t);
-  const naughty = naughtyOf(gift.naughty);
   const submitted = bidsIn.length;
   const pct = eligible.length ? Math.round((submitted / eligible.length) * 100) : 0;
   return (
@@ -182,7 +182,7 @@ function SealedBids({ t }: { t: Turn }) {
         <div key={t.giftId || t.misfitId} className="sealed-gift-title f6-disp mo-slam">{gift.name}</div>
         <div className="sealed-gift-wrap">
           <GiftBox color={avatarColor(gift.named || 'gift')} />
-          <span className="fz-sticker ink naughty-sticker">NAUGHTY <NaughtyDots level={naughty} /></span>
+          <span className="fz-sticker ink naughty-sticker">{naughtyWord(gift.naughty)}</span>
         </div>
         <div className="sealed-gift-help">Everyone but <strong>{nm(game, sitter) || 'the opener'}</strong> bids. {screenLine('bidHelp', game)}</div>
       </div>
@@ -713,7 +713,7 @@ function drawOffPanel(game: Game, send: ReturnType<typeof useHost>['send']): Pan
   switch (mg.phase) {
     case 'consent':
       return { badge: '🎨 DRAW OFF', badgeClass: 'reveal', action: <><span className="f6-chip critic-chip"><Icon name="critic" /> AI critic</span> <span data-testid="drawoff-consent-status">{consentLine(game, mg)}</span></>,
-        details: <div style={{ color: 'var(--muted)' }}>Their drawings would go to {criticPlace(mg)} to be judged, so each duellist is asked on their phone first. If one says no, the wheel picks another duel.</div>,
+        details: <div style={{ color: 'var(--muted)' }}>{mg.paper ? 'Photos of their drawings' : 'Their drawings'} would go to {criticPlace(mg)} to be judged, so each duellist is asked on their phone first. If one says no, the wheel picks another duel.{mg.paper && ' They draw on paper: hand them some, and something to draw with.'}</div>,
         buttons: <button className="btn btn-secondary" data-testid="drawoff-go" onClick={() => send({ type: 'drawoff_go' })}>Start without waiting</button> };
     case 'prompt_reveal':
       return { badge: '📋 PROMPT', badgeClass: 'reveal', action: <><span className="f6-chip critic-chip"><Icon name="critic" /> AI critic</span> Draw-off!</>,
@@ -724,12 +724,15 @@ function drawOffPanel(game: Game, send: ReturnType<typeof useHost>['send']): Pan
         badge: '✏️ DRAWING', badgeClass: 'reveal', action: <><span className="f6-chip critic-chip"><Icon name="critic" /> AI critic</span> <DrawOffTimer endsAt={mg.drawingEndTime} /></>,
         details: <>
           <div className="drawoff-prompt f6-disp">“{mg.prompt}”</div>
-          <div style={{ color: 'var(--muted)', marginBottom: '1rem' }}>The duellists are drawing on their phones · {drawOffDone(mg).done} / {drawOffDone(mg).total} done{mg.participants.some((pid) => !subs[pid]) ? `: waiting for ${mg.participants.filter((pid) => !subs[pid]).map((pid) => players[pid]?.name || 'someone').join(' and ')}` : ''}</div>
+          <div style={{ color: 'var(--muted)', marginBottom: '1rem' }}>The duellists are drawing on {mg.paper ? 'paper' : 'their phones'} · {drawOffDone(mg).done} / {drawOffDone(mg).total} done{mg.participants.some((pid) => !subs[pid]) ? `: waiting for ${mg.participants.filter((pid) => !subs[pid]).map((pid) => players[pid]?.name || 'someone').join(' and ')}` : ''}</div>
         </>,
       };
     }
+    case 'photo':
+      return { badge: '📸 PHOTOS', badgeClass: 'reveal', action: 'Pens down!',
+        details: <><div className="drawoff-prompt f6-disp">“{mg.prompt}”</div><div style={{ color: 'var(--muted)' }}>Each duellist photographs their page from their phone · {drawOffDone(mg).done} / {drawOffDone(mg).total} in. If one never comes, you pick the winner.</div></> };
     case 'judging':
-      return { badge: '🤖 JUDGING', badgeClass: 'reveal', action: screenLine('drawOffJudging', game),
+      return { badge: '🤖 JUDGING', badgeClass: 'reveal', action: <CriticLine game={game} />,
         details: <><div style={{ fontSize: '1.1rem', color: 'var(--accent-gold)' }}>Draw: "{mg.prompt}"</div><div style={{ color: 'var(--text-secondary)', marginTop: '1rem' }}>AI is scoring each drawing. Please wait...</div></> };
     case 'results': {
       return {

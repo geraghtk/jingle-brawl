@@ -48,7 +48,7 @@ function drawn(): Game {
   expect(offers(g, 'p3', NOW)).toEqual([]);                      // only the duellists draw
   g = apply(g, perform(g, 'p1', { type: 'sketch', drawing: 'data:image/jpeg;base64,BBBB' }, ctx()));
   g = step(g, NOW);                                              // both drew: judging straight away
-  expect(mgOf(g).phase).toBe('judging');
+  expect(mgOf(g)).toMatchObject({ phase: 'judging', judgingStartedAt: NOW });   // (the screens' waiting line goes by it)
   return g;
 }
 
@@ -307,5 +307,56 @@ describe('AI Art Critic asks each duellist before a drawing goes to another comp
     expect('error' in parseIntent({ type: 'drawoff_consent', ok: 'yes' })).toBe(true);
     const g = startedDrawOff();
     expect(perform(g, 'p3', yes, ctx()).error).toBeTruthy();
+  });
+});
+
+describe('AI Art Critic on paper (`criticDraw: paper`)', () => {
+  const yes = { type: 'drawoff_consent', ok: true } as const;
+  const PHOTO = 'data:image/jpeg;base64,PHOTO';
+  const send = (g: Game, who: string, now = NOW) => apply(g, perform(g, who, { type: 'sketch', drawing: PHOTO }, ctx(now)));
+  const drawing = (s: Settings = {}) => {
+    let g = startedDrawOff({ criticDraw: 'paper', ...s });
+    for (const p of ['p2', 'p1']) g = apply(g, perform(g, p, yes, ctx()));
+    return step(g, mgOf(g).promptRevealEndTime);
+  };
+
+  it('they are asked first even when nothing leaves the server, as they need paper; the words speak of a photo', () => {
+    const local = startedDrawOff({ criticDraw: 'paper', aiCriticBackend: 'local' });
+    expect(mgOf(local)).toMatchObject({ phase: 'consent', paper: true });
+    expect(mgOf(local).sentTo).toBeUndefined();
+    expect(DO.consentLine(local, mgOf(local))).toBe('Waiting for P2 and P1 to find paper and a pen');
+    expect(DO.consentAsk(mgOf(startedDrawOff({ criticDraw: 'paper' })))).toContain('the photo of your drawing');
+    expect(DO.consentAsk(mgOf(startedDrawOff()))).not.toContain('photo');
+  });
+  it('the clock ends in pens down, not judging; the photos have their own time, and both in is the critic at once', () => {
+    let g = drawing();
+    expect(mgOf(g).drawingEndTime! - mgOf(g).drawingStartTime!).toBe(DO.PAPER_DRAW_MS);
+    expect(dispatch(g, 'p1', { type: 'sketch_live', drawing: PHOTO }, ctx()).error).toBeTruthy();     // nothing grows on a screen
+    const end = mgOf(g).drawingEndTime!;
+    g = step(g, end);
+    expect(mgOf(g)).toMatchObject({ phase: 'photo', photoEndTime: end + DO.PHOTO_MS });
+    g = send(g, 'p1', end + 5000);
+    expect(mgOf(step(g, end + 6000)).phase).toBe('photo');
+    const seen = (pid: string) => (projectGame(g, { kind: 'phone', pid }).minigame as DO.DrawOff).submissions;
+    expect(seen('p2')).toEqual({ p1: HIDDEN_DRAWING });
+    g = step(send(g, 'p2', end + 9000), end + 9000);
+    expect(mgOf(g)).toMatchObject({ phase: 'judging', submissions: { p1: PHOTO, p2: PHOTO } });
+  });
+  it('both photographed before the clock is out: straight to the critic', () => {
+    const g = drawing();
+    expect(mgOf(step(send(send(g, 'p1'), 'p2'), NOW)).phase).toBe('judging');
+  });
+  it('a photo that never comes loses nobody the duel: the host picks', () => {
+    let g = drawing();
+    g = step(g, mgOf(g).drawingEndTime!);
+    g = send(g, 'p1');
+    g = step(g, mgOf(g).photoEndTime!);
+    expect(mgOf(g)).toMatchObject({ phase: 'results', winners: [], failed: 'no photo came from P2' });
+    g = apply(g, DO.completeDrawOff(g));
+    expect(g.currentTurn?.duelGameOutcome?.status).toBe('no_contest');
+    expect(g.currentTurn?.duelGameWinner).toBeUndefined();
+  });
+  it('with a bot in the duel it is on the phones', () => {
+    expect(mgOf(startedDrawOff({ criticDraw: 'paper' }, (g) => { g.players!.p2.isBot = true; })).paper).toBeUndefined();
   });
 });

@@ -49,11 +49,12 @@ This is the source text of the rules. The player pages say the same thing: `web/
 
 ## 4. The duel
 
+- **In person by default.** Setup starts with fights over a present played in the room, by the two duellists. The games on the phones then settle tied bids (section 3) and fill bonus rounds (section 16). The host can allow the phones' games in fights too. With a bot in the fight, or no room duel ticked, it is a phone game. A room duel that has been fought is off the list until every ticked one has had its turn.
 - **Who picks the game.** By default the Defender picks one from the list on their phone, or lets the wheel pick. A yield duel has no real Defender, so the wheel always picks. The host can set "Always the wheel", or switch picking off ("the duellists agree on one": no list, no wheel, no games on the phones).
 - **Under 16.** A player can tick "I'm under 16" when they join and give their age. A duellist under 16 always picks the game, even in a yield duel. Both under 16: the younger picks; the same age: the Defender.
 - **Room duels.** The host lists games to play in the room (Rock, Paper, Scissors; Thumb War; Staring Contest; Odds & Evens; Arm Wrestle; Rhyme Battle, or their own). The host presses the winner.
-- **Games on the phones.** The list also has the app's games (section 5): the ones the host ticked in Setup. To begin with that is every game but AI Art Critic, which needs a judge set up. A team game waits for a table of four. The room starts a phone game by itself, and the game decides the winner. A game that cannot decide (a tie, a failed critic, a cancel) goes back to the host, who picks.
-- **Duels in the room.** The host ticks them in Setup and can add their own, each with a line on how it is won. The line shows under the game's name when it comes up. None is ticked to begin with. Setup lists them in lots: no props needed, with things from around the house, party tested (games the makers have played, with what was used), and the host's own. Every listed game has a "How to play" card: two or three steps, what you need, and how it is won.
+- **Games on the phones.** When the host allows them in fights, the list also has the app's games (section 5): the ones the host ticked in Setup. To begin with that is every game but AI Art Critic, which needs a judge set up. A team game waits for a table of four. The room starts a phone game by itself, and the game decides the winner. A game that cannot decide (a tie, a failed critic, a cancel) goes back to the host, who picks.
+- **Duels in the room.** The host ticks them in Setup and can add their own, each with a line on how it is won. The line shows under the game's name when it comes up. The six that need no props are ticked to begin with, and under "What have you got handy?" the host ticks what is in the house (cups, socks, cards) to add the games that use it. The shared screen shows a game's steps while the two get ready. Setup lists them in lots: no props needed, with things from around the house, party tested (games the makers have played, with what was used), and the host's own. Every listed game has a "How to play" card: two or three steps, what you need, and how it is won.
 - **Ideas for more games in the room.** The games with things from around the house are of these types, each with what you need. A good one is over in about a minute, has a winner the whole room can see, and needs no referee.
   - **One-minute challenges** (a silly task against the clock): Cup Stack, Cookie Face, Candy Cane Hook, Wrap It.
   - **Toss and aim** (take turns, most hits wins): Antler Ring Toss, Sock in the Stocking, Snowball in a Cup.
@@ -121,11 +122,13 @@ Every game ends on the same card on every screen: the winners and the Party poin
 
 ### Elf Tower Wars (teams; 4 or more; needs the shared screen)
 
-- Protect your presents. Wind-up toys march from both trees automatically.
-- Choose your character on your phone. Tap the road to run there. Your character throws automatically.
-- Use Snowball for one toy, Cannon for a crowd, or Frost to slow them. The first tree left bare loses.
-- Teammates wear distinct characters. At a fork, tap the branch you want to defend. Both teams face the same automatic wave recipe.
-- Each team has ten presents (a brute steals three). The game runs until one tree has no presents left: that team loses. There is no round clock (a game still going after five minutes is called: more presents wins, and level is sudden death, where the next present taken decides). Everyone on the winning team earns 1 Party point.
+- Toys are marching on your tree to steal its ten presents. A soldier or a mouse takes one. A bear takes two! The first bare tree loses.
+- Push the pad to run and meet them. You throw by yourself.
+- Snowball hits one toy hard. Cannon hits a whole group, but softer. Frost does no damage: it slows toys, so everyone gets more throws in.
+- Stopping toys charges you up. Spend a full charge on a Big One, which hits and stuns every toy near you, or on a bear sent at the other tree.
+- Two Big Ones on the same toys: the second hits three times as hard.
+- Toys a teammate's Frost is slowing also take a little more damage. Players run on their team's footpath, which stops short of the other team's end of the road. At a fork, push toward the branch to defend. Teammates wear distinct characters, picked before the start; none is stronger. Both teams face the same waves.
+- The game runs until one tree has no presents left: that team loses. There is no round clock (a game still going after five minutes is called: more presents wins, and level is sudden death, where the next present taken decides). Everyone on the winning team earns 1 Party point.
 
 ### North Pole Snowboard Cross (just the two, or teams with 4 or more; needs the shared screen)
 
@@ -154,7 +157,8 @@ Every game ends on the same card on every screen: the winners and the Party poin
 
 ### AI Art Critic (just the two)
 
-- The two duellists draw the same prompt on their phones (90 seconds). Nobody sees the other drawing until the end.
+- The two duellists draw the same prompt. The host picks how in Setup: **on their phones** (90 seconds), or **on real paper** (2 minutes, then each photographs their page from their own phone and sends it). No phone shows the other's drawing until the end.
+- On paper, each duellist first says they have a page and a pen. If a photo never comes, the host picks the winner. With a bot in the duel it is on the phones.
 - An AI art critic scores both drawings and gives its verdict. The higher score wins.
 - If the critic cannot decide (no key, an error, a tie), the host picks the winner.
 - With a company's AI as the critic, each duellist is asked on their phone first, before the prompt and the clock, because their drawing goes to that company (their name does not). If one says no, the AI Art Critic duel is off: nobody wins or loses anything for it, and the wheel picks the duel again from the room's other games (if there are none, the host picks the winner). With the local critic, or an AI the server's operator runs on the same machine, nobody is asked: nothing leaves the computer running the game.
@@ -246,6 +250,8 @@ Set in Setup before the room is made. Setup is three steps in order (Set the sce
 | `gameLength` | How long should it run? | Automatic | Automatic (about 7.5 minutes a player, 30 to 90), about 45, 60 or 90 minutes, don't add games | What the game aims to last. On course to end well short, the room adds a bonus round between turns (section 16). The host can change it from the console during the game. |
 | `autoDraw` | Each turn | The room draws the next name | The room draws, the host presses Draw | Who draws and names the gift, and who ends the game. |
 | `giftsAhead` | We're playing on a video call | Off | Off, on (with the video-call switch) | Everyone enters their gift on their phone before the start, and each one is unwrapped on screen when a name is drawn. The switch also asks how everyone sees the shared screen: through one person's shared screen (the games played by watching it are unticked) or on a screen in every home (they stay ticked). |
+| `criticDraw` | AI Art Critic: how they draw | On paper when fights are in person, else on the phones | On real paper then a photo, or on their phones | On paper, AI Art Critic is one of the fights in the room. On the phones it does not come up while fights are in person. A room made without the setting draws on the phones. |
+| `fightGames` | Fights over a present | In person | In person, or in person and on the phones | What a fight can be. In person: the phones' games are for ties and bonus rounds. A room made without the setting allows both. |
 | `duelPick` | Who picks the duel | The defender (or a spin) | Always the wheel; off (the duellists agree) | How a duel's game is chosen. |
 | `voteWindow` | Calling the winner | Wait up to 30 s | 30 s, 60 s, don't wait | How long a duel waits for the table's calls. |
 | `maxReprisalDepth` | Reprisals | One (no chaining) | None, one, chain to 2, chain to 3 | How many Reprisals can follow each other. |
@@ -343,9 +349,11 @@ A table that bids little duels little, and its gifts are gone in half an hour. S
 
 - **The length.** Automatic unless the host says otherwise: about seven and a half minutes a player, never under 30 minutes or over 90 (8 players: an hour). Setup also offers about 45, 60 or 90 minutes, and "Don't add games".
 - **The guess.** Between turns the room works out when the game will end: the time played so far, plus the gifts still wrapped at the pace of the turns so far. If that is short of the length by at least one round, it plays one before the next name is drawn.
+- **One at least.** Once half the gifts are open, a game that has had no bonus round gets one, however long it is running (unless bonus rounds are off).
 - **When.** Only in the full game, only between turns of the main game, never before the first gift and never during the Misfit Lottery. At most one between two gifts. After a turn that had its duel the room holds off unless the game is well behind.
 - **Which game.** Any ticked game the whole table plays: Whack-an-Elf, Sketch-Off, Reindeer Ring Toss, Pass the Gremlin, and from four players the team games (the room picks the two captains). Never a two-player game or AI Art Critic. The same game does not come up twice running.
-- **What it pays.** Party points, as that game pays them. No gift moves, no chips move, and there is no Elf Bonus chip.
+- **What it pays.** Party points, as that game pays them. Reindeer Ring Toss pays 3, 2 and 1 to the top three. Pass the Gremlin is last one standing: whoever is caught is out, the rest play on with a shorter fuse, and the last three earn 3, 2 and 1 (last place earns nothing at a table of two or three). No gift moves, no chips move, and there is no Elf Bonus chip.
+- **Every screen says so.** BONUS ROUND! comes up across the shared screen and every phone, then stays as a band over the instructions: Party points only, no gift at stake.
 - **The host** can change the length at any time from the console (or switch bonus rounds off), stop a round that is on (nothing is paid), and ask for one: it starts at once between turns, or as soon as the turn in progress is over.
 - With "The host presses Draw" the room adds none by itself; the host's own "Play a bonus round now" still works.
 - Neither classic game has bonus rounds.

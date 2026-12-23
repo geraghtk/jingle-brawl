@@ -43,3 +43,6 @@ export function voteStakeNote(cfg: Config, chips: number, betsOpen = true, playe
 
 /** A gift's name in a sentence: "the Fuzzy socks", but "A hand-knitted jumper" keeps the article it came with. */
 export { theGift } from '../core/stakes';
+
+/** What a bonus round is played for (core/bonus.ts). */
+export const BONUS_FACTS = 'Party points only. No gift at stake.';

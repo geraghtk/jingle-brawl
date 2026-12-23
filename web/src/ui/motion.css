@@ -45,6 +45,7 @@
 @keyframes moPulse { 50% { filter: brightness(1.12); transform: scale(1.03); } }
 @keyframes moBob { 50% { transform: translateY(-6%); } }
 @keyframes moNudge { 0%, 62%, 100% { transform: none; filter: none; } 70% { transform: scale(1.06) rotate(-4deg); filter: brightness(1.1); } 80% { transform: scale(1.06) rotate(4deg); filter: brightness(1.1); } 90% { transform: scale(1.02) rotate(-2deg); } }
+@keyframes moSpin { to { transform: rotate(360deg); } }
 @keyframes moWiggle { 0%, 100% { transform: none; } 25% { transform: rotate(-5deg); } 75% { transform: rotate(5deg); } }
 
 /* confetti (ui/motion.tsx Confetti): paper falling over whatever it is in */

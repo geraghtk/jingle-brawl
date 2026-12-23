@@ -281,6 +281,50 @@ test.describe('Regressions (2026-10 review)', () => {
     }
   });
 
+  test('the shared screen shows the whole line under the bids, clear of the waiting pill', async ({ browser }) => {
+    const { host, roomCode, pages, cleanup, assertNoPageErrors } = await setup(browser);
+    const { tv, ctx } = await H.openTv(browser, roomCode);
+    const lineFits = async (line, what) => {
+      for (const [width, height] of [[1920, 1080], [1366, 650], [1280, 720], [1024, 768]]) {
+        await tv.setViewportSize({ width, height });
+        await expect.poll(() => line.evaluate((el) => {
+          const pill = el.parentElement.querySelector('.tvs-wait').getBoundingClientRect(), r = el.getBoundingClientRect();
+          const row = el.parentElement.getBoundingClientRect();
+          // (the letters' own box: a font hangs a little below its line, which is not a cut)
+          const words = document.createRange(); words.selectNodeContents(el);
+          return { cut: words.getBoundingClientRect().bottom > r.bottom + parseFloat(getComputedStyle(el).fontSize) * 0.25, underPill: r.bottom > pill.top, outOfRow: r.top < row.top - 1 || pill.bottom > row.bottom + 1 };
+        }), { message: `${what} at ${width}x${height}` }).toEqual({ cut: false, underPill: false, outOfRow: false });
+      }
+    };
+    try {
+      const turn = await H.drawGift(host, roomCode, 'Scented Candle');
+      const ids = await H.playersByName(roomCode);
+      const opener = H.openerNameOf(turn, ids);
+      await H.allBid(pages, opener, {});
+      await H.revealBids(host);
+      await H.waitForTurnPhase(roomCode, 'reveal');
+      const why = tv.getByTestId('tv-gambit-why');
+      await expect(why).toContainText('swap if you win.');
+      await lineFits(why, 'nobody bid');
+      // the passes above it keep their bottom edge
+      expect(await tv.locator('.tvs-rest').evaluate((row) => Math.max(...[...row.children].map((c) => c.getBoundingClientRect().bottom)) <= row.getBoundingClientRect().bottom)).toBe(true);
+
+      // two bidders with long names: the "Highest bid ... Second ..." line takes two lines too
+      const [a, b] = NAMES.filter((n) => n !== opener).map((n) => ids[n].id);
+      await H.dbPatch(roomCode, {
+        [`players/${a}/name`]: 'Bartholomew-Alexander Montgomery', [`players/${b}/name`]: 'Christopher-Sebastian Featherstone',
+        'currentTurn/bids': { [a]: { amount: 3, at: 1 }, [b]: { amount: 2, at: 2 } },
+      });
+      const second = tv.locator('.tvs-outcome-line', { hasText: 'Second:' });
+      await expect(second).toBeVisible({ timeout: 15000 });
+      await lineFits(second, 'two long names');
+      assertNoPageErrors();
+    } finally {
+      await ctx.close();
+      await cleanup();
+    }
+  });
+
   test("Grump's Gambit never offers a Misfit-pile gift (there is no owner to duel)", async ({ browser }) => {
     const { host, roomCode, pages, cleanup, assertNoPageErrors } = await setup(browser);
     try {
@@ -1335,7 +1379,7 @@ test('a defender who keeps the gift: nothing changes hands, so nothing says to h
 });
 
 // The shared screen's instructions card was capped in pixels, so on a 1920x1080 screen the rules wrapped into more
-// rows than on a small one and the card ran off the bottom of the picture (Elf Tower Wars: three long rules).
+// rows than on a small one and the card ran off the bottom of the picture (Elf Tower Wars: five long rules).
 test('the instructions card stays inside the shared screen at 1920x1080 and in a short wide window', async ({ browser }) => {
   test.setTimeout(120000);
   const r = await H.createGame(browser, { 'ready-check': 'on' });
@@ -1347,8 +1391,9 @@ test('the instructions card stays inside the shared screen at 1920x1080 and in a
     for (const { tv, viewport } of tvs) {
       const card = tv.getByTestId('arena-briefing').locator('.brief-card');
       await expect(card).toBeVisible();
-      await expect(tv.getByTestId('briefing-how').locator('li')).toHaveCount(3);
+      await expect(tv.getByTestId('briefing-how').locator('li')).toHaveCount(5);
       await tv.waitForTimeout(600);                                   // (the card's arrival has settled)
+      if (process.env.SHOT_DIR) await tv.screenshot({ path: `${process.env.SHOT_DIR}/brief-${viewport.width}.png` });
       const box = await card.boundingBox();
       expect(box.y, `${viewport.width}x${viewport.height}: top`).toBeGreaterThanOrEqual(0);
       expect(box.y + box.height, `${viewport.width}x${viewport.height}: bottom`).toBeLessThanOrEqual(viewport.height);

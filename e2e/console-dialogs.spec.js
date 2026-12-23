@@ -250,9 +250,10 @@ test.describe('Setup: the settings in groups', () => {
         readyCheck: true, practiceRound: true, pace: 'normal', duelPick: 'defender', taxThreshold: 2, baseCost: 1,
         partyPrize: 'points_chips',
       });
-      // every game on phones but AI Art Critic, no room duel (a host ticks their own), and no setting of its own for a tie
+      // every game on phones but AI Art Critic, the six room duels that need no props, fights in the room, and no setting of its own for a tie
       expect([...s.duelAppGames].sort()).toEqual(['elf_tower_wars', 'gift_conveyor', 'mecha_santa', 'north_pole_snowboard_cross', 'nutcracker_knockout', 'pass_the_gremlin', 'reindeer_ring_toss', 'sketch_off', 'whack_elf']);
-      expect(s.duelGames).toBe('');
+      expect(s.duelGames).toBe('Rock, Paper, Scissors\nThumb War\nStaring Contest\nOdds & Evens\nArm Wrestle\nRhyme Battle');
+      expect(s.fightGames).toBe('room');
       expect(s.tiebreakerMethod).toBeUndefined();
       expect(s.startingChips ?? null).toBeNull();
       expect(!!s.publicChips).toBe(false);

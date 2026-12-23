@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Game } from '../../core/types';
-import { SCREEN_LINES } from './screenPools';
-import { afterName, chipsText, duelStep, fill, orderOf, quip, screenLine, spotPattern, turnStep } from './pick';
+import { BONUS_CHEEK, SCREEN_LINES } from './screenPools';
+import { afterName, bonusCheek, chipsText, CRITIC_LINE_MS, criticLine, duelStep, fill, orderOf, quip, screenLine, spotPattern, turnStep } from './pick';
 
 const pool = Array.from({ length: 12 }, (_, i) => `line ${i}`);
 
@@ -103,5 +103,33 @@ describe('the dev switch ?quip=<index>', () => {
       g.location = { search: '' };
       expect(quip(pool, 'any', 0)).not.toBeUndefined();
     } finally { g.location = was; }
+  });
+});
+
+describe('bonusCheek: the line under BONUS ROUND', () => {
+  it('another each round until all have been up, and each fits the phone', () => {
+    const lines = BONUS_CHEEK.map((_, i) => bonusCheek({ createdAt: 7, bonus: { count: i + 1 } } as unknown as Game));
+    expect(new Set(lines).size).toBe(BONUS_CHEEK.length);
+    for (const l of BONUS_CHEEK) expect(l.length, l).toBeLessThanOrEqual(40);
+  });
+});
+
+describe('criticLine: what the critic is doing while everyone waits', () => {
+  const T0 = 1_700_000_000_000;
+  const game = { createdAt: 7, minigame: { type: 'draw_off', phase: 'judging', startedAt: T0 - 90_000, judgingStartedAt: T0 } } as unknown as Game;
+  const at = (beat: number) => criticLine(game, T0 + beat * CRITIC_LINE_MS + 10);
+  const all = SCREEN_LINES.drawOffStages.length + SCREEN_LINES.drawOffJudging.length;
+  it('reviews, then contemplates, then critiques, with another line after each', () => {
+    expect([0, 2, 4].map(at)).toEqual(['The critic is reviewing...', 'The critic is contemplating...', 'The critic is critiquing...']);
+    for (const b of [1, 3, 5]) expect(SCREEN_LINES.drawOffJudging as readonly string[]).toContain(at(b));
+  });
+  it('keeps changing however long the critic takes, and repeats nothing until every line has been up', () => {
+    const lines = Array.from({ length: all }, (_, b) => at(b));
+    expect(new Set(lines).size).toBe(all);
+    expect(at(all)).toBe(lines[0]);
+  });
+  it('a line stays up for its whole time, and a clock a little behind shows the first', () => {
+    expect(criticLine(game, T0 + CRITIC_LINE_MS - 1)).toBe(at(0));
+    expect(criticLine(game, T0 - 400)).toBe(at(0));
   });
 });

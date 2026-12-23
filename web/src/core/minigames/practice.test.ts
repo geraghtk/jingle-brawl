@@ -162,7 +162,7 @@ describe('a relaxed pace', () => {
       expect(slow.rules.units[kind].speed, kind).toBeLessThan(u.speed);
       expect({ ...slow.rules.units[kind], speed: u.speed }, kind).toEqual(u);
     }
-    expect(slow.rules.posts).toEqual(CLASH_PATHS.posts);                     // the rest of the rules as they were
+    expect(slow.rules.starts).toEqual(CLASH_PATHS.starts);                     // the rest of the rules as they were
     expect(slow.rules.weapons).toEqual(CLASH_PATHS.weapons);
   });
 

@@ -496,7 +496,7 @@
             text-overflow: ellipsis;
         }
 
-        .gift-card .naughty-meter { font-size: 10px; letter-spacing: 0.1em; flex-shrink: 0; }
+        .gift-card .naughty-meter { font-size: 11px; flex-shrink: 0; white-space: nowrap; }
 
         .f6-gift.mini {
             width: 44px;
@@ -1498,6 +1498,8 @@
 .dgs-k { font-size: 13px; font-weight: 700; color: var(--muted); }
 .dgs-game { font-size: 26px; font-weight: 700; letter-spacing: -0.02em; }
 .dgs-how { font-size: 15px; font-weight: 600; color: var(--text-muted); max-width: 46ch; text-align: center; overflow-wrap: anywhere; }
+/* (a line of its own under the name) */
+.dgs-steps { flex: none; margin: 4px 0; padding-left: 1.4em; max-width: 56ch; font-size: 14px; font-weight: 600; line-height: 1.35; text-align: left; }
 .dgs-by { font-size: 13px; color: var(--muted); }
 .duel-app-btn { background: var(--ink); color: #fff; }
 .dgs-rule { font: 600 14px var(--f6-body); color: var(--accent); }

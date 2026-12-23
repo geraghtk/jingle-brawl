@@ -1,8 +1,9 @@
 // The critic's reply parsing and the providers' calls (fetch stubbed: no network, no key spent). Each kind of API is
 // checked for what it sends (the address, the key only in its header, the drawing, nothing else) and for how it takes
 // a good reply, a refusal, a refused key, bad JSON, an oversized reply and a timeout.
+import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { anthropicCritic, compatCritic, critiquePrompt, geminiCritic, makeCritic, MAX_REPLY_BYTES, noDashes, openaiCritic, parseCritique, scrub } from './critic';
+import { localCritic, anthropicCritic, compatCritic, critiquePrompt, geminiCritic, makeCritic, MAX_REPLY_BYTES, noDashes, openaiCritic, parseCritique, scrub, SPOKEN, spoken, verdictPrompt } from './critic';
 import { PROVIDERS } from './providers';
 import type { FixedProvider } from './providers';
 
@@ -25,6 +26,46 @@ describe('the critic\'s voice', () => {
     expect(p).toContain('"a reindeer"');
     for (const label of ['DESCRIPTION:', 'SCORE:', 'CRITIQUE:']) expect(p).toContain(label);
   });
+  it('a photo of a page: every critic is told to judge the drawing alone; a drawing from a phone is not called a photo', async () => {
+    expect(critiquePrompt('x')).not.toContain('photo');
+    expect(critiquePrompt('x', true)).toContain('never mention any person');
+    for (const id of ['openai', 'anthropic', 'gemini'] as const) {
+      const f = reply({});
+      vi.stubGlobal('fetch', f);
+      await makeCritic(id, 'k', {}).judge(IMG, 'x', true).catch(() => null);
+      expect(call(f).raw, id).toContain('phone photo of a drawing on paper');
+    }
+    const f = reply({ rating: 5 });
+    vi.stubGlobal('fetch', f);
+    await localCritic('http://127.0.0.1:5050').judge(IMG, 'x', true);
+    expect(call(f).body.paper).toBe(true);
+  });
+});
+
+describe('words to be read aloud', () => {
+  it('both the critique and the verdict are asked for as speech, by the same rule, which keeps to itself', () => {
+    expect(critiquePrompt('a reindeer')).toContain(SPOKEN);
+    expect(verdictPrompt('a reindeer', 'Player A', [])).toContain(SPOKEN);
+    const example = SPOKEN.split('For example: ')[1];
+    expect(spoken(example, 400)).toBe(example);
+  });
+  it.each([
+    ['On the right, a snowman of real ambition... undone by a carrot.', 'On the right, a snowman of real ambition, undone by a carrot.'],
+    ['The reindeer wins\u2026 Barely\u2026', 'The reindeer wins. Barely.'],
+    ['**Bold** lines; _very_ bold \u{1F3A8}!!', 'Bold lines, very bold!'],
+    ['And the winner is... Player A!', 'And the winner is, Player A!'],
+    ['"A triumph"', 'A triumph.'],
+    ['The legs are a guess.\nThe antlers\nare worse', 'The legs are a guess. The antlers are worse.'],
+    ['It scored 7.5, or 1,000 to some. Really?!', 'It scored 7.5, or 1,000 to some. Really?'],
+  ])('%s', (said, read) => { expect(spoken(said, 400)).toBe(read); });
+  it('too long: it stops at the end of a sentence, never in the middle of one', () => {
+    expect(spoken(`${'A fine line. '.repeat(10)}And then it went on and on`, 100)).toMatch(/^(A fine line\. ?)+$/);
+    expect(parseCritique(`CRITIQUE: ${'Lovely hooves. '.repeat(60)}`).critique).toMatch(/hooves\.$/);
+  });
+  it('the local critic (ai_art_critic.py) is told the same', () => {
+    expect(readFileSync('ai_art_critic.py', 'utf8').replace(/\r\n/g, '\n')).toContain(`SPOKEN = """${SPOKEN}\n"""`);
+  });
+  it('nothing to say stays nothing', () => { expect(spoken(' ... ', 400)).toBe(''); });
 });
 
 describe('parseCritique', () => {

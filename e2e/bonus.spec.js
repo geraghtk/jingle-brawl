@@ -39,8 +39,12 @@ test('a quiet game gets a bonus round between turns, for Party points only; the 
     expect(g.minigame).toMatchObject({ type: 'whack_elf', minigameGoal: 'bonus', prize: 'points' });
     expect(Object.keys(g.gifts)).toHaveLength(1);                         // (no name was drawn in between)
     await expect(tv.locator('#phase-badge')).toContainText('BONUS ROUND');
-    await expect(tv.locator('.wh-who')).toContainText('No gift is at stake');
-    for (const n of NAMES) await expect(pages[n].locator('.pg-sub', { hasText: 'Bonus round' })).toBeVisible();
+    // every screen says it out loud, across the whole of it; then a band stays over the instructions
+    for (const s of [tv, ...NAMES.map((n) => pages[n])]) await expect(s.getByTestId('bonus-splash')).toContainText('No gift at stake');
+    for (const s of [tv, ...NAMES.map((n) => pages[n])]) {
+      await expect(s.getByTestId('bonus-splash')).toHaveCount(0, { timeout: 8000 });
+      await expect(s.getByTestId('bonus-band')).toContainText('Bonus round!');
+    }
 
     // the host stops it: nothing is paid, and the next name is drawn
     await host.getByTestId('bonus-cancel').click();

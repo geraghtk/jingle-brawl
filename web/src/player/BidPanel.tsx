@@ -3,7 +3,8 @@ import { GiftPhoto } from '../ui/Unwrap';
 import { useEffect, useState } from 'react';
 import { bidProgress, giftOnTable } from '../core/turn';
 import { avatarColor } from '../ui/avatar';
-import { GiftBox, NaughtyDots, naughtyOf } from '../ui/GiftBox';
+import { minCost } from '../core/settings';
+import { GiftBox, NaughtyLine } from '../ui/GiftBox';
 import { dividendNote, taxNote } from '../ui/notes';
 import { usePlayer } from './PlayerContext';
 import { buzz } from '../ui/sound';
@@ -32,7 +33,6 @@ export function BidPanel() {
 
   const gift = giftOnTable(game, t);
   const giftName = gift.name;
-  const naughty = naughtyOf(gift.naughty);
   const progress = bidProgress(game, t);
   const sitter = progress.sitter;
   const bidsIn = progress.sealed.length, eligible = progress.bidders.length;
@@ -50,10 +50,10 @@ export function BidPanel() {
         <div className="gift-lines">
           <div className="name" id="bid-gift-name">{giftName}</div>
           <div className="opener-info" id="bid-opener-info">
-            {endgame ? <strong><Icon name="bid" /> Misfit Auction!</strong> : <>Opened by <strong>{(sitter && game.players?.[sitter]?.name) || 'Player'}</strong> · Naughty {naughty}</>}
+            {endgame ? <strong><Icon name="bid" /> Misfit Auction!</strong> : <>Opened by <strong>{(sitter && game.players?.[sitter]?.name) || 'Player'}</strong></>}
           </div>
+          {!endgame && <div className="naughty-line" id="bid-naughty-chip" data-testid="bid-naughty"><NaughtyLine level={gift.naughty} cost={minCost(cfg, gift.naughty)} /></div>}
         </div>
-        <span className="f6-chip naughty-chip" id="bid-naughty-chip">{endgame ? '' : <NaughtyDots level={naughty} />}</span>
       </div>
 
       <div className="bid-slider-container">

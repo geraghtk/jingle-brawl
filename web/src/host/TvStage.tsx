@@ -3,6 +3,7 @@
 // along the bottom) around one scene per moment of the turn (host/TvScenes.tsx). The mini-games, the
 // duel, the verdict and the finale lie over it full screen as before (ui/tvstage.css sizes the duel and
 // the verdict for the room). No controls: the host runs the night from their own device.
+import { BonusSplash } from '../ui/BonusBanner';
 import { useEffect } from 'react';
 import type { ReactNode } from 'react';
 import { arenaBadge, arenaInfo, partyBadge, partyInfo, tiebreakLabel } from '../core/labels';
@@ -205,6 +206,7 @@ export function TvStage() {
         <div className="tvs-says"><div data-mascot-slot /></div>
         {!lobby && <Rail focus={focus} />}
       </div>
+      <BonusSplash game={game} where="tv" />
     </div>
   );
 }

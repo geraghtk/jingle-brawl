@@ -228,3 +228,48 @@ describe('duel game: what gets played', () => {
     expect([...apply(g0, G.startDuelApp(g0, ctx())).arena!.participants].sort()).toEqual(['p1', 'p2', 'p3']);
   });
 });
+
+describe('fights in the room (`fightGames: room`)', () => {
+  const room = (s: Settings = {}, extra = {}) => duel({ fightGames: 'room', duelGames: 'Thumb War\nArm Wrestle\nDance-Off', duelAppGames: ['whack_elf', 'draw_off'], ...s }, extra);
+  const names = (g: Game) => G.duelOptions(g).map((o) => o.name);
+  it('only room duels are on the list; a game made without the setting keeps every ticked game', () => {
+    expect(names(room())).toEqual(['Thumb War', 'Arm Wrestle', 'Dance-Off']);
+    expect(names(room({ fightGames: undefined }))).toHaveLength(5);
+  });
+  it("with no room duel ticked, or a bot in the fight, it is one of the phones' games", () => {
+    expect(names(room({ duelGames: '' }))).toEqual(['Whack-an-Elf', 'AI Art Critic']);
+    const g = room();
+    g.players!.p2.isBot = true;
+    expect(G.duelOptions(g).every((o) => o.kind === 'app')).toBe(true);
+  });
+  it('AI Art Critic drawn on paper is one of the fights in the room, in its turn; with a bot, or only on the phones, it is not', () => {
+    let g = room({ criticDraw: 'paper' });
+    expect(names(g)).toEqual(['Thumb War', 'Arm Wrestle', 'Dance-Off', 'AI Art Critic']);
+    expect(names(room({ criticDraw: 'paper', duelAppGames: ['whack_elf'] }))).toEqual(['Thumb War', 'Arm Wrestle', 'Dance-Off']);   // not ticked
+    expect(names(room({ criticDraw: 'paper', duelGames: '' }))).toEqual(['AI Art Critic']);
+    const tie = room({ criticDraw: 'paper' }, { isTiebreak: true });
+    expect(names(tie)).not.toContain('AI Art Critic');
+    g = apply(g, G.chooseDuelGame(g, 'p1', 3));
+    expect(g.currentTurn!.duelGame).toMatchObject({ kind: 'app', app: 'draw_off' });
+    g = { ...g, currentTurn: { phase: 'duel', challengerId: 'p2', defenderId: 'p1', giftId: 'gA', pot: 2 } };
+    expect(names(g)).toEqual(['Thumb War', 'Arm Wrestle', 'Dance-Off']);                       // it has had its turn
+  });
+  it('a classic game has no ties or bonus rounds for the phones, so it keeps them in its duels', () => {
+    expect(names(room({ style: 'classic_duels' }))).toContain('Whack-an-Elf');
+  });
+  it('a game fought is off the list until every one has had its turn, picked or spun', () => {
+    let g = room();
+    const again = () => { g = { ...g, currentTurn: { phase: 'duel', challengerId: 'p2', defenderId: 'p1', giftId: 'gA', pot: 2 } }; };
+    g = apply(g, G.chooseDuelGame(g, 'p1', 1));
+    again();
+    expect(names(g)).toEqual(['Thumb War', 'Dance-Off']);
+    g = apply(g, G.spinDuelGame(g, ctx(), 'p1'));
+    const spun = g.currentTurn!.duelGame!.name;
+    again();
+    expect(names(g)).toHaveLength(1);
+    expect(names(g)).not.toContain(spun);
+    g = apply(g, G.chooseDuelGame(g, 'p1', 0));
+    again();
+    expect(names(g)).toEqual(['Thumb War', 'Arm Wrestle', 'Dance-Off']);
+  });
+});

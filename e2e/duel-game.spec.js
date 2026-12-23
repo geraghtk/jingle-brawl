@@ -322,7 +322,7 @@ test('Setup, the games on phones: every one but AI Art Critic is ticked to begin
     const ALL = ['whack_elf', 'sketch_off', 'pass_the_gremlin', 'reindeer_ring_toss', 'gift_conveyor', 'mecha_santa', 'elf_tower_wars', 'north_pole_snowboard_cross', 'nutcracker_knockout'];
     for (const id of ALL) await expect(box(id), id).toBeChecked();
     await expect(box('draw_off')).not.toBeChecked();                          // needs a judge set up: never automatic
-    await expect(host.getByTestId('setup-summary-games')).toContainText('0 in the room · 9 on your phones');
+    await expect(host.getByTestId('setup-summary-games')).toContainText('6 in the room · 9 on your phones');
     // grouped by who plays, so a first-time host can tell them apart
     await expect(host.locator('[data-kind="everyone"] input[type=checkbox]')).toHaveCount(4);
     await expect(host.locator('[data-kind="teams"] input[type=checkbox]')).toHaveCount(4);
@@ -358,9 +358,10 @@ test('Setup, the duels in the room: ticked from a list, and your own added, chan
     await SF.walkSetup(host); await SF.showTab(host, 'games');   // (through Setup's three steps, then back to the games)
     await host.getByTestId('setup-group-games').click();
     const tick = (name) => host.locator(`[data-room-game="${name}"]`);
-    // none is ticked to begin with: a host picks their own. Each lot shows five, and "More" adds the rest to the list
-    for (const name of ['Rock, Paper, Scissors', 'Thumb War', 'Staring Contest', 'Odds & Evens', 'Arm Wrestle']) await expect(tick(name), name).not.toBeChecked();
+    // the ones with no props are ticked to begin with. Each lot shows five, and "More" adds the rest to the list
+    for (const name of ['Rock, Paper, Scissors', 'Thumb War', 'Staring Contest', 'Odds & Evens', 'Arm Wrestle']) { await expect(tick(name), name).toBeChecked(); await tick(name).uncheck(); }
     await expect(tick('Dance-Off')).toHaveCount(0);
+    await tick('Rhyme Battle').click();   // (the sixth: off the short list once it is not ticked)
     await host.getByTestId('room-more').click();
     await expect(host.getByTestId('room-more')).toHaveText('Less');
     for (const name of ['Rhyme Battle', 'Tongue Twister', 'Dance-Off', 'Trivia Showdown']) await expect(tick(name), name).not.toBeChecked();

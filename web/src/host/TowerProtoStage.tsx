@@ -1,6 +1,7 @@
 // Defenders and remaining presents for both teams above the shared village.
+import { fillInId, isBot } from '../core/bots';
 import { nameOf } from '../core/names';
-import { defenderArt } from '../core/minigames/engines/paths';
+import { charged, chargeOf, defenderArt } from '../core/minigames/engines/paths';
 import { protoClock, protoView, TEAM_NAMES } from '../core/minigames/towerproto/view';
 import type { ProtoTeamView } from '../core/minigames/towerproto/view';
 import { useFrameNow } from '../net/hooks';
@@ -34,10 +35,8 @@ export function TowerProtoStage() {
       if (e.kind === 'wave') hear('towers.wave');
       else if (e.kind === 'leak') hear('towers.leak', pitch);   // a present is stolen
       else if (e.kind === 'died') hear('towers.died', pitch);
-      else if (e.kind === 'big') hear('towers.big', pitch);
-      else if (e.kind === 'level') hear('towers.level', pitch);
+      else if (e.kind === 'big') hear('towers.big', e.pair ? pitch * 0.7 : pitch);   // (two together land deeper)
       else if (e.kind === 'sent') hear('towers.sent', pitch);
-      else if (e.kind === 'hop') hear('towers.hop', pitch);
     },
   });
   useStageSound(v.stage as string, tv, (_was, stage) => { if (stage === 'done') hear('game.win'); else if (stage === 'sudden') hear('game.overtime'); });
@@ -55,11 +54,11 @@ export function TowerProtoStage() {
         </div>
         <div className="ah-crew tp-crew">
           {t.members.map((id) => {
-            const kind = f.shooters.find((s) => s.id === id)?.character || 'elf';
+            const elf = f.shooters.find((s) => s.id === id), kind = elf?.character || 'elf', full = !over && !!elf && charged(elf, p);
             return (
               <span key={id} className={`ah-job tp-job${s.active.includes(id) ? '' : ' away'}`} data-testid={`tp-member-${id}`}>
-                <span className="ah-who on" title={name(id)}><img className="tp-portrait" src={defenderArt(kind)} alt={kind} /></span>
-                <i>{name(id)}</i>
+                <span className={`ah-who on${full ? ' tp-full' : ''}`} title={name(id)}><img className="tp-portrait" src={defenderArt(kind, i)} alt={kind} /></span>
+                <i>{name(id)}<span className="tp-charge" aria-hidden><span style={{ width: `${(elf ? chargeOf(elf, p) : 0) * 100}%` }} /></span></i>
               </span>
             );
           })}
@@ -78,7 +77,7 @@ export function TowerProtoStage() {
         {v.teams[1] && panel(v.teams[1], 1)}
       </ArenaHud>
       <div className="tp-fieldwrap">
-        <VillageField f={f} p={p} now={now} fnow={fnow} over={over} name={name} />
+        <VillageField f={f} p={p} now={now} fnow={fnow} over={over} name={name} bot={(id) => isBot(game, id) || id === fillInId(game)} startedAt={v.startedAt} />
       </div>
     </div>
   );

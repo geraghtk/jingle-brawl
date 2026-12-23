@@ -42,6 +42,24 @@ class CritiqueScoreParsing(unittest.TestCase):
         self.assertEqual(self.post_critique("I cannot rate this masterpiece.")["rating"], 50)
 
 
+class PhotoOfPaper(unittest.TestCase):
+    def prompts(self, **extra):
+        client = fake_ollama("A penguin.", "SCORE: 42 | CRITIQUE: Bold.")
+        with mock.patch.object(critic, "get_ollama_client", return_value=client), \
+             mock.patch.dict(os.environ, {"OPENAI_API_KEY": ""}):
+            critic.app.test_client().post("/critique", json={"image": "aGk=", "secretWord": "Penguin", **extra})
+        return [c.kwargs["messages"][0]["content"] for c in client.chat.call_args_list]
+
+    def test_a_photo_is_judged_as_a_photo_and_a_phone_drawing_as_before(self):
+        look, rate = self.prompts(paper=True)
+        self.assertIn("phone photo of a drawing on paper", look)
+        self.assertIn("by hand on paper", rate)
+        self.assertNotIn("device", look + rate)
+        look, rate = self.prompts()
+        self.assertNotIn("photo", look + rate)
+        self.assertIn("on a device", rate)
+
+
 class WinnerParsing(unittest.TestCase):
     SCORES = {"p1": {"name": "Alice", "rating": 40}, "p2": {"name": "Bob", "rating": 90}}
 
@@ -86,9 +104,10 @@ class NoEmDashes(unittest.TestCase):
             data = critic.app.test_client().post("/critique", json={"image": "aGk=", "secretWord": "Penguin"}).get_json()
         self.assertEqual(data["critique"], "Charming, truly.")
         self.assertEqual(data["description"], "A penguin, wobbly.")
-        for prompt in (c.kwargs["messages"][0]["content"] for c in client.chat.call_args_list):
-            self.assertIn("Do not use em dashes", prompt)
-            self.assertNotIn(EM, prompt)
+        describe, rate = (c.kwargs["messages"][0]["content"] for c in client.chat.call_args_list)
+        self.assertIn("Do not use em dashes", describe)
+        self.assertIn(critic.SPOKEN, rate)   # (what is read aloud is asked for as speech, which has no dashes at all)
+        self.assertNotIn(EM, describe + rate)
 
         client = fake_ollama(f"What a night {EM} of art.\nWINNER: Alice")
         with mock.patch.object(critic, "get_ollama_client", return_value=client), \
@@ -96,7 +115,7 @@ class NoEmDashes(unittest.TestCase):
             data = critic.app.test_client().post("/witty-verdict", json={"prompt": "Cat", "scores": WinnerParsing.SCORES}).get_json()
         self.assertEqual(data["wittyVerdict"], "What a night, of art.")
         prompt = client.chat.call_args.kwargs["messages"][0]["content"]
-        self.assertIn("Do not use em dashes", prompt)
+        self.assertIn(critic.SPOKEN, prompt)
         self.assertNotIn(EM, prompt)
 
 

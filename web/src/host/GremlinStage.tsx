@@ -7,7 +7,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { avatarOf } from '../core/avatars';
 import { nameOf } from '../core/names';
-import { outPoints } from '../core/minigames/gremlin/view';
+import { lastPoints, lastStake, outPoints } from '../core/minigames/gremlin/view';
 import type { GremlinView } from '../core/minigames/gremlin/view';
 import { GremlinFace } from '../ui/gremlin';
 import { passPath, seats, seatSize } from '../ui/gremlinSeats';
@@ -38,11 +38,16 @@ export function GremlinStage() {
       setJumped(true);
       setWrong(0);
       if (tv) hear('gremlin.pass');
-      const t = setTimeout(() => setJumped(false), 600);
-      return () => clearTimeout(t);
+      return;
     }
     if (tv && prev.stage !== v.stage && (v.stage === 'doomed' || v.stage === 'out_intro' || v.stage === 'sudden_death_intro')) hear('gremlin.doom');
   }, [v?.holder, v?.stage, v?.misses]); // eslint-disable-line react-hooks/exhaustive-deps
+  // (its own timer: cleared by the next change of the game, the hop used to stay lit until the pass after)
+  useEffect(() => {
+    if (!jumped) return;
+    const t = setTimeout(() => setJumped(false), 600);
+    return () => clearTimeout(t);
+  }, [jumped, v?.holder]);
   useEffect(() => {
     if (!wrong) return;
     const t = setTimeout(() => setWrong(0), 1400);
@@ -67,11 +72,13 @@ export function GremlinStage() {
   const out = v.out || [];
   const party = av.mode === 'party_with_duelists' && duelists.length === 2;
   const pays = party && !game.currentTurn?.lab;
+  const ladder = v.ladder || [];
+  const inNow = table.length - out.length;
   const survive = v.survive ?? 0;
   const lasted = table.filter((id) => !duelists.includes(id) && !out.includes(id));
   const toGo = Math.max(0, (v.maxOut ?? 0) - out.length);
   // a duelist caught settles the duel (in a practice game too: say so, or it looks as if it just stopped)
-  const winner = over && v.doomed && duelists.includes(v.doomed) ? duelists.find((d) => d !== v.doomed) : null;
+  const winner = over && v.last ? v.winner ?? null : over && v.doomed && duelists.includes(v.doomed) ? duelists.find((d) => d !== v.doomed) : null;
   const perch = spotOf(victim ?? v.holder) ?? { x: 50, y: 50 };
   const held = v.held || {};
   const heldFor = v.holdSince != null ? Math.max(0, Math.floor((now - v.holdSince) / 1000)) : null;
@@ -95,7 +102,7 @@ export function GremlinStage() {
         const gone = out.indexOf(id);
         const away = !v.pool.includes(id) || gone >= 0;
         const cls = ['gt-seat', id === v.holder && !over && !caught ? 'has' : '', id === victim ? 'boom' : '', away && id !== victim ? 'out' : ''].filter(Boolean).join(' ');
-        const pts = pays && gone >= 0 ? outPoints(gone, survive) : 0;
+        const pts = v.last && gone >= 0 && !game.currentTurn?.lab ? lastPoints(table.length - 1 - gone, table.length, ladder) : pays && gone >= 0 ? outPoints(gone, survive) : 0;
         return (
           <div key={id} className={cls} style={{ left: `${spots[i].x}%`, top: `${spots[i].y}%` }} data-testid={`gremlin-seat-${id}`}>
             <span className="gt-pic" style={{ background: a.color }}>
@@ -121,6 +128,7 @@ export function GremlinStage() {
 
       <div className="gt-mid">
         {sudden ? <span className="grem-banner">Sudden death: just the duellists</span>
+          : v.last && !over ? <span className="grem-banner" data-testid="gremlin-tv-round">Last one standing · {inNow} left{(v.roundNo ?? 1) > 1 ? ' · shorter fuse' : ''}</span>
           : party && (v.roundNo ?? 1) > 1 && !over ? <span className="grem-banner" data-testid="gremlin-tv-round">Round {v.roundNo} · shorter fuse</span> : null}
         {av.lifecycle === 'paused' && <span className="grem-banner">Paused</span>}
         {over ? <div className="grem-holder" role="status">It went berserk on {name(v.doomed)}!</div>
@@ -133,7 +141,7 @@ export function GremlinStage() {
             : v.stage === 'out_intro' ? "They're out. Everyone else plays on!"
             : v.stage === 'sudden_death_intro' ? "They're out. Now it's just the duellists."
             : over ? <>
-              {winner && <b data-testid="gremlin-tv-verdict">{av?.practice ? 'Only practice: nobody loses a thing' : `${name(winner)} wins the duel!`}</b>}
+              {winner && <b data-testid="gremlin-tv-verdict">{av?.practice ? 'Only practice: nobody loses a thing' : v.last ? `${name(winner)} is the last one standing!` : `${name(winner)} wins the duel!`}</b>}
               {pays && lasted.length > 0 && survive > 0 && <span className="gt-lasted" data-testid="gremlin-tv-lasted">Never caught: {lasted.map(name).join(', ')} · +{survive} Party point{survive === 1 ? '' : 's'} each</span>}
             </>
             : ''}
@@ -144,7 +152,7 @@ export function GremlinStage() {
             <span className="gt-mood-word" data-testid="gremlin-tv-mood">{MOOD[v.danger] || ''}</span>
           </div>
         )}
-        {!over && <p className="gt-rule" data-testid="gremlin-tv-rule">{!party ? "Don't be holding it when it goes berserk."
+        {!over && <p className="gt-rule" data-testid="gremlin-tv-rule">{v.last ? `Caught? You are out. ${lastStake(table.length)}` : !party ? "Don't be holding it when it goes berserk."
           : sudden ? 'Whoever holds it when it goes berserk loses the duel.'
           : toGo === 1 && out.length ? 'One more caught, then the duellists finish it alone.'
           : 'Caught? You are out. A duellist caught loses the duel.'}</p>}

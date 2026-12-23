@@ -132,15 +132,34 @@ export function betsOpen(game: Game, voter?: PlayerId): boolean {
   return Object.keys(game.players || {}).filter((id) => !roster.includes(id)).length >= BETS.minSpectators;
 }
 
+/** AI Art Critic drawn on paper is a fight in the room like any other (settings.criticDraw): the phones only take the photos. */
+const onPaper = (game: Game, app?: DuelApp) => app === 'draw_off' && config(game.settings).criticDraw === 'paper';
+
+/** The room duels still to have their turn: with fights in the room they come round in lots, none a second time until
+ *  each has been fought once. (With the phones' games mixed in, the list is the host's whole list, as ever.) */
+function roomTurns(game: Game, names: string[]): string[] {
+  if (config(game.settings).fightGames !== 'room') return names;
+  const fought = (n: string) => Object.values(game.roomPlayed || {}).filter((x) => x === n).length;
+  const least = Math.min(...names.map(fought));
+  return names.filter((n) => fought(n) === least);
+}
+/** Note a room duel as fought. */
+const noteRoom = (tx: Tx, game: Game, choice: DuelGameOption): Tx =>
+  ((choice.kind === 'table' || onPaper(game, choice.app)) && config(game.settings).fightGames === 'room' ? tx.set('roomPlayed', [...Object.values(game.roomPlayed || {}), choice.name].slice(-120)) : tx);
+
 /** Everything the duel could be: the host's list + the in-app games (ticked, or the table's default). */
 export function duelOptions(game: Game): DuelGameOption[] {
   const cfg = config(game.settings);
   // a bot cannot arm-wrestle: with one in the duel only the app's games are on the list, and if there are none (a
   // tie-break duel, or the host has them all off) the room tosses a coin (`botDuel`, core/hostauto.ts)
   const bot = botDuel(game);
-  const table = bot ? [] : cfg.duelGames.map((name) => ({ name, kind: 'table' as const }));
+  const paper = !bot && !game.currentTurn?.isTiebreak && cfg.fightGames === 'room' && onPaper(game, 'draw_off') && duelApps(game).includes('draw_off') ? duelAppInfo('draw_off')!.label : null;
+  const turns = bot ? [] : roomTurns(game, paper ? [...cfg.duelGames, paper] : cfg.duelGames);
+  const table = turns.filter((n) => n !== paper).map((name) => ({ name, kind: 'table' as const }));
   // not for a tiebreak duel: its winner goes on to the real duel rather than being settled like one
+  // fights in the room: the phones' games are for ties and bonus rounds, unless there is no room duel to fight
   const apps = game.currentTurn?.isTiebreak ? []
+    : cfg.fightGames === 'room' && turns.length ? (paper && turns.includes(paper) ? [{ name: paper, kind: 'app' as const, app: 'draw_off' as DuelApp }] : [])
     : duelApps(game).filter((a) => duelAppInfo(a)).map((app) => ({ name: duelAppInfo(app)!.label, kind: 'app' as const, app }));
   const all = bot && !apps.length ? [{ name: COIN_TOSS, kind: 'table' as const }] : [...table, ...apps];
   // a tie was just settled by one of these: the duel is another, when there is another
@@ -188,7 +207,7 @@ export function chooseDuelGame(game: Game, pid: PlayerId, index: number, now?: n
   const option = duelOptions(game)[index];
   if (!option) return refuse('Pick one of the duels');
   const choice: DuelGameChoice = { ...option, via: 'picker' };
-  const tx = withRoster(new Tx(game).claim('currentTurn/duelGame', choice), game, choice);
+  const tx = noteRoom(withRoster(new Tx(game).claim('currentTurn/duelGame', choice), game, choice), game, choice);
   if (now != null) tx.set('currentTurn/duelGameAt', now);   // (an in-app game it picked starts a moment later: hostauto.ts)
   return tx.event(`🎯 ${name(game, pid)} picks ${option.name}`, 'duel').plan();
 }
@@ -202,7 +221,7 @@ export function spinDuelGame(game: Game, ctx: { now: number; rng: Rng }, by?: Pl
   const index = Math.floor(ctx.rng() * options.length);
   const choice: DuelGameChoice = { ...options[index], via: 'wheel' };
   const wheel: WheelSpin = { options, index, spunAt: ctx.now };
-  return withRoster(new Tx(game).claim('currentTurn/duelGame', choice), game, choice).set('currentTurn/wheel', wheel)
+  return noteRoom(withRoster(new Tx(game).claim('currentTurn/duelGame', choice), game, choice), game, choice).set('currentTurn/wheel', wheel)
     .event(`🎡 The wheel spins… ${options[index].name}!`, 'duel').plan();
 }
 
@@ -234,9 +253,9 @@ export function startDuelApp(game: Game, ctx: { now: number; rng: Rng }): Plan {
 
 /** Start a runtime game for two sides (`pair`: a duel's duelists, or the two people of a tied bid) and whoever
  *  else plays: in teams they captain, everyone for themselves (3+ at the table), or just the two. Without a pair
- *  (a tie of three or more) everyone is scored: a free-for-all. The instructions and the practice round as set. */
-export function startRuntimeGame(tx: Tx, game: Game, def: GameDefinition, pair: [PlayerId, PlayerId] | null, players: PlayerId[], ctx: { now: number; rng: Rng }): { error?: string } {
-  const arenaConfig = def.id === 'pass_the_gremlin' ? { challenges: gremlinKinds(config(game.settings).gremlinChallenges) } : undefined;
+ *  (a tie of three or more) everyone is scored: a free-for-all (`extra`: more of the game's config, for a bonus round). The instructions and the practice round as set. */
+export function startRuntimeGame(tx: Tx, game: Game, def: GameDefinition, pair: [PlayerId, PlayerId] | null, players: PlayerId[], ctx: { now: number; rng: Rng }, extra?: Record<string, unknown>): { error?: string } {
+  const arenaConfig = def.id === 'pass_the_gremlin' ? { challenges: gremlinKinds(config(game.settings).gremlinChallenges), ...extra } : extra;
   const briefing = config(game.settings).readyCheck;   // the instructions first, and everyone says when they are ready
   // the first time this game comes up tonight: a short go with nothing at stake, then for real
   const practice = config(game.settings).practiceRound && !game.triedGames?.[def.id] && !OWN_PRACTICE.has(def.id);

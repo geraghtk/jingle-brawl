@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from 'react';
 import { nameOf } from '../core/names';
 import { SYMBOLS, markerAt } from '../core/minigames/gremlin/challenges';
 import type { TimingParams } from '../core/minigames/gremlin/challenges';
-import { outPoints } from '../core/minigames/gremlin/view';
+import { lastPoints, lastStake, outPoints } from '../core/minigames/gremlin/view';
 import type { GremlinView } from '../core/minigames/gremlin/view';
 import { useServerNow, useServerOffset } from '../net/hooks';
 import { GremlinFace } from '../ui/gremlin';
@@ -58,10 +58,12 @@ export function GremlinCard() {
   const pays = watching && !game.currentTurn?.lab;
   const survive = v.survive ?? 0;
   const points = (n: number) => `${n} Party point${n === 1 ? '' : 's'}`;
-  const winner = v.doomed && duelists.includes(v.doomed) ? duelists.find((d) => d !== v.doomed) : null;
+  const winner = v.last ? v.winner ?? null : v.doomed && duelists.includes(v.doomed) ? duelists.find((d) => d !== v.doomed) : null;
   const myOut = out.indexOf(me);
-  const mineSoFar = myOut >= 0 ? outPoints(myOut, survive) : 0;
-  const outLine = !pays ? "You're out. Watch the shared screen!" : mineSoFar ? `You're out, with ${points(mineSoFar)} for lasting. Watch the shared screen!` : "You're out: no points this time. Watch the shared screen!";
+  const n = av.participants?.length || v.pool.length;
+  const lab = !!game.currentTurn?.lab;
+  const mineSoFar = myOut < 0 ? 0 : v.last ? (lab ? 0 : lastPoints(n - 1 - myOut, n, v.ladder || [])) : outPoints(myOut, survive);
+  const outLine = !pays && !(v.last && !lab) ? "You're out. Watch the shared screen!" : mineSoFar ? `You're out, with ${points(mineSoFar)} for lasting. Watch the shared screen!` : "You're out: no points this time. Watch the shared screen!";
   const cls = `ap grem grem-phone${mine ? ' mine' : ''} danger-${v.danger}`;
   const muteBtn = (
     <button type="button" className="grem-mute" aria-pressed={quiet} aria-label={quiet ? 'Sound off' : 'Sound on'} data-testid="gremlin-mute"
@@ -82,7 +84,8 @@ export function GremlinCard() {
         <div className="grem-body">
         <div className="grem-face grem-boom" aria-hidden>💥</div>
         <div className="grem-title">{v.doomed === me ? 'The Gremlin went berserk on you!' : `It went berserk on ${name(v.doomed)}!`}</div>
-        {winner && <p className={`grem-sub game-over ${winner === me ? 'win' : 'lose'}`} data-testid="gremlin-verdict">{av.practice ? 'Only practice: it does not count.' : winner === me ? 'You win the duel!' : `${name(winner)} wins the duel.`}</p>}
+        {winner && <p className={`grem-sub game-over ${winner === me ? 'win' : 'lose'}`} data-testid="gremlin-verdict">{av.practice ? 'Only practice: it does not count.' : v.last ? (winner === me ? 'You are the last one standing!' : `${name(winner)} is the last one standing.`) : winner === me ? 'You win the duel!' : `${name(winner)} wins the duel.`}</p>}
+        {v.last && !lab && (winner === me || mineSoFar > 0) && <p className="grem-sub grem-ok" data-testid="gremlin-earned">{points(winner === me ? v.ladder?.[0] ?? 0 : mineSoFar)} for you.</p>}
         {pays && myOut < 0 && survive > 0 && <p className="grem-sub grem-ok" data-testid="gremlin-earned">Never caught: {points(survive)} for you!</p>}
         {pays && myOut >= 0 && mineSoFar > 0 && <p className="grem-sub" data-testid="gremlin-earned">You lasted a while: {points(mineSoFar)}.</p>}
         </div>
@@ -117,7 +120,7 @@ export function GremlinCard() {
   const cooling = !!v.cooldownUntil && now < v.cooldownUntil;
   return (
     <div className={cls} data-testid="gremlin-card">
-      {v.round === 'sudden_death' ? bar('Sudden death', true) : party && (v.roundNo ?? 1) > 1 ? bar(`Round ${v.roundNo} · shorter fuse`, true) : bar('Pass the Gremlin')}
+      {v.round === 'sudden_death' ? bar('Sudden death', true) : v.last ? bar(`${n - out.length} left`, (v.roundNo ?? 1) > 1) : party && (v.roundNo ?? 1) > 1 ? bar(`Round ${v.roundNo} · shorter fuse`, true) : bar('Pass the Gremlin')}
       <div className="grem-body">
       <div className="grem-face" aria-hidden><GremlinFace danger={v.danger} /></div>
       <div className="grem-title" data-testid="gremlin-holder" aria-live="assertive">{mine ? 'You have the Gremlin!' : `${name(v.holder)} has the Gremlin`}</div>
@@ -146,6 +149,7 @@ export function GremlinCard() {
         : myOut >= 0 ? outLine
         : pays && survive ? `You were never caught: ${points(survive)}! Now it's just the duellists.`
         : "Just the duellists now. Watch the shared screen!"}</p>}
+      {v.last && !lab && inPool && <p className="grem-sub grem-stake" data-testid="gremlin-stake">Caught and you're out. {lastStake(n)}</p>}
       {pays && inPool && survive > 0 && <p className="grem-sub grem-stake" data-testid="gremlin-stake">Caught and you're out. Last to the end for {points(survive)}.</p>}
       {!!v.trail.length && <div className="grem-trail">{v.trail.slice(-5).map((p, i) => <span key={i}>{name(p.from)} → {name(p.to)}{p.random ? ' 🎲' : ''}</span>)}</div>}
       </div>

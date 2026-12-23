@@ -225,7 +225,7 @@ describe('which duels are announced by the game (and so get no verdict after)', 
       const g0 = room({ pot: 3, bids: { p2: { amount: 3 } }, duelGame: { name: 'AI Art Critic', kind: 'app', app: 'draw_off', via: 'picker' } }, { duelAppGames: ['draw_off'], aiCriticBackend: 'local' });   // (the local critic: nobody is asked first, drawoff.test.ts)
       let g = apply(g0, startDuelApp(g0, ctx()));
       g = apply(g, DO.startDrawing(g, NOW));
-      return apply(g, DO.startJudging(g));
+      return apply(g, DO.startJudging(g, NOW));
     };
     let g = start();
     g = apply(g, DO.judged(g, { scores: { p2: { rating: 81 }, p1: { rating: 64 } }, verdict: 'P2 by a nose.' }, NOW));

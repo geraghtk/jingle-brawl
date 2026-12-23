@@ -3,6 +3,7 @@ import { reprisalTargets } from '../core/rules';
 import { minCost } from '../core/settings';
 import { MISFIT } from '../core/types';
 import { usePlayer } from './PlayerContext';
+import { naughtyWord } from '../ui/GiftBox';
 import { Glyphs, Icon } from '../ui/icons';
 
 export function ReprisalCard() {
@@ -60,7 +61,7 @@ export function ReprisalCard() {
                   onClick={afford ? () => send({ type: 'reprisal', giftId: id }) : undefined}>
                   <div className="option-header">
                     <div className="option-title">{gift.name}</div>
-                    {gift.naughtyLevel > 0 && <span className="naughty-badge"><Icon name="naughty" /> {gift.naughtyLevel}</span>}
+                    <span className={`naughty-badge${gift.naughtyLevel > 0 ? '' : ' none'}`}>{naughtyWord(gift.naughtyLevel)}</span>
                   </div>
                   <div className="option-desc"><Glyphs>{misfit ? '🎯 Auto-claim (no duel!)' : `⚔️ Duel ${game.players?.[gift.ownerId]?.name || 'Unknown'}`}</Glyphs></div>
                   <div className={`option-cost ${afford ? '' : 'cant-afford'}`}>

@@ -3,7 +3,8 @@ import { frozen, keepsScore, usesChips } from '../core/classic';
 import { useEffect } from 'react';
 import type { ComponentType } from 'react';
 import { Avatar, avatarColor } from '../ui/avatar';
-import { GiftBox, NaughtyDots } from '../ui/GiftBox';
+import { minCost } from '../core/settings';
+import { GiftBox, NaughtyLine } from '../ui/GiftBox';
 import { FitName } from '../ui/FittedName';
 import { observe as mascotsObserve } from '../ui/mascots';
 import { Recap } from '../ui/Recap';
@@ -16,6 +17,7 @@ import { RingTossCard } from './RingTossCard';
 import { ConveyorCard } from './ConveyorCard';
 import { RobotCard } from './RobotCard';
 import { MechaCard } from './MechaCard';
+import { DefenderPick } from './DefenderPick';
 import { TowerProtoCard } from './TowerProtoCard';
 import { PartyCard } from './PartyCard';
 import { usePlayer } from './PlayerContext';
@@ -29,6 +31,7 @@ import { ArenaWatch } from '../ui/ArenaWatch';
 import { useServerNow } from '../net/hooks';
 import { Briefing, GoFlash, OWN_OPENING, PracticeRibbon, useGo } from '../ui/Briefing';
 import { Ceremony } from '../ui/Ceremony';
+import { BonusSplash } from '../ui/BonusBanner';
 import { useWakeLock } from '../ui/wakeLock';
 import { usePartySound, useTapSound } from '../ui/usePartySound';
 import { buzz } from '../ui/sound';
@@ -88,12 +91,12 @@ function ArenaBriefing() {
   const av = game.arenaView!;
   const def = getDef(av.gameId);
   if (!def) return null;
-  // (a game's own choice before the start: the rider's look in North Pole Snowboard Cross)
+  // (a game's own choice before the start: the rider's look in North Pole Snowboard Cross, the defender in Elf Tower Wars)
   // (in the knockout every entrant rides, in their team's colour; in the duel the two duelists)
   const riding = av.gameId === 'north_pole_snowboard_cross';
   const myTeam = riding && av.mode === 'captain_teams' ? snowcrossView(av.view).event?.teamOf[me] : undefined;
   const seatAt = !riding ? -1 : av.mode === 'captain_teams' ? (myTeam === 'A' ? 0 : myTeam === 'B' ? 1 : -1) : (av.duelists || av.participants).indexOf(me);
-  const extra = seatAt >= 0 ? <Wardrobe team={SIDE_COLORS[seatAt === 1 ? 1 : 0]} onLook={(look) => { void send({ type: 'arena', action: { kind: 'look', look } }, { quiet: true }); }} /> : undefined;
+  const extra = seatAt >= 0 ? <Wardrobe team={SIDE_COLORS[seatAt === 1 ? 1 : 0]} onLook={(look) => { void send({ type: 'arena', action: { kind: 'look', look } }, { quiet: true }); }} /> : av.gameId === 'elf_tower_wars' && av.participants.includes(me) ? <DefenderPick /> : undefined;
   return <Briefing game={game} av={av} label={def.label} emoji={def.emoji} rules={def.rules} now={now} me={me} where="phone" extra={extra} onReady={() => { buzz(20); void send({ type: 'arena_ready' }, { quiet: true }); }} onFill={(bot) => { buzz(20); void send({ type: 'arena_fill', bot }); }} />;
 }
 
@@ -144,6 +147,7 @@ export function GameScreen({ onLeave }: { onLeave: () => void }) {
       {/* the mascots' own place (ui/mascots.ts): in the page's flow, so a bubble never lies over a button */}
       <div data-mascot-slot="phone" />
       <PartySound />
+      <BonusSplash game={game} where="phone" />
       <HandoverCard />
       {showStatus && <StatusCard />}
       {iBid && <BidPanel key={`${t!.phase}|${t!.giftId || t!.misfitId}`} />}
@@ -166,11 +170,11 @@ export function GameScreen({ onLeave }: { onLeave: () => void }) {
             <div className="table-row" id="your-gift-card">
               <span className="table-row-k">Your gift</span>
               <GiftBox tag="span" mini hidden color={avatarColor(gift.name)} />
-              <span className="table-row-v" id="your-gift-name">{gift.name}</span>
-              {usesChips(game) ? <span className="naughty-dots" title={`Naughty ${gift.naughtyLevel ?? 0}`}>
-                <span className="sr-only">Naughty </span><span id="your-gift-naughty" className="sr-only">{gift.naughtyLevel ?? 0}</span>
-                <span aria-hidden><NaughtyDots level={gift.naughtyLevel} /></span>
-              </span> : frozen(cfg, gift) && <span className="table-row-frozen" data-testid="gift-frozen">Frozen</span>}
+              <span className="table-row-v">
+                <span className="table-row-gift" id="your-gift-name">{gift.name}</span>
+                {usesChips(game) && <span className="naughty-line" id="your-gift-naughty"><NaughtyLine level={gift.naughtyLevel} cost={minCost(cfg, gift.naughtyLevel)} /></span>}
+              </span>
+              {!usesChips(game) && frozen(cfg, gift) && <span className="table-row-frozen" data-testid="gift-frozen">Frozen</span>}
             </div>
           )}
           {game.phase !== 'lobby' && (

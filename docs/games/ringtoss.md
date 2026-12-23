@@ -2,7 +2,7 @@
 
 Everyone flicks rings from their phone at a reindeer on the TV. The antler tips and the hat tip are the targets, and a ring on all five is a full set. The server decides where every ring lands.
 
-It supports `direct_duel`, `party_with_duelists` and `free_for_all` (read from `supportedModes`). In the two duel modes the duelists are compared by score; a free-for-all gives placements and cannot settle a duel (`canAlwaysResolve`).
+It supports `direct_duel`, `party_with_duelists` and `free_for_all` (read from `supportedModes`). In the two duel modes the duelists are compared by score; a free-for-all gives placements and cannot settle a duel (`canAlwaysResolve`). In a bonus round (`payTable`) those places pay 3, 2 and 1 Party points.
 
 ## How it plays
 

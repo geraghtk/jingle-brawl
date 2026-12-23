@@ -113,5 +113,3 @@
 .pg .wh-racer .v { width: 2.6ch; font: 900 1.4em/1 var(--f6-disp, system-ui); animation: pgBump .25s ease-out; }
 @media (max-width: 900px) { .wh-stage.playing { flex-direction: column; align-items: center; } .wh-board .whack-grid { width: min(100%, 44vh); } .wh-side { flex: 0 1 auto; width: 100%; } }
 
-/* A bonus round (core/bonus.ts): the sticker over a party game's title on the shared screen. */
-.bonus-sticker { align-self: center; font-size: clamp(16px, 3vh, 34px); margin-bottom: .4em; }

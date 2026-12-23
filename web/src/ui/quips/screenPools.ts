@@ -796,7 +796,15 @@ export const SCREEN_LINES = {
     "Clearing the canvas...",
   ],
 
-  // while the critic judges (the status line; the console, the phone and the log say it too): max 40
+  // while the critic judges: what it is doing now, in this order, each with one of the lines below after it
+  // (pick.ts `criticLine`; the shared screen, the console and the phone): max 40
+  drawOffStages: [
+    "The critic is reviewing...",
+    "The critic is contemplating...",
+    "The critic is critiquing...",
+  ],
+
+  // ...and what comes between and after those, for as long as the wait lasts: max 40
   drawOffJudging: [
     "The AI Art Critic is judging...",
     "The critic is studying every line...",
@@ -996,3 +1004,11 @@ export const AWARD_BLURBS: Record<string, readonly string[]> = {
     "Biggest stack at the end: {n}. Count them twice.",
   ],
 };
+
+/** A bonus round's line under the words BONUS ROUND, on the shared screen and the phones (ui/BonusBanner.tsx), another each round: max 40. */
+export const BONUS_CHEEK = [
+  "No gift. No chips. Just bragging rights.",
+  "All of the glory. None of the socks.",
+  "Your gifts are safe. Your pride isn't.",
+  "Free points. Terms and elbows apply.",
+] as const;

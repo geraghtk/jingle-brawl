@@ -11,6 +11,8 @@ import { Glyphs, Icon } from '../ui/icons';
 import { PartyCeremony } from '../ui/Ceremony';
 import { sketchGrid, WALL } from '../ui/sketchGrid';
 import { PartyReady } from '../ui/PartyReady';
+import { BonusBand } from '../ui/BonusBanner';
+import { SKETCH_SOUNDS, useClockSounds } from '../ui/clockSounds';
 import '../ui/party.css';
 import '../ui/sketch.css';
 import { DeviceCue } from '../ui/DeviceCue';
@@ -41,9 +43,10 @@ function Wall({ n, children, testid }: { n: number; children: React.ReactNode; t
 }
 
 export function SketchStage({ mg }: { mg: PartyGame }) {
-  const { game, cfg } = useHost();
+  const { game, cfg, tv } = useHost();
   const secs = useSecondsLeft(mg.phaseEndsAt);
   const g = GAMES[mg.type];
+  useClockSounds(mg.phase, secs, tv, SKETCH_SOUNDS);
   const name = (id: string) => nameOf(game, id, '?');
   const ids = mg.participants || [];
   const clock = <span className={`sk-clock${secs <= 5 ? ' hurry' : ''}`} aria-label={`${secs} seconds left`}>{secs}s</span>;
@@ -51,11 +54,11 @@ export function SketchStage({ mg }: { mg: PartyGame }) {
   if (mg.phase === 'intro') {
     return (
       <div className="sk-stage intro pg" data-testid="sketch-stage">
-        {mg.minigameGoal === 'bonus' && <span className="fz-sticker bonus-sticker mo-pop" data-testid="bonus-sticker">Bonus round</span>}
+        {mg.minigameGoal === 'bonus' && <BonusBand where="tv" />}
         <p className="sk-kicker"><Glyphs>{g.emoji}</Glyphs> Everyone draws</p>
         <div className="sk-prompt big">“{mg.prompt}”</div>
         <p className="sk-rules">{g.rules}</p>
-        <p className="sk-rules">{mg.minigameGoal === 'lab' ? 'Practice: nothing is won or lost.' : mg.minigameGoal === 'bonus' ? 'Bonus round: Party points for the top three. No gift is at stake.' : <>Tied: <b>{(mg.tiedBidders || []).map(name).join(', ')}</b>. Everyone else plays for party points{cfg.partyPrize === 'points_chips' ? ' and the Elf Bonus chip' : ''}.</>}</p>
+        <p className="sk-rules">{mg.minigameGoal === 'lab' ? 'Practice: nothing is won or lost.' : mg.minigameGoal === 'bonus' ? 'Party points for the top three.' : <>Tied: <b>{(mg.tiedBidders || []).map(name).join(', ')}</b>. Everyone else plays for party points{cfg.partyPrize === 'points_chips' ? ' and the Elf Bonus chip' : ''}.</>}</p>
         {mg.awaiting ? <PartyReady mg={mg} game={game} tv /> : <div className="sk-count" key={secs}>{secs}</div>}
       </div>
     );

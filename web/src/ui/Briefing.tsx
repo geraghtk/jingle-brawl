@@ -9,10 +9,12 @@ import { Avatar } from './avatar';
 import { secsLeft } from './clock';
 import { Glyphs } from './icons';
 import { hear } from './sfx';
+import { BonusBand } from './BonusBanner';
 import { startsNow } from './startSound';
 import { screenLine } from './quips/pick';
 import { knockoutHowTo } from './snowcross/phonewords';
 import { SNOWCROSS_ID, snowcrossView } from '../core/minigames/snowcross/view';
+import { lastStake } from '../core/minigames/gremlin/view';
 import './motion.css';
 import './arena.css';
 import { placeOf, teamsIn } from '../core/minigames/places';
@@ -53,9 +55,11 @@ export const HOW_TO: Record<string, string[]> = {
     'The first robot over the line wins.',
   ],
   elf_tower_wars: [
-    'Protect your presents. Wind-up toys march from both trees automatically.',
-    'Choose your character on your phone. Tap the road to run there. Your character throws automatically.',
-    'Use Snowball for one toy, Cannon for a crowd, or Frost to slow them. The first tree left bare loses.',
+    'Toys are marching on your tree to steal its ten presents. A soldier or a mouse takes one. A bear takes two! The first bare tree loses.',
+    'Push the pad to run and meet them. You throw by yourself.',
+    'Snowball hits one toy hard. Cannon hits a whole group, but softer. Frost does no damage: it slows toys, so everyone gets more throws in.',
+    'Stopping toys charges you up. Spend a full charge on a Big One, which hits and stuns every toy near you, or on a bear sent at the other tree.',
+    'Two Big Ones on the same toys: the second hits three times as hard.',
   ],
   // the race of two; the team knockout's lines come from its plan (ui/snowcross/phonewords.ts `knockoutHowTo`)
   north_pole_snowboard_cross: [
@@ -64,6 +68,13 @@ export const HOW_TO: Record<string, string[]> = {
     'Press Jump right at the lip of a jump to fly higher and further.',
   ],
 };
+
+/** Pass the Gremlin as a bonus round, played to the last one standing. */
+export const GREMLIN_LAST = [
+  'The Gremlin is passed round the table, phone to phone.',
+  'Holding it? Do the task on your phone, then pass it on.',
+  'It goes berserk at a secret moment. Whoever is holding it is out, and the rest play on with a shorter fuse.',
+];
 
 /** The same for the prototype games (the Game Lab only: core/minigames/registry.ts `previewGames`). Kept apart from
  *  `HOW_TO`, whose every line is on the rules page (rulesPages.test.ts); a prototype is not in the rules. */
@@ -126,7 +137,8 @@ export function Briefing({ game, av, label, emoji, rules, now, me, onReady, onFi
   const b = av.briefing || { ready: [] };
   // (North Pole Snowboard Cross's team knockout: how the event works for this field, then how to ride)
   const knockout = av.gameId === SNOWCROSS_ID && av.mode === 'captain_teams' ? snowcrossView(av.view).event?.plan : undefined;
-  const lines = (knockout && knockoutHowTo(knockout)) || HOW_TO[av.gameId] || PREVIEW_HOW_TO[av.gameId] || rules.split(/(?<=[.!?])\s+/).filter(Boolean);
+  const last = av.gameId === 'pass_the_gremlin' && !!(av.view as { last?: boolean } | undefined)?.last;
+  const lines = (last && [...GREMLIN_LAST, lastStake(av.participants.length)]) || (knockout && knockoutHowTo(knockout)) || HOW_TO[av.gameId] || PREVIEW_HOW_TO[av.gameId] || rules.split(/(?<=[.!?])\s+/).filter(Boolean);
   const people = av.participants.map((id) => ({ id, p: game.players?.[id] })).filter((x) => !!x.p);
   const isReady = (id: string) => b.ready.includes(id) || !!game.players?.[id]?.isBot;
   const waiting = people.filter((x) => !isReady(x.id) && x.p!.connected !== false);
@@ -186,7 +198,7 @@ export function Briefing({ game, av, label, emoji, rules, now, me, onReady, onFi
     <div className={`brief brief-${where}${extra && (where === 'tv' || mine) ? ' brief-with-extra' : ''}${lines.length >= 5 ? " brief-long" : ""}${people.length > 24 ? " brief-crowd brief-mob" : people.length > 12 ? " brief-crowd" : ""}`} role="dialog" aria-label={`How to play ${label}`} data-testid="arena-briefing">
       <div className="brief-card">
         {series && <p className="brief-kicker mo-down" data-testid="briefing-series">{series}</p>}
-        {game.currentTurn?.bonus && <p className="brief-kicker mo-down" data-testid="briefing-bonus">Bonus round: Party points only, no gift at stake</p>}
+        {game.currentTurn?.bonus && <BonusBand where={where} />}
         <h2 className="brief-title"><Glyphs>{emoji}</Glyphs> {label}</h2>
         {place && (
           <div className="brief-you" style={{ ['--team']: teamColor(place.team.teamId) } as CSSProperties} data-testid="briefing-you">

@@ -14,8 +14,7 @@ const sharp = () => once('a table of experts (bot skill 5 of 5)', () => play([3,
 const family = () => once('a family table', () => play([3, 3], N, { people: 'family' }));
 
 describe('how well they play', () => {
-  // The travel control makes reaction speed a small advantage at most. Keep measuring it from both sides.
-  it.fails('WANTED: quicker hands win: a team that reacts in 0.4 s beats one that takes 1.4 s in 55 games in 100 or more, from either end', () => {
+  it('quicker hands win: a team that reacts in 0.4 s beats one that takes 1.4 s in 55 games in 100 or more, from either end', () => {
     expect(quickVsSlow().a).toBeGreaterThanOrEqual(0.55);
     expect(slowVsQuick().b).toBeGreaterThanOrEqual(0.55);
   });

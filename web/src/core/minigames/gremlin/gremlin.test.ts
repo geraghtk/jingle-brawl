@@ -9,7 +9,7 @@ import type { Game } from '../../types';
 import type { MatchMode } from '../contracts';
 import { arenaAct, arenaDeadline, arenaOf, handoff, startArena } from '../runtime';
 import type { GremlinState } from './gremlin';
-import { eligible } from './gremlin';
+import { eligible, lastWindow } from './gremlin';
 
 function play(mode: MatchMode, n: number, seed = 1, duelists: [string, string] | undefined = ['p1', 'p2'], challenges = ['quick_math']): Game {
   let g = table(n);
@@ -129,6 +129,50 @@ describe('Pass the Gremlin: secrets', () => {
       const s = st(play('free_for_all', 3, seed));
       expect(s.doomAt - NOW).toBeGreaterThanOrEqual(60_000);
       expect(s.doomAt - NOW).toBeLessThanOrEqual(100_000);
+    }
+  });
+});
+
+describe('Pass the Gremlin: last one standing (a bonus round)', () => {
+  const start = (n: number, seed = 1) => {
+    const g = table(n), tx = new Tx(g);
+    g.currentTurn = { phase: 'minigame_arena', bonus: { gameId: 'pass_the_gremlin' } };
+    expect(startArena(tx, 'pass_the_gremlin', { mode: 'free_for_all', participants: Object.keys(g.players!), config: { lastStanding: true } }, { now: NOW, rng: rng(seed) }).error).toBeUndefined();
+    return apply(g, tx.plan());
+  };
+  const points = (x: Game) => Object.fromEntries((arenaOf(x)!.result!.rewards || []).map((r) => [r.playerId, r.points]));
+  it('plays on until one is left, and pays the last three 3, 2 and 1', () => {
+    let g = start(5);
+    for (const p of ['p4', 'p2', 'p5']) {
+      g = doom(hold(g, p));
+      expect(arenaOf(g)!.result).toBeUndefined();
+      expect(st(g).stage).toBe('out_intro');
+      g = next(g, 'next_round');
+      expect(st(g).pool).not.toContain(p);
+    }
+    g = doom(hold(g, 'p1'));
+    expect(arenaOf(g)!.result).toMatchObject({ status: 'resolved', winners: ['p3'], losers: ['p1'] });
+    expect(points(g)).toEqual({ p3: 3, p1: 2, p5: 1 });
+  });
+  it('the first one out never scores, however small the table', () => {
+    expect(points(doom(hold(start(2), 'p1')))).toEqual({ p2: 3 });
+    expect(points(doom(hold(next(doom(hold(start(3), 'p1')), 'next_round'), 'p2')))).toEqual({ p3: 3, p2: 2 });
+  });
+  it('a phone that has gone cannot win by being away: it ends when one who is there is left', () => {
+    let g = start(4);
+    g.players!.p4.connected = false;
+    g = next(doom(hold(g, 'p1')), 'next_round');
+    expect(st(g).holder).not.toBe('p4');
+    g = doom(hold(g, 'p2'));
+    expect(arenaOf(g)!.result!.winners).toEqual(['p3']);
+    expect(points(g)).toEqual({ p3: 3, p2: 1 });
+  });
+  it('every fuse is shorter than the one before, and the fuses of eight come to about two and a half minutes', () => {
+    for (const n of [3, 5, 8]) {
+      const w = Array.from({ length: n - 1 }, (_, i) => lastWindow({ lastBaseMs: 60_000, lastPerMs: 12_000 }, n, n - i));
+      for (let i = 1; i < w.length; i++) expect(w[i][1]).toBeLessThan(w[i - 1][1]);
+      expect(Math.abs(w.reduce((s, [a, b]) => s + (a + b) / 2, 0) - (60_000 + 12_000 * n))).toBeLessThan(20);
+      expect(w.at(-1)![0]).toBeGreaterThan(7000);   // the last two still have time for a pass each
     }
   });
 });

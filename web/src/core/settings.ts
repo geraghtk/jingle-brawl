@@ -36,6 +36,9 @@ export interface Config {
   duelAppGames: DuelApp[];        // the in-app games the host ticked
   duelAppsGiven: boolean;         // the host chose the list themselves (else: duelTableGames decides)
   duelTableGames: DuelTableGames;
+  /** Fights over a gift are room duels only, or anything ticked (duelgame.ts `duelOptions`). A game made without the setting: anything. */
+  fightGames: 'room' | 'any';
+  criticDraw: 'phone' | 'paper';
   duelPick: 'defender' | 'wheel' | 'off';
   gremlinChallenges: GremlinChallenges;
   /** Before a mini-game: its instructions, and nobody starts until every player has pressed Ready. */
@@ -80,6 +83,8 @@ export const DEFAULTS: Config = {
   duelAppGames: [],
   duelAppsGiven: false,
   duelTableGames: 'all',
+  fightGames: 'any',
+  criticDraw: 'phone',
   duelPick: 'defender',
   gremlinChallenges: 'mixed',
   readyCheck: true,
@@ -126,6 +131,10 @@ export function sanitizeSettings(raw: unknown): Settings {
   if (typeof r.finalSwap === 'boolean') out.finalSwap = r.finalSwap;
   const rule = oneOf(r.loserDividendRule, ['everyone', 'defenders', 'nobody'] as const);
   if (rule) out.loserDividendRule = rule;
+  const fights = oneOf(r.fightGames, ['room', 'any'] as const);
+  if (fights) out.fightGames = fights;
+  const drawOn = oneOf(r.criticDraw, ['phone', 'paper'] as const);
+  if (drawOn) out.criticDraw = drawOn;
   const prize = oneOf(r.partyPrize, ['points_chips', 'points', 'none'] as const);
   if (prize) out.partyPrize = prize;
   const pick = oneOf(r.duelPick, ['defender', 'wheel', 'off'] as const);
@@ -214,6 +223,8 @@ export function config(settings: Settings | undefined): Config {
     duelAppGames: s.duelAppGames ? Object.values(s.duelAppGames) : DEFAULTS.duelAppGames,
     duelAppsGiven: !!s.duelAppGames,
     duelTableGames: (['teams', 'all', 'off'] as const).find((x) => x === s.duelTableGames) ?? DEFAULTS.duelTableGames,
+    fightGames: s.fightGames === 'room' && style === 'yuleduel' ? 'room' : 'any',   // (a classic game has no ties or bonus rounds for the phones' games)
+    criticDraw: s.criticDraw === 'paper' ? 'paper' : DEFAULTS.criticDraw,
     duelPick: s.duelPick ?? DEFAULTS.duelPick,
     gremlinChallenges: (['mixed', 'quick_math', 'memory_flash', 'perfect_timing'] as const).find((x) => x === s.gremlinChallenges) ?? DEFAULTS.gremlinChallenges,
     readyCheck: s.readyCheck ?? DEFAULTS.readyCheck,

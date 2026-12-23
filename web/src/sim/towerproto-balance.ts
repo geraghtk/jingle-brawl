@@ -15,8 +15,10 @@ export interface Played {
   presents: [number, number]; secs: number;
   /** The share of all the hurt done by each thing (a launcher's name, `big`, `melee`). */
   hurt: Record<string, number>;
-  /** Paid-for groups and levels bought a game, by team. */
-  sends: [number, number]; levels: [number, number];
+  /** Bears sent and Big Ones fired a game, by team, and how many of those landed on toys a teammate's had stunned. */
+  sends: [number, number]; bigs: [number, number]; pairs: number;
+  /** When the first and the sixth present went, in seconds (medians). */
+  first: number; sixth: number;
   all: ProtoGame[];
 }
 export interface How { react?: number; reactBy?: [number, number]; skill?: number; people?: 'steady' | 'family' | 'friends' | 'gamers' | 'kids'; map?: number; rules?: Record<string, unknown>; from?: number }
@@ -30,12 +32,13 @@ export function play(sizes: [number, number], n: number, how: How = {}): Played 
   const hurt: Record<string, number> = {};
   for (const g of all) for (const [k, x] of Object.entries(g.dealt)) hurt[k] = (hurt[k] || 0) + x / total;
   const secs = all.map((g) => g.ms / 1000).sort((x, y) => x - y)[Math.floor(n / 2)];
+  const went = (k: number) => all.map((g) => g.thefts[k] ?? Infinity).sort((x, y) => x - y)[Math.floor(n / 2)];
   const ends = (w: string) => share((g) => endingOf(g.reason) === w);
   return {
     games: n, a: share((g) => g.winner === 'A'), b: share((g) => g.winner === 'B'), none: share((g) => !g.winner),
     emptied: ends('a tree emptied'), bell: ends('the bell'), sudden: ends('sudden death'), calledOff: ends('called off'),
     presents: [avg((g) => g.presents[0]), avg((g) => g.presents[1])], secs, hurt,
-    sends: [avg((g) => g.sends[0]), avg((g) => g.sends[1])], levels: [avg((g) => g.levels[0]), avg((g) => g.levels[1])], all,
+    sends: [avg((g) => g.sends[0]), avg((g) => g.sends[1])], bigs: [avg((g) => g.bigs[0]), avg((g) => g.bigs[1])], pairs: avg((g) => g.pairs[0] + g.pairs[1]), first: went(0), sixth: went(5), all,
   };
 }
 

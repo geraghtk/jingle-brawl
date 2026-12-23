@@ -164,6 +164,11 @@
 .sg-part-title { margin: 0; font: 700 1rem/1.25 var(--f6-disp); letter-spacing: -0.01em; color: var(--ink); }
 .sg-part-note { font-size: .84rem; color: var(--muted); }
 .sg-part-acts { margin-left: auto; display: flex; gap: 14px; }
+/* what is in the house: a chip each */
+.sg-handy { margin: 18px 0 0; padding: 0; border: 0; min-width: 0; }
+.sg-handy-list { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.sg-handy-chip { display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px 7px 10px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); font-size: .9rem; font-weight: 600; cursor: pointer; }
+.sg-handy-chip.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, var(--surface)); }
 .sg-link { border: 0; background: none; padding: 4px 2px; font: 700 .82rem var(--f6-body); color: var(--accent); cursor: pointer; border-radius: 6px; }
 .sg-link:hover { text-decoration: underline; }
 .sg-link:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }

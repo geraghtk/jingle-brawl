@@ -48,11 +48,13 @@ export interface RingConfig {
   cooldownMs: number;                     // between one player's throws
   /** With duelists and a table playing along: Party points for everyone else, by their own score (best first). */
   spectatorRewards: number[];
+  /** With no duelists: pay the whole table by the same ladder (a bonus round; a tied bid's game pays nothing). */
+  payTable: boolean;
   flight: FlightParams;
 }
 export const DEFAULTS: RingConfig = {
   practiceThrows: 3, practiceMs: 20_000, batch: 5, reloadMs: 3000, roundMs: 40_000, setBonus: 5,
-  tiebreakRounds: 3, tiebreakMs: 15_000, cooldownMs: 600, spectatorRewards: [3, 2, 1], flight: DEFAULT_FLIGHT,
+  tiebreakRounds: 3, tiebreakMs: 15_000, cooldownMs: 600, spectatorRewards: [3, 2, 1], payTable: false, flight: DEFAULT_FLIGHT,
 };
 
 export type Stage = 'practice' | 'throwing' | 'tiebreak' | 'done';
@@ -139,7 +141,8 @@ function finish(ctx: MatchCtx, s: RingState, reason: string): Transition<RingSta
   }
   // the table playing along with a duel: the duelists play for the gift, everyone else for Party points
   const rewards = ctx.duelists && ctx.mode === 'party_with_duelists'
-    ? placeRewards(s.scores, ctx.participants.filter((p) => !ctx.duelists!.includes(p)), s.cfg.spectatorRewards || [], 'ring toss, by score') : [];
+    ? placeRewards(s.scores, ctx.participants.filter((p) => !ctx.duelists!.includes(p)), s.cfg.spectatorRewards || [], 'ring toss, by score')
+    : ctx.mode === 'free_for_all' && s.cfg.payTable ? placeRewards(s.scores, ctx.participants, s.cfg.spectatorRewards || [], 'ring toss, by score') : [];
   if (rewards.length) result = { ...result, rewards };
   return { state: done, result: { ...result, performance, placements: placements(s, ctx.participants), metrics: { ...result.metrics, ...metrics } }, events: [`🦌 Ring Toss: ${reason}`] };
 }

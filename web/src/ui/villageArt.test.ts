@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { CLASH_PATHS } from '../core/minigames/engines/paths';
+import { CLASH_PATHS, DEFENDERS, defenderArt } from '../core/minigames/engines/paths';
 import { VILLAGE_MAPS } from '../core/minigames/towerproto/maps';
 import { MAP_COUNT } from '../core/minigames/towerproto/view';
 import { toyArt, towerArt, VILLAGE_ART, villageMap } from './villageArt';
@@ -29,6 +29,9 @@ describe("the village's pictures (Elf Tower Wars)", () => {
     const towers = Object.keys(CLASH_PATHS.weapons).map((w) => towerArt(w));
     expect(new Set(towers).size).toBe(towers.length);                 // each launcher looks different
     for (const src of towers) { expect(src).not.toBe(towerArt()); expect(existsSync(file(src)), src).toBe(true); }
+  });
+  it('every defender has a picture in each team\'s colour', () => {
+    for (const k of DEFENDERS) for (const side of [0, 1]) expect(existsSync(file(defenderArt(k, side))), `${k} ${side}`).toBe(true);
   });
   it('a post nobody stands on is a bare tower, and an unknown toy or launcher still gets a picture', () => {
     expect(towerArt()).toBe('/art/village/tower.webp');

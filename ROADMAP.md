@@ -28,6 +28,9 @@ when it is done; what was done is in `CHANGELOG.md`. How the system works is in 
   of the three choices, and the words on the open-or-steal screens, are drafts. Not built: counting owners in place
   of steals, a Yankee swap turn (open first, then swap), a simulated classic table for the balance suite. The four
   guides (`tools/site/guides.py`) are held back until this ships; their band can then offer the classic rules.
+- The narrated tour film (eight chapters, made outside the repository): a verdict on it. After a yes: play it on the
+  shared screen after Start with a Skip, a Setup switch and captions, then put it on the website with chapter links.
+- The line shown the first time a gift turns Naughty: three wordings to pick from.
 - The film (`web/public/watch.html`), watched at speed; the word "Watch" in the landing page's bar; and the second
   line of the landing page's "Before the party" band.
 - North Pole Snowboard Cross (`docs/games/snowcross.md`), a registered game, as a duel race and as a
@@ -65,7 +68,7 @@ when it is done; what was done is in `CHANGELOG.md`. How the system works is in 
 - The room moving the turn on by itself: the pace of the automatic steps with real people (the pause before the
   bids reveal, before the next name is drawn, before an in-app game starts).
 - The drawn player naming their own gift on their phone.
-- Elf Tower Wars in Santa's village (`docs/games/towers.md`): playtest the character picker, tap-to-run road and fork targeting with first-time players. Check the relaxed pace and whether toy bumps read clearly.
+- Elf Tower Wars in Santa's village (`docs/games/towers.md`): playtest with first-time players: running by the thumb pad with eyes on the shared screen, choosing a branch at a fork, and whether teammates find the Big One fired together.
 - Elf Tower Wars maps (`docs/games/towers.md`, "The maps"): nine are baked, eight with forks, and a game
   picks one from its seed. For the owner to look at and say: which maps stay (a contact sheet, or play them: maps 4
   and 8 are tight in the middle), and whether a host should be able to choose. Not built: a street generator (the
@@ -124,10 +127,13 @@ Together AI and Mistral AI, and the operator's own endpoint with Ollama (`AI_ART
 1. **Betting screens.** The pool is in the engine (`web/src/core/scoring.ts`: `settleBets`, `poolOdds`, `betLine`)
    but no screen shows what a call pays or the pool. Add it to the phone's call and the TV, restore `betPool` on
    Undo, a browser test, then re-run `npm run analyze:economics`.
-2. **Sound, the rest.** Every moment plays its picked recording (`web/src/ui/sfx.ts`). Still silent: Sketch-Off
-   and AI Art Critic. A volume control beside the on and off switch.
+2. **Sound, the rest.** Every moment plays its picked recording (`web/src/ui/sfx.ts`), except two that wait for the
+   owner's pick on the sound check page: the loser's line and choosing which gift to keep. A volume control beside
+   the on and off switch.
 3. **More team games.** `captain_teams` for Ring Toss (team total decides) and the Gremlin (the team holding it
    loses), so the default team duel is not always the same games. Reuse `web/src/core/minigames/engines/teams.ts`.
+   A rougher idea to try first: a new toy workshop as a preview game (fetch, throw, build, wrap, load), beside
+   today's Conveyor, which stays until the owner has played both.
 4. **Change the duel games mid-night.** A host intent (`admin_set_duel_games`) and a small editor in the sidebar;
    today the list is fixed at Setup.
 5. **A line of advice near the end**: chips are worth nothing after the last gift.
@@ -135,7 +141,6 @@ Together AI and Mistral AI, and the operator's own endpoint with Ollama (`AI_ART
 
 7. **Balance the simulator has found** (`npm run test:balance`; each is a `WANTED` test that flips when it is fixed).
    These are simulated hands, so each wants a look first: is the game unfair, or is the game's `offers()` foolish?
-   - Elf Tower Wars: test whether first-time players can find their character and intercept a toy on either branch. Simulated teams reacting in 0.4 and 1.4 seconds win about equally; the target for quicker reactions is 55 in 100 from either end.
    - A person against the bot in Nutcracker Knockout (`duelbot.balance.ts`; the Game Lab and Try a Duel): a grown-up wins four fights in five, a child or a grandparent one in three, an expert every one. Wanted: everyone between 35 and 80. (The shares
      in this item are from games with a round clock and have not been measured again without one.)
    - Only Ring Toss, Elf Tower Wars and the Conveyor listen to the skill a simulated hand is given; the other games'

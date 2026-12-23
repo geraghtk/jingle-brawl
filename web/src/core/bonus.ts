@@ -1,6 +1,7 @@
 // Bonus rounds: a mini-game the whole table plays for Party points alone, with no gift and no chips behind it. The
 // room adds one between turns when the game is on course to end well short of the length it is aiming for, so a table
-// that bids little (and so duels little) still gets its games. Only in the full game, only between turns of the main
+// that bids little (and so duels little) still gets its games; and one at least, once half the gifts are open. Only in
+// the full game, only between turns of the main
 // game after the first gift, never during the Misfit Lottery.
 //
 //   the aim     settings.gameLength: 'auto' (about 7.5 minutes a player, between 30 and 90), minutes, or 'off'.
@@ -11,7 +12,7 @@
 import { duelApps, startRuntimeGame, whoPlays } from './duelgame';
 import type { DuelApp } from './duelgame';
 import { styleOf } from './classic';
-import { ABOUT_SECS } from './lengths';
+import { bonusSecs } from './lengths';
 import { getDef } from './minigames/registry';
 import { arenaOf, payRewards } from './minigames/runtime';
 import { GAMES } from './party';
@@ -76,7 +77,13 @@ export function bonusGames(game: Game): DuelApp[] {
     return whoPlays(a, n) === 'teams' || def.supportedModes.includes('free_for_all');
   });
 }
-const roundMs = (app: string) => (ABOUT_SECS[app] ?? 90) * 1000 + ROUND_OVERHEAD_MS;
+const roundMs = (app: string, players: number) => bonusSecs(app, players) * 1000 + ROUND_OVERHEAD_MS;
+/** What a game is told when it is a bonus round: a free-for-all has no duel to settle, so it plays for places and
+ *  pays them (without this Pass the Gremlin and Ring Toss paid nobody). Team games pay their winning team anyway. */
+export const BONUS_CONFIG: Record<string, Record<string, unknown>> = {
+  pass_the_gremlin: { lastStanding: true },
+  reindeer_ring_toss: { payTable: true },
+};
 
 export interface Outlook {
   /** The aim, in ms (null: none). */
@@ -112,9 +119,12 @@ export function bonusDue(game: Game, now: number): boolean {
   if ((game.bonus?.atOpened ?? -1) === opened) return false;             // one round between two gifts
   const out = bonusOutlook(game, now);
   if (!out || out.target == null) return false;
+  // a game has one at least, by the time half its gifts are open: with the fights in the room, it is where the
+  // phones' games are played
+  if (!game.bonus?.count && opened * 2 >= opened + wrappedGifts(game)) return true;
   // enough time to fill for the shortest round there is; after a turn that had its duel the room holds off
   // unless it is well behind, or the gifts are nearly all open
-  const shortest = Math.min(...games.map(roundMs));
+  const shortest = Math.min(...games.map((a) => roundMs(a, atTable(game, []).length)));
   const keen = (game.bonus?.quiet || 0) > 0 || wrappedGifts(game) <= 2;
   return out.gap >= shortest * (keen ? 1 : 2);
 }
@@ -154,7 +164,7 @@ export function startBonus(game: Game, ctx: { now: number; rng: Rng }): Plan {
   }
   tx.set('currentTurn', { phase: 'minigame_arena', bonus: { gameId: app } });
   let started: { error?: string };
-  try { started = startRuntimeGame(tx, game, def, pair, roster, ctx); }
+  try { started = startRuntimeGame(tx, game, def, pair, roster, ctx, BONUS_CONFIG[app]); }
   catch (e) { started = { error: (e as Error).message }; }
   if (started.error) return refuse(started.error);
   return tx.plan();

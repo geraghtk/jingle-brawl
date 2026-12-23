@@ -132,9 +132,7 @@ export const MOMENTS = {
   'towers.leak': tv(['thud', 0.7], ['clank', 0.7]),
   'towers.died': tv(['tick', 0.6, 0.6]),
   'towers.big': tv(['whoosh', 0.7], ['thud', 0.9, 0.7]),
-  'towers.level': tv(['right']),
   'towers.sent': tv(['pass', 1.2]),
-  'towers.hop': tv(['peg', 1, 0.5]),
 
   // ---- North Pole Snowboard Cross (the caller's pitch: one per lane)
   'snowcross.perfect': tv(['right']),
@@ -249,9 +247,7 @@ export const TAKES: Partial<Record<MomentId, Take[]>> = {
   'towers.leak': [{ file: 'towers/leak.mp3', from: 'Gamemaster Audio Pro Sound Collection', licence: 'Gamemaster Audio' }],
   'towers.died': [{ file: 'towers/died.mp3', from: 'Gamemaster Audio Pro Sound Collection', licence: 'Gamemaster Audio' }],
   'towers.big': [{ file: 'towers/big.mp3', from: 'Gamemaster Audio Pro Sound Collection', licence: 'Gamemaster Audio' }],
-  'towers.level': [{ file: 'towers/level.mp3', from: 'Gamemaster Audio Pro Sound Collection', licence: 'Gamemaster Audio' }],
   'towers.sent': [{ file: 'towers/sent.mp3', from: 'Gamemaster Audio Pro Sound Collection', licence: 'Gamemaster Audio' }],
-  'towers.hop': [{ file: 'towers/hop.mp3', from: 'Gamemaster Audio Pro Sound Collection', licence: 'Gamemaster Audio' }],
   'snowcross.perfect': [{ file: 'snowcross/perfect.mp3', from: 'Gamemaster Audio Pro Sound Collection', licence: 'Gamemaster Audio' }],
   'snowcross.pop': [{ file: 'snowcross/pop.mp3', from: 'Gamemaster Audio Pro Sound Collection', licence: 'Gamemaster Audio' }],
   'snowcross.takeoff': [{ file: 'snowcross/takeoff.mp3', from: 'Gamemaster Audio Pro Sound Collection', licence: 'Gamemaster Audio' }],

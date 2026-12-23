@@ -10,8 +10,9 @@ import { useServerNow, useSecondsLeft } from '../net/hooks';
 import { Avatar } from '../ui/avatar';
 import { Glyphs } from '../ui/icons';
 import { PartyReady } from '../ui/PartyReady';
+import { BonusBand } from '../ui/BonusBanner';
 import { PartyCeremony } from '../ui/Ceremony';
-import { hear } from '../ui/sfx';
+import { useClockSounds, WHACK_SOUNDS } from '../ui/clockSounds';
 import { RACE_ROWS, raceRows, WhackHole, WhackLegend, preloadWhackArt } from '../ui/whack';
 import type { HoleState } from '../ui/whack';
 import '../ui/arena.css';
@@ -65,26 +66,19 @@ export function WhackStage({ mg }: { mg: PartyGame }) {
   useEffect(() => { preloadWhackArt(); }, []);
 
   // out loud on the TV: the countdown in, the start, the last five seconds, the finish
-  const heard = useRef({ phase: mg.phase, secs });
-  useEffect(() => {
-    const was = heard.current;
-    heard.current = { phase: mg.phase, secs };
-    if (!tv) return;
-    if (was.phase !== mg.phase) { if (mg.phase === 'playing') hear('game.go'); else if (mg.phase === 'results') hear('game.end'); return; }
-    if (secs !== was.secs && secs >= 1 && ((mg.phase === 'intro' && secs <= 3) || (mg.phase === 'playing' && secs <= 5))) hear('party.countdown', secs === 1 ? 1.5 : 1);
-  }, [mg.phase, secs, tv]);
+  useClockSounds(mg.phase, secs, tv, WHACK_SOUNDS);
 
   if (mg.phase === 'results' && mg.results) return <div className="wh-stage pg results" data-testid="whack-stage"><PartyCeremony mg={mg} game={game} where="tv" inline /></div>;
 
   if (mg.phase === 'intro') {
     return (
       <div className="wh-stage pg intro" data-testid="whack-stage">
-        {mg.minigameGoal === 'bonus' && <span className="fz-sticker bonus-sticker mo-pop" data-testid="bonus-sticker">Bonus round</span>}
+        {mg.minigameGoal === 'bonus' && <BonusBand where="tv" />}
         <h3 className="wh-title"><Glyphs>{g.emoji}</Glyphs> {g.label}!</h3>
         <p className="wh-rules">{g.rules}</p>
         <WhackLegend />
         <p className="wh-who">
-          {mg.minigameGoal === 'lab' ? <>Practice: nothing is won or lost. </> : mg.minigameGoal === 'bonus' ? <>Bonus round: Party points for the top three. No gift is at stake. </> : mg.minigameGoal === 'duel' ? <>The duel: <b>{tied.map(name).join(' vs ')}</b>. </> : <>Tied: <b>{tied.map(name).join(', ')}</b>. </>}
+          {mg.minigameGoal === 'lab' ? <>Practice: nothing is won or lost. </> : mg.minigameGoal === 'bonus' ? <>Party points for the top three. </> : mg.minigameGoal === 'duel' ? <>The duel: <b>{tied.map(name).join(' vs ')}</b>. </> : <>Tied: <b>{tied.map(name).join(', ')}</b>. </>}
           Everyone plays, on your devices{mg.minigameGoal === 'lab' || mg.minigameGoal === 'bonus' ? '' : cfg.partyPrize !== 'none' ? ': the rest for party points' : ''}{mg.minigameGoal !== 'lab' && mg.minigameGoal !== 'bonus' && cfg.partyPrize === 'points_chips' ? ' and the Elf Bonus chip' : ''}.
         </p>
         {mg.awaiting ? <PartyReady mg={mg} game={game} tv />

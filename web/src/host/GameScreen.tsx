@@ -25,7 +25,7 @@ import { TurnPanel } from './TurnPanel';
 import { TvStage } from './TvStage';
 import { useHostAutomation } from './useHostAutomation';
 import { Icon } from '../ui/icons';
-import { GiftBox, NaughtyDots, naughtyOf } from '../ui/GiftBox';
+import { challengeWord, GiftBox, naughtyWord } from '../ui/GiftBox';
 import { callWorthWords } from '../ui/notes';
 import { SoundToggle } from '../ui/SoundToggle';
 import { usePartySound, useTapSound } from '../ui/usePartySound';
@@ -158,16 +158,15 @@ function GiftsCard() {
       <div className="gifts-grid" id="gifts-grid">
         {gifts.map(([id, g]) => {
           const misfit = g.ownerId === 'misfit';
-          const lvl = naughtyOf(g.naughtyLevel);
           const cost = minCost(cfg, g.naughtyLevel);
           return (
             <div key={id} className={`gift-card ${misfit ? 'misfit' : ''} ${game.currentTurn?.giftId === id ? 'contested' : ''}`}>
               <GiftBox mini color={avatarColor(g.name)} />
               <div className="gift-lines">
                 <div className="gift-name">{g.name}</div>
-                <div className="gift-owner">{misfit ? <><Icon name="teddy" /> Misfit pile</> : game.players?.[g.ownerId]?.name || 'Unknown'} · min {cost} chip{cost > 1 ? 's' : ''}</div>
+                <div className="gift-owner">{misfit ? <><Icon name="teddy" /> Misfit pile</> : game.players?.[g.ownerId]?.name || 'Unknown'} · {challengeWord(cost)}</div>
               </div>
-              <span className="f6-chip naughty-meter" title={`Naughty ${lvl}`}><NaughtyDots level={lvl} /></span>
+              <span className="f6-chip naughty-meter">{naughtyWord(g.naughtyLevel)}</span>
             </div>
           );
         })}

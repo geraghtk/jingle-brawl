@@ -37,11 +37,19 @@ describe('the shape of a game', () => {
   it.each(sizes)('%i v %i: the winners keep some of their presents: a team ends with 1 to 5 of its 10 on average (the losers have none)', (a, b) => {
     for (const left of of([a, b]).presents) { expect(left).toBeGreaterThanOrEqual(1); expect(left).toBeLessThanOrEqual(5); }
   });
-  it.each(sizes)('%i v %i: a game is not over in a flash: the median is 70 seconds or more', (a, b) => {
-    expect(of([a, b]).secs).toBeGreaterThanOrEqual(70);
+  it.each(sizes)('%i v %i: a game is not over too soon: the median is 95 seconds or more', (a, b) => {
+    expect(of([a, b]).secs).toBeGreaterThanOrEqual(95);
   });
-  it.each(sizes)('%i v %i: all reinforcements are automatic', (a, b) => {
-    for (const n of [...of([a,b]).sends, ...of([a,b]).levels]) expect(n).toBe(0);
+  it.each(sizes)('%i v %i: presents go from early on and keep going: the first in under 80 s, the sixth at least 10 s later', (a, b) => {
+    const r = of([a, b]);
+    expect(r.first).toBeLessThanOrEqual(80);
+    expect(r.sixth - r.first).toBeGreaterThanOrEqual(10);
+  });
+  it.each(sizes)('%i v %i: charges are spent both ways, and teammates land Big Ones together at least once a game', (a, b) => {
+    const r = of([a, b]);
+    for (const n of r.bigs) expect(n).toBeGreaterThanOrEqual(2);
+    expect(r.sends[0] + r.sends[1]).toBeGreaterThanOrEqual(0.5);
+    expect(r.pairs).toBeGreaterThanOrEqual(1);
   });
 });
 
