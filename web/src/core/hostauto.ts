@@ -22,6 +22,7 @@ import { advanceParty, partyAllReady, partyAwaited } from './partyflow';
 import type { Rng } from './rng';
 import { giftless, misfitPile } from './rules';
 import { betweenTurns, bidProgress } from './turn';
+import { filmDeadline, filmStart, filmTimeUp, filmUp } from './film';
 import { endIntro, INTRO_MS, scoresOf, showStandings, standingsDue, standingsUntil } from './standings';
 import type { Game, Plan } from './types';
 import { openVoting } from './voting';
@@ -53,6 +54,8 @@ export function hostAuto(game: Game): AutoStep[] {
     const at = arena ? (arena.endedAt ?? 0) + RESULT_HOLD_MS : (game.minigame as PartyGame).phaseEndsAt;
     return [{ key: 'cup-score-' + game.cup!.round, at, quiet: true, run: scoreCup }];
   }
+  // the how-to-play film: nothing else happens until it is over, skipped, or known not to be playing anywhere
+  if (game.film) return [{ key: `film|${filmStart(game)}|${!!game.film.rolling}|${filmUp(game)}`, at: filmDeadline(game), quiet: true, run: filmTimeUp }];
   const out: AutoStep[] = [];
   const t = game.currentTurn;
   const mg = game.minigame as PartyGame | undefined;

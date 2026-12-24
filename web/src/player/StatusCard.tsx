@@ -1,4 +1,5 @@
 // The phone's status card: what's happening and — when it's my move — my options.
+import { filmUp } from '../core/film';
 import { giftsAhead, sendList } from '../core/pledge';
 import { isClassic, styleOf } from '../core/classic';
 import { dayWords, waitingFor } from '../core/ahead';
@@ -60,6 +61,7 @@ export function StatusCard() {
   const t = game.currentTurn;
   if (!t) {
     if (game.phase === 'lobby') return <Lobby />;
+    if (filmUp(game)) return <Simple icon="👀" title={<span data-testid="film-on">Watch the shared screen</span>} desc="A short film on how to play. The game begins when it ends." />;
     if (game.phase === 'main') return <Idle />;
     if (game.phase === 'endgame') return <EndgameIdle />;
     return <Final />;
@@ -172,6 +174,7 @@ function Lobby() {
         <div className="fstat accent"><div className="fstat-v f6-disp f6-num">{entries.length}</div><div className="fstat-k">in the lobby</div></div>
       </div>
       {waitingFor(game) != null && <p className="lobby-day" data-testid="lobby-day">The party is on <b>{dayWords(waitingFor(game)!)}</b>. You are in: come back to this page on the day.</p>}
+      {filmUp(game) && <p className="lobby-day" data-testid="film-on">How to play is on the shared screen. <b>Watch it there.</b></p>}
       {giftsAhead(game) && <PledgeCard />}
       <Playlist />
       <div className="f6-cap lineup-label">Lineup</div>

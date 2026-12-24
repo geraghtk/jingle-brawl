@@ -1,6 +1,7 @@
 // The wire between the room server and the screens (one WebSocket per screen). The server is the
 // referee: screens send intents, the server sends each screen its own view of the game.
 import type { Intent } from '../core/intents';
+import type { FilmReport } from '../core/film';
 import type { GameEvent, Game, PlayerId } from '../core/types';
 
 export const PROTOCOL = 2;
@@ -17,6 +18,7 @@ export type ClientMsg =
   | { t: 'ping'; c: number }                                         // c: the screen's clock
   | { t: 'critic_key'; key: string | null }                          // host only: AI Art Critic's key (null = forget it)
   | { t: 'seat'; pid: PlayerId }                                     // host only: a fresh link for a player whose phone died
+  | { t: 'film'; what: FilmReport }                                  // a shared screen only: the how-to-play film is running here, or over (core/film.ts)
   | { t: 'delete_room' };                                            // host only: delete the room and everything in it now
 
 /** Server → screen. */

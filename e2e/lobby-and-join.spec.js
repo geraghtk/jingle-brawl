@@ -63,6 +63,7 @@ test.describe('Lobby and Join', () => {
     // Host starts game
     await hostPage.getByRole('button', { name: /Start Game/i }).click();
 
+    await hostPage.getByTestId('film-skip').click();   // (the how-to-play film comes first, unless Setup says not)
     // Players should see updated status (main game - "in the bag" or "drawn")
     for (const { page } of playerPages) {
       await expect(page.locator('#status-card')).toContainText(/bag|drawn|gift|Draw|Welcome/i, {

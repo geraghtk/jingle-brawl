@@ -1,6 +1,7 @@
 // One screen's connection to its room on the server: the latest view of the game, presses that
 // survive a dropped connection (resent with the same id, so they apply once), and the server's
 // clock (so every screen agrees when a phase ends). Reconnects by itself.
+import type { FilmReport } from '../core/film';
 import type { Intent } from '../core/intents';
 import { applyUpdates } from '../core/tx';
 import type { Game, GameEvent } from '../core/types';
@@ -121,6 +122,12 @@ export class RoomClient {
     if (this.criticKey === undefined || this.status !== 'open' || this.ws?.readyState !== WebSocket.OPEN) return;
     this.ws.send(JSON.stringify({ t: 'critic_key', key: this.criticKey }));
     this.criticKey = undefined;
+  }
+
+  /** A shared screen's word on the how-to-play film (core/film.ts). Said again until the room's state shows it, so one
+   *  lost while the socket is down does no harm. */
+  film(what: FilmReport): void {
+    if (this.status === 'open' && this.ws?.readyState === WebSocket.OPEN) this.ws.send(JSON.stringify({ t: 'film', what }));
   }
 
   subscribe(fn: () => void): () => void {

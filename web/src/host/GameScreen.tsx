@@ -2,6 +2,7 @@
 // gets its own stage for the main game instead (host/TvStage.tsx); the overlays below are shared.
 import { keepsScore } from '../core/classic';
 import { Door } from './Door';
+import { FilmFull } from './Film';
 import { useState } from 'react';
 import { ArenaFull } from './ArenaFull';
 import { PartyFull, partyGameOn } from './WhackStage';
@@ -91,6 +92,7 @@ export function GameScreen({ onExit }: { onExit: () => void }) {
       )}
       <Modal content={modal} onClose={() => setModal(null)} />
       {tv ? <TvPartySound /> : <ConsoleTaps />}
+      {tv && <FilmFull />}
       {tv && <DuelModal />}
       {tv && <DuelVerdict />}
       {tv && <HandoverStrip />}

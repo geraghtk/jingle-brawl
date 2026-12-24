@@ -5,6 +5,7 @@ import { qrSvg, useQrSvg } from '../ui/qr';
 import { sharedScreenUrl, useJoinOrigin } from '../net/lan';
 import { copyText } from '../ui/clipboard';
 import { giftless, misfitPile, wrappedGifts } from '../core/rules';
+import { filmUp } from '../core/film';
 import { betweenTurns } from '../core/turn';
 import { criticCompanyName, criticIdOf, criticInfo, isCriticId } from '../core/critics';
 import { SCREEN_CAP } from '../core/labels';
@@ -178,10 +179,10 @@ function GameTab({ onExit }: { onExit: () => void }) {
   const bag = giftless(game).length;
   const busy = !!game.currentTurn;
   const gifts = Object.values(game.gifts || {});
-  const next = betweenTurns(game)?.next;       // (null during a turn and outside the main game: neither button)
+  const next = filmUp(game) ? null : betweenTurns(game)?.next;       // (null during a turn and outside the main game: neither button)
   const canDraw = next === 'draw';
   const canEndgame = next === 'endgame';
-  const drawLabel = busy ? '⏳ Turn in Progress...' : wrapped === 0 ? '🎁 All Gifts Opened' : bag === 0 ? '👥 Bag Empty' : "🎅 Draw from Santa's Sack";
+  const drawLabel = filmUp(game) ? '🎬 The film is on' : busy ? '⏳ Turn in Progress...' : wrapped === 0 ? '🎁 All Gifts Opened' : bag === 0 ? '👥 Bag Empty' : "🎅 Draw from Santa's Sack";
 
   const draw = useDrawGift();
 

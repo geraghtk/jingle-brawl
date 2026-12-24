@@ -46,7 +46,7 @@ const SHAPES: Record<Intent['type'], Record<string, Field>> = {
   vote_sketch: { pick: 'id' }, arena: { action: 'action', aid: 'id?', v: 'int?' },
   start: {}, draw: { giftName: 'text?', seed: 'int?' }, reveal: {}, skip_bidding: {}, start_duel: {}, start_yield_duel: {},
   host_spin: {}, close_voting: {}, start_duel_app: {}, duel_winner: { id: 'id' }, skip_party: {}, endgame: {},
-  reveal_auction: {}, skip_auction: {}, auction_duel: {}, complete_drawoff: {}, intro_done: {}, drawoff_go: {}, end: {},
+  reveal_auction: {}, skip_auction: {}, auction_duel: {}, complete_drawoff: {}, intro_done: {}, film_play: {}, film_skip: {}, drawoff_go: {}, end: {},
   arena_pause: {}, arena_resume: {}, arena_cancel: {}, arena_no_contest: {}, arena_continue: {}, arena_ready: {}, arena_fill: { bot: 'bool' }, arena_start_now: {}, arena_skip_practice: {},
   cup_open: {}, cup_play: { index: 'int', lineup: 'ids?' },
   practice_start: { gameId: 'id' },

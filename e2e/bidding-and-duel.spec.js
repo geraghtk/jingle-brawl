@@ -42,6 +42,7 @@ test.describe('Bidding and Duel', () => {
     // Host starts game
     await hostPage.getByRole('button', { name: /Start Game/i }).click();
 
+    await hostPage.getByTestId('film-skip').click();   // (the how-to-play film comes first, unless Setup says not)
     await hostPage.getByTestId('intro-continue').click();   // (the opening word on the Party Score: the host moves on)
     // The room draws a name by itself (the house default); the person drawn names the gift on their phone
     const naming = await H.waitForTurnPhase(roomCode, 'naming');

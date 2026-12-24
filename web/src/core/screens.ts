@@ -4,6 +4,7 @@
 // stay hidden until the party game settles them. (The live-app driver reads the real pages'
 // text instead.)
 import { isClassic } from './classic';
+import { filmUp } from './film';
 import { projectGame } from './projection';
 import { duelGameStep, duelPicker, SPIN_MS } from './duelgame';
 import { HANDOVER_SHOW_MS, handoverLines, handoverOf, myHandover } from './handover';
@@ -39,6 +40,7 @@ export function tvScreen(full: Game, now: number): Screen {
   const lines: string[] = [];
   const holdings = Object.entries(game.players || {}).map(([, p]) =>
     `${p.name}: ${p.giftId ? `holds ${giftName(game, p.giftId)}` : 'still in the bag'}${cfg.publicChips ? `, ${p.chips} chips` : ''}`);
+  if (filmUp(game)) return { title: 'How to play YuleDuel: the film', lines: [] };
   if (game.phase === 'lobby') return { title: 'Waiting for players', lines: [`${Object.keys(game.players || {}).length} joined`] };
   if (game.phase === 'ended') return { title: 'Game over', lines: holdings };
   if (game.lastDuel && typeof game.lastDuel.at === 'number' && now - game.lastDuel.at < 6000) {

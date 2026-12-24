@@ -82,6 +82,11 @@ export function wsServer(rooms: Rooms, { log = silentLogger, metrics = new Metri
         if (who === HOST && room) room.setCriticKey(typeof msg.key === 'string' ? msg.key : null);
         return;
       }
+      if (msg.t === 'film') {
+        // a shared screen: the how-to-play film is running here, or over. The only thing it may say (core/film.ts)
+        if (room && conn?.viewer.kind === 'tv' && (msg.what === 'rolling' || msg.what === 'over')) room.film(msg.what);
+        return;
+      }
       if (msg.t === 'seat') {
         // the host: seat a player on another phone (theirs died); the old phone's link keeps working
         if (who !== HOST || !room || typeof msg.pid !== 'string' || !room.hasPlayer(msg.pid)) return send({ t: 'error', error: 'no such player' });

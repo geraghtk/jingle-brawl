@@ -16,6 +16,7 @@ import { bonusGame, cancelBonus, inBonus, queueBonus, setBonusLength } from './b
 import { classicKeep, classicOpen, classicSteal, classicSwap, stealable, swappable } from './classic';
 import * as D from './duel';
 import { endIntro } from './standings';
+import { endFilm, filmUp, mayPlayFilm, playFilm } from './film';
 import * as DO from './drawoff';
 import type { DrawOff } from './drawoff';
 import { chooseDuelGame, duelAppWinner, duelGameStep, duelOptions, duelPicker, SPIN_MS, spinDuelGame, startDuelApp } from './duelgame';
@@ -91,6 +92,7 @@ export type Offer =
   | { type: 'skip_auction' }
   | { type: 'complete_drawoff' }
   | { type: 'intro_done' }        // the host: the opening word has been read, draw the first name
+  | { type: 'film_play' } | { type: 'film_skip' }   // the host: the how-to-play film on the shared screen (core/film.ts): play it (lobby), or on with the game
   | { type: 'drawoff_go' }        // the host: start the Draw Off without waiting for a duellist's answer
   | { type: 'arena_pause' } | { type: 'arena_resume' } | { type: 'arena_cancel' } | { type: 'arena_no_contest' }
   | { type: 'arena_ready' }      // a player has read the instructions: ready to start
@@ -245,11 +247,12 @@ function hostOffers(game: Game, now: number): Offer[] {
       if (a?.lifecycle === 'briefing') return a.briefing?.goAt ? [] : [{ type: 'arena_start_now' }];
       return a?.lifecycle === 'active' ? [{ type: 'arena_pause' }] : a?.lifecycle === 'paused' ? [{ type: 'arena_resume' }] : [];
     }
-    return canStart(game) ? [{ type: 'start' }] : [];
+    return [...(filmUp(game) ? [{ type: 'film_skip' } as Offer] : []), ...(canStart(game) ? [{ type: 'start' } as Offer] : [])];
   }
   if (game.phase === 'ended') return [];
   if (!t) {
     if (game.phase !== 'main') return [{ type: 'end' }];
+    if (filmUp(game)) return [{ type: 'film_skip' }, { type: 'end' }];
     const out: Offer[] = [];
     const between = betweenTurns(game);
     if (typeof game.intro === 'number') out.push({ type: 'intro_done' });   // the opening word is up: on with the game
@@ -326,6 +329,7 @@ export function isOffered(game: Game, who: Who, offer: Offer, now: number): bool
   if (offer.type === 'practice_start') return !game.cup && !!game.settings?.practiceOnly && !!game.players?.[who] && !game.players[who].isBot && game.phase === 'lobby';
   if (offer.type === 'arena') return who !== HOST && canAct(game, who);   // the game itself checks the action
   if (offer.type === 'lab_start' || offer.type === 'lab_end' || offer.type === 'lab_add_bot' || offer.type === 'lab_remove_bots') return who === HOST && game.phase === 'lobby';   // the lab checks the rest (not in offers(): the simulated host never wanders in)
+  if (offer.type === 'film_play') return who === HOST && mayPlayFilm(game);   // (not in offers(): the simulated host never puts a film on)
   if (offer.type === 'bot_skill') return who === HOST;   // setBotSkill checks the level
   if (offer.type === 'set_games' || offer.type === 'invite_hide') return who === HOST && game.phase === 'lobby';
   if (offer.type === 'bonus_length' || offer.type === 'bonus_now') return who === HOST && bonusGame(game) && game.phase === 'main';   // (the action checks the rest)
@@ -408,6 +412,8 @@ export function perform(game: Game, who: Who, offer: Offer, ctx: { now: number; 
     case 'skip_auction': return D.skipAuction(game);
     case 'complete_drawoff': return DO.completeDrawOff(game);
     case 'intro_done': return endIntro(game);
+    case 'film_play': return playFilm(game);
+    case 'film_skip': return endFilm(game, 'skipped');
     case 'drawoff_consent': return DO.drawOffConsent(game, who, offer.ok, ctx);
     case 'drawoff_go': return DO.drawOffGo(game, ctx.now);
     case 'arena': return arenaAct(game, who, offer, ctx);

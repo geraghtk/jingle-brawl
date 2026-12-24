@@ -248,7 +248,7 @@ test.describe('Setup: the settings in groups', () => {
       expect(s).toMatchObject({
         maxReprisalDepth: 1, maxBid: 4, maxWinnerPayout: 2, loserDividendRule: 'defenders', spectatorBets: 0, voteWindow: 30,
         readyCheck: true, practiceRound: true, pace: 'normal', duelPick: 'defender', taxThreshold: 2, baseCost: 1,
-        partyPrize: 'points_chips',
+        partyPrize: 'points_chips', openingFilm: true,
       });
       // every game on phones but AI Art Critic, the six room duels that need no props, fights in the room, and no setting of its own for a tie
       expect([...s.duelAppGames].sort()).toEqual(['elf_tower_wars', 'gift_conveyor', 'mecha_santa', 'north_pole_snowboard_cross', 'nutcracker_knockout', 'pass_the_gremlin', 'reindeer_ring_toss', 'sketch_off', 'whack_elf']);

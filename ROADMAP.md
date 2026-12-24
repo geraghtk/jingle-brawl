@@ -28,8 +28,8 @@ when it is done; what was done is in `CHANGELOG.md`. How the system works is in 
   of the three choices, and the words on the open-or-steal screens, are drafts. Not built: counting owners in place
   of steals, a Yankee swap turn (open first, then swap), a simulated classic table for the balance suite. The four
   guides (`tools/site/guides.py`) are held back until this ships; their band can then offer the classic rules.
-- The narrated tour film (eight chapters, made outside the repository): a verdict on it. After a yes: play it on the
-  shared screen after Start with a Skip, a Setup switch and captions, then put it on the website with chapter links.
+- The how-to-play film on the shared screen (`web/src/core/film.ts`): the words on the console's cards and the line
+  that says where the house rules differ from it. Not built: the film on the website with chapter links.
 - The line shown the first time a gift turns Naughty: three wordings to pick from.
 - The film (`web/public/watch.html`), watched at speed; the word "Watch" in the landing page's bar; and the second
   line of the landing page's "Before the party" band.

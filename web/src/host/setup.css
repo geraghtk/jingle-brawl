@@ -318,3 +318,5 @@
 .setup-when-pick { display: flex; align-items: center; gap: 16px; width: 100%; padding: 13px 16px 13px 18px; text-align: left; background: none; border: 0; font: inherit; color: inherit; cursor: pointer; }
 .setup-when-day { display: flex; align-items: center; gap: 12px; padding: 0 16px 14px 54px; font-weight: 700; }
 .setup-when-day input { font: inherit; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); min-height: 44px; }
+.setup-film { cursor: pointer; }
+.setup-film input { width: 22px; height: 22px; flex: none; margin: 0; accent-color: var(--accent); }

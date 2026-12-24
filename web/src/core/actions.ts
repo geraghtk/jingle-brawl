@@ -14,6 +14,7 @@ import { refuse, SERVER_TIME, Tx } from './tx';
 import { noteTurn } from './bonus';
 import type { Game, Plan, Player, PlayerId, Settings, Turn } from './types';
 import { startTieGame } from './tiegame';
+import { filmAtStart } from './film';
 import { dealPledges, giftsAhead, missingPledges, startUnwrap } from './pledge';
 import { rng as seededFrom_ } from './rng';
 import { voteStatus } from './voting';
@@ -92,7 +93,13 @@ export function startGame(game: Game, r?: Rng): Plan {
   const waiting = giftsAhead(game) ? missingPledges(game) : [];
   if (waiting.length) return refuse(`Waiting for a gift from ${waiting.map((id) => name(game, id)).join(', ')}`);
   const tx = new Tx(game).set('phase', 'main').set('startedAt', SERVER_TIME);
-  if (keepsScore(game)) tx.set('intro', SERVER_TIME);              // the opening word on the Party Score (core/standings.ts)
+  // the how-to-play film first, if the host wants it (core/film.ts); the opening word on the Party Score follows it
+  // (core/standings.ts). Start pressed while the lobby is watching the film: they have seen it, so straight on
+  if (filmAtStart(game) && !game.film) tx.set('film', { at: SERVER_TIME });
+  else {
+    if (game.film) tx.set('film', null).set('filmSeen', true);
+    if (keepsScore(game)) tx.set('intro', SERVER_TIME);
+  }
   if (giftsAhead(game)) dealPledges(tx, r ?? seededFrom(ids.join('|')));
   // Rules: 10 chips for up to 10 players, 12 for larger groups — for EVERYONE (joiners
   // used to get 10 or 12 depending on how many had joined before them).
@@ -114,7 +121,7 @@ export function playAgain(game: Game): Plan {
   const ids = Object.keys(game.players || {});
   const chips = cfg.startingChips ?? variableStartingChips(ids.length);
   const tx = new Tx(game);
-  for (const key of ['gifts', 'currentTurn', 'minigame', 'arena', 'lastDuel', 'betPool', 'undo', 'teamPairs', 'triedGames', 'satOut', 'pledges', 'pledgeFor', 'giftPhotos', 'givers', 'knocks', 'classicFirst', 'classicSwapped', 'bonus', 'startedAt'] as const) tx.set(key, null);
+  for (const key of ['gifts', 'currentTurn', 'minigame', 'arena', 'lastDuel', 'betPool', 'undo', 'teamPairs', 'triedGames', 'satOut', 'pledges', 'pledgeFor', 'giftPhotos', 'givers', 'knocks', 'classicFirst', 'classicSwapped', 'bonus', 'startedAt', 'film'] as const) tx.set(key, null);
   for (const id of ids) {
     const p = game.players![id];
     const fresh: Player = { name: p.name, chips, connected: p.connected !== false, ...(p.joinedAt != null ? { joinedAt: p.joinedAt } : {}), ...(p.ownerUid ? { ownerUid: p.ownerUid } : {}),

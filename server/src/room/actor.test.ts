@@ -2,6 +2,7 @@
 // a restart picks the game up where it was, and no screen is sent a secret.
 import { describe, expect, it } from 'vitest';
 import type { PartyGame } from '../../../web/src/core/party';
+import { FILM_WAIT_MS } from '../../../web/src/core/film';
 import { HOST } from '../../../web/src/core/table';
 import type { ServerMsg } from '../../../web/src/net/protocol';
 import { sign, verify } from '../auth/tokens';
@@ -415,5 +416,28 @@ describe('before a mini-game: the instructions, then everyone says Ready, then 3
     expect(u.press(HOST, { type: 'lab_start', gameId: 'whack_elf', players: u.pids })).toEqual({ ok: true });
     expect(u.press(HOST, { type: 'skip_party' })).toEqual({ ok: true });       // somebody will not press: the host moves on
     expect((u.game().minigame as { phase: string }).phase).toBe('playing');
+  });
+});
+
+describe('the how-to-play film', () => {
+  it('waits for a shared screen to play it: one that says so gets the whole film, none and the game goes on', () => {
+    const seen = setup(3, { openingFilm: true });
+    seen.press(HOST, { type: 'start' });
+    seen.clock.advance(5000);
+    seen.room.film('rolling');
+    seen.clock.advance(100_000);
+    expect(seen.game().film?.rolling).toBe(true);
+    seen.room.film('over');                                  // (too soon: a screen cannot cut it short)
+    expect(seen.game().film).toBeTruthy();
+    seen.clock.advance(72_000);
+    seen.room.film('over');
+    expect(seen.game().film ?? null).toBeNull();
+    expect(seen.game().intro).toBeTruthy();
+
+    const unseen = setup(3, { openingFilm: true });
+    unseen.press(HOST, { type: 'start' });
+    unseen.clock.advance(FILM_WAIT_MS);
+    expect(unseen.game().film ?? null).toBeNull();
+    expect(unseen.game().intro).toBeTruthy();
   });
 });

@@ -1,0 +1,12 @@
+/* The how-to-play film on the shared screen (host/Film.tsx): the 16:9 picture, over the stage and everything on it. */
+.film-full { position: fixed; inset: 0; z-index: 900; display: grid; place-items: center; background: #0d1018; }
+.film-full[hidden] { display: none; }
+.film-full video { width: 100%; height: 100%; object-fit: contain; }
+.film-wait { position: absolute; margin: 0; font-size: calc(var(--tvu) * 9); color: #fff; }
+.film-sound { position: absolute; top: calc(var(--tvu) * 5); left: 50%; transform: translateX(-50%); padding: calc(var(--tvu) * 1.8) calc(var(--tvu) * 4); border: calc(var(--tvu) * .4) solid #0d1018; border-radius: calc(var(--tvu) * 99); background: #ffc53d; color: #0d1018; font: 800 calc(var(--tvu) * 4)/1 var(--f6-body); cursor: pointer; box-shadow: calc(var(--tvu) * .6) calc(var(--tvu) * .6) 0 #0d1018; }
+.film-join { position: absolute; top: calc(var(--tvu) * 2.5); right: calc(var(--tvu) * 3); display: flex; align-items: center; gap: calc(var(--tvu) * 1.4); padding: calc(var(--tvu) * 1) calc(var(--tvu) * 2); border-radius: calc(var(--tvu) * 99); background: rgb(13 16 24 / 88%); color: #fff; font: 700 calc(var(--tvu) * 2.2)/1.1 var(--f6-body); }
+.film-join b { font-size: calc(var(--tvu) * 3.4); letter-spacing: .08em; color: #ffc53d; }
+.film-line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-top: 6px; }
+.lobby-start-hint .film-play { width: auto; min-height: 0; padding: 5px 12px; font-size: .8rem; border: 1px solid var(--line); background: var(--surface); }
+/* the opening word after the film: where tonight's rules are not the film's */
+.tvs-intro-differs { margin: 0; padding: calc(var(--tvu) * 1.2) calc(var(--tvu) * 3); border-radius: calc(var(--tvu) * 2); background: #ffc53d; color: #0d1018; font: 700 calc(var(--tvu) * 2.5)/1.3 var(--f6-body); text-align: center; max-width: calc(var(--tvu) * 150); }

@@ -245,6 +245,7 @@ export function Setup({ onCreate, error }: { onCreate: (settings: Settings, crit
   const isoDay = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   const today = isoDay(new Date()), lastDay = isoDay(new Date(Date.now() + AHEAD_MAX_MS - 24 * 60 * 60 * 1000));
   const [joinApproval, setJoinApproval] = useState(false);
+  const [film, setFilm] = useState(true);   // the how-to-play film after Start (core/film.ts): it tells the full game only
   // the duels played in the room: the ones ticked (Setup's own, and the host's), and what the host said of theirs
   // the ones that need no props start ticked, so a fight always has something to be
   const [roomOn, setRoomOn] = useState<string[]>(() => ROOM_GAMES.map((g) => g.name));
@@ -349,6 +350,7 @@ export function Setup({ onCreate, error }: { onCreate: (settings: Settings, crit
       ...(full ? {} : { style, stealLimit: parseInt(classic.limit), stealsPerTurn: parseInt(classic.perTurn), finalSwap: classic.swap }),
       publicChips,
       joinApproval,
+      ...(full ? { openingFilm: film } : {}),
       maxReprisalDepth: parseInt(s['reprisal-depth']),
       maxBid: parseInt(s['max-bid']),
       maxWinnerPayout: parseInt(s['max-payout']),
@@ -578,6 +580,18 @@ export function Setup({ onCreate, error }: { onCreate: (settings: Settings, crit
           </ul>
           <p className="setup-ways-not" data-testid="setup-not-casting"><b>Avoid casting or mirroring.</b> Casting a tab, AirPlay and screen mirroring all show the picture with a delay. In the games you steer from a phone, the screen lags behind your hands.</p>
           <p className="setup-screen-more"><a href={remote ? 'play-anywhere.html#call' : 'play-anywhere.html#room'} target="_blank" rel="noreferrer" data-testid="setup-screen-guide">The whole guide to setting it up</a></p>
+          {full && (
+            <>
+              <h2 className="setup-groups-title setup-screen-h">New to YuleDuel?</h2>
+              <label className={`setup-where-opt setup-film${film ? ' on' : ''}`} htmlFor="setting-opening-film">
+                <input type="checkbox" id="setting-opening-film" checked={film} onChange={(e) => setFilm(e.target.checked)} />
+                <span className="setup-remote-text">
+                  <span className="setup-remote-title">Start with the how-to-play film</span>
+                  <span className="setup-remote-line">Three minutes on the shared screen, after you press Start. You can skip it.</span>
+                </span>
+              </label>
+            </>
+          )}
         </div>
 
         <div className="setup-panel" id="setup-panel-games" role="tabpanel" aria-labelledby="setup-tab-games" hidden={tab !== 'games'}>

@@ -52,6 +52,8 @@ export interface Config {
   autoDraw: boolean;
   /** Gifts are entered in the lobby and unwrapped on screen: a video-call night (core/pledge.ts). */
   giftsAhead: boolean;
+  /** The how-to-play film after Start (core/film.ts). Setup sends it on; a room made without the setting plays none. */
+  openingFilm: boolean;
 }
 
 export const DEFAULT_DUEL_GAMES = ['Rock, Paper, Scissors', 'Thumb War', 'Staring Contest', 'Odds & Evens', 'Arm Wrestle', 'Rhyme Battle'];
@@ -92,6 +94,7 @@ export const DEFAULTS: Config = {
   practiceRound: true,
   autoDraw: true,
   giftsAhead: false,
+  openingFilm: false,
 };
 
 /** How far each number may go (the setup screen offers far less; 99 is its "unlimited" / "never"). A
@@ -147,6 +150,7 @@ export function sanitizeSettings(raw: unknown): Settings {
   if (typeof r.practiceRound === 'boolean') out.practiceRound = r.practiceRound;
   if (typeof r.autoDraw === 'boolean') out.autoDraw = r.autoDraw;
   if (typeof r.giftsAhead === 'boolean') out.giftsAhead = r.giftsAhead;
+  if (typeof r.openingFilm === 'boolean') out.openingFilm = r.openingFilm;
   const pace = oneOf(r.pace, ['normal', 'relaxed'] as const);
   if (pace) out.pace = pace;
   // one of the listed critics (an unknown id is no critic); the operator's endpoint's description is the server's to
@@ -232,6 +236,7 @@ export function config(settings: Settings | undefined): Config {
     practiceRound: s.practiceRound ?? DEFAULTS.practiceRound,
     autoDraw: s.autoDraw ?? DEFAULTS.autoDraw,
     giftsAhead: s.giftsAhead ?? DEFAULTS.giftsAhead,
+    openingFilm: s.openingFilm ?? DEFAULTS.openingFilm,
   };
 }
 

@@ -24,6 +24,8 @@ import type { Intent } from '../../../web/src/core/intents';
 import { projectGame } from '../../../web/src/core/projection';
 import type { Viewer } from '../../../web/src/core/projection';
 import { rng } from '../../../web/src/core/rng';
+import { reportFilm } from '../../../web/src/core/film';
+import type { FilmReport } from '../../../web/src/core/film';
 import { dueStep } from '../../../web/src/core/scheduler';
 import { HOST } from '../../../web/src/core/table';
 import type { Who } from '../../../web/src/core/table';
@@ -164,6 +166,12 @@ export class RoomActor {
     if (moved || done) this.afterChange();               // (a refused press still shows everyone what the clock just did)
     if (plan.error) return this.remember(actionId, { ok: false, error: plan.error });
     return this.remember(actionId, done ? { ok: true } : { ok: false, error: 'someone got there first' });
+  }
+
+  /** A shared screen's word on the how-to-play film (core/film.ts): refused, and nothing logged, unless it is news. */
+  film(what: FilmReport): void {
+    if (this.closed) return;
+    if (this.commit(reportFilm(this.game, what, this.now()), HOST, 'system', { film: what })) this.afterChange();
   }
 
   /** A phone joining: the server picks the player id. */

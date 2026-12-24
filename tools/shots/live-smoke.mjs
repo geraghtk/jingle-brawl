@@ -7,7 +7,7 @@ import { mkdirSync } from 'node:fs';
 const [base, out] = process.argv.slice(2);
 if (!base || !out) { console.error('usage: live-smoke.mjs <baseUrl> <outDir>'); process.exit(2); }
 mkdirSync(out, { recursive: true });
-const browser = await chromium.launch();
+const browser = await chromium.launch(process.env.JB_CHROME ? { channel: 'chrome' } : {});
 const errors = [];
 const quiet = async (ctx) => { await ctx.addInitScript(() => { try { localStorage.setItem('jb_notice', '999'); } catch { /* shows */ } }); return ctx; };
 const watch = (page, who) => { page.on('pageerror', (e) => errors.push(`${who}: ${e.message}`)); page.on('console', (m) => { if (m.type() === 'error') errors.push(`${who} console: ${m.text()}`); }); };
@@ -39,6 +39,18 @@ await host.screenshot({ path: `${out}/1-host-lobby.png` });
 await tv.screenshot({ path: `${out}/1-tv-lobby.png` });
 await host.getByRole('button', { name: /Start Game/i }).click();
 await host.waitForTimeout(6000);
+// the how-to-play film comes first (Setup's default): is it really moving, then on to the game. A browser without H.264 cannot play it (JB_CHROME=1 uses the Chrome installed here)
+const skip = host.getByTestId('film-skip');
+if (await skip.count()) {
+  const at = () => tv.evaluate(() => document.querySelector('[data-testid=tv-film] video')?.currentTime ?? -1);
+  const was = await at();
+  await tv.waitForTimeout(1500);
+  const now = await at();
+  console.log(now > was ? `the film is playing (${now.toFixed(1)} s in)` : 'THE FILM IS NOT PLAYING');
+  await tv.screenshot({ path: `${out}/2-tv-film.png` });
+  await skip.click();
+  await host.waitForTimeout(3000);
+}
 await host.screenshot({ path: `${out}/2-host-started.png` });
 await tv.screenshot({ path: `${out}/2-tv-started.png` });
 for (const [i, p] of phones.entries()) await p.screenshot({ path: `${out}/2-phone-${i}.png` });

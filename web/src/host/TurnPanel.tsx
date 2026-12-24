@@ -1,6 +1,8 @@
 // The console's turn panel: what is happening now, in words, and the host's buttons for it. A game, a duel or an
 // unwrap is shown on the shared screen; here it is a status card (NowPlaying.tsx).
 import { AheadCard } from './AheadCard';
+import { FilmCard, PlayFilmLine } from './Film';
+import { filmUp } from '../core/film';
 import { GamesCard } from './GamesCard';
 import { waitingFor } from '../core/ahead';
 import { needsCriticKey } from '../core/critics';
@@ -59,6 +61,7 @@ export function TurnPanel() {
       {!p.lobby && <div key={`a|${p.badge}`} className="current-action mo-up" id="current-action"><Glyphs>{p.action}</Glyphs></div>}
       {!p.lobby && <div className="action-details" id="action-details">{p.details}</div>}
       {!p.lobby && !host.tv && <LastDuelLine />}
+      {!host.tv && <FilmCard />}
       {p.lobby && <LobbyHero />}
       {!host.tv && typeof host.game.intro === 'number' && host.game.phase === 'main' && !host.game.currentTurn && <IntroCard />}
       {p.lobby && <AheadCard />}
@@ -135,6 +138,7 @@ function LobbyHero() {
               style={{ padding: '5px 12px', fontSize: '.8rem', minHeight: 0, width: 'auto', textDecoration: 'none', border: '1px solid var(--line)', background: 'var(--surface)' }}>Open the shared screen</a>
           </p>
         )}
+        {!tv && <PlayFilmLine />}
       </div>
       <div className="lobby-roster f6-card f6-rise">
         <div className="lobby-roster-head">
@@ -322,6 +326,7 @@ function usePanel(host: ReturnType<typeof useHost>, setModal: ReturnType<typeof 
 
   if (!t) {
     if (game.phase === 'lobby') return { lobby: true };
+    if (filmUp(game)) return { badge: 'HOW TO PLAY', badgeClass: 'bidding', action: 'Eyes on the shared screen', details: 'The first name is drawn after the film.' };
     if (game.phase === 'main') {
       const { next, bag, wrapped } = betweenTurns(game)!;
       if (next === 'draw') {

@@ -157,6 +157,7 @@ async function createGame(browser, settings = {}) {
   const ROOM_SIX = ['Rock, Paper, Scissors', 'Thumb War', 'Staring Contest', 'Odds & Evens', 'Arm Wrestle', 'Rhyme Battle'].join('\n');
   const all = { 'vote-window': '0', 'duel-pick': 'off', 'phone-games': 'none', 'ready-check': 'off', 'practice-round': 'off', 'auto-draw': 'off', 'game-length': 'off', 'duel-games': ROOM_SIX, ...settings };
   if ('duel-table-games' in settings) delete all['phone-games'];
+  // …and no how-to-play film after Start (setup-form.js) unless a test is about it (e2e/film.spec.js)
   // …and no bonus rounds ('game-length' off) unless a test asks for them (e2e/bonus.spec.js)
   await fillSetup(host, all, ['vote-window', 'duel-pick', 'ready-check', 'practice-round', 'auto-draw', 'game-length']);
   await host.getByRole('button', { name: /Create New Game/i }).click();
@@ -198,7 +199,11 @@ async function playersByName(roomCode) {
 
 async function startGame(host, roomCode) {
   await host.getByRole('button', { name: /Start Game/i }).click();
-  const g = await waitForGame(roomCode, (x) => (x.phase === 'main' ? x : false), { label: 'main phase' });
+  let g = await waitForGame(roomCode, (x) => (x.phase === 'main' ? x : false), { label: 'main phase' });
+  if (g.film) {   // (a game made with Setup as it stands: the how-to-play film comes first; e2e/film.spec.js is the test of it)
+    await host.getByTestId('film-skip').click();
+    g = await waitForGame(roomCode, (x) => (x.film == null ? x : false), { label: 'the film is skipped' });
+  }
   // the opening word on the Party Score is on the shared screen until the host moves on: the suite moves on at once
   // (e2e/standings.spec.js is the test of it, and presses Start itself)
   if (typeof g.intro === 'number') {

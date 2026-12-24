@@ -67,7 +67,9 @@ async function fillSetup(host, settings, optional = []) {
   // a test or a tool names the games it wants: unless it says otherwise, no room game is ticked and a fight may be
   // any ticked game (Setup itself starts with the no-props room games in, and fights in the room)
   const fights = (await host.locator('#setting-fight-games').count()) ? { 'fight-games': 'any' } : {};
-  const entries = Object.entries({ ...fights, 'duel-games': '', ...settings });
+  // (and no how-to-play film after Start, which Setup starts with on)
+  const film = (await host.locator('#setting-opening-film').count()) ? { 'opening-film': 'off' } : {};
+  const entries = Object.entries({ ...fights, ...film, 'duel-games': '', ...settings });
   // the whole lists first, then the single ticks laid over them
   const order = (id) => (id === 'remote' ? -2 : id === 'remote-own' || id === 'remote-shared' ? -1 : id === 'duel-pick' ? 0 : id === 'phone-games' || id === 'duel-table-games' ? 1 : id === 'duel-games' ? 2 : 3);
   entries.sort((a, b) => order(a[0]) - order(b[0]));

@@ -104,6 +104,12 @@ describe('wrong traffic on a socket', () => {
     expect(tv.got('ack')).toEqual([{ t: 'ack', id: 't1', ok: false, error: 'the TV only watches' }]);
     expect(tv.got('error')).toEqual([{ t: 'error', error: 'no such player' }]);
     expect(tv.got('seat')).toEqual([]);
+    // the one thing a shared screen may say is that the film is running: nothing, when there is no film
+    const v = rooms.get(code)!.state.version;
+    tv.say({ t: 'film', what: 'rolling' }); tv.say({ t: 'film', what: { a: 1 } });
+    tv.say({ t: 'intent', id: 't2', intent: { type: 'film_skip' } });
+    expect(await tv.until(() => tv.got('ack').length === 2)).toBe(true);
+    expect(rooms.get(code)!.state.version).toBe(v);
     expect(tv.got('welcome')).toEqual([{ t: 'welcome', viewer: 'tv' }]);
     const phone = await socket(base);
     phone.hello(code, ada.token);

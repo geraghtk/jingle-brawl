@@ -13,6 +13,7 @@ import { revealChart, revealedBids, revealOutcome } from '../core/reveal';
 import { misfitPile, giftless } from '../core/rules';
 import { betweenTurns, bidProgress, giftOnTable, sitterOf } from '../core/turn';
 import { partyStandings } from '../core/scoring';
+import { filmDiffers } from '../core/film';
 import { introUp, standingRows, standingsUp } from '../core/standings';
 import { countOf as count, GAMBIT_WHY } from '../core/labels';
 import { callWorthWords } from '../ui/notes';
@@ -193,6 +194,7 @@ function StandingsScene() {
 function IntroScene() {
   const { game } = useHost();
   const n = Object.keys(game.players || {}).length;
+  const differs = game.filmSeen ? filmDiffers(game) : [];   // (the film explains the usual rules)
   return (
     <div className="tvs-intro" data-testid="tv-intro">
       <header className="tvs-board-head">
@@ -209,6 +211,7 @@ function IntroScene() {
           </div>
         ))}
       </div>
+      {differs.length > 0 && <p className="tvs-intro-differs mo-up" data-testid="tv-film-differs" style={vars({ '--i': 5 })}><b>Not quite as in the film.</b> {differs.join('. ')}.</p>}
       <p className="tvs-board-cap">The board comes up between turns. Top score at the end is the Party MVP. The host presses Continue.</p>
     </div>
   );

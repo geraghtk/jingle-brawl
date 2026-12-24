@@ -4,6 +4,11 @@ What was built and decided, newest first. This is the only place the project's h
 docs describe the code as it is. Dates are when the work was done; "Kevin" is the owner and his calls are
 marked as such. The product was renamed YuleDuel on 2026-11-23 (the repo folder is still `jingle-brawl`).
 
+## 2026-12-23
+
+- The narrated how-to-play film is in the app (Kevin approved the film, and asked for the lobby button): it plays on the shared screen after Start unless Setup's switch is off, and from the lobby whenever the host likes, with the join code on it. The host can skip it, the phones say to watch the shared screen, and a film no screen can play is passed over in twelve seconds. Where the house rules are not the film's, the opening word says so.
+- Quicker hands now win Elf Tower Wars about three games in four (the simulator's old finding against it is gone, and is a plain test now). The live check after a deploy looks at the film too.
+
 ## 2026-12-22
 
 - Fights over a present are in person (Kevin): Setup starts there, with the six no-props games ticked and a "What have you got handy?" list that adds more. The phones' games settle ties and fill bonus rounds, and a game gets one bonus round at least. A room duel fought is off the list until the others have had a turn, and the shared screen shows its steps.

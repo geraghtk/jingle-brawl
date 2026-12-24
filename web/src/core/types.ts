@@ -74,6 +74,8 @@ export interface Settings {
   pace?: 'normal' | 'relaxed';
   /** The first time a mini-game comes up in a night it is played for a moment with nothing at stake, then for real. */
   practiceRound?: boolean;
+  /** The how-to-play film plays on the shared screen after Start. Setup turns it on; a room made without the setting has none. */
+  openingFilm?: boolean;
   autoDraw?: boolean;               // the room draws the next name and ends the game (settings.ts)
   aiCriticEnabled?: boolean;       // (games from before AI Art Critic became a duel game)
   aiCriticUrl?: string;
@@ -257,6 +259,9 @@ export interface Game {
   standings?: import('./standings').Standings | null;
   /** When the opening word went up on the shared screen (core/standings.ts); null once the host has moved on. */
   intro?: number | null;
+  /** The how-to-play film on the shared screen (core/film.ts), and whether this table has seen it. */
+  film?: import('./film').Film | null;
+  filmSeen?: boolean;
   /** The gifts that last changed hands, and between whom (core/handover.ts). */
   handover?: import('./handover').Handover | null;
   /** New names waiting at the door (core/door.ts). The host sees them all; a phone sees only its own. */

@@ -127,7 +127,7 @@ html:has(.tv-screen), html:has(.tv-screen) body { overflow: hidden; height: 100%
 .tvs-score-name { font-family: var(--f6-disp); font-weight: 700; }
 .tvs-score-n { font-size: calc(var(--tvu) * 3.6); }
 /* the whole board when a turn has moved it, and the opening word on what it is for */
-.tvs-board, .tvs-intro { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; justify-items: center; align-content: center; gap: calc(var(--tvu) * 2.4); }
+.tvs-board, .tvs-intro { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; grid-auto-rows: auto; justify-items: center; align-content: center; gap: calc(var(--tvu) * 2.4); }
 .tvs-board-head { display: grid; justify-items: center; gap: calc(var(--tvu) * 1.2); text-align: center; }
 .tvs-board-cols { display: grid; grid-auto-flow: column; grid-template-rows: repeat(var(--per), auto); grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); gap: calc(var(--tvu) * .9) calc(var(--tvu) * 3); width: 100%; max-width: calc(var(--tvu) * (40 + 44 * var(--cols))); align-content: center; }
 .tvs-board-row { display: grid; grid-template-columns: calc(var(--tvu) * 3.4) auto minmax(0, 1fr) calc(var(--tvu) * 6) calc(var(--tvu) * 6.5) calc(var(--tvu) * 7); align-items: center; gap: calc(var(--tvu) * 1.2); padding: calc(var(--tvu) * .6) calc(var(--tvu) * 1.6); border-radius: calc(var(--tvu) * 1.8); background: var(--surface); border: var(--tvs-edge); }
