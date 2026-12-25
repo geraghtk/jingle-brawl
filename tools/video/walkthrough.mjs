@@ -33,7 +33,7 @@ const FILM = [
   { card: 'games', secs: 7, big: 'Ten mini-games, played from your phones', small: "Now, let's see a few of them in action." },
   { rec: 'north_pole_snowboard_cross', mark: 'go', from: 9, secs: 8, say: 'North Pole Snowboard Cross. Steer with your thumb. Blame the phone.' },
   { rec: 'mecha_santa', mark: 'go', from: 3, secs: 8, say: 'Mecha Santa Mayhem. One robot Santa. Four drivers. Zero agreement.' },
-  { rec: 'elf_tower_wars', mark: 'go', from: 34, secs: 8, say: 'Elf Tower Wars. Defend your tree. Rob theirs. It is the season.' },
+  { rec: 'elf_tower_wars', mark: 'go', from: 34, secs: 8, say: 'Elf Snowball Chaos. Defend your tree. Rob theirs. It is the season.' },
   { rec: 'nutcracker_knockout', mark: 'go', from: 4, secs: 8, say: 'Nutcracker Knockout. Jab, block, dodge. Apologise later.' },
   { rec: 'main', mark: 'verdict', from: 0, secs: 5.6, say: 'Winner takes the gift. Loser takes it personally.' },
   { rec: 'main', mark: 'verdict', from: 7.2, secs: 7, say: 'Points for duels, for calling the winner, for the games. Yes, someone is keeping score.' },

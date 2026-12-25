@@ -47,6 +47,7 @@ seed 1002), `reprisal` (take 2, seed 1002: the old reindeer looked too evil; the
 cheeky smirk and a brown nose) and `av-gingerbread` (take 0, seed 1000, of the prompt that asks for the
 thick black outline: the first prompt drew a thin brown one, unlike the owl, fox and penguin).
 
+- The snowball elf (`site.py`, seed 2) had its floor shadow and the grey between its legs taken out by hand.
 - A new avatar also needs a line in `web/src/core/avatars.ts` (id, label, tile colour).
 - A new icon needs its emoji mapped in `web/src/ui/icons.tsx`.
 - Unit tests check that every avatar and icon has its picture.

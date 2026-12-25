@@ -3,12 +3,12 @@
     python site.py out_dir [--seeds 4] [--only knockout,mecha]     takes of each piece + out/sheet.png
     python site.py out_dir --place knockout=2,mecha=1,...          the chosen takes into the site's folders
 
-The pieces are the four game stickers the rules page and the wheel lacked (Nutcracker Knockout, Mecha Santa
-Mayhem, Some Assembly Required, AI Art Critic), in the icons' die-cut sticker style (prompts.json's `style`).
+The pieces are the five game stickers the rules page and the wheel lacked (Nutcracker Knockout, Mecha Santa
+Mayhem, Some Assembly Required, AI Art Critic, Elf Snowball Chaos), in the icons' die-cut sticker style (prompts.json's `style`).
 The facts strip's phone is the app's own icon now (web/public/art/icons/phone.webp, 2026-11-28).
 Game stickers are saved at 320 px into web/public/site/ (the landing page's game cards; the model's border
 peeled off by normalize.py, since a card's tint shows any of it left on one side)
-and at 160 px into web/public/art/icons/ (knockout.webp, mecha.webp, conveyor.webp, critic2.webp).
+and at 160 px into web/public/art/icons/ (knockout.webp, mecha.webp, conveyor.webp, critic2.webp, snowball.webp).
 "How a night works" has no pictures of its own any more: its four panels are built in web/index.html and
 web/public/site.css from the app's stickers, avatars and wheel art (the soft illustrations made here read as
 too cute beside the game, 2026-11-28).
@@ -34,10 +34,13 @@ PIECES = {
                           "missing riding on it, and a cheeky raccoon peeking over the end of the belt"),
     "critic": (STICKER, "a cute round robot art critic wearing a monocle and a little beret, holding a magnifying "
                         "glass up to a small wooden easel with a messy crayon scribble drawing on it"),
+    "snowball": (STICKER, "a gleeful mischievous Christmas elf from the waist up, very big head, pointy ears, a hot pink pointed hat, a "
+                          "mint green jacket, laughing and holding one huge round snowball high over its head with both hands, about "
+                          "to throw it"),
 }
 SITE = ROOT / "web" / "public" / "site"
 ICONS = ROOT / "web" / "public" / "art" / "icons"
-ICON_NAME = {"knockout": "knockout", "mecha": "mecha", "conveyor": "conveyor", "critic": "critic2"}
+ICON_NAME = {"knockout": "knockout", "mecha": "mecha", "conveyor": "conveyor", "critic": "critic2", "snowball": "snowball"}
 
 
 def tight(im, pad=0.03):

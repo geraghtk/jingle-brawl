@@ -7,7 +7,7 @@ const fonts = document.createElement('link'); fonts.rel = 'stylesheet'; fonts.hr
 const GAMES = [
   ['/art/gremlin/calm.webp', 'Pass the Gremlin'], ['/site/game-ringtoss.webp', 'Reindeer Ring Toss'], ['/art/whack/elf.webp', 'Whack-an-Elf'],
   ['/art/icons/palette.webp', 'Sketch-Off'], ['/site/game-knockout.webp', 'Nutcracker Knockout'], ['/site/game-critic.webp', 'AI Art Critic'],
-  ['/site/game-mecha.webp', 'Mecha Santa Mayhem'], ['/site/game-conveyor.webp', 'The Great Gift Conveyor'], ['/art/village/tower-snowball.webp', 'Elf Tower Wars'],
+  ['/site/game-mecha.webp', 'Mecha Santa Mayhem'], ['/site/game-conveyor.webp', 'Some Assembly Required'], ['/site/game-snowball.webp', 'Elf Snowball Chaos'],
   ['/art/icons/snowboard.webp', 'North Pole Snowboard Cross'],
 ];
 document.querySelector('.mark').src = base + '/site/logo.webp';

@@ -7,7 +7,8 @@ marked as such. The product was renamed YuleDuel on 2026-11-23 (the repo folder 
 ## 2026-12-24
 
 - The Toy Workshop, a preview game for the Game Lab only (Kevin: yes to building it): two teams fetch, throw, build, wrap and load toys, with a thumb pad and one button. Kevin compared a felt look and a storybook one and picked felt: it has its own pictures, recorded sounds, a demonstration beside the instructions, and an ending where the full sleigh flies off. Every game's demonstration is now written many times faster. After Kevin played it, the two rooms fill the whole window, edge to edge, with the scores, clock and orders in one strip of wall; each has two benches and two orders at once, every part looks like what it is and is ticked off on the wall, the big parts' box has a label, and nobody walks on the river or is hidden by a table. The bridge is low down, by the big parts' box and the sleigh, with clear floor where it comes out. Kevin's layout: the river further left, the two benches higher and lower on one centre line with the sleigh. One elf alone now crawls with a big part, so two carry it; the instructions are one step a job, and the stations are numbered to match until a team loads its first toy. The Conveyor's play is unchanged.
-- Two games renamed by Kevin: Elf Tower Wars is Elf Snowball Chaos, The Great Gift Conveyor is Some Assembly Required. Their ids and files keep the old names; the how-to-play film still says the old ones.
+- Two games renamed by Kevin: Elf Tower Wars is Elf Snowball Chaos, The Great Gift Conveyor is Some Assembly Required. Their ids and files keep the old names; both films say the new ones. Elf Snowball Chaos has a sticker of its own (an elf with a huge snowball).
+- The Watch page opens with the narrated how-to-play film; the silent one of the real screens is under it.
 
 
 ## 2026-12-23

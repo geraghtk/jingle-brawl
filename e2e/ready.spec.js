@@ -95,7 +95,7 @@ test('uneven teams: the short team captain takes a bot helper on their phone; it
   test.setTimeout(240000);
   const names = ['Alice', 'Bob', 'Charlie', 'Dana', 'Eli'];
   const t = await H.toArena(browser, {
-    names, gift: 'Team Gift', gameName: 'Conveyor',
+    names, gift: 'Team Gift', gameName: 'Some Assembly Required',
     settings: { 'ready-check': 'on', 'vote-window': '0', 'duel-pick': 'wheel', 'duel-games': '', 'duel-app-gift_conveyor': 'on' },
   });
   const shot = async (page, name) => { if (process.env.SHOT_DIR) { await page.waitForTimeout(900); await page.screenshot({ path: `${process.env.SHOT_DIR}/${name}.png` }); } };

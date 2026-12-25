@@ -71,9 +71,9 @@ describe('the landing page: one tagline place, no tags on the game tiles, playin
     expect(built.match(/<li>/g)?.length).toBe(10);
     expect(built).not.toContain('class="tag');
   });
-  it("Elf Snowball Chaos shows the game's own snowball tower, and the snowboard game has its tile", () => {
+  it("Elf Snowball Chaos has its own sticker, and the snowboard game has its tile", () => {
     const built = html.slice(html.indexOf('hm-built'), html.indexOf('hm-way-foot', html.indexOf('hm-built')));
-    expect(built).toMatch(/game-towers"><img src="\/art\/village\/tower-snowball\.webp"/);
+    expect(built).toMatch(/game-towers"><img src="\/site\/game-snowball\.webp"/);
     expect(built).toMatch(/game-snowcross"><img src="\/art\/icons\/snowboard\.webp"/);
     expect(html).toContain('Ten built in');
   });
@@ -179,5 +179,15 @@ describe('the hero picture changes: the bidding reveal, then three games', () =>
       expect(slides.slice(1).some((x) => x.includes('is-on')), cls).toBe(false);
     }
     for (const src of fig.match(/\/site\/[a-z-]+\.webp/g) || []) expect(() => readFileSync('web/public' + src), src).not.toThrow();
+  });
+});
+
+describe('the Watch page', () => {
+  const page = readFileSync('web/public/watch.html', 'utf8');
+  it('opens with the narrated how-to-play film, then the silent one of the real screens, and every file is there', () => {
+    const films = [...page.matchAll(/<source src="([^"]+)"/g)].map((m) => m[1]);
+    expect(films).toEqual(['site/tour.mp4', 'site/walkthrough.mp4']);
+    const files = [...films, ...[...page.matchAll(/poster="([^"]+)"/g)].map((m) => m[1]), ...[...page.matchAll(/<img src="([^"]+)"/g)].map((m) => m[1])];
+    for (const f of files) expect(readFileSync(`web/public/${f}`).length, f).toBeGreaterThan(0);
   });
 });

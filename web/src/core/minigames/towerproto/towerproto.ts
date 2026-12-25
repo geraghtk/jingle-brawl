@@ -85,7 +85,7 @@ function press(f: PathField, who: PlayerId, a: ProtoAction, now: number, p: Path
 export const TOWER_RULES = 'Toys march on your tree to steal its ten presents: a soldier or a mouse takes one, a bear takes two. Push the thumb pad to run and meet them on the shared screen: you throw by yourself. Snowball hits one toy hard, Cannon hits a group, Frost slows toys. Stop toys to charge up, then fire a Big One or send a bear at the other tree. Two Big Ones on the same toys hit three times as hard. The first tree left bare loses.';
 
 function define(o: { id: string; label: string; rules: string; base: PathParams }): GameDefinition<ProtoConfig, ProtoState, ProtoAction> {
-  const logLabel = `🏰 ${o.label}`;
+  const logLabel = `☃️ ${o.label}`;
 
   /** `why` may name the teams as `{win}` and `{lose}`: the win card then says which elves ("the Green elves have no presents left"). */
   function finish(ctx: MatchCtx, s: ProtoState, winner: 'A' | 'B' | null, why: string): Transition<ProtoState> {
@@ -158,7 +158,7 @@ function define(o: { id: string; label: string; rules: string; base: PathParams 
   }
 
   const def: GameDefinition<ProtoConfig, ProtoState, ProtoAction> = {
-    id: o.id, version: '8', label: o.label, emoji: '🏰', rules: o.rules,
+    id: o.id, version: '8', label: o.label, emoji: '☃️', rules: o.rules,
     categories: ['team_based', 'cross_device', 'real_time_action'],
     supportedModes: ['captain_teams'],
     maxPlayers: 8, bestOf: 3, alwaysFill: true,

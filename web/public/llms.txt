@@ -11,7 +11,7 @@
 ## Pages
 
 - [Home](https://yuleduel.com/): what the game is and how a game goes
-- [See it played](https://yuleduel.com/watch.html): a silent film of a whole game in a minute and a half
+- [See it played](https://yuleduel.com/watch.html): the narrated how-to-play film (under three minutes), and a silent one of a whole game on the real screens
 - [Rules](https://yuleduel.com/rules.html): the full rules, the mini-games and every setting
 - [Quick reference](https://yuleduel.com/quick-reference.html): the rules on one page
 - [Play anywhere](https://yuleduel.com/play-anywhere.html): setting up the shared screen, and playing on a video call
