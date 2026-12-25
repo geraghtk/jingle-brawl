@@ -106,3 +106,23 @@ libraries are never committed. The list is checked by `web/src/ui/sfx.test.ts` a
 | snowcross/finish.mp3 | snowcross.finish | Sonniss GDC 2026 Game Audio Bundle (cheer-stereo.wav) | Sonniss GDC |
 | snowcross/board.mp3 | snowcross.board | Gamemaster Audio Pro Sound Collection (coin_ring_gemstone_item_01.wav) | Gamemaster Audio |
 | snowcross/result.mp3 | snowcross.result | Gamemaster Audio Pro Sound Collection (bell_small_ringing_04.wav) | Gamemaster Audio |
+| workshop/hammer-a.mp3 | workshop.hammer | Gamemaster Audio Pro Sound Collection (bullet_impact_wood_light_02.wav) | Gamemaster Audio |
+| workshop/hammer-b.mp3 | workshop.hammer | Gamemaster Audio Pro Sound Collection (bullet_impact_wood_light_05.wav) | Gamemaster Audio |
+| workshop/hammer-c.mp3 | workshop.hammer | Gamemaster Audio Pro Sound Collection (bullet_impact_wood_light_08.wav) | Gamemaster Audio |
+| workshop/take.mp3 | workshop.take | Gamemaster Audio Pro Sound Collection (foley_sports_bag_grab_pickup_catch_01.wav) | Gamemaster Audio |
+| workshop/throw.mp3 | workshop.throw | Gamemaster Audio Pro Sound Collection (whoosh_swish_small_04.wav) | Gamemaster Audio |
+| workshop/catch.mp3 | workshop.catch | Gamemaster Audio Pro Sound Collection (foley_cloth_sports_glove_catch_02.wav) | Gamemaster Audio |
+| workshop/drop.mp3 | workshop.drop | Gamemaster Audio Pro Sound Collection (footstep_wood_land_03.wav) | Gamemaster Audio |
+| workshop/lost.mp3 | workshop.lost | Gamemaster Audio Pro Sound Collection (water_splash_small_item_01.wav) | Gamemaster Audio |
+| workshop/bonk.mp3 | workshop.bonk | Gamemaster Audio Pro Sound Collection (cartoon_boing_jump_04.wav) | Gamemaster Audio |
+| workshop/built.mp3 | workshop.built | Gamemaster Audio Pro Sound Collection (chime_tinkle_wood_bell_positive_04.wav) | Gamemaster Audio |
+| workshop/silly.mp3 | workshop.silly | Gamemaster Audio Pro Sound Collection (squeaky_rubber_toy_cartoon_01.wav) | Gamemaster Audio |
+| workshop/wrapped.mp3 | workshop.wrapped | Gamemaster Audio Pro Sound Collection (jingle_chime_02_positive.wav) | Gamemaster Audio |
+| workshop/loaded.mp3 | workshop.loaded | Gamemaster Audio Pro Sound Collection (chime_bell_positive_ring_01.wav) | Gamemaster Audio |
+| workshop/thief.mp3 | workshop.thief | Gamemaster Audio Pro Sound Collection (cartoon_boing_climb_run_01.wav) | Gamemaster Audio |
+| workshop/shoo.mp3 | workshop.shoo | Gamemaster Audio Pro Sound Collection (rabbit_squeak_03.wav) | Gamemaster Audio |
+| workshop/stolen.mp3 | workshop.stolen | Gamemaster Audio Pro Sound Collection (tas_devil_cartoon_07.wav) | Gamemaster Audio |
+| workshop/wrap-a.mp3 | workshop.wrap | Sonniss GDC 2026 Game Audio Bundle (MAGMisc_Wrapping Paper, Opening Present 1_344 Audio_Christmas.wav) | Sonniss GDC |
+| workshop/wrap-b.mp3 | workshop.wrap | Sonniss GDC 2026 Game Audio Bundle (MAGMisc_Wrapping Paper, Opening Present 1_344 Audio_Christmas.wav) | Sonniss GDC |
+| workshop/wrap-c.mp3 | workshop.wrap | Sonniss GDC 2026 Game Audio Bundle (MAGMisc_Wrapping Paper, Opening Present 1_344 Audio_Christmas.wav) | Sonniss GDC |
+| workshop/away.mp3 | workshop.away | Sonniss GDC 2026 Game Audio Bundle (MAGMisc_Magic Christmas Bells 2_344 Audio_Christmas.wav) | Sonniss GDC |

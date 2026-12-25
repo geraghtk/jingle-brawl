@@ -4,6 +4,10 @@ What was built and decided, newest first. This is the only place the project's h
 docs describe the code as it is. Dates are when the work was done; "Kevin" is the owner and his calls are
 marked as such. The product was renamed YuleDuel on 2026-11-23 (the repo folder is still `jingle-brawl`).
 
+## 2026-12-24
+
+- The Toy Workshop, a preview game for the Game Lab only (Kevin: yes to building it): two teams fetch, throw, build, wrap and load toys, with a thumb pad and one button. Kevin compared a felt look and a storybook one and picked felt: it has its own pictures, recorded sounds, a demonstration beside the instructions, and an ending where the full sleigh flies off. Every game's demonstration is now written many times faster. After Kevin played it, the two rooms fill the whole window, edge to edge, with the scores, clock and orders in one strip of wall; each has two benches and two orders at once, every part looks like what it is and is ticked off on the wall, the big parts' box has a label, and nobody walks on the river or is hidden by a table. The bridge is low down, by the big parts' box and the sleigh, with clear floor where it comes out. The Conveyor is unchanged.
+
 ## 2026-12-23
 
 - The narrated how-to-play film is in the app (Kevin approved the film, and asked for the lobby button): it plays on the shared screen after Start unless Setup's switch is off, and from the lobby whenever the host likes, with the join code on it. The host can skip it, the phones say to watch the shared screen, and a film no screen can play is passed over in twelve seconds. Where the house rules are not the film's, the opening word says so.

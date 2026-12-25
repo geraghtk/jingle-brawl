@@ -12,6 +12,10 @@ import { PEGS } from '../ringtoss/ringtoss';
 import { ringView } from '../ringtoss/view';
 import { snowcrossView } from '../snowcross/view';
 import { protoView } from '../towerproto/view';
+import { KIND_NAMES } from '../conveyor/words';
+import { KINDS } from '../conveyor/conveyor';
+import { SHELF_AT, STAND } from '../workshop/plan';
+import { floorAt, holder, jobOf, orderOf, workshopView } from '../workshop/workshop';
 import { bake } from './runner';
 import type { DemoScript } from './runner';
 
@@ -177,6 +181,57 @@ function conveyor(): DemoScript {
   });
 }
 
+/** The Toy Workshop: Holly and Sam make a toy from order to sleigh as the game's own simulated hands would (a throw caught
+ *  over the gap, a big part carried in a pair, one holding while the other hammers); Ray fits a wrong part, and a silly toy walks. */
+function workshop(): DemoScript {
+  const told = new Set<string>(), asked: Record<string, number> = {};
+  let ray = 0, holly = 0;
+  return bake({ gameId: 'toy_workshop', mode: 'captain_teams', players: four, duelists: [A[0], B[0]], length: 26500, seed: 5, config: { teams: TEAMS, bigEvery: 1, quota: 4 } }, {
+    pilot: (av, t, hand) => {
+      const v = workshopView(av.view), now = av.pausedAt ?? 0, out: Press[] = [];
+      for (const who of [A[0], A[1], B[0], B[1]]) {
+        if (t < 1200 || t - (asked[who] ?? -1e9) < 240) continue;
+        asked[who] = t;
+        if (who === B[0] && ray < 4) {
+          // the wrong shelf, over the bridge with it, and in it goes
+          const team = v.teams[1], job = jobOf(v, { ...team, floor: floorAt(v, team, now) }, who), mine = orderOf(v, team.benches[0]).kind, wrong = STAND[SHELF_AT[KINDS.findIndex((_, k) => team.benches.every((b) => orderOf(v, b).kind !== k))]][0];
+          if (ray === 0) { ray = 1; out.push({ who, action: { kind: 'go', ...wrong } }); }
+          else if (ray === 1 && job.kind === 'part' && job.shelf !== mine) { ray = 2; out.push({ who, action: { kind: 'use' } }); }
+          else if (ray === 2) { ray = 3; out.push({ who, action: { kind: 'go', ...STAND.bench0[0] } }); }
+          else if (ray === 3 && job.kind === 'fit') { ray = 4; out.push({ who, action: { kind: 'use' } }); }
+          continue;
+        }
+        if (who === A[0] && holly < 4) {
+          // Holly's first part goes over the gap to Sam, who waits for it
+          const team = v.teams[0], f = floorAt(v, team, now), job = jobOf(v, { ...team, floor: f }, who), me = f.walkers.find((w) => w.id === who)!;
+          if (holly === 0) { holly = 1; out.push({ who, action: { kind: 'go', ...STAND[SHELF_AT[orderOf(v, team.benches[0]).kind]][0] } }, { who: A[1], action: { kind: 'go', x: 58, y: 46 } }); }
+          else if (holly === 1 && !me.goal && job.kind === 'part') { holly = 2; out.push({ who, action: { kind: 'use' } }); }
+          else if (holly === 2) { holly = 3; out.push({ who, action: { kind: 'go', x: 39, y: 46 } }); }
+          else if (holly === 3 && !me.goal && job.kind === 'throw') { holly = 4; out.push({ who, action: { kind: 'use', to: A[1] } }); }
+          continue;
+        }
+        if (who === A[1] && (holly < 4 || !told.has('catch'))) continue;
+        for (const action of hand(who).slice(0, 1)) out.push({ who, action });
+      }
+      return out;
+    },
+    cue: (av, t): Cue => {
+      const v = workshopView(av.view), now = av.pausedAt ?? 0, a = v.teams[0], b = v.teams[1], f = floorAt(v, a, now), did = (k: string) => a.did.some((d) => d.kind === k);
+      const cue = (key: string, caption: string, more: Record<string, number> = {}) => { told.add(key); return { key, caption, ...more }; };
+      if (!told.has('start') && t < 100) return cue('start', `Two orders: a ${KIND_NAMES[KINDS[orderOf(v, a.benches[0]).kind]].toLowerCase()} and a ${KIND_NAMES[KINDS[orderOf(v, a.benches[1]).kind]].toLowerCase()}. Each takes three parts: fetch them.`, { hold: 1500 });
+      const thrown = f.events.find((e) => e.kind === 'throw');
+      if (!told.has('throw') && thrown) return cue('throw', `${nameOf(thrown.who ?? '')} throws a part over the gap...`, { slow: 0.45, slowFor: 700 });
+      if (!told.has('catch') && f.events.some((e) => e.kind === 'catch')) return cue('catch', 'Caught! Much quicker than walking round.', { hold: 1300 });
+      if (!told.has('pair') && f.things.some((x) => x.heavy && x.by.length === 2)) return cue('pair', 'A big part crawls with one. With two it moves.', { hold: 1300 });
+      if (!told.has('hold') && a.benches.some((b, k) => b.hits > 0 && !b.toy && f.walkers.filter((w) => holder({ ...a, floor: f }, k, w.id, v.cfg.floor)).length > 1)) return cue('hold', 'One holds, one hammers: three times as fast.', { hold: 1300 });
+      if (!told.has('wrap') && did('wrap')) return cue('wrap', 'Toy done. Wrap it...');
+      if (!told.has('load') && a.loaded > 0) return cue('load', '...and load it. The first full sleigh wins.', { hold: 1600 });
+      if (!told.has('silly') && b.silly.length > 0) return cue('silly', 'Ray fitted a wrong part. A silly toy, and it does not count.', { hold: 1600 });
+      return null;
+    },
+  });
+}
+
 /** Elf Tower Wars: Holly runs to meet the toys, everyone throws by themselves, two teammates land a Big One together on
  *  the same toys, and somebody sends a bear. */
 function towers(): DemoScript {
@@ -289,7 +344,7 @@ function snowcross(): DemoScript {
 /** A game's demonstration, made the first time it is asked for (one that is played out to be written takes a moment). */
 const MADE: Record<string, DemoScript> = {};
 const MAKERS: Record<string, () => DemoScript> = {
-  [knockout.gameId]: () => knockout, mecha_santa: mecha, reindeer_ring_toss: ringToss, gift_conveyor: conveyor, elf_tower_wars: towers,
+  [knockout.gameId]: () => knockout, mecha_santa: mecha, reindeer_ring_toss: ringToss, gift_conveyor: conveyor, toy_workshop: workshop, elf_tower_wars: towers,
   pass_the_gremlin: gremlin, north_pole_snowboard_cross: snowcross,
 };
 export const hasDemo = (gameId: string | undefined): boolean => !!gameId && gameId in MAKERS;

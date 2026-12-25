@@ -132,8 +132,9 @@ Together AI and Mistral AI, and the operator's own endpoint with Ollama (`AI_ART
    the on and off switch.
 3. **More team games.** `captain_teams` for Ring Toss (team total decides) and the Gremlin (the team holding it
    loses), so the default team duel is not always the same games. Reuse `web/src/core/minigames/engines/teams.ts`.
-   A rougher idea to try first: a new toy workshop as a preview game (fetch, throw, build, wrap, load), beside
-   today's Conveyor, which stays until the owner has played both.
+   One to play first: The Toy Workshop, a preview game in the Game Lab (`docs/games/workshop.md`), beside today's
+   Conveyor, which stays until the owner has played both. The question: do people shout to each other, and does
+   anyone ask to play again? If so, it can replace the Conveyor.
 4. **Change the duel games mid-night.** A host intent (`admin_set_duel_games`) and a small editor in the sidebar;
    today the list is fixed at Setup.
 5. **A line of advice near the end**: chips are worth nothing after the last gift.

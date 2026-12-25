@@ -4,6 +4,7 @@ import { protoView } from '../towerproto/view';
 import { conveyorView } from '../conveyor/view';
 import { mechaView } from '../mecha/view';
 import { ringView } from '../ringtoss/view';
+import { workshopView } from '../workshop/workshop';
 import { robotView } from '../robots/view';
 import { DemoRun, demoAt } from './runner';
 import type { DemoScript } from './runner';
@@ -77,13 +78,19 @@ describe('Mecha Santa, demonstrated', () => {
     expect(script.presses.filter((p) => (p.action as { kind: string }).kind === 'jump').length).toBeGreaterThanOrEqual(2);
     void kinds;
   });
+  it('a press added as the game goes on makes the same game as one written down beforehand', () => {
+    const whole = new DemoRun(script), live = new DemoRun({ ...script, presses: [] });
+    for (const p of script.presses) { live.view(p.at); live.press(p); }
+    expect(JSON.stringify(live.view(script.length)!.av.view)).toBe(JSON.stringify(whole.view(script.length)!.av.view));
+    expect(() => live.press({ ...script.presses[0], at: 0 })).toThrow();
+  });
   it('is the same script every time it is written', () => {
     expect(JSON.stringify(demoFor('mecha_santa'))).toBe(JSON.stringify(script));
   });
 });
 
 describe('every game on the runtime has a demonstration', () => {
-  const GAMES = ['pass_the_gremlin', 'reindeer_ring_toss', 'gift_conveyor', 'nutcracker_knockout', 'mecha_santa', 'elf_tower_wars', 'north_pole_snowboard_cross'];
+  const GAMES = ['pass_the_gremlin', 'reindeer_ring_toss', 'gift_conveyor', 'toy_workshop', 'nutcracker_knockout', 'mecha_santa', 'elf_tower_wars', 'north_pole_snowboard_cross'];
   it('each plays on its own engine without a hitch, somebody presses something, and it has captions that fit', () => {
     for (const id of GAMES) {
       expect(hasDemo(id), id).toBe(true);
@@ -117,6 +124,14 @@ describe('each demonstration stages the thing to learn, and says it as it happen
     expect(v.teams[0].delivered).toBeGreaterThan(0);
     expect(v.teams[0].made).toBe(0);
     expect(v.teams[1].made).toBe(1);
+  });
+  it('The Toy Workshop: a throw caught, a big part carried by two, one holding while one hammers, a toy loaded, and a silly one', () => {
+    const s = demoFor('toy_workshop')!;
+    for (const said of [/throws a part/, /Caught!/, /With two it moves/, /One holds, one hammers/, /Wrap it/, /load it/, /wrong part/]) expect(says(s.gameId)).toMatch(said);
+    const v = workshopView(new DemoRun(s).view(s.length)!.av.view);
+    expect(v.teams[0].loaded).toBeGreaterThan(0);
+    expect(v.teams[0].silly).toHaveLength(0);
+    expect(v.teams[1].silly).toHaveLength(1);
   });
   it('Pass the Gremlin: it is passed on three times, and the fourth holder is caught with it', () => {
     const s = demoFor('pass_the_gremlin')!;

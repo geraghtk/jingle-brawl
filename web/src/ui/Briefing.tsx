@@ -78,7 +78,13 @@ export const GREMLIN_LAST = [
 
 /** The same for the prototype games (the Game Lab only: core/minigames/registry.ts `previewGames`). Kept apart from
  *  `HOW_TO`, whose every line is on the rules page (rulesPages.test.ts); a prototype is not in the rules. */
-export const PREVIEW_HOW_TO: Record<string, string[]> = {};
+export const PREVIEW_HOW_TO: Record<string, string[]> = {
+  toy_workshop: [
+    'Every toy on the shared screen takes three parts, all of its own kind. Fetch them, build it on its bench, wrap it, load it.',
+    'Push the pad to walk. One button does the job where you stand, or throws what you hold to a teammate.',
+    'Every second toy has a big part, from the box marked BIG PARTS. Carrying it and hammering are quicker with two.',
+  ],
+};
 
 /** True for a moment after the instructions give way to the game: "GO!". */
 export function useGo(lifecycle: string | undefined, instanceId: string | undefined): boolean {

@@ -26,14 +26,14 @@ There are three kinds of game, built differently:
 
 ### Prototypes: the switch
 
-A game can be tried before players get it. No game is a prototype today; the switch is held by a test-only one (`web/src/core/minigames/testgames/previewGame.ts`).
+A game can be tried before players get it. One is a prototype today: The Toy Workshop (`toy_workshop`, `docs/games/workshop.md`).
 
 - `preview: true` on a `GameDefinition` keeps it out of `registered()` (`web/src/core/minigames/registry.ts`), which every list of games is made from: Setup, the wheel, the default duel games, the rule pages, the remote-play ratings. `getDef(id)` still finds it, so the runtime and the screens draw one that is running. `previewGames()` lists them, `isPreview(id)` asks.
 - A room's setting `previewGames` (read through `config()`) is the server's own: `sanitizeSettings` drops it from a request, and `Rooms.create` adds it when the server was started with `JB_PREVIEW_GAMES=1` or with the debug API (dev and tests), as it does `fullBots`.
 - The Game Lab lists the prototypes, marked "(Prototype)", only in such a room (`labGames(previewsOn(game))` in `web/src/core/minigames/lab.ts`). `startLab` refuses one anywhere else as if there were no such game.
 - A prototype is never a duel's game or a tie's: `duelApps` drops it whatever the room's settings list, and `startDuelApp` refuses one.
 - Its briefing lines go in `PREVIEW_HOW_TO` (`web/src/ui/Briefing.tsx`), not `HOW_TO`, whose every line must be on the rules page.
-- The tests (`web/src/core/minigames/preview.test.ts`, `server/src/room/preview-room.test.ts`, `web/src/ui/previewHowTo.test.ts`) prove the switch with a test-only prototype, `web/src/core/minigames/testgames/previewGame.ts`.
+- The tests (`web/src/core/minigames/preview.test.ts`, `server/src/room/preview-room.test.ts`, `web/src/ui/previewHowTo.test.ts`) prove the switch with a second, test-only prototype, `web/src/core/minigames/testgames/previewGame.ts`.
 
 ## What a GameDefinition is
 

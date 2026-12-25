@@ -8,6 +8,7 @@ import { RobotStage } from './RobotStage';
 import { MechaStage } from './MechaStage';
 import { TowerProtoStage } from './TowerProtoStage';
 import { SnowcrossStage } from './SnowcrossStage';
+import { WorkshopStage } from './WorkshopStage';
 
 export const STAGES: Record<string, ComponentType> = {
   pass_the_gremlin: GremlinStage,
@@ -17,4 +18,5 @@ export const STAGES: Record<string, ComponentType> = {
   mecha_santa: MechaStage,
   elf_tower_wars: TowerProtoStage,
   north_pole_snowboard_cross: SnowcrossStage,
+  toy_workshop: WorkshopStage,
 };

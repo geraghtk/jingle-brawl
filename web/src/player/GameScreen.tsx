@@ -19,6 +19,7 @@ import { RobotCard } from './RobotCard';
 import { MechaCard } from './MechaCard';
 import { DefenderPick } from './DefenderPick';
 import { TowerProtoCard } from './TowerProtoCard';
+import { WorkshopCard } from './WorkshopCard';
 import { PartyCard } from './PartyCard';
 import { usePlayer } from './PlayerContext';
 import { ReprisalCard } from './ReprisalCard';
@@ -51,6 +52,7 @@ const ARENA_CARDS: Record<string, ComponentType> = {
   mecha_santa: MechaCard,
   elf_tower_wars: TowerProtoCard,
   north_pole_snowboard_cross: SnowcrossPhoneCard,
+  toy_workshop: WorkshopCard,
 };
 
 /** How the mini-game ended, over the game's own card (it comes up a moment after the ending). */

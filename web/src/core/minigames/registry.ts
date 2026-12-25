@@ -7,6 +7,7 @@ import { robots } from './robots/robots';
 import { snowcross } from './snowcross/snowcross';
 import { mecha } from './mecha/mecha';
 import { towers } from './towerproto/towerproto';
+import { workshop } from './workshop/workshop';
 
 const defs = new Map<string, GameDefinition>();
 
@@ -23,7 +24,7 @@ register(robots);
 register(snowcross);
 register(mecha);   // game #5: Mecha Santa Mayhem
 register(towers);  // game #6: Elf Tower Wars
-// (a game marked `preview` registers here too: see `previewGames`)
+register(workshop);   // a prototype (`preview`): The Toy Workshop, the Game Lab only
 
 /** Any game by its id, a prototype included (the runtime and the screens draw whatever is running). */
 export const getDef = (id: string | undefined | null): GameDefinition | undefined => (id ? defs.get(id) : undefined);

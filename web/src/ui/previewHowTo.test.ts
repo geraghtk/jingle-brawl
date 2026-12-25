@@ -1,7 +1,7 @@
 // The prototype games' briefing lines (PREVIEW_HOW_TO in Briefing.tsx, read from its source like rulesPages.test.ts:
 // importing it would pull in sound and CSS): three short lines for each prototype, kept out of HOW_TO (whose every
-// line must be on the rules page), the briefing reads them, and the screens have a stage and a card for each. No
-// game of the app is a prototype today, so the table is empty; these hold for the next one.
+// line must be on the rules page), the briefing reads them, and the screens have a stage and a card for each. The
+// Toy Workshop is the one there is.
 import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -41,7 +41,7 @@ describe('the prototypes\' briefing', () => {
     expect(SRC).toContain('HOW_TO[av.gameId] || PREVIEW_HOW_TO[av.gameId] ||');
   });
   it('each prototype has a stage on the shared screen and a card on the phone', () => {
-    const stages = read('web/src/host/ArenaStage.tsx'), cards = read('web/src/player/GameScreen.tsx');
+    const stages = read('web/src/host/stages.ts'), cards = read('web/src/player/GameScreen.tsx');
     for (const id of ids) {
       expect(stages, id).toMatch(new RegExp(`\\b${id}: \\w+Stage\\b`));
       expect(cards, id).toMatch(new RegExp(`\\b${id}: \\w+Card\\b`));

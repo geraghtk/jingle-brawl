@@ -1,0 +1,46 @@
+/* The Toy Workshop (host/WorkshopStage.tsx, player/WorkshopCard.tsx): one picture that fills its window, whatever its shape. */
+.ws-stage { position: relative; container-type: size; width: 100%; aspect-ratio: 16 / 9; max-height: 78vh; border-radius: 18px; overflow: hidden; background: linear-gradient(#86b0a4 15%, #dbc19c 15%); color: #1d2a3a; }
+.arena-full .ws-stage { height: 100%; max-height: none; aspect-ratio: auto; border-radius: 0; }
+/* While it is played it has the whole window: no frame, and the header's button waits at the foot of the wall between the rooms. */
+.arena-full:has(.ws-stage):not(:has(.demo-stage)) { padding: 0; }
+.arena-full:has(.ws-stage):not(:has(.demo-stage)) .arena-full-head { position: absolute; left: 50%; bottom: 1vh; transform: translateX(-50%); z-index: 2; margin: 0; opacity: .8; }
+.arena-full:has(.ws-stage):not(:has(.demo-stage)) .arena-full-title { display: none; }
+.ws-field { position: absolute; inset: 0; width: 100%; height: 100%; display: block; overflow: visible; font-family: var(--f6-disp, system-ui); font-weight: 900; }
+.ws-hud.ah-hud { position: absolute; left: 50%; top: 1cqh; transform: translateX(-50%); grid-template-columns: 11.4cqh auto 11.4cqh; align-items: stretch; gap: .6cqh; pointer-events: none; }
+.ah-team.ws-team { padding: 1.2cqh .6cqh 1cqh; justify-items: center; align-content: space-between; gap: 0; }
+.ws-hud .ah-team-name { font-size: 2.9cqh; }
+.ws-hud .ah-clock { padding: 1cqh .9cqh; justify-content: center; }
+.ws-hud .ah-clock-label { font-size: 1.45cqh; letter-spacing: .02em; }
+.ws-score { font: 900 5.4cqh/1 var(--f6-disp, system-ui); white-space: nowrap; }
+.ws-score small { font-size: 2.4cqh; }
+.ws-order { font-size: 3.7px; text-anchor: middle; fill: #1d2a3a; }
+.ws-tick { fill: none; stroke: #0e8f5c; stroke-width: .95; stroke-linecap: round; stroke-linejoin: round; }
+.ws-seam { fill: none; stroke: #1d2a3a44; stroke-width: .3; stroke-dasharray: .9 .7; }
+.ws-label rect { fill: #fff4e0; stroke: #8a5630; stroke-width: .4; }
+.ws-label text { font-size: 2.6px; text-anchor: middle; fill: #1d2a3a; }
+.ws-bar rect { fill: #1d2a3a; }
+.ws-bar rect.on { fill: #ffc21a; }
+.ws-shade { fill: #1d2a3a33; }
+.ws-lying { fill: none; stroke: #ff7a2e; stroke-width: .5; stroke-dasharray: 1.6 1; }
+.ws-feet { fill: color-mix(in srgb, var(--team) 70%, #2a1c20); fill-opacity: .55; stroke: #fff; stroke-width: .5; }
+.ws-feet.bot { stroke: none; fill-opacity: .38; }
+.ws-tip { font-size: 2.6px; text-anchor: middle; fill: #1d2a3a; stroke: #fff; stroke-width: .8; paint-order: stroke; }
+.ws-name rect { fill: color-mix(in srgb, var(--team) 72%, #10202e); stroke: #fff; stroke-width: .35; }
+.ws-name text { font-size: 2.4px; text-anchor: middle; fill: #fff; }
+.ws-name.bot rect { fill: #213747d9; stroke: none; }
+.ws-name.bot text { font-weight: 700; }
+.ws-said { font-size: 5px; text-anchor: middle; fill: #ffc21a; stroke: #1d2a3a; stroke-width: 1.3; paint-order: stroke; stroke-linejoin: round; }
+
+.ws-card { background: linear-gradient(#dcebf7, #f4f8fc); color: #1d2a3a; touch-action: none; }
+.ws-pad { position: relative; flex: 1; min-height: 0; display: grid; place-items: center; border-radius: 26px; background: radial-gradient(circle at 50% 50%, #fff 0 86px, #ffffff00 87px), radial-gradient(circle at 50% 42%, color-mix(in srgb, var(--team) 16%, #fff), color-mix(in srgb, var(--team) 42%, #fff)); box-shadow: inset 0 0 0 3px var(--team); touch-action: none; cursor: grab; }
+.ws-pad::after { content: ''; position: absolute; inset: 12px; border-radius: 17px; border: 3px dashed #ffffffd9; pointer-events: none; }
+.ws-ways { position: absolute; width: min(74%, 300px); aspect-ratio: 1; pointer-events: none; }
+.ws-ways path { fill: none; stroke: var(--team); stroke-width: 3.4; stroke-linecap: round; stroke-linejoin: round; opacity: .7; }
+.ws-pad.held .ws-ways { opacity: .45; }
+.ws-knob { width: 96px; height: 96px; border-radius: 50%; display: grid; place-items: center; background: var(--team); box-shadow: 0 0 0 3px #1d2a3a, 0 5px 0 #1d2a3a; pointer-events: none; }
+.ws-knob img { width: 72px; height: 72px; object-fit: contain; }
+.ws-use { flex: none; height: 118px; margin: 0; border: 0; border-radius: 24px; background: #ffc21a; color: #1d2a3a; box-shadow: 0 0 0 3px #1d2a3a, 0 6px 0 #1d2a3a; font: 900 clamp(22px, 7.4vw, 32px)/1.1 var(--f6-disp, system-ui); touch-action: manipulation; }
+.ws-use:has(svg) { display: flex; align-items: center; justify-content: center; gap: 12px; }
+.ws-use svg { width: 78px; height: 62px; overflow: hidden; pointer-events: none; }
+.ws-use.idle { background: #e3e9f0; color: #4a566a; }
+.ws-use:active:not(:disabled) { transform: translateY(4px); box-shadow: 0 0 0 3px #1d2a3a, 0 2px 0 #1d2a3a; }

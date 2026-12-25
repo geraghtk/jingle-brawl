@@ -78,11 +78,13 @@ export class DemoRun {
   private next = 0;               // the next press to make
   private readonly presses: DemoPress[];
   private readonly rand: () => number;
+  private readonly handRand: () => number;   // (the simulated hand's own: asking it must not change the game's luck)
   readonly error: string | null = null;
 
   constructor(readonly script: DemoScript) {
     this.presses = [...script.presses].sort((a, b) => a.at - b.at);
     this.rand = rng(script.seed ?? 7);
+    this.handRand = rng((script.seed ?? 7) + 1);
     const players: Game['players'] = {};
     for (const p of script.players) players[p.id] = { name: p.name, chips: 0, ...(p.avatar ? { avatar: p.avatar } : {}) };
     // (no Ready check and no practice round: a demo is the game itself, at once)
@@ -134,7 +136,13 @@ export class DemoRun {
   hand(t: number, who: PlayerId, skill = 0.8): unknown[] {
     if (this.error) return [];
     if (t > this.at) this.playTo(t);
-    return arenaOffers(this.game, who, DEMO_EPOCH + t, this.rand, skill);
+    return arenaOffers(this.game, who, DEMO_EPOCH + t, this.handRand, skill);
+  }
+
+  /** One more press, no earlier than the game has been played: made as the game goes on. */
+  press(p: DemoPress): void {
+    if (p.at < this.at) throw new Error('a press cannot be made in the past');
+    this.presses.push(p);
   }
 
   /** The game is over (its own ending): nothing more will happen in this run. */
@@ -153,9 +161,8 @@ export interface DemoPilot {
 export const TICK_MS = 20;
 export function bake(base: Omit<DemoScript, 'presses' | 'beats'> & { beats?: DemoBeat[] }, p: DemoPilot): DemoScript {
   const presses: DemoPress[] = [], beats: DemoBeat[] = [...(base.beats || [])], said = new Set<string>();
-  let script: DemoScript = { ...base, presses, beats: [] };
-  // each tick: play what has been pressed so far up to now (a fresh run of the same script is the same game), ask the pilot
-  let run = new DemoRun(script);
+  // each tick: play what has been pressed so far up to now, ask the pilot, and put its presses into the same game
+  const run = new DemoRun({ ...base, presses: [], beats: [] });
   for (let t = 0; t <= base.length; t += TICK_MS) {
     const seen = run.view(t);
     if (!seen) break;
@@ -165,15 +172,7 @@ export function bake(base: Omit<DemoScript, 'presses' | 'beats'> & { beats?: Dem
       const { key: _key, slowFor, ...rest } = beat;
       beats.push({ at: t, ...rest, ...(rest.slow && slowFor ? { until: t + slowFor } : {}) });
     }
-    const at = t, live = run;
-    const now = p.pilot(seen.av, t, (who) => live.hand(at, who));
-    if (now.length) {
-      for (const x of now) presses.push({ at: t, ...x });
-      // (the run has not made these yet: start it again with them in, up to this moment)
-      script = { ...base, presses: [...presses], beats: [] };
-      run = new DemoRun(script);
-      run.view(t);
-    }
+    for (const x of p.pilot(seen.av, t, (who) => run.hand(t, who))) { const made = { at: t, ...x }; presses.push(made); run.press(made); }
   }
   return { ...base, presses, beats: beats.sort((a, b) => a.at - b.at) };
 }
