@@ -1,4 +1,4 @@
-// Elf Tower Wars as a screen receives it (towerproto.ts publicView / projectForPlayer), and where things are
+// Elf Snowball Chaos as a screen receives it (towerproto.ts publicView / projectForPlayer), and where things are
 // drawn: the village street the toys walk, and the footpath either side of it the two teams run on, in one fixed
 // picture (`FIELD`, the map's own units); and how a push on a phone's thumb pad becomes a run along that street
 // (`steerTo`). Everything is public: both teams' presents, every toy and defender. A view drops empty lists and maps,

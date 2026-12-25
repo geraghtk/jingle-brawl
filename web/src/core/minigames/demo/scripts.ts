@@ -14,7 +14,7 @@ import { snowcrossView } from '../snowcross/view';
 import { protoView } from '../towerproto/view';
 import { KIND_NAMES } from '../conveyor/words';
 import { KINDS } from '../conveyor/conveyor';
-import { SHELF_AT, STAND } from '../workshop/plan';
+import { PLAN, SHELF_AT, STAND } from '../workshop/plan';
 import { floorAt, holder, jobOf, orderOf, workshopView } from '../workshop/workshop';
 import { bake } from './runner';
 import type { DemoScript } from './runner';
@@ -144,7 +144,7 @@ function ringToss(): DemoScript {
 /** Where a toy is on its belt now: a view has it as of the belt's last change, and how fast the belt runs. */
 const posNow = (team: { speed: number; asOf: number }, toy: { pos: number }, now: number) => toy.pos + (team.speed * Math.max(0, now - team.asOf)) / 1000;
 
-/** The Great Gift Conveyor: Team A fits every piece right and a toy lands on the sleigh; Team B gets one wrong and makes a creature. */
+/** Some Assembly Required: Team A fits every piece right and a toy lands on the sleigh; Team B gets one wrong and makes a creature. */
 function conveyor(): DemoScript {
   const told = new Set<string>();   // (each caption once: a moment that has been said does not hide the next)
   const done = new Set<string>();
@@ -204,9 +204,9 @@ function workshop(): DemoScript {
         if (who === A[0] && holly < 4) {
           // Holly's first part goes over the gap to Sam, who waits for it
           const team = v.teams[0], f = floorAt(v, team, now), job = jobOf(v, { ...team, floor: f }, who), me = f.walkers.find((w) => w.id === who)!;
-          if (holly === 0) { holly = 1; out.push({ who, action: { kind: 'go', ...STAND[SHELF_AT[orderOf(v, team.benches[0]).kind]][0] } }, { who: A[1], action: { kind: 'go', x: 58, y: 46 } }); }
+          if (holly === 0) { holly = 1; out.push({ who, action: { kind: 'go', ...STAND[SHELF_AT[orderOf(v, team.benches[0]).kind]][0] } }, { who: A[1], action: { kind: 'go', x: PLAN.pit.x + 15, y: 46 } }); }
           else if (holly === 1 && !me.goal && job.kind === 'part') { holly = 2; out.push({ who, action: { kind: 'use' } }); }
-          else if (holly === 2) { holly = 3; out.push({ who, action: { kind: 'go', x: 39, y: 46 } }); }
+          else if (holly === 2) { holly = 3; out.push({ who, action: { kind: 'go', x: PLAN.pit.x - 4, y: 46 } }); }
           else if (holly === 3 && !me.goal && job.kind === 'throw') { holly = 4; out.push({ who, action: { kind: 'use', to: A[1] } }); }
           continue;
         }
@@ -232,7 +232,7 @@ function workshop(): DemoScript {
   });
 }
 
-/** Elf Tower Wars: Holly runs to meet the toys, everyone throws by themselves, two teammates land a Big One together on
+/** Elf Snowball Chaos: Holly runs to meet the toys, everyone throws by themselves, two teammates land a Big One together on
  *  the same toys, and somebody sends a bear. */
 function towers(): DemoScript {
   const told = new Set<string>();   // (each caption once: a moment that has been said does not hide the next)

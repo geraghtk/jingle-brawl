@@ -58,7 +58,7 @@ test('Whack-an-Elf from the Game Lab, one person against two practice bots: prac
   }
 });
 
-test('bots alone run the Great Gift Conveyor on the TV: the factory shows who works each machine, and the sleigh fills', async ({ browser }) => {
+test('bots alone run Some Assembly Required on the TV: the factory shows who works each machine, and the sleigh fills', async ({ browser }) => {
   test.setTimeout(150000);
   const r = await H.createGame(browser, {});
   const { ctx: tvCtx, tv } = await H.openTv(browser, r.roomCode);

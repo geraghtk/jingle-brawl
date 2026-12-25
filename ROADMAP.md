@@ -60,21 +60,21 @@ when it is done; what was done is in `CHANGELOG.md`. How the system works is in 
   it.
 - Setup's game cards (`web/src/host/Setup.tsx`): the one line on each, the wording on a card's rules sheet, and
   whether "who plays" is the right way to group them.
-- How many each game holds at a big table (`maxPlayers`: 8 for Mecha Santa, the Conveyor and Elf Tower Wars, 8 for
+- How many each game holds at a big table (`maxPlayers`: 8 for Mecha Santa, the Conveyor and Elf Snowball Chaos, 8 for
   Pass the Gremlin, 15 for Sketch-Off; Whack-an-Elf and Ring Toss take everyone), best of three with new crews for
-  Mecha Santa, the Conveyor and Elf Tower Wars, and how sitting a game out feels with a real crowd. Not yet tried with people: any
+  Mecha Santa, the Conveyor and Elf Snowball Chaos, and how sitting a game out feels with a real crowd. Not yet tried with people: any
   table above 15. Not built: letting those who are not drawing vote in Sketch-Off.
 - The Play anywhere guide's advice on gifts when apart (`web/public/play-anywhere.html`), and the video-call switch in Setup with the ratings behind it (`web/src/core/minigames/remote.ts`).
 - The room moving the turn on by itself: the pace of the automatic steps with real people (the pause before the
   bids reveal, before the next name is drawn, before an in-app game starts).
 - The drawn player naming their own gift on their phone.
-- Elf Tower Wars in Santa's village (`docs/games/towers.md`): playtest with first-time players: running by the thumb pad with eyes on the shared screen, choosing a branch at a fork, and whether teammates find the Big One fired together.
-- Elf Tower Wars maps (`docs/games/towers.md`, "The maps"): nine are baked, eight with forks, and a game
+- Elf Snowball Chaos in Santa's village (`docs/games/towers.md`): playtest with first-time players: running by the thumb pad with eyes on the shared screen, choosing a branch at a fork, and whether teammates find the Big One fired together.
+- Elf Snowball Chaos maps (`docs/games/towers.md`, "The maps"): nine are baked, eight with forks, and a game
   picks one from its seed. For the owner to look at and say: which maps stay (a contact sheet, or play them: maps 4
   and 8 are tight in the middle), and whether a host should be able to choose. Not built: a street generator (the
   eight are four layouts and their upside-down twins: a search over a grid found too few good streets), maps drawn
   live so every game differs, a fork across the middle, a street with more than one fork a half.
-- Mecha Santa Mayhem and Elf Tower Wars after their redesigns; the Conveyor's factory screen; the Gremlin's table
+- Mecha Santa Mayhem and Elf Snowball Chaos after their redesigns; the Conveyor's factory screen; the Gremlin's table
   and elimination; Sketch-Off's live wall; Whack-an-Elf's stage.
 - The recorded sounds in a real night, on the phones and the shared screen: any moment too loud, too quiet,
   repeated or missing (each moment and its take: `web/sound-check.html#takes` on the dev server).
@@ -144,7 +144,7 @@ Together AI and Mistral AI, and the operator's own endpoint with Ollama (`AI_ART
    These are simulated hands, so each wants a look first: is the game unfair, or is the game's `offers()` foolish?
    - A person against the bot in Nutcracker Knockout (`duelbot.balance.ts`; the Game Lab and Try a Duel): a grown-up wins four fights in five, a child or a grandparent one in three, an expert every one. Wanted: everyone between 35 and 80. (The shares
      in this item are from games with a round clock and have not been measured again without one.)
-   - Only Ring Toss, Elf Tower Wars and the Conveyor listen to the skill a simulated hand is given; the other games'
+   - Only Ring Toss, Elf Snowball Chaos and the Conveyor listen to the skill a simulated hand is given; the other games'
      `offers()` ignore it, so "an expert against a beginner" cannot be asked of them yet.
 8. **The simulator, further.** A ledger of where coins and chips come from and go to; ways of playing by name for
    each game (a hoarder, a spender); the party games (Whack-an-Elf, Sketch-Off) and a whole night, which the

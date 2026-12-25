@@ -1,4 +1,4 @@
-// The Great Gift Conveyor's belt, as both the TV and the phones draw it: a strip with its stations,
+// Some Assembly Required's belt, as both the TV and the phones draw it: a strip with its stations,
 // and the toys riding it, each drawn as far as it has been built. A toy is placed where it is NOW
 // (engines/belt posAt: where it was, how fast the belt runs), so it glides with no message per frame.
 // The TV shows the whole belt; a phone shows a close-up of one station (`from`..`to`).

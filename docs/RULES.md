@@ -61,9 +61,9 @@ This is the source text of the rules. The player pages say the same thing: `web/
   - **Steady hands** (whoever brings it down loses): Speed Block Tower, Wobbly Tower, Card House.
   - **Same thing, race** (the same task each, first done wins): Tiny Puzzle Race, Untangle the Lights, Sweet Sort.
   - **Daft and physical** (something tied on, and the room laughing): Tail Hook, Snowman Roll.
-- **A big table takes turns.** A game where everybody plays their own game has no limit: Whack-an-Elf and Reindeer Ring Toss take the whole table. The others hold so many: 8 for Mecha Santa Mayhem and The Great Gift Conveyor (four jobs a team), 8 for Elf Tower Wars (four elves a team), 8 for Pass the Gremlin, 15 for Sketch-Off. With more at the table than that, the two duellists always play and the room gives the other places to whoever has sat out the most games so far, so everyone plays about as often. The rest watch the shared screen and call the winner. The same goes for a party game that settles a tied bid: the tied bidders always play.
-- **Best of three, with a new crew each round.** At a table bigger than 8, Mecha Santa Mayhem, The Great Gift Conveyor and Elf Tower Wars are played best of three. The duellists captain every round; the rest of each crew changes, so up to 18 guests get a round. The first captain to win two rounds wins the duel; a round on its own wins nothing but its Party points. Calls on a series are free.
-- **A team one short.** When a team game's teams come out uneven, a bot helper joins the smaller team. Its captain can choose on their phone, while the instructions are up, to play one short instead (the team shares the jobs between them), and can have the bot back until the game starts. Elf Tower Wars is always played with the bot helper: there is no playing one short in it. A bot helper plays about as well as the people in that game do, on average (it watches how they are getting on and keeps pace), and is only in that game: it holds no chips or gift, never bids or calls a winner, and earns no Party points.
+- **A big table takes turns.** A game where everybody plays their own game has no limit: Whack-an-Elf and Reindeer Ring Toss take the whole table. The others hold so many: 8 for Mecha Santa Mayhem and Some Assembly Required (four jobs a team), 8 for Elf Snowball Chaos (four elves a team), 8 for Pass the Gremlin, 15 for Sketch-Off. With more at the table than that, the two duellists always play and the room gives the other places to whoever has sat out the most games so far, so everyone plays about as often. The rest watch the shared screen and call the winner. The same goes for a party game that settles a tied bid: the tied bidders always play.
+- **Best of three, with a new crew each round.** At a table bigger than 8, Mecha Santa Mayhem, Some Assembly Required and Elf Snowball Chaos are played best of three. The duellists captain every round; the rest of each crew changes, so up to 18 guests get a round. The first captain to win two rounds wins the duel; a round on its own wins nothing but its Party points. Calls on a series are free.
+- **A team one short.** When a team game's teams come out uneven, a bot helper joins the smaller team. Its captain can choose on their phone, while the instructions are up, to play one short instead (the team shares the jobs between them), and can have the bot back until the game starts. Elf Snowball Chaos is always played with the bot helper: there is no playing one short in it. A bot helper plays about as well as the people in that game do, on average (it watches how they are getting on and keeps pace), and is only in that game: it holds no chips or gift, never bids or calls a winner, and earns no Party points.
 - **Ready.** A duel starts when both duellists press Ready on their phones. A phone that has dropped out is not waited for. The host can start it at once.
 - **The table's call.** Once everyone knows which game it is, everyone else calls the winner on their phone. The duel waits until every connected spectator has called, or 30 seconds (the host can set 60, or not wait, and can close the calls early). A right call is worth half a point (a quarter of a point at a table of 13 or more).
 
@@ -93,7 +93,7 @@ Every game ends on the same card on every screen: the winners and the Party poin
 - A few practice throws first, then throw as many as you can before time runs out.
 - Rings come five at a time with a short reload. The duellists are compared by score; level, they throw one more ring each, then the ring closest to the hat wins. Everyone else earns Party points by their own score: 3, 2 and 1 for the best three.
 
-### The Great Gift Conveyor (teams; 4 or more; needs the shared screen)
+### Some Assembly Required (teams; 4 or more; needs the shared screen)
 
 - Two teams, two belts on the shared screen. Toys come in kinds: bear, robot, train and car.
 - Toys roll past your station: fit the piece each toy asks for before it has gone by. The faster your belt, the stranger the orders.
@@ -120,7 +120,7 @@ Every game ends on the same card on every screen: the winners and the Party poin
 - The first robot over the line wins.
 - Or the one further along at the bell. Everyone on the winning team earns 1 Party point.
 
-### Elf Tower Wars (teams; 4 or more; needs the shared screen)
+### Elf Snowball Chaos (teams; 4 or more; needs the shared screen)
 
 - Toys are marching on your tree to steal its ten presents. A soldier or a mouse takes one. A bear takes two! The first bare tree loses.
 - Push the pad to run and meet them. You throw by yourself.

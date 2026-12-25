@@ -16,14 +16,14 @@ export function register<C, S, A>(def: GameDefinition<C, S, A>): void {
   defs.set(def.id, def as unknown as GameDefinition);
 }
 
-/** Built in: Pass the Gremlin (game #1), Reindeer Ring Toss (game #2), the Great Gift Conveyor (game #3), Nutcracker Knockout (game #4). */
+/** Built in: Pass the Gremlin (game #1), Reindeer Ring Toss (game #2), Some Assembly Required (game #3), Nutcracker Knockout (game #4). */
 register(gremlin);
 register(ringToss);
 register(conveyor);
 register(robots);
 register(snowcross);
 register(mecha);   // game #5: Mecha Santa Mayhem
-register(towers);  // game #6: Elf Tower Wars
+register(towers);  // game #6: Elf Snowball Chaos
 register(workshop);   // a prototype (`preview`): The Toy Workshop, the Game Lab only
 
 /** Any game by its id, a prototype included (the runtime and the screens draw whatever is running). */

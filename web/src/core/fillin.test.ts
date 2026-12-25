@@ -44,7 +44,7 @@ describe('a bot for the short team', () => {
     expect(press(g, cap, { type: 'arena_fill', bot: true }).error).toBeTruthy();   // it is already helping
   });
 
-  it('Elf Tower Wars always plays a short team with its bot: its captain is offered no choice, and sending the bot away is refused', () => {
+  it('Elf Snowball Chaos always plays a short team with its bot: its captain is offered no choice, and sending the bot away is refused', () => {
     const g = teamDuel(5, 'elf_tower_wars');
     const a = arenaOf(g)!;
     expect(sizes(g)).toEqual([3, 3]);

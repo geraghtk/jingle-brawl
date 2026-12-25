@@ -117,7 +117,7 @@ describe('each demonstration stages the thing to learn, and says it as it happen
     expect(v.scores['a-left']).toBe(1);                                  // Holly: two misses, then the hat
     expect(v.scores['a-right']).toBe(10);                                // Sam: five ringers and the set's 5
   });
-  it('Gift Conveyor: a toy done right lands on the sleigh, and one wrong piece makes a creature', () => {
+  it('Some Assembly Required: a toy done right lands on the sleigh, and one wrong piece makes a creature', () => {
     const s = demoFor('gift_conveyor')!;
     expect(says(s.gameId)).toMatch(/station.*wrong piece.*sleigh.*creature/s);
     const v = conveyorView(new DemoRun(s).view(s.length)!.av.view);
@@ -138,7 +138,7 @@ describe('each demonstration stages the thing to learn, and says it as it happen
     expect(says(s.gameId)).toMatch(/has the Gremlin.*Task done.*Passed.*too long.*berserk/s);
     expect(s.presses.filter((p) => (p.action as { kind: string }).kind.startsWith('pass'))).toHaveLength(3);
   });
-  it('Elf Tower Wars: running to meet the toys, each launcher, two Big Ones together, and a bear sent; Snowboard Cross: a turn, a jump taken and a jump missed', () => {
+  it('Elf Snowball Chaos: running to meet the toys, each launcher, two Big Ones together, and a bear sent; Snowboard Cross: a turn, a jump taken and a jump missed', () => {
     expect(says('elf_tower_wars')).toMatch(/run to meet them.*SNOWBALL hits one toy.*CANNON.*whole group.*FROST.*slow toys.*BIG ONE.*Together!.*bear.*two presents.*bare tree loses/s);
     expect(protoView(new DemoRun(demoFor('elf_tower_wars')!).view(demoFor('elf_tower_wars')!.length)!.av.view).field.sides[0]).toMatchObject({ pairs: 1, sent: 1 });
     const snow = demoFor('north_pole_snowboard_cross')!;

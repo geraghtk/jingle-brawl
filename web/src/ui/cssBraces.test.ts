@@ -1,6 +1,6 @@
 // Every stylesheet's braces balance. The app's CSS is bundled into one file, so one unclosed rule swallows every
 // stylesheet after it: a media query that lost its closing brace in robots.css (2026-11-27 refactor) took Whack-an-Elf's
-// race bars, Sketch-Off's gallery and Tower Wars' toys with it, three games away.
+// race bars, Sketch-Off's gallery and Elf Snowball Chaos' toys with it, three games away.
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';

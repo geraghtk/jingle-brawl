@@ -1,4 +1,4 @@
-/* The Great Gift Conveyor: the belt as the phone draws it (a close-up of one station) and its card. */
+/* Some Assembly Required: the belt as the phone draws it (a close-up of one station) and its card. */
 
 /* --- the belt (ui/conveyorBelt.tsx): shared by the TV and the phones --- */
 .cv-belt { position: relative; height: var(--belt-h, 150px); border-radius: 14px; overflow: hidden; container-type: inline-size;

@@ -1,4 +1,4 @@
-# Elf Tower Wars
+# Elf Snowball Chaos
 
 Two teams defend ten presents each. Wind-up soldiers, mice and bears march from each tree to the other. A soldier or mouse steals one present and a bear steals two. The first tree left bare loses. At five minutes more presents wins. A tie goes to sudden death, then toys stopped and damage dealt.
 

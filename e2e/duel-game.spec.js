@@ -289,14 +289,14 @@ test('team games come up for a regular duel by default: the picker says who play
     // the defender's list: the room game, then the team game, saying everyone plays
     const def = pages[opener];
     await expect(def.getByTestId('duel-game-0')).toHaveText('Thumb War');
-    await expect(def.getByTestId('duel-game-1')).toContainText('Gift Conveyor');
+    await expect(def.getByTestId('duel-game-1')).toContainText('Some Assembly Required');
     await expect(def.getByTestId('duel-game-who-1')).toHaveText('played on phones · in teams: everyone plays');
     await expect(def.getByTestId('duel-game-2')).toContainText('Mecha Santa');
-    await expect(def.getByTestId('duel-game-3')).toContainText('Elf Tower Wars');
+    await expect(def.getByTestId('duel-game-3')).toContainText('Elf Snowball Chaos');
     await expect(def.getByTestId('duel-game-4')).toHaveCount(0);            // not every whole-table game: only teams by default
 
     await def.getByTestId('duel-game-1').click();
-    await expect(host.getByTestId('duel-game-name')).toContainText('Gift Conveyor');
+    await expect(host.getByTestId('duel-game-name')).toContainText('Some Assembly Required');
     await expect(pages[bidder].getByTestId('phone-duel-who')).toHaveText('on your phone · in teams: everyone plays');
     await H.startDuelApp(host);
     await H.waitForTurnPhase(roomCode, 'minigame_arena');
@@ -539,7 +539,7 @@ test('Setup, the game cards: a whole kind of game goes in or out in one press, a
     // a card opens the game's rules and the facts a host chooses by
     await host.getByTestId('game-rules-gift_conveyor').click();
     const sheet = host.getByTestId('game-sheet');
-    await expect(sheet).toContainText('The Great Gift Conveyor');
+    await expect(sheet).toContainText('Some Assembly Required');
     await expect(sheet).toContainText('Two teams');
     await expect(sheet).toContainText('About 2 minutes');
     await expect(sheet).toContainText('Fine on a call');

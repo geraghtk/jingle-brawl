@@ -1,4 +1,4 @@
-// The Great Gift Conveyor as a screen receives it (conveyor.ts publicView / projectForPlayer): both
+// Some Assembly Required as a screen receives it (conveyor.ts publicView / projectForPlayer): both
 // belts for everyone, and a phone's own team and stations. A toy's position is as of the belt's
 // `asOf`; a screen draws it where it is now (engines/belt posAt) with no message per frame. A view
 // drops empty lists and maps: normalise with conveyorView(). No DOM, and nothing from the screens.

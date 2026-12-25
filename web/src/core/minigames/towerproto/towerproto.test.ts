@@ -1,4 +1,4 @@
-// Elf Tower Wars on the runtime: every player a defender on their team's footpath, ten presents a team, no presents left
+// Elf Snowball Chaos on the runtime: every player a defender on their team's footpath, ten presents a team, no presents left
 // loses at once, more presents at the long stop wins, level there is sudden death; a charge spent on the Big One or a bear;
 // a look chosen on the Ready screen; a pause does not move the field; simulated hands play; and the village's geometry,
 // the footpaths and the thumb pad's steering among it.
@@ -59,12 +59,12 @@ const elf = (g: Game, who: string) => st(g).field.shooters.find((s) => s.id === 
 const tv = (g: Game, now: number) => protoView((projectGame(g, { kind: 'tv' }, now).arenaView as { view: unknown }).view);
 const phone = (g: Game, who: string, now: number) => protoView((projectGame(g, { kind: 'phone', pid: who }, now).arenaView as { view: unknown }).view);
 
-describe('Elf Tower Wars: the rules', () => {
+describe('Elf Snowball Chaos: the rules', () => {
   const def = getDef(ID)!;
 
   it('is a game players get, for captains and teams, up to four a side, a series at a bigger table', () => {
     expect(def).toBe(towers as unknown as typeof def);
-    expect(def).toMatchObject({ id: 'elf_tower_wars', label: 'Elf Tower Wars', supportedModes: ['captain_teams'], maxPlayers: 8, bestOf: 3 });
+    expect(def).toMatchObject({ id: 'elf_tower_wars', label: 'Elf Snowball Chaos', supportedModes: ['captain_teams'], maxPlayers: 8, bestOf: 3 });
     expect(def.preview).toBeUndefined();
     expect(Number(def.version)).toBeGreaterThan(2);                       // (versions 1 and 2 of this id were another game)
     expect(def.canAlwaysResolve('captain_teams', def.validateConfig({}), 4)).toEqual({ ok: true });

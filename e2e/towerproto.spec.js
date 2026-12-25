@@ -1,5 +1,5 @@
 // @ts-check
-// Elf Tower Wars on real pages, from the Game Lab: it is an ordinary game there (not marked a prototype), two
+// Elf Snowball Chaos on real pages, from the Game Lab: it is an ordinary game there (not marked a prototype), two
 // people and two bots play it in teams, the village is on the shared screen, a phone is only a controller whose pad and
 // launchers move that player's defender and change what it throws there, and the game reaches a result.
 const { test, expect } = require('@playwright/test');
@@ -11,7 +11,7 @@ const arena = H.arena;
 const tap = H.tap;
 const gameId = 'elf_tower_wars';
 
-test('Elf Tower Wars: the Game Lab starts it, the pad moves the elf on the shared screen, and the game ends', async ({ browser }) => {
+test('Elf Snowball Chaos: the Game Lab starts it, the pad moves the elf on the shared screen, and the game ends', async ({ browser }) => {
   test.setTimeout(180000);
   const r = await H.createGame(browser, { 'ready-check': 'on' });
   const { pages, contexts, errors: phoneErrors } = await H.joinPlayers(browser, r.roomCode, NAMES);
@@ -25,7 +25,7 @@ test('Elf Tower Wars: the Game Lab starts it, the pad moves the elf on the share
       await r.host.getByTestId('lab-add-bot').click();
       await expect(r.host.locator('[data-testid^="lab-player-Bot "]')).toHaveCount(i + 1);
     }
-    await expect(r.host.locator(`#lab-game option[value="${gameId}"]`)).toHaveText(/Elf Tower Wars/);
+    await expect(r.host.locator(`#lab-game option[value="${gameId}"]`)).toHaveText(/Elf Snowball Chaos/);
     await expect(r.host.locator(`#lab-game option[value="${gameId}"]`)).not.toHaveText(/Prototype/);
     await r.host.getByTestId('lab-game').selectOption(gameId);
     await expect(r.host.getByTestId('lab-prototype')).toHaveCount(0);

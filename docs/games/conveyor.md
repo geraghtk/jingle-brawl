@@ -1,4 +1,4 @@
-# The Great Gift Conveyor
+# Some Assembly Required
 
 The two duelists captain opposing teams, and everyone else at the table is dealt onto one. Each team has a conveyor belt on the TV. Unfinished toys of four kinds roll past four stations. Each player works a station from their phone and fits the piece that matches the toy before it has gone by. A wrong piece makes a creature, and once the game is decided the creatures are paraded.
 

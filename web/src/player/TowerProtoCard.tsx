@@ -1,4 +1,4 @@
-// Elf Tower Wars on a phone: only a controller. A thumb pad to run (push the way to go on the shared screen), the two
+// Elf Snowball Chaos on a phone: only a controller. A thumb pad to run (push the way to go on the shared screen), the two
 // things a full charge buys, and three launchers. No map and no toys here: eyes on the shared screen.
 import { useEffect, useRef, useState } from 'react';
 import { charged, chargeOf, defenderArt, defenderName, walkRunner } from '../core/minigames/engines/paths';
@@ -96,7 +96,7 @@ export function TowerProtoCard() {
   const full = !!elf && charged(elf, v.rules);
   useOnChange(full, (is) => { if (is) buzz([25, 40, 25]); });
   useKeptDefender(elf, av.instanceId);
-  if (!elf) return <ArenaWatch testid="tp-card" title="Elf Tower Wars" line="Watch the shared screen and cheer on the defenders." />;
+  if (!elf) return <ArenaWatch testid="tp-card" title="Elf Snowball Chaos" line="Watch the shared screen and cheer on the defenders." />;
   const ti = elf.side, running = v.stage !== 'done', color = SIDE_COLORS[ti], level = chargeOf(elf, v.rules);
   const outcome = running ? null : teamOutcome(v.winner, ti === 0 ? 'A' : 'B');
   const press = (action: Record<string, unknown>, no?: string) => void arenaPress(send, action, { buzzMs: 15, ...(no ? { onRefused: () => setSaid(no) } : {}) });

@@ -1,5 +1,5 @@
 // Future engines, as typed interfaces only (spec M1: declare them now, build them when a game needs
-// them). Ring Toss (M4) brings gestures, physics and the shared arena; the Gift Conveyor (M5)
+// them). Ring Toss (M4) brings gestures, physics and the shared arena; Some Assembly Required (M5)
 // brings teams and cross-device handoffs.
 import type { MatchMode } from './contracts';
 import type { PlayerId } from '../types';
@@ -47,5 +47,5 @@ export interface SubmissionVoting<Sub> {
   vote(voter: PlayerId, target: PlayerId): void;
 }
 
-/** A server-owned object moving between screens (the Gift Conveyor): one owner at a time. */
+/** A server-owned object moving between screens (Some Assembly Required): one owner at a time. */
 export interface TransferableObject { objectId: string; owner: { kind: 'phone'; pid: PlayerId } | { kind: 'arena' } | { kind: 'transit'; to: string }; at: number }

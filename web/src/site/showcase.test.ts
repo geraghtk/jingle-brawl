@@ -71,7 +71,7 @@ describe('the landing page: one tagline place, no tags on the game tiles, playin
     expect(built.match(/<li>/g)?.length).toBe(10);
     expect(built).not.toContain('class="tag');
   });
-  it("Elf Tower Wars shows the game's own snowball tower, and the snowboard game has its tile", () => {
+  it("Elf Snowball Chaos shows the game's own snowball tower, and the snowboard game has its tile", () => {
     const built = html.slice(html.indexOf('hm-built'), html.indexOf('hm-way-foot', html.indexOf('hm-built')));
     expect(built).toMatch(/game-towers"><img src="\/art\/village\/tower-snowball\.webp"/);
     expect(built).toMatch(/game-snowcross"><img src="\/art\/icons\/snowboard\.webp"/);

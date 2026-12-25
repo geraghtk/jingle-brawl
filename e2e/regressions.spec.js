@@ -1379,7 +1379,7 @@ test('a defender who keeps the gift: nothing changes hands, so nothing says to h
 });
 
 // The shared screen's instructions card was capped in pixels, so on a 1920x1080 screen the rules wrapped into more
-// rows than on a small one and the card ran off the bottom of the picture (Elf Tower Wars: five long rules).
+// rows than on a small one and the card ran off the bottom of the picture (Elf Snowball Chaos: five long rules).
 test('the instructions card stays inside the shared screen at 1920x1080 and in a short wide window', async ({ browser }) => {
   test.setTimeout(120000);
   const r = await H.createGame(browser, { 'ready-check': 'on' });

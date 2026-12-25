@@ -13,10 +13,10 @@ import { wheelIcon } from '../ui/wheelLayout';
 import './wheelcheck.css';
 
 const ALL: DuelGameOption[] = [
-  { name: 'Rock, Paper, Scissors', kind: 'table' }, { name: 'The Great Gift Conveyor', kind: 'app', app: 'gift_conveyor' },
+  { name: 'Rock, Paper, Scissors', kind: 'table' }, { name: 'Some Assembly Required', kind: 'app', app: 'gift_conveyor' },
   { name: 'Nutcracker Knockout', kind: 'app', app: 'nutcracker_knockout' }, { name: 'Thumb War', kind: 'table' },
   { name: 'Mecha Santa Mayhem', kind: 'app', app: 'mecha_santa' }, { name: 'Pass the Gremlin', kind: 'app', app: 'pass_the_gremlin' },
-  { name: 'Elf Tower Wars', kind: 'app', app: 'elf_tower_wars' }, { name: 'Reindeer Ring Toss', kind: 'app', app: 'reindeer_ring_toss' },
+  { name: 'Elf Snowball Chaos', kind: 'app', app: 'elf_tower_wars' }, { name: 'Reindeer Ring Toss', kind: 'app', app: 'reindeer_ring_toss' },
   { name: 'Whack-an-Elf', kind: 'app', app: 'whack_elf' }, { name: 'Sketch-Off', kind: 'app', app: 'sketch_off' },
   { name: 'Staring Contest', kind: 'table' }, { name: 'AI Art Critic', kind: 'app', app: 'draw_off' },
   { name: 'Arm Wrestle', kind: 'table' }, { name: 'Odds & Evens', kind: 'table' }, { name: 'Coin toss', kind: 'table' }, { name: 'Hot Potato', kind: 'table' },

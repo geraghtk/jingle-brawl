@@ -16,6 +16,10 @@
 .ws-order { font-size: 3.7px; text-anchor: middle; fill: #1d2a3a; }
 .ws-tick { fill: none; stroke: #0e8f5c; stroke-width: .95; stroke-linecap: round; stroke-linejoin: round; }
 .ws-seam { fill: none; stroke: #1d2a3a44; stroke-width: .3; stroke-dasharray: .9 .7; }
+.ws-step rect { fill: #1d2a3a; }
+.ws-step circle { fill: #ffc21a; }
+.ws-step text { font-size: 2.9px; font-weight: 800; text-anchor: middle; fill: #fff; }
+.ws-step .n { fill: #1d2a3a; }
 .ws-label rect { fill: #fff4e0; stroke: #8a5630; stroke-width: .4; }
 .ws-label text { font-size: 2.6px; text-anchor: middle; fill: #1d2a3a; }
 .ws-bar rect { fill: #1d2a3a; }

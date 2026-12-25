@@ -115,7 +115,7 @@ export const MOMENTS = {
   'gremlin.cooldown': phone(['wrong']),
   'gremlin.doom': both(['doom']),
 
-  // ---- The Great Gift Conveyor
+  // ---- Some Assembly Required
   'conveyor.made': tv(['clank']),
   'conveyor.rejected': tv(['thud']),
   'conveyor.delivered': both(['ding']),         // pitch climbs with the count
@@ -145,7 +145,7 @@ export const MOMENTS = {
   'workshop.stolen': tv(['wrong', 0.7]),
   'workshop.away': tv(['fanfare', 1.1]),
 
-  // ---- Elf Tower Wars (the caller's pitch: the Green side a little lower)
+  // ---- Elf Snowball Chaos (the caller's pitch: the Green side a little lower)
   'towers.wave': tv(['horn', 1, 0.7, 'fixed']),
   'towers.leak': tv(['thud', 0.7], ['clank', 0.7]),
   'towers.died': tv(['tick', 0.6, 0.6]),

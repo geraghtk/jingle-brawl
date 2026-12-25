@@ -196,9 +196,9 @@ prints the two side by side).
 | Sketch-Off (3 / 2 / 1) | 0.78 | 9% | 0.99 | 7% | 1.25 | 9% |
 | Reindeer Ring Toss (3 / 2 / 1) | 0.80 | 9% | 0.75 | 6% | 0.69 | 5% |
 | Pass the Gremlin (1 for lasting) | 0.33 | 4% | 0.50 | 4% | 0.57 | 4% |
-| The Great Gift Conveyor (1 to the winning team) | 0.34 | 4% | 1.01 | 8% | 1.12 | 8% |
+| Some Assembly Required (1 to the winning team) | 0.34 | 4% | 1.01 | 8% | 1.12 | 8% |
 | Mecha Santa Mayhem (1 to the winning team) | 0.42 | 5% | 1.02 | 8% | 1.07 | 8% |
-| Elf Tower Wars (1 to the winning team) | 0.28 | 3% | 0.96 | 7% | 0.98 | 7% |
+| Elf Snowball Chaos (1 to the winning team) | 0.28 | 3% | 0.96 | 7% | 0.98 | 7% |
 | North Pole Snowboard Cross (3 / 2 / 1, and 1 to the winning team) | 1.02 | 11% | 1.29 | 10% | 1.61 | 12% |
 | all phone games | 4.80 | 53% | 7.59 | 57% | 8.57 | 61% |
 | **Party Score** | 8.97 | | 13.33 | | 13.98 | |
@@ -217,8 +217,8 @@ prints the two side by side).
 | the MVP changes without one game's points | 11 to 33% | 12 to 42% | 17 to 48% |
 
 Of the single games, Sketch-Off and Whack-an-Elf decide the MVP most often (they come up as duels
-and as ties). Pass the Gremlin decides it least at 10 players, level with Elf Tower Wars at 15; at 6
-Mecha Santa Mayhem and The Great Gift Conveyor are lowest, with Elf Tower Wars and the Gremlin one
+and as ties). Pass the Gremlin decides it least at 10 players, level with Elf Snowball Chaos at 15; at 6
+Mecha Santa Mayhem and Some Assembly Required are lowest, with Elf Snowball Chaos and the Gremlin one
 point above.
 
 ### One duel: the two in it against everyone else

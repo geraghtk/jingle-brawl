@@ -1,4 +1,4 @@
-/* Elf Tower Wars (host/TowerProtoStage.tsx, host/VillageField.tsx, player/TowerProtoCard.tsx, player/DefenderPick.tsx). The stage is one
+/* Elf Snowball Chaos (host/TowerProtoStage.tsx, host/VillageField.tsx, player/TowerProtoCard.tsx, player/DefenderPick.tsx). The stage is one
    picture sized in container units; it never scrolls. */
 .tp-stage { position: relative; container-type: size; width: 100%; aspect-ratio: 16 / 9; max-height: 78vh; border-radius: 18px; overflow: hidden; color: #1d2a3a; display: flex; flex-direction: column; background: #e9eef4; }
 .arena-full .tp-stage { height: 100%; max-height: none; aspect-ratio: auto; border-radius: 14px; }

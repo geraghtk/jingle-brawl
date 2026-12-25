@@ -1,4 +1,4 @@
-// Elf Tower Wars, hundreds of games through the real runtime, played by the shared simulator (arena-sim.ts):
+// Elf Snowball Chaos, hundreds of games through the real runtime, played by the shared simulator (arena-sim.ts):
 // every player presses what the game's own offers() says a simulated hand would, after a person's reaction time.
 // Measures who wins by side, how long a game takes and how it ends, the presents left, what charges were spent on (Big
 // Ones, bears) and which launcher did the hurting.
@@ -58,7 +58,7 @@ export const endingOf = (reason: string) => (/no presents|emptied/.test(reason) 
 export const MATCHES: [string, [number, number]][] = [['2 v 2', [2, 2]], ['3 v 3', [3, 3]], ['4 v 4', [4, 4]], ['3 v 4', [3, 4]]];
 
 export function report(games = 200, config: Record<string, unknown> = {}): string {
-  const lines: string[] = ['# Elf Tower Wars: simulated games', '',
+  const lines: string[] = ['# Elf Snowball Chaos: simulated games', '',
     '| teams (A v B) | A wins | B wins | host decides | median length | ends: tree emptied / bell / sudden death / called off | presents left A / B | hurt by: snowball / cannon / melee |', '|---|---|---|---|---|---|---|---|'];
   for (const [label, sizes] of MATCHES) {
     const out = Array.from({ length: games }, (_, i) => protoGame(sizes, i + 1, { config }));

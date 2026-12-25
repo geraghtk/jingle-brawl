@@ -1,4 +1,4 @@
-// The Great Gift Conveyor's words, in one place so they can be changed without touching the game: the toy
+// Some Assembly Required's words, in one place so they can be changed without touching the game: the toy
 // kinds, the piece each kind has at each station, and the tables a creature's name is made from. Pure (the
 // server compiles it, and the screens read the same words). No em dashes: players read all of it.
 //

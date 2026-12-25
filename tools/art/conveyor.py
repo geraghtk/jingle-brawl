@@ -1,4 +1,4 @@
-"""The Great Gift Conveyor's toys in the game's flat 2D look (Flux schnell in the local ComfyUI).
+"""Some Assembly Required's toys in the game's flat 2D look (Flux schnell in the local ComfyUI).
 
     python conveyor.py out_dir [--seeds 6] [--only bear,robot] [--pick 0,3]
 

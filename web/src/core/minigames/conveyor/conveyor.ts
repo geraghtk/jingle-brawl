@@ -1,4 +1,4 @@
-// The Great Gift Conveyor. The two duelists captain opposing teams (the experience deals everyone else
+// Some Assembly Required. The two duelists captain opposing teams (the experience deals everyone else
 // out: engines/teams.ts). Each team has a conveyor on the TV (engines/belt.ts): unfinished toys roll along
 // it past four stations (PARTS: base, body, sides, top). A toy is one of four kinds (KINDS: bear, robot,
 // train, car); what fits at a station depends only on the kind of the piece. Every player works a station
@@ -264,7 +264,7 @@ function conclude(ctx: MatchCtx, s: ConveyorState, reason: string, events: strin
     delivered: { A: a.delivered, B: b.delivered }, rejected: { A: a.rejected, B: b.rejected }, stolen: { A: a.stolen, B: b.stolen }, creatures: { A: a.made, B: b.made },
     teams: s.teams.map((t) => ({ teamId: t.teamId, captainId: t.captainId, members: t.members })), belt: BELT_VERSION,
   };
-  const out = captainTeams({ gameId: conveyor.id, instanceId: ctx.instanceId, mode: ctx.mode, duelists: ctx.duelists!, policyVersion: '4', label: '🎁 Gift Conveyor' }, s.teams, s.winner ?? null, reason, s.cfg.rewardBase, metrics);
+  const out = captainTeams({ gameId: conveyor.id, instanceId: ctx.instanceId, mode: ctx.mode, duelists: ctx.duelists!, policyVersion: '4', label: '🎁 Some Assembly Required' }, s.teams, s.winner ?? null, reason, s.cfg.rewardBase, metrics);
   return { state: done, result: out.result, events: [...events, out.event] };
 }
 
@@ -318,7 +318,7 @@ function current(ctx: MatchCtx, s0: ConveyorState): { s: ConveyorState; over?: T
 }
 
 export const conveyor: GameDefinition<ConveyorConfig, ConveyorState, ConveyorAction> = {
-  id: 'gift_conveyor', version: '4', label: 'The Great Gift Conveyor', emoji: '🎁',
+  id: 'gift_conveyor', version: '4', label: 'Some Assembly Required', emoji: '🎁',
   rules: 'The duellists captain two teams, each with a conveyor on the shared screen. Toys come in kinds: bear, robot, train and car. As a toy rolls past your station, fit the piece it asks for before it has gone by (the faster your belt, the stranger the orders). Finished toys go on the sleigh; first team to fill it wins. A boss order counts double. A wrong piece makes a creature, and the creatures get a parade at the end. A belt speeds up as its team delivers and eases off when toys are lost. Shoo off any raccoon!',
   categories: ['team_based', 'cross_device', 'real_time_action'],
   supportedModes: ['captain_teams'],
@@ -337,7 +337,7 @@ export const conveyor: GameDefinition<ConveyorConfig, ConveyorState, ConveyorAct
       && Number.isInteger(c.easeEvery) && c.easeEvery >= 1 && c.minLevel <= 0 && c.baseSpeed * (1 + c.speedStep * c.minLevel) > 0 && c.gap > 0.05 && c.zone > 0 && c.zone < 1 / (PARTS.length + 1) && c.zone < c.gap && chance(c.stowawayChance)
       && Number.isInteger(c.bossEvery) && c.bossEvery >= 0 && typeof c.paradeMs === 'number' && c.paradeMs >= 500 && chance(c.slipChance) && chance(c.slipSpread)
       && chance(c.mixStep) && chance(c.mixCap);
-    if (!ok) throw new Error('bad Gift Conveyor settings');
+    if (!ok) throw new Error('bad Some Assembly Required settings');
     return c;
   },
 
@@ -345,7 +345,7 @@ export const conveyor: GameDefinition<ConveyorConfig, ConveyorState, ConveyorAct
   canAlwaysResolve: (mode) => (mode === 'captain_teams' ? { ok: true } : { ok: false, reason: 'captains and teams only' }),
 
   createInitialState(ctx, c) {
-    if (!ctx.duelists) throw new Error('the Gift Conveyor needs two captains');
+    if (!ctx.duelists) throw new Error('Some Assembly Required needs two captains');
     const deal = dealTeams(ctx, c.teams);
     const orders = makeOrders(ctx.rng, Math.max(24, c.quota * 4), c.stowawayChance, c.bossEvery);
     const state: ConveyorState = {

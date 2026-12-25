@@ -89,7 +89,7 @@ function arcRadii(fs: number) {
   return { 1: [first], 2: [first, first - fs * LINE] };
 }
 /** The arc a line may use at radius r: the slice less a margin each side (and never more than a third of the wheel). */
-const arcRoom = (r: number, seg: number) => r * rad(Math.min(seg, 120)) * 0.84 - 4;
+const arcRoom = (r: number, seg: number) => r * rad(Math.min(seg, 120)) * 0.84 - 3;
 function arcIcon(fs: number, lines: number, seg: number) {
   const bottom = arcRadii(fs)[lines as 1 | 2].at(-1)! - fs * 0.42;
   const room = bottom - INNER - 1.5;
@@ -106,32 +106,32 @@ function arcFits(lines: string[], fs: number, seg: number): boolean {
 
 // ---- radial labels ----
 /** A radial name runs down the slice's middle, clear of the pegs (they sit on the edges), so it may start nearer the rim. */
-const RADIAL_OUTER = SLICE_R - 3;
-/** Its icon sits at the hub end, where the slice is too narrow for type anyway. */
-function radialIcon(seg: number) {
-  let size = 14;
+const RADIAL_OUTER = SLICE_R - 2.6;
+/** Its icon sits at the hub end, where the slice is too narrow for type anyway; `most` is less where a long name needs the room. */
+function radialIcon(seg: number, most = ICON_MAX) {
+  let size = most;
   for (; size > 5; size -= 0.25) if (size <= chord(INNER + 1 + size * 0.5, seg) * 0.74) break;
   // smaller than this, a ring of icons round the hub reads as specks: the names alone (and no room kept for them)
   return size < ICON_MIN ? { r: INNER, size: 0 } : { r: INNER + 1 + size / 2, size };
 }
-const ICON_MIN = 8;
+const ICON_MIN = 8, ICON_MAX = 14;
 const radialStart = () => RADIAL_OUTER;
-const radialEnd = (seg: number) => { const ic = radialIcon(seg); return ic.size ? ic.r + ic.size / 2 + 2 : INNER + 1; };
-function radialFits(lines: string[], fs: number, seg: number): boolean {
+const radialEnd = (seg: number, most?: number) => { const ic = radialIcon(seg, most); return ic.size ? ic.r + ic.size / 2 + 2 : INNER + 1; };
+function radialFits(lines: string[], fs: number, seg: number, most?: number): boolean {
   const len = Math.max(...lines.map((l) => lineWidth(l, fs)));
   const inner = RADIAL_OUTER - len;
-  if (inner < radialEnd(seg)) return false;
+  if (inner < radialEnd(seg, most)) return false;
   // the lines stack across the slice, which narrows toward the hub: measured where the name ends
-  return lines.length * fs * LINE <= chord(inner, seg) * 0.86;
+  return lines.length * fs * LINE <= chord(inner, seg) * 0.93;
 }
 
 /** The largest size (down to `floor`) at which a name fits, and its lines; null if it cannot fit even then. */
-function fitOne(name: string, seg: number, mode: LabelMode, max: number, floor: number): { fs: number; lines: string[] } | null {
+function fitOne(name: string, seg: number, mode: LabelMode, max: number, floor: number, most?: number): { fs: number; lines: string[] } | null {
   const fits = mode === 'arc' ? arcFits : radialFits;
-  for (let fs = max; fs >= floor - 1e-9; fs -= 0.25) {
-    for (const lines of splits(name)) if (fits(lines, fs, seg)) return { fs, lines };
+  for (let fs = max; ; fs = Math.max(floor, fs - 0.25)) {
+    for (const lines of splits(name)) if (fits(lines, fs, seg, most)) return { fs, lines };
+    if (fs <= floor) return null;
   }
-  return null;
 }
 
 /** The wheel for these option names. `px` is how wide it is drawn on screen: type is never set below
@@ -144,22 +144,26 @@ export function wheelLayout(names: string[], opts: { px?: number; minPx?: number
   const floor = Math.max(4, (opts.minPx ?? 9) / unitPx);
   const max = mode === 'arc' ? (n <= 2 ? 15 : n <= 4 ? 12.5 : 10.5) : n <= 9 ? 8.6 : n <= 12 ? 7.4 : 6.4;
   // one size for every label: the one the hardest name needs (one that cannot fit at all does not set it)
-  const fitted = names.map((nm) => fitOne(nm || '?', seg, mode, max, Math.min(floor, max)));
+  const fitAll = (most?: number) => names.map((nm) => fitOne(nm || '?', seg, mode, max, Math.min(floor, max), most));
+  let most: number = ICON_MAX, fitted = fitAll(most);
+  // a name too long at the smallest type: smaller icons before no names
+  while (mode === 'radial' && most > ICON_MIN && fitted.some((f) => !f)) fitted = fitAll(most -= 1);
+  if (fitted.some((f) => !f)) fitted = fitAll(most = ICON_MAX);
   const sizes = fitted.filter((f): f is NonNullable<typeof f> => !!f).map((f) => f.fs);
   const fs = sizes.length ? Math.min(...sizes) : Math.min(floor, max);
   const fits = mode === 'arc' ? arcFits : radialFits;
   const named = !opts.iconsOnly && fitted.every((f) => !!f);
   const slices = names.map((nm, i) => {
-    const lines = named ? splits(nm || '?').find((ls) => fits(ls, fs, seg)) ?? fitted[i]!.lines : [];
+    const lines = named ? splits(nm || '?').find((ls) => fits(ls, fs, seg, most)) ?? fitted[i]!.lines : [];
     const mid = (i + 0.5) * seg;
     return { index: i, start: i * seg, end: (i + 1) * seg, mid, lines, flip: flipAt(mode, mod(mid + (opts.rest ?? 0), 360)) };
   });
-  const most = Math.max(1, ...slices.map((s) => s.lines.length));
-  const icon = mode === 'arc' ? arcIcon(fs, most, seg) : radialIcon(seg);
+  const rows = Math.max(1, ...slices.map((s) => s.lines.length));
+  const icon = mode === 'arc' ? arcIcon(fs, rows, seg) : radialIcon(seg, most);
   const alone = mode === 'arc'
     ? { r: (INNER + OUTER) / 2 + 4, size: Math.min(30, (OUTER - INNER) * 0.62, seg >= 180 ? 30 : chord((INNER + OUTER) / 2, seg) * 0.6) }
     : { r: RADIAL_OUTER - Math.min(22, chord(RADIAL_OUTER - 13, seg) * 0.76) / 2 - 2, size: Math.min(22, chord(RADIAL_OUTER - 13, seg) * 0.76) };
-  return { n, seg, mode, fontSize: fs, arcRadii: arcRadii(fs), radialStart: radialStart(), radialInner: radialEnd(seg), icon, iconAlone: alone, slices };
+  return { n, seg, mode, fontSize: fs, arcRadii: arcRadii(fs), radialStart: radialStart(), radialInner: radialEnd(seg, most), icon, iconAlone: alone, slices };
 }
 
 const mod = (a: number, m: number) => ((a % m) + m) % m;

@@ -298,7 +298,7 @@ export function handOffers(ctx: MatchCtx, s: ProtoState, who: PlayerId): ProtoAc
   return [];
 }
 
-export const towers = define({ id: 'elf_tower_wars', label: 'Elf Tower Wars', rules: TOWER_RULES, base: CLASH_PATHS });
+export const towers = define({ id: 'elf_tower_wars', label: 'Elf Snowball Chaos', rules: TOWER_RULES, base: CLASH_PATHS });
 
 /** What the shooter `who` is throwing at now, if anything (a screen draws the shot). */
 export const shotOf = (f: PathField, who: PlayerId, p: PathParams, now: number): PathUnit | null => {

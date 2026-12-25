@@ -8,7 +8,7 @@ import { CLASH_PATHS } from './engines/paths';
 export type Pace = 'normal' | 'relaxed';
 export const paceOf = (s: Settings | undefined): Pace => (s?.pace === 'relaxed' ? 'relaxed' : 'normal');
 
-/** Elf Tower Wars' toys, each walking at `k` times its pace (a config's `rules.units` is the whole set). */
+/** Elf Snowball Chaos' toys, each walking at `k` times its pace (a config's `rules.units` is the whole set). */
 const slowerToys = (k: number) => Object.fromEntries(Object.entries(CLASH_PATHS.units).map(([name, u]) => [name, { ...u, speed: Math.round(u.speed * k * 10_000) / 10_000 }]));
 
 /** What each runtime game changes at a relaxed pace (laid over its defaults; anything the caller sets wins). */

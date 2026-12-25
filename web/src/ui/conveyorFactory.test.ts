@@ -7,7 +7,7 @@ const toy = (id: string, pos: number, fitted: number[], want = [0, 0, 0, 0], sto
 const creature = (id: string): ConveyorCreatureView => ({ id, teamId: 'A', kind: 0, boss: false, want: [0, 0, 0, 0], fitted: [0, 0, 0, 1], by: ['p1', 'p1', 'p3', 'p3'], wrong: 1, name: 'Sir Beep the Bear' });
 const NONE = -1;
 
-describe('the Gift Conveyor on the TV: what just happened, read off two views', () => {
+describe('Some Assembly Required on the TV: what just happened, read off two views', () => {
   it('a piece that has gone on: which toy, which station, right or wrong (the kind the order wants, or another)', () => {
     const was = { toys: [toy('A-1', 0.3, [NONE, NONE, NONE, NONE]), toy('A-2', 0.1, [NONE, NONE, NONE, NONE])], stolen: 0 };
     const now = { toys: [toy('A-1', 0.3, [0, NONE, NONE, NONE]), toy('A-2', 0.1, [NONE, 3, NONE, NONE])], stolen: 0 };

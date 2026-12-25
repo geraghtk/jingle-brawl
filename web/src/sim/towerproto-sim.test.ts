@@ -1,9 +1,9 @@
-// Elf Tower Wars played by simulated hands through the real runtime (towerproto-sim.ts): a game always ends, with a
+// Elf Snowball Chaos played by simulated hands through the real runtime (towerproto-sim.ts): a game always ends, with a
 // result, by the time sudden death is called off, whatever the team sizes; and the same seed plays the same game.
 import { describe, expect, it } from 'vitest';
 import { endingOf, MATCHES, protoGame, report } from './towerproto-sim';
 
-describe('Elf Tower Wars played by bots', () => {
+describe('Elf Snowball Chaos played by bots', () => {
   it.each(MATCHES)('%s always finishes, by the end of sudden death at the latest', (_label, sizes) => {
     for (const seed of [1]) {
       const g = protoGame(sizes, seed);
@@ -23,11 +23,11 @@ describe('Elf Tower Wars played by bots', () => {
 
 it('the report has a row for each team size', () => {
   const text = report(1);
-  expect(text).toContain('Elf Tower Wars');
+  expect(text).toContain('Elf Snowball Chaos');
   for (const [label] of MATCHES) expect(text.split(`| ${label} |`).length).toBe(2);
 });
 
-describe('Elf Tower Wars played by bots: the maps', () => {
+describe('Elf Snowball Chaos played by bots: the maps', () => {
   it('games are played on different maps, forked ones among them, and each side wins on them about as often', () => {
     const games = Array.from({ length: 60 }, (_, i) => protoGame([3, 3], i + 1));
     const maps = new Set(games.map((g) => g.map));

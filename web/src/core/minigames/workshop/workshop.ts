@@ -46,6 +46,8 @@ export type WorkshopAction = { kind: 'push'; x: number; y: number } | { kind: 'u
 
 /** A full sleigh for teams of one, two, three and four. */
 export const QUOTA = [2, 4, 5, 6];
+/** How fast a big part goes with one carrier in a team of one (a share of a walk). */
+export const LONE = 0.35;
 export const DEFAULTS: WorkshopConfig = { quota: 0, roundMs: 210_000, tickMs: 300, build: 15, steady: 3, wrap: 6, tapMs: 170, bigEvery: 2, rewardBase: 1, floor: FLOOR };
 
 const EMPTY = [NONE, NONE, NONE];
@@ -119,10 +121,13 @@ export function jobOf(s: Pick<WorkshopState, 'orders' | 'cfg'>, t: WorkshopTeam,
   if (near(w, 'crate', p)) { const big = bigWanted(s, t); return big ? { kind: 'lift', label: `Lift the ${KINDS[big.kind]} ${partName(big.kind, BODY)}` } : { kind: 'idle', label: 'No big part wanted' }; }
   return { kind: 'idle', label: 'Nothing here' };
 }
+/** Is `who` crawling along with a big part that a teammate could take the other end of? */
+export const wantsHand = (t: WorkshopTeam, who: PlayerId) => { const x = heldBy(t.floor, walkerOf(t.floor, who)); return !!x?.heavy && x.by.length === 1 && t.floor.walkers.length > 1; };
 /** Where what `who` holds goes, in a line for their phone (empty: their hands are). */
 export function whereTo(s: Orders, t: WorkshopTeam, who: PlayerId): string {
   const x = heldBy(t.floor, walkerOf(t.floor, who));
   if (!x) return '';
+  if (wantsHand(t, who)) return 'Heavy! Call a teammate to help';
   if (x.what === 'toy') return 'Wrap it at the pink table';
   if (x.what === 'gift') return 'Load it on the sleigh';
   const wanted = t.benches.some((b) => { const o = orderOf(s, b); return o.kind === x.kind && (x.what === 'body' ? wantsBody(o, b) : smallSlot(o, b) !== NONE); });
@@ -209,7 +214,7 @@ function parse(raw: unknown): WorkshopAction | null {
   if (a?.kind === 'go' && num(a.x) && num(a.y) && a.x >= 0 && a.x <= PLAN.w && a.y >= 0 && a.y <= PLAN.h) return { kind: 'go', x: a.x, y: a.y };
   return null;
 }
-const RULES = 'Two workshops race to fill a sleigh. The wall shows two orders, one for each bench. Every toy takes three parts: fetch them, build it at its bench, wrap it and load it. Push the thumb pad to walk, eyes on the shared screen, and press the one button to do the job where you stand. Throw parts over the gap to a teammate. A big part is quicker with two, and so is hammering. First sleigh full wins.';
+const RULES = 'Two workshops race to fill a sleigh. The wall shows two orders, one for each bench. Every toy takes three parts: fetch them, build it at its bench, wrap it and load it. Push the thumb pad to walk, eyes on the shared screen, and press the one button to do the job where you stand. Throw parts over the gap to a teammate. One elf crawls with a big part, two walk. Hammering is quicker with two as well. First sleigh full wins.';
 
 export const workshop: GameDefinition<WorkshopConfig, WorkshopState, WorkshopAction> = {
   id: WORKSHOP_ID, version: '1', label: 'The Toy Workshop', emoji: '🧸', rules: RULES, preview: true,
@@ -227,7 +232,9 @@ export const workshop: GameDefinition<WorkshopConfig, WorkshopState, WorkshopAct
     if (!ctx.duelists) throw new Error('The Toy Workshop needs two captains');
     const deal = dealTeams(ctx, c.teams);
     if (deal.teams.some((t) => t.memberIds.length > 4)) throw new Error('The Toy Workshop holds four a side');
-    const cfg = { ...c, quota: c.quota || QUOTA[Math.max(...deal.teams.map((t) => t.memberIds.length)) - 1] };
+    // (one alone crawls with a big part, so that two carry it; where nobody has a teammate there is nobody to call)
+    const most = Math.max(...deal.teams.map((t) => t.memberIds.length));
+    const cfg = { ...c, quota: c.quota || QUOTA[most - 1], floor: { ...c.floor, alone: most === 1 ? Math.max(LONE, c.floor.alone) : c.floor.alone } };
     const teams = deal.teams.map((t): WorkshopTeam => ({
       teamId: t.teamId, captainId: t.captainId, members: t.memberIds, credit: {}, order: 2, benches: [{ order: 0, fitted: [...EMPTY], hits: 0 }, { order: 1, fitted: [...EMPTY], hits: 0 }], loaded: 0, silly: [], taps: {}, did: [], n: 0,
       floor: { asOf: ctx.now, restUntil: 0, events: [], n: 0, ids: 0, things: [], walkers: starts(t.memberIds.length).map((at, i): Walker => ({ id: t.memberIds[i], ...at, dx: 0, dy: 0, fx: sideOf(PLAN, at.x) ? -1 : 1, fy: 0, movedAt: ctx.now })) },
@@ -300,7 +307,7 @@ export function spread(at: Pt[], wide = 6): Pt[] {
 /** A teammate who has stood still this long is left out of a bot's reckoning (their jobs are anybody's). */
 const IDLE_MS = 3500;
 /** Where they wait for something to do: over the drop with their hands free, not in a heap. */
-export const WAIT: Pt[] = [{ x: 57, y: 34 }, { x: 57, y: 53 }, { x: 66, y: 54 }, { x: 74, y: 54 }];
+export const WAIT: Pt[] = [{ x: 50, y: 34 }, { x: 50, y: 53 }, { x: 59, y: 54 }, { x: 67, y: 56 }];
 interface Task { at: Pt; hands: number }
 /** What a simulated hand would press: with something in hand, take it where it goes (over the drop by a throw, when
  *  somebody is there); with empty hands, the first job nobody nearer is doing; else wait across the drop for a catch. */

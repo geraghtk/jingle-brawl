@@ -79,7 +79,7 @@ describe('the remote preset', () => {
     expect(settings.duelAppGames).toEqual(['gift_conveyor']);
     expect(settings.pace).toBe('relaxed');
     expect(settings.maxBid).toBe(5);                                       // nothing else is touched
-    expect(changes.join(' ')).toContain('took out Mecha Santa Mayhem and Elf Tower Wars');
+    expect(changes.join(' ')).toContain('took out Mecha Santa Mayhem and Elf Snowball Chaos');
     expect(changes.join(' ')).not.toContain('tick them back on');   // (the second question in Setup says that now)
     expect(changes.join(' ')).toContain('took out Thumb War and Arm Wrestle');
     expect(changes.some((l) => l.startsWith('Pace: relaxed'))).toBe(true);

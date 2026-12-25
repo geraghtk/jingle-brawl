@@ -42,7 +42,7 @@ describe('the Game Lab', () => {
     expect(arenaOf(ffa)!.mode).toBe('free_for_all');
   });
 
-  it('the Gift Conveyor: the duelists captain, the lab deals the teams and does not remember them', () => {
+  it('Some Assembly Required: the duelists captain, the lab deals the teams and does not remember them', () => {
     const g0 = lobby(4);
     const g = apply(g0, lab(g0, { gameId: 'gift_conveyor', players: ['p1', 'p2', 'p3', 'p4'], duelists: ['p3', 'p1'] }));
     const s = arenaOf(g)!.state as { teams: { captainId: string; members: string[] }[] };

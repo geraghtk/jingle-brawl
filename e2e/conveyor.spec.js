@@ -1,5 +1,5 @@
 // @ts-check
-// The Great Gift Conveyor on real pages (from the Game Lab): four at the table, so the two captains
+// Some Assembly Required on real pages (from the Game Lab): four at the table, so the two captains
 // lead teams of two and everyone works two stations. Unfinished toys roll along each team's belt on
 // the TV; a phone shows its own stations close up, and a piece can only be fitted while the toy is
 // there, and only one of the three pieces on offer. One team works, the other watches: the workers' toys
@@ -35,7 +35,7 @@ const work = (page, slip = false) => page.evaluate((wrong) => {
   return did;
 }, slip);
 
-test('the Gift Conveyor: toys roll past your station, fit the piece in time; the working team fills its sleigh and its belt speeds up', async ({ browser }) => {
+test('Some Assembly Required: toys roll past your station, fit the piece in time; the working team fills its sleigh and its belt speeds up', async ({ browser }) => {
   test.setTimeout(180000);
   const r = await H.createGame(browser, {});
   const { pages, contexts, errors: phoneErrors } = await H.joinPlayers(browser, r.roomCode, NAMES);

@@ -93,7 +93,7 @@ function ArenaBriefing() {
   const av = game.arenaView!;
   const def = getDef(av.gameId);
   if (!def) return null;
-  // (a game's own choice before the start: the rider's look in North Pole Snowboard Cross, the defender in Elf Tower Wars)
+  // (a game's own choice before the start: the rider's look in North Pole Snowboard Cross, the defender in Elf Snowball Chaos)
   // (in the knockout every entrant rides, in their team's colour; in the duel the two duelists)
   const riding = av.gameId === 'north_pole_snowboard_cross';
   const myTeam = riding && av.mode === 'captain_teams' ? snowcrossView(av.view).event?.teamOf[me] : undefined;

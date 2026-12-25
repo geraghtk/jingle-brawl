@@ -1,4 +1,4 @@
-/** The two-sided bar over a team mini-game's picture (Mecha Santa, Tower Wars, Knockout): a panel for each side with the clock
+/** The two-sided bar over a team mini-game's picture (Mecha Santa, Elf Snowball Chaos, Knockout): a panel for each side with the clock
  *  between. Each game passes its own middle; the look is `.ah-*` in arena.css (`px` for a screen sized in pixels, else cqh). */
 import type { CSSProperties, ReactNode } from 'react';
 

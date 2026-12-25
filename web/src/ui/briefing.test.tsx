@@ -65,7 +65,7 @@ describe('the opening at a big table', () => {
   });
 });
 
-describe('Elf Tower Wars says what everything does before it starts', () => {
+describe('Elf Snowball Chaos says what everything does before it starts', () => {
   const how = HOW_TO.elf_tower_wars.join(' ');
   it('how many presents each toy takes, as the rules have it', () => {
     expect([CLASH_PATHS.units.soldier.leak, CLASH_PATHS.units.mouse.leak, CLASH_PATHS.units.brute.leak, CLASH_PATHS.lives]).toEqual([1, 1, 2, 10]);

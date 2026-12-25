@@ -1,4 +1,4 @@
-# Streets for the village maps of Elf Tower Wars.
+# Streets for the village maps of Elf Snowball Chaos.
 #   python tools/art/village/streets.py --sheet out.png [--n 12]   -> a sheet of the first n streets, to look at
 #   python tools/art/village/streets.py --ts                        -> web/src/core/minigames/towerproto/maps.ts,
 #                                                                      from the streets compose.py has baked (streets/*.json)

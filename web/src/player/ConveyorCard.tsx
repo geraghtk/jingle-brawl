@@ -1,4 +1,4 @@
-// The Great Gift Conveyor on a phone: your station's three pieces, and nothing about the toy. What the toy
+// Some Assembly Required on a phone: your station's three pieces, and nothing about the toy. What the toy
 // is, and the piece it is missing, are on the shared screen only: look up, then find the piece here and tap it
 // (three are on offer, each a different kind's) before the toy has gone by. A wrong one makes a creature. A raccoon instead
 // of a toy: shoo it. Small teams work two stations each (one under the other). The phone only says which
@@ -42,7 +42,7 @@ export function ConveyorCard() {
     // watching: the parade is for everyone at the table
     return parade
       ? <div className="ap cv-card" data-testid="conveyor-card"><Parade v={v} now={now} name={name} line={v.winner ? `Team ${v.winner} won the race.` : 'The race ended level.'} /></div>
-      : <ArenaWatch testid="conveyor-card" title="The Great Gift Conveyor" line="Watch the shared screen: the teams are racing!" />;
+      : <ArenaWatch testid="conveyor-card" title="Some Assembly Required" line="Watch the shared screen: the teams are racing!" />;
   }
 
   const secs = secsLeft(v.endsAt, now);

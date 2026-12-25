@@ -1,4 +1,4 @@
-// The Great Gift Conveyor: the names and colours its phone card and its TV stage share. The words
+// Some Assembly Required: the names and colours its phone card and its TV stage share. The words
 // themselves (kinds, pieces, stations, creature names) are core/minigames/conveyor/words.ts.
 import { KINDS, PARTS } from '../core/minigames/conveyor/conveyor';
 import type { ToyKind } from '../core/minigames/conveyor/conveyor';

@@ -1,4 +1,4 @@
-// The Great Gift Conveyor's factory floor, as the TV draws one team's line: a workshop wall strung
+// Some Assembly Required's factory floor, as the TV draws one team's line: a workshop wall strung
 // with lights, a machine over each station (its sign, who works it, a lamp that says a toy is waiting,
 // a tool that comes down when a piece goes on), the belt with its rollers, the toys riding out of the
 // hopper and into the checker at the far end; and beside it the sleigh filling up and the reject bin.

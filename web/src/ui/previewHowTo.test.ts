@@ -1,5 +1,5 @@
 // The prototype games' briefing lines (PREVIEW_HOW_TO in Briefing.tsx, read from its source like rulesPages.test.ts:
-// importing it would pull in sound and CSS): three short lines for each prototype, kept out of HOW_TO (whose every
+// importing it would pull in sound and CSS): a few short lines for each prototype, kept out of HOW_TO (whose every
 // line must be on the rules page), the briefing reads them, and the screens have a stage and a card for each. The
 // Toy Workshop is the one there is.
 import { readFileSync } from 'node:fs';
@@ -22,11 +22,12 @@ function table(name: string): Record<string, string[]> {
 describe('the prototypes\' briefing', () => {
   const ids = previewGames().map((d) => d.id);
   const lines = table('PREVIEW_HOW_TO');
-  it('has three short lines for each prototype, in words a player reads, and none for a game that is not one', () => {
+  it('has a few short lines for each prototype, in words a player reads, and none for a game that is not one', () => {
     expect(Object.keys(lines).sort()).toEqual([...ids].sort());
     for (const id of Object.keys(lines)) expect(isPreview(id), id).toBe(true);
     for (const id of ids) {
-      expect(lines[id], id).toHaveLength(3);
+      expect(lines[id], id).not.toHaveLength(0);
+      expect(lines[id].length, id).toBeLessThanOrEqual(6);
       for (const line of lines[id]) {
         expect(line.length, line).toBeLessThanOrEqual(130);
         expect(line, line).not.toMatch(/—|\bTV\b|night|evening/i);

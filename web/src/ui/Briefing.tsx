@@ -80,9 +80,12 @@ export const GREMLIN_LAST = [
  *  `HOW_TO`, whose every line is on the rules page (rulesPages.test.ts); a prototype is not in the rules. */
 export const PREVIEW_HOW_TO: Record<string, string[]> = {
   toy_workshop: [
-    'Every toy on the shared screen takes three parts, all of its own kind. Fetch them, build it on its bench, wrap it, load it.',
-    'Push the pad to walk. One button does the job where you stand, or throws what you hold to a teammate.',
-    'Every second toy has a big part, from the box marked BIG PARTS. Carrying it and hammering are quicker with two.',
+    'Fetch three parts for each toy on the wall. Throw them over the river, or take the bridge.',
+    'Build it on its bench: fit the parts, then tap to hammer. Two elves are three times as fast.',
+    'Wrap it at the pink table.',
+    'Load it on your sleigh. First full sleigh wins!',
+    'Carry BIG PARTS in twos.',
+    'Push the pad to walk. The button says what it does. Eyes on the shared screen!',
   ],
 };
 

@@ -19,10 +19,10 @@ export interface RemoteGame { id: string; label: string; remote: RemoteFitness; 
 export const REMOTE_GAMES: RemoteGame[] = [
   { id: 'pass_the_gremlin', label: 'Pass the Gremlin', remote: 'fine', why: 'Everything happens on the phones.' },
   { id: 'reindeer_ring_toss', label: 'Reindeer Ring Toss', remote: 'own-screen', why: 'You aim by watching your rings land on the shared screen; through a call you see them land late.' },
-  { id: 'gift_conveyor', label: 'The Great Gift Conveyor', remote: 'fine', why: 'Your phone shows your own station; the shared screen only keeps score.' },
+  { id: 'gift_conveyor', label: 'Some Assembly Required', remote: 'fine', why: 'Your phone shows your own station; the shared screen only keeps score.' },
   { id: 'nutcracker_knockout', label: 'Nutcracker Knockout', remote: 'own-screen', why: 'You block and dodge what you see coming on the shared screen.' },
   { id: 'mecha_santa', label: 'Mecha Santa Mayhem', remote: 'own-screen', why: 'Each press is timed to the robot on the shared screen.' },
-  { id: 'elf_tower_wars', label: 'Elf Tower Wars', remote: 'own-screen', why: 'You run to meet the toys you see coming down the street on the shared screen.' },
+  { id: 'elf_tower_wars', label: 'Elf Snowball Chaos', remote: 'own-screen', why: 'You run to meet the toys you see coming down the street on the shared screen.' },
   { id: 'north_pole_snowboard_cross', label: 'North Pole Snowboard Cross', remote: 'own-screen', why: 'You steer by watching your rider on the shared screen.' },
   { id: 'sketch_off', label: 'Sketch-Off', remote: 'fine', why: 'You draw and vote on your phone.' },
   { id: 'whack_elf', label: 'Whack-an-Elf', remote: 'fine', why: 'The elves pop up on your own phone.' },

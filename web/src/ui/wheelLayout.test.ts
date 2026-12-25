@@ -4,8 +4,8 @@ import { contrast, INK, labelDirection, lineWidth, RIM_HOLE, ROOM_ART, ROOM_FALL
 import { finalAngle } from './wheelMotion';
 import type { WheelLayout } from './wheelLayout';
 
-const LONG = ['Rock, Paper, Scissors', 'The Great Gift Conveyor', 'Nutcracker Knockout', 'Mecha Santa Mayhem', 'Thumb War', 'Coin toss',
-  'Elf Tower Wars', 'Reindeer Ring Toss', 'Pass the Gremlin', 'Whack-an-Elf', 'Sketch-Off', 'AI Art Critic', 'Staring Contest', 'Arm Wrestle',
+const LONG = ['Rock, Paper, Scissors', 'Some Assembly Required', 'Nutcracker Knockout', 'Mecha Santa Mayhem', 'Thumb War', 'Coin toss',
+  'Elf Snowball Chaos', 'Reindeer Ring Toss', 'Pass the Gremlin', 'Whack-an-Elf', 'Sketch-Off', 'AI Art Critic', 'Staring Contest', 'Arm Wrestle',
   'Odds & Evens', 'Hot Potato'];
 const names = (n: number) => Array.from({ length: n }, (_, i) => LONG[i % LONG.length]);
 const rad = (d: number) => (d * Math.PI) / 180;
@@ -62,7 +62,7 @@ describe('the duel wheel layout', () => {
   });
 
   it('a long name takes two lines rather than being cut; a short one stays on one', () => {
-    const l = wheelLayout(['The Great Gift Conveyor', 'Thumb War', 'Nutcracker Knockout'], { px: 700 });
+    const l = wheelLayout(['Some Assembly Required', 'Thumb War', 'Nutcracker Knockout'], { px: 700 });
     expect(l.slices[0].lines.length).toBe(2);
     expect(l.slices[1].lines).toEqual(['Thumb War']);
     expect(splits('Rock, Paper, Scissors')[1]).toEqual(['Rock, Paper,', 'Scissors']);

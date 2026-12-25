@@ -1,5 +1,5 @@
 /* The phone's frame for a runtime mini-game: ONE system for all six (the Gremlin, Ring Toss, the Conveyor,
-   Knockout, Mecha Santa, Tower Wars). A game keeps its own palette, art and controls; what is the same is:
+   Knockout, Mecha Santa, Elf Snowball Chaos). A game keeps its own palette, art and controls; what is the same is:
 
    .ap        the frame: the game takes the whole screen (the app's header and "Leave game" are under it:
               nobody reads their chips in the middle of a game), under the host's tab bar if they play too;

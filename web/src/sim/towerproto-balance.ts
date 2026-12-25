@@ -1,4 +1,4 @@
-// The balance of Elf Tower Wars as numbers: many simulated games of one kind, summed up. The
+// The balance of Elf Snowball Chaos as numbers: many simulated games of one kind, summed up. The
 // `*.balance.ts` files beside this hold what those numbers must stay within; `npm run test:balance` runs them
 // (minutes, so they are not part of the unit suite). Every game is played from a fixed seed, so the same rules
 // give the same numbers every time: a band is passed or it is not, never by luck.

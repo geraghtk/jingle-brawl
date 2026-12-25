@@ -8,11 +8,13 @@ Two teams, two workshops side by side on the shared screen. An order on the wall
 - **Two benches, two orders at once** in each workshop, so four people have something to do. An order is a bear, a robot, a train or a car (never two alike at once), and both teams get the same ones in the same order. The board on the wall shows each toy's three parts and ticks them off.
 - **Three parts a toy**: a base, a body and a top, all of its own kind. That toy's shelf hands out the next one it lacks (`nextPart`), and each is drawn and named as itself ("Take car wheels"). On every second order the body is a big part, from the box marked BIG PARTS (`bigWanted`).
 - **The drop** runs down the middle, with one bridge low down, by the big parts' box and the sleigh. A big part has a short way over it; a small part for the upper bench is much quicker thrown. A part thrown at an empty-handed teammate is caught if they are still there when it lands. A throw that ends in the drop is lost. A throw at somebody with full hands bumps them.
-- **A big part** goes at about a third of a walk with one carrier and nearly a full walk with two. Two carriers go the way they push between them, so they have to agree.
+- **A big part** crawls with one carrier (`alone`, under a fifth of a walk; `LONE` in a team of one) and goes at nearly a full walk with two. One alone has "help!" by their name, and their phone says to call a teammate (`wantsHand`). Two carriers go the way they push between them, so they have to agree.
 - **The bench**: hammer once all three parts are in. A tap counts three times as much while a teammate stands at that bench to hold the toy.
 - **A wrong part** makes a silly toy, with a name from the Conveyor's words. It waddles off, stands on the team's window sill and does not count, and the order still wants its toy.
 - **The raccoon** comes for a small thing left lying for five seconds. Walk up to it and it drops what it has.
 - **The end**: a full sleigh is 2, 4, 5 or 6 toys for teams of one, two, three and four. At the bell (210 seconds) the team with more toys wins, then the one further on with its next toy; dead level goes to the host. The winners' sleigh hops and flies off over the roof while they cheer and the other team hangs its heads; then the shared ending comes up.
+
+- **Learning it**: the instructions give the jobs in order (fetch, build, wrap, load), and the stations carry the same four numbers until the team loads its first toy.
 
 ## Files
 

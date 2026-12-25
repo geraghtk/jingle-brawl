@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { startCueFor, startsNow } from './startSound';
 
 describe('a mini-game makes its start sound once, at the start', () => {
-  it('Mecha Santa and Elf Tower Wars get the shared start, as the instructions give way (they used to sound theirs on mount)', () => {
+  it('Mecha Santa and Elf Snowball Chaos get the shared start, as the instructions give way (they used to sound theirs on mount)', () => {
     expect(startCueFor('mecha_santa')).toBe('game.go');
     expect(startCueFor('elf_tower_wars')).toBe('game.go');
     expect(startCueFor('pass_the_gremlin')).toBe('game.go');

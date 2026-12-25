@@ -1,4 +1,4 @@
-// The Great Gift Conveyor on the TV (and the host console): two factories racing. Each lane is a
+// Some Assembly Required on the TV (and the host console): two factories racing. Each lane is a
 // team's line (ui/conveyorFactory.tsx: the workshop, a machine per station with who works it, the toys
 // rolling along, built up piece by piece), its sleigh filling up, its creature chute and its reject bin.
 // The belt's speed is on show: it goes up as the team delivers. Once the game is decided, the creature

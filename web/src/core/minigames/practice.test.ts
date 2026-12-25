@@ -151,7 +151,7 @@ describe('a relaxed pace', () => {
     expect((arenaOf(apply(n, startDuelApp(n, ctx())))!.config as typeof CONVEYOR).baseSpeed).toBe(CONVEYOR.baseSpeed);
   });
 
-  it('Elf Tower Wars at a relaxed pace: every toy walks slower and the long stop is as it was; nothing else about the toys changes', () => {
+  it('Elf Snowball Chaos at a relaxed pace: every toy walks slower and the long stop is as it was; nothing else about the toys changes', () => {
     type Towers = { bellMs: number; rules: typeof CLASH_PATHS };
     const start = (settings: Settings) => { const g = duel('elf_tower_wars', 4, { practiceRound: false, ...settings }); return arenaOf(apply(g, startDuelApp(g, ctx())))!.config as Towers; };
     const slow = start({ pace: 'relaxed' }), plain = start({});

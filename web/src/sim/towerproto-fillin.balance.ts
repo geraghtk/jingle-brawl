@@ -1,4 +1,4 @@
-// A team one short always plays Elf Tower Wars with its bot (`alwaysFill`). Is that level? (`fillin-sim.ts`: simulated
+// A team one short always plays Elf Snowball Chaos with its bot (`alwaysFill`). Is that level? (`fillin-sim.ts`: simulated
 // people on both teams, and on the short team the room's own bot.) 150 games a row.
 import { describe, expect, it } from 'vitest';
 import { TABLES } from './arena-sim';

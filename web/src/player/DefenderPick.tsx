@@ -1,4 +1,4 @@
-// Elf Tower Wars on the Ready screen: which defender this phone plays as. One is suggested already, so Ready alone will
+// Elf Snowball Chaos on the Ready screen: which defender this phone plays as. One is suggested already, so Ready alone will
 // do. The choice is kept by the page for as long as it is open, so the real game after a practice round, and the next
 // round of a series, start with it too (`useKeptDefender`, on the game's own card).
 import { useEffect, useRef } from 'react';

@@ -1,4 +1,4 @@
-// The Great Gift Conveyor on the runtime: two captain-led teams, each with a belt of unfinished toys of four
+// Some Assembly Required on the runtime: two captain-led teams, each with a belt of unfinished toys of four
 // kinds rolling past its stations; a piece can only be fitted while the toy is at your station, and only one of
 // the three on offer; a right toy reaches the sleigh, one with a wrong piece is a creature (kept, named, a reject),
 // one with a piece missing the bin; a boss is worth two; a belt speeds up with its own team's deliveries and eases down with
@@ -98,7 +98,7 @@ const atStation = (k: number) => NOW + (((ZONES[k].from + ZONES[k].to) / 2) / DE
 /** The first order's pieces on offer at station `k`. */
 const offered = (g: Game, k: number) => st(g).orders[0].choices[k];
 
-describe('The Great Gift Conveyor', () => {
+describe('Some Assembly Required', () => {
   it('captains lead opposite teams; every station on both belts has someone; a toy is on each belt at once', () => {
     const g = play(6);
     const [a, b] = st(g).teams;
@@ -536,7 +536,7 @@ describe('The Great Gift Conveyor', () => {
 
   it('as a duel game: the duelists captain, everyone at the table is dealt onto a team', () => {
     const g0 = table(6, { duelPick: 'defender' });
-    g0.currentTurn = { phase: 'duel', challengerId: 'p2', defenderId: 'p1', pot: 2, duelGame: { name: 'The Great Gift Conveyor', kind: 'app', app: 'gift_conveyor', via: 'picker' } };
+    g0.currentTurn = { phase: 'duel', challengerId: 'p2', defenderId: 'p1', pot: 2, duelGame: { name: 'Some Assembly Required', kind: 'app', app: 'gift_conveyor', via: 'picker' } };
     const g = apply(g0, startDuelApp(g0, { now: NOW, rng: rng(2) }));
     expect(arenaOf(g)!.mode).toBe('captain_teams');
     expect(st(g).teams.map((t) => t.captainId)).toEqual(['p2', 'p1']);

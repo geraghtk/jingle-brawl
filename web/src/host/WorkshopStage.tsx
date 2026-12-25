@@ -8,7 +8,7 @@ import type { Thing, Walker } from '../core/minigames/engines/floor';
 import { tagRows } from '../core/minigames/towerproto/view';
 import { BENCHES, PLAN, STATIONS } from '../core/minigames/workshop/plan';
 import type { Station } from '../core/minigames/workshop/plan';
-import { bigWanted, floorAt, holder, NONE, orderOf, spread, WORKSHOP_TEAMS, workshopView } from '../core/minigames/workshop/workshop';
+import { bigWanted, floorAt, holder, NONE, orderOf, spread, WORKSHOP_TEAMS, workshopView, wantsHand } from '../core/minigames/workshop/workshop';
 import type { Bench, Did, Order, WorkshopTeam, WorkshopView } from '../core/minigames/workshop/workshop';
 import { nameOf } from '../core/names';
 import { useFrameNow } from '../net/hooks';
@@ -107,6 +107,12 @@ function OrderCard({ x, o, b }: { x: number; o: Order; b: Bench }) {
     </g>
   );
 }
+/** What a station is for, numbered as the instructions are: up until the team has loaded its first toy. */
+const STEPS = ['Fetch', 'Build', 'Wrap', 'Load'] as const;
+function Step({ x, y, n }: { x: number; y: number; n: number }) {
+  const word = STEPS[n - 1], w = word.length * 1.7 + 5.6;
+  return <g className="ws-step" data-testid="ws-step" transform={`translate(${x} ${y})`}><rect x={-w / 2} y="-2.1" width={w} height="4.2" rx="2.1" /><circle cx={2.1 - w / 2} r="2.1" /><text x={2.1 - w / 2} y="1" className="n">{n}</text><text x="1.9" y="1">{word}</text></g>;
+}
 function Bar({ x, y, w, k }: { x: number; y: number; w: number; k: number }) {
   return <g className="ws-bar"><rect x={x} y={y} width={w} height="1.8" rx=".9" /><rect className="on" x={x} y={y} width={Math.max(1.8, w * Math.min(1, k))} height="1.8" rx=".9" /></g>;
 }
@@ -124,10 +130,11 @@ function Workshop({ v, t, side, wide, now, since, over, name, bot }: { since: nu
   const width = PLAN.w * wide, mid = (n: Station) => (S[n].x + S[n].w / 2) * wide;
   const building = t.benches.map((b) => !b.toy && b.fitted.every((k) => k !== NONE)), big = bigWanted(v, t);
   // the names under everybody's feet, stacked where two would lie over each other
-  const tags = f.walkers.map((w, i) => { const n = name(w.id), short = n.length > 11 ? `${n.slice(0, 10)}…` : n, words = !moving(w) && building.some((on, k) => on && holder({ ...t, floor: { ...f, walkers: [w] } }, k, '', v.cfg.floor)) && now - (t.taps[w.id] ?? -1e9) > 1200 ? `${short}: holding` : short; return { w, q: spots[i], words, long: words.length * 1.45 + 2 }; });
+  const tags = f.walkers.map((w, i) => { const n = name(w.id), short = n.length > 11 ? `${n.slice(0, 10)}…` : n, words = !moving(w) && building.some((on, k) => on && holder({ ...t, floor: { ...f, walkers: [w] } }, k, '', v.cfg.floor)) && now - (t.taps[w.id] ?? -1e9) > 1200 ? `${short}: holding` : wantsHand({ ...t, floor: f }, w.id) && !over ? `${short}: help!` : short; return { w, q: spots[i], words, long: words.length * 1.45 + 2 }; });
   // (turned upside down for `tagRows`, which stacks upwards: these go down from the feet)
   const rows = tagRows(tags.map((g) => ({ x: Math.max(g.long / 2, Math.min(width - g.long / 2, g.q.x)), y: -g.q.y })), tags.map((g) => g.long), 3.6);
   const said = [...t.did].reverse().find((d) => now - d.at < 1300 && (d.kind === 'silly' || d.kind === 'loaded'));
+  const learning = t.loaded === 0 && !over;
   const lastOf = (...kinds: Did[]) => { for (let i = t.did.length - 1; i >= 0; i--) if (kinds.includes(t.did[i].kind)) return t.did[i]; return undefined; };
   const last = lastOf('loaded', 'built'), silly = lastOf('silly'), won = over && v.winner === t.teamId, lost = over && !!v.winner && !won;
   // the full sleigh hops, then is off over the roof with its bells on (before the shared ending comes up)
@@ -160,15 +167,17 @@ function Workshop({ v, t, side, wide, now, since, over, name, bot }: { since: nu
 
       {[
       // (furniture is as far back as its back edge: whoever stands beside it is in front of it)
-      ...KINDS.map((_, i) => ({ y: S[`shelf${i}` as 'shelf0'].y, el: () => station(`shelf${i}`) })),
+      ...KINDS.map((_, i) => ({ y: S[`shelf${i}` as 'shelf0'].y, el: () => station(`shelf${i}`, learning && !i && <Step x={7.6} y={19} n={1} />) })),
       ...t.benches.map((b, k) => { const at = BENCHES[k], foot = S[at].y + S[at].h, o = orderOf(v, b); return { y: S[at].y, el: () => station(at, <g data-testid={`ws-bench-${t.teamId}${k}`}>
         <Toy x={mid(at) - 7.25} y={foot - 18 + pop(k)} w={14.5} kind={o.kind} fitted={b.toy ? undefined : b.fitted} />
+        {learning && <Step x={mid(at)} y={foot - 2.4} n={2} />}
         {building[k] && <Bar x={mid(at) - 8.5} y={foot - 20.4} w={17} k={b.hits / v.cfg.build} />}
         <Bits x={mid(at)} y={foot - 11} k={(now - tapAt(at)) / 380} colors={['#ffc21a', '#fff', '#ff9d2e']} />
       </g>) }; }),
-      { y: S.wrap.y, el: () => station('wrap', t.wrap && <>
-        {t.wrap.hits >= v.cfg.wrap ? <Gift x={mid('wrap')} y={S.wrap.y + 3.5} w={9} side={side} /> : <><Toy x={mid('wrap') - 5.2} y={S.wrap.y - 1.4} w={10.4} kind={t.wrap.kind} /><Bar x={mid('wrap') - 4.7} y={S.wrap.y - 3.6} w={9.4} k={t.wrap.hits / v.cfg.wrap} /></>}
-        <Bits x={mid('wrap')} y={S.wrap.y + 4} k={(now - tapAt('wrap')) / 420} colors={['#ff9fbc', color, '#ffc21a']} reach={7} />
+      { y: S.wrap.y, el: () => station('wrap', <>
+        {learning && <Step x={mid('wrap') - 1.2} y={S.wrap.y + 11.2} n={3} />}
+        {t.wrap && <>{t.wrap.hits >= v.cfg.wrap ? <Gift x={mid('wrap')} y={S.wrap.y + 3.5} w={9} side={side} /> : <><Toy x={mid('wrap') - 5.2} y={S.wrap.y - 1.4} w={10.4} kind={t.wrap.kind} /><Bar x={mid('wrap') - 4.7} y={S.wrap.y - 3.6} w={9.4} k={t.wrap.hits / v.cfg.wrap} /></>}
+        <Bits x={mid('wrap')} y={S.wrap.y + 4} k={(now - tapAt('wrap')) / 420} colors={['#ff9fbc', color, '#ffc21a']} reach={7} /></>}
       </>) },
       // the big part stands in its box: the box, the part, then the box's front over it
       { y: S.crate.y, el: () => { const [x, y, w, h] = STATION_BOX.crate; return station('crate', <>
@@ -178,6 +187,7 @@ function Workshop({ v, t, side, wide, now, since, over, name, bot }: { since: nu
       </>); } },
       { y: won ? 999 : S.sleigh.y, el: () => <g key="sleigh" data-testid={`ws-sleigh-${t.teamId}`} transform={won ? `translate(${off * (side ? -34 : 34)} ${hop - off * 125}) rotate(${off * (side ? 14 : -14)} ${mid('sleigh')} 98)` : undefined}>{station(`sleigh-${teamKey(side)}`, <>
         {Array.from({ length: t.loaded }, (_, i) => <Gift key={i} x={mid('sleigh') + 0.3 + (i - (t.loaded - 1) / 2) * Math.min(3.7, 17 / t.loaded)} y={94.4 + (i % 2) * 0.8} w={6.6} side={side} />)}
+        {learning && <Step x={mid('sleigh')} y={102.4} n={4} />}
         {last?.kind === 'loaded' && <Bits x={mid('sleigh')} y={92} k={(now - last.at) / 900} colors={colors} reach={16} />}
         {won && [0, 1, 2, 3].map((i) => <Bits key={i} x={mid('sleigh') - 10 + i * 7} y={102} k={((since + i * 160) % 640) / 640} colors={colors} reach={12} />)}
       </>)}</g> },
@@ -209,7 +219,7 @@ function Workshop({ v, t, side, wide, now, since, over, name, bot }: { since: nu
       {/* names under everybody's feet, so nobody's face or order is covered */}
       {tags.map(({ w, q, words, long }, i) => <g key={w.id} className={`ws-name${bot(w.id) ? ' bot' : ''}`} transform={`translate(${Math.max(long / 2, Math.min(width - long / 2, q.x))} ${Math.min(106.4, q.y + 4.3 + rows[i] * 3.6)})`}><rect x={-long / 2} y="-2" width={long} height="3.2" rx="1" /><text y=".5">{words}</text></g>)}
       {f.events.map((e) => (e.kind === 'land' || e.kind === 'lost' || e.kind === 'bonk' || e.kind === 'catch') && <Bits key={e.n} x={e.x * wide} y={e.y} k={(now - e.at) / 420} colors={e.kind === 'lost' ? ['#dff4ff', '#8fd0ee'] : e.kind === 'catch' ? colors : ['#fff', '#d8c3a0']} reach={6} />)}
-      {said && !over && <text key={said.n} className={`ws-said ${said.kind}`} x={mid(BENCHES[said.bench ?? 0])} y={footOf(said.bench) - 16} style={{ fontSize: said.kind === 'silly' ? Math.min(5, 66 / (t.silly[t.silly.length - 1]?.name.length || 1)) : undefined }}>{said.kind === 'loaded' ? 'On the sleigh!' : t.silly[t.silly.length - 1]?.name}</text>}
+      {said && !over && <text key={said.n} className={`ws-said ${said.kind}`} x={mid(said.kind === 'loaded' ? 'sleigh' : BENCHES[said.bench ?? 0])} y={said.kind === 'loaded' ? S.sleigh.y + 7.5 : footOf(said.bench) - 16} style={{ fontSize: said.kind === 'silly' ? Math.min(5, 66 / (t.silly[t.silly.length - 1]?.name.length || 1)) : undefined }}>{said.kind === 'loaded' ? 'On the sleigh!' : t.silly[t.silly.length - 1]?.name}</text>}
     </g>
   );
 }

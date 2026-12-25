@@ -4,7 +4,7 @@
     python site.py out_dir --place knockout=2,mecha=1,...          the chosen takes into the site's folders
 
 The pieces are the four game stickers the rules page and the wheel lacked (Nutcracker Knockout, Mecha Santa
-Mayhem, the Great Gift Conveyor, AI Art Critic), in the icons' die-cut sticker style (prompts.json's `style`).
+Mayhem, Some Assembly Required, AI Art Critic), in the icons' die-cut sticker style (prompts.json's `style`).
 The facts strip's phone is the app's own icon now (web/public/art/icons/phone.webp, 2026-11-28).
 Game stickers are saved at 320 px into web/public/site/ (the landing page's game cards; the model's border
 peeled off by normalize.py, since a card's tint shows any of it left on one side)

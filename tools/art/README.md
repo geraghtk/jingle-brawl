@@ -80,7 +80,7 @@ lime-green troll in a top hat and scarf): the prompt never names anyone else's. 
 recoloured brown (`brown()`: only the lime pixels move), so he is not lost among the green elves;
 `whack2d_place.py --brown` recolours the two placed pictures where they lie.
 
-## The Great Gift Conveyor's toys (Flux, 2D)
+## Some Assembly Required's toys (Flux, 2D)
 
 `conveyor.py out --seeds 6` renders takes of the bear, the robot, the train, the car and the raccoon, each whole
 and seen from the front in a spread pose (with a labelled sheet to pick from in the output folder). `conveyor_place.py out/cut`
@@ -108,7 +108,7 @@ outline, to sit with the stickers) and renders them with one camera, so the laye
 script prints `CLIP_LINE_PCT`, where a pop-up disappears into the hole; `.wh-pit` in
 `web/src/ui/party.css` clips at it (`inset(... 19% ...)` for 81).
 
-## Elf Tower Wars: Santa's village
+## Elf Snowball Chaos: Santa's village
 
 The village maps, the towers and the toys (`web/public/art/village/`) are composed by `tools/art/village/compose.py`,
 and the forking streets laid out by `tools/art/village/streets.py`. The steps are in `tools/art/village/README.md`.

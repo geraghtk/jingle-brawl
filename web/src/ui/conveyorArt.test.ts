@@ -1,4 +1,4 @@
-// The Great Gift Conveyor's pictures: every kind has a picture and a box for each of its four pieces, and the
+// Some Assembly Required's pictures: every kind has a picture and a box for each of its four pieces, and the
 // raccoon has its own (a missing file would draw as nothing on the belt).
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';

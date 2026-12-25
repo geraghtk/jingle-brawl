@@ -1,4 +1,4 @@
-// The pictures of Elf Tower Wars in Santa's village (web/public/art/village): the painted map, a tower for a
+// The pictures of Elf Snowball Chaos in Santa's village (web/public/art/village): the painted map, a tower for a
 // post nobody stands on and one for each launcher, and each wind-up toy in each team's colour. Every toy's
 // picture faces left; a screen turns it round when it marches right.
 const DIR = '/art/village';

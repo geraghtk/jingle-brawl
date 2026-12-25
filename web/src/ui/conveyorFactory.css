@@ -1,4 +1,4 @@
-/* The Great Gift Conveyor on the TV: two factory lines (host/ConveyorStage.tsx, ui/conveyorFactory.tsx). */
+/* Some Assembly Required on the TV: two factory lines (host/ConveyorStage.tsx, ui/conveyorFactory.tsx). */
 .cv-stage { position: relative; text-align: center; display: grid; gap: 12px; }
 .arena-full .cv-stage { padding: .9vh; gap: 1.6vh; box-sizing: border-box; border-radius: 2vh;
   background: repeating-linear-gradient(90deg, #384967 0 4vw, #2a3956 4vw 4.4vw); }

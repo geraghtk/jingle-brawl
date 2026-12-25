@@ -4,9 +4,9 @@ import { simGame } from '../../../sim/arena-sim';
 import { rng } from '../../rng';
 import type { MatchCtx } from '../contracts';
 import { free, give, heldBy, walkerOf } from '../engines/floor';
-import { PLAN, STAND } from './plan';
+import { FLOOR, PLAN, STAND, starts, STATIONS } from './plan';
 import type { Station } from './plan';
-import { DEFAULTS, jobOf, bigWanted, makeOrders, nextPart, WAIT, whereTo, workshop as W, workshopView, spread } from './workshop';
+import { DEFAULTS, jobOf, bigWanted, makeOrders, LONE, nextPart, WAIT, wantsHand, whereTo, workshop as W, workshopView, spread } from './workshop';
 import type { WorkshopAction, WorkshopConfig, WorkshopState } from './workshop';
 
 const ids = ['p1', 'p2', 'p3', 'p4'];
@@ -61,6 +61,16 @@ describe('an order', () => {
     s = at(s, 'p3', 'bench0', now += 200).state; expect(s.teams[0].benches[0].fitted).toEqual([-1, k, -1]);
     s = at(s, 'p1', 'bench0', now += 200).state; expect(s.teams[0].benches[0].fitted).toEqual([k, k, -1]);
     s = at(s, 'p1', shelf, now += 200).state; expect(held()).toMatchObject({ piece: 2 });
+  });
+  it('one crawls with a big part and is told to call for a hand; a team of one is let off', () => {
+    let s = at(start({ bigEvery: 2 }), 'p1', 'crate', 200).state;
+    expect(wantsHand(s.teams[0], 'p1')).toBe(true); expect(whereTo(s, s.teams[0], 'p1')).toMatch(/teammate/);
+    expect(s.cfg.floor.alone).toBeLessThan(s.cfg.floor.pair / 4);
+    s = at(s, 'p3', 'crate', 400).state;
+    expect(wantsHand(s.teams[0], 'p1')).toBe(false); expect(whereTo(s, s.teams[0], 'p1')).toMatch(/'s bench$/);
+    const lone = { ...TEAMS, teams: TEAMS!.teams.map((t) => ({ ...t, memberIds: [t.captainId] })) } as WorkshopConfig['teams'];
+    const one = at(start({ teams: lone, bigEvery: 2 }), 'p1', 'crate', 200).state;
+    expect(one.cfg.floor.alone).toBe(LONE); expect(wantsHand(one.teams[0], 'p1')).toBe(false);
   });
   it('the big parts box holds what a big order lacks, and is empty once it is fetched', () => {
     let s = start({ bigEvery: 2 }); const t = s.teams[0];
@@ -128,12 +138,23 @@ it('four a side all have something to do: hardly anybody is waiting for a job', 
   expect(idle / all).toBeLessThan(0.1);
 });
 
+describe('the room', () => {
+  it('nobody starts, works or waits inside the furniture or over the drop', () => {
+    const spots = [...Object.entries(STAND).flatMap(([k, v]) => v.map((q) => ({ k, q }))), ...starts(4).map((q) => ({ k: 'start', q })), ...WAIT.map((q) => ({ k: 'wait', q }))];
+    expect(spots.filter(({ q }) => !free(PLAN, FLOOR, q.x, q.y))).toEqual([]);
+  });
+  it('both benches and the sleigh are on one centre line', () => {
+    const mid = (r: { x: number; w: number }) => r.x + r.w / 2;
+    expect([mid(STATIONS.bench0), mid(STATIONS.bench1)]).toEqual([mid(STATIONS.sleigh), mid(STATIONS.sleigh)]);
+  });
+});
+
 describe('what the shared screen draws', () => {
   it('nobody is drawn out over the drop', () => {
-    const [a, b] = spread([{ x: 55, y: 34 }, { x: 55, y: 34 }]);
-    expect(a.x).toBeGreaterThanOrEqual(54.5);
+    const { x, w } = PLAN.pit, [a, b] = spread([{ x: x + w + 2, y: 34 }, { x: x + w + 2, y: 34 }]);
+    expect(a.x).toBeGreaterThanOrEqual(x + w + 1.5);
     expect(b.x - a.x).toBeGreaterThan(5);
-    expect(Math.max(...spread([{ x: 41, y: 34 }, { x: 41, y: 34 }]).map((q) => q.x))).toBeLessThanOrEqual(41.5);
+    expect(Math.max(...spread([{ x: x - 2, y: 34 }, { x: x - 2, y: 34 }]).map((q) => q.x))).toBeLessThanOrEqual(x - 1.5);
   });
   it('two on one spot are drawn side by side, those apart stay put, and passing moves nobody suddenly', () => {
     const [a, b, c] = spread([{ x: 70, y: 30 }, { x: 70, y: 30 }, { x: 80, y: 60 }]);

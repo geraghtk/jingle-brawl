@@ -1,6 +1,6 @@
 // When a mini-game's start sound plays: once, as the instructions (or "Now for real") give way to the game.
 // A game's TV stage is mounted under the Briefing, so a stage that sounded its start on its first render
-// (Mecha Santa and Elf Tower Wars did) played it as the instructions appeared, and again at "Now for real"
+// (Mecha Santa and Elf Snowball Chaos did) played it as the instructions appeared, and again at "Now for real"
 // (the real game is a new stage), never at the start itself (Kevin, 2026-11-28). The start is the room's
 // lifecycle turning from `briefing` to `active`; ArenaStage plays it then, for every game but these.
 import type { MomentId } from './sfx';
