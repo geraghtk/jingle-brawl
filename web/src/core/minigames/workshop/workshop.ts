@@ -1,11 +1,10 @@
-// The Toy Workshop (a preview game: the Game Lab only). Two teams in two workshops, each with two benches and an order
+// Some Assembly Required. Two teams in two workshops, each with two benches and an order
 // at each. An order asks for a toy: fetch its three parts, build it at its bench, wrap it, load the sleigh. A thumb pad to walk, and one button that does whatever the
 // place you stand in is for. Parts can be thrown over the drop; a big part wants two to carry; one holds the toy
 // steady while another hammers. A wrong part makes a silly toy, and a raccoon takes what is left lying about.
 import type { PlayerId } from '../../types';
 import type { GameDefinition, MatchCtx, Transition } from '../contracts';
-import { creatureName, KINDS } from '../conveyor/conveyor';
-import { PIECE_NAMES } from '../conveyor/words';
+import { KINDS, PART_NAMES, sillyName } from './words';
 import { advance, catcher, consume, dist, FLOOR_VERSION, free, give, heldBy, letGo, looseThings, moving, pick, shiftFloor, sideOf, stirring, toRect, toss, walkerOf, wholeFloor } from '../engines/floor';
 import type { Floor, FloorParams, Pt, Thing, Walker } from '../engines/floor';
 import { dealTeams, myTeamOf, teamIndexOf } from '../engines/teams';
@@ -20,7 +19,7 @@ export const WORKSHOP_TEAMS = ['Red workshop', 'Green workshop'] as const;
 /** A toy is three parts on a skeleton: the base, the body (a big part on a big order), the top. */
 export const SLOTS = 3, BODY = 1, NONE = -1;
 /** What a part is called: "wheels", "body", "roof" (the toys have four pictures, the sides going with the body). */
-export const partName = (kind: number, slot: number) => PIECE_NAMES[KINDS[kind]][slot === 2 ? 3 : slot];
+export const partName = (kind: number, slot: number) => PART_NAMES[KINDS[kind]][slot];
 export interface Order { kind: number; big: boolean }
 export interface WorkshopConfig {
   /** Toys on the sleigh to win (0: by the size of the bigger team, `QUOTA`); the bell; how often the room wakes while anything moves. */
@@ -164,7 +163,7 @@ function use(s: WorkshopState, t: WorkshopTeam, who: PlayerId, now: number, to?:
       if (b.fitted.every((f) => f === o.kind)) { b.toy = true; did('built'); return true; }
       // a wrong part in it: it wanders off by itself, and the order still wants its toy
       const [base, body, top] = b.fitted;
-      t.silly = [...t.silly, { id: t.silly.length ? t.silly[t.silly.length - 1].id + 1 : 0, kind: o.kind, fitted: [base, body, body, top], name: creatureName(o.kind, [base, body, body, top]) }].slice(-6);
+      t.silly = [...t.silly, { id: t.silly.length ? t.silly[t.silly.length - 1].id + 1 : 0, kind: o.kind, fitted: [base, body, body, top], name: sillyName(o.kind, [base, body, top]) }].slice(-6);
       Object.assign(b, { fitted: [...EMPTY], hits: 0 }); did('silly'); return true;
     }
     case 'takeToy': give(f, w, 'toy', o.kind); t.benches[k] = { order: t.order, fitted: [...EMPTY], hits: 0 }; t.order += 1; did('take'); return true;
@@ -184,7 +183,7 @@ export function progress(s: Pick<WorkshopState, 'cfg'>, t: WorkshopTeam): number
   const held = t.floor.things.reduce((n, x) => n + (x.what === 'gift' ? 0.9 : x.what === 'toy' ? 0.7 : 0), 0);
   return t.loaded + held + (t.wrap ? 0.75 + (0.1 * Math.min(1, t.wrap.hits / s.cfg.wrap)) : 0) + t.benches.reduce((n, b) => n + (b.toy ? 0.65 : 0.12 * b.fitted.filter((f) => f !== NONE).length + 0.2 * Math.min(1, b.hits / s.cfg.build)), 0);
 }
-const LOG = '🧸 Toy Workshop';
+const LOG = '🧸 Some Assembly Required';
 function finish(ctx: MatchCtx, s: WorkshopState, winner: 'A' | 'B' | null, reason: string): Transition<WorkshopState> {
   const metrics = { loaded: { A: s.teams[0].loaded, B: s.teams[1].loaded }, silly: { A: s.teams[0].silly.length, B: s.teams[1].silly.length }, ms: ctx.now - s.startedAt, floor: FLOOR_VERSION };
   const { result, event } = captainTeams({ gameId: WORKSHOP_ID, instanceId: ctx.instanceId, mode: ctx.mode, duelists: ctx.duelists!, policyVersion: '1', label: LOG }, s.teams, winner, reason, s.cfg.rewardBase, metrics);
@@ -217,7 +216,7 @@ function parse(raw: unknown): WorkshopAction | null {
 const RULES = 'Two workshops race to fill a sleigh. The wall shows two orders, one for each bench. Every toy takes three parts: fetch them, build it at its bench, wrap it and load it. Push the thumb pad to walk, eyes on the shared screen, and press the one button to do the job where you stand. Throw parts over the gap to a teammate. One elf crawls with a big part, two walk. Hammering is quicker with two as well. First sleigh full wins.';
 
 export const workshop: GameDefinition<WorkshopConfig, WorkshopState, WorkshopAction> = {
-  id: WORKSHOP_ID, version: '1', label: 'The Toy Workshop', emoji: '🧸', rules: RULES, preview: true,
+  id: WORKSHOP_ID, version: '1', label: 'Some Assembly Required', emoji: '🧸', rules: RULES,
   categories: ['team_based', 'cross_device', 'real_time_action'], supportedModes: ['captain_teams'], maxPlayers: 8, bestOf: 3, alwaysFill: true,
   compatibility: { version: 1, environments: ['in_person', 'remote', 'hybrid'], displayRole: 'required_shared_world', topology: ['phone_to_shared_display'],
     devices: [{ feature: 'touch', required: false, fallback: 'arrow keys and the space bar' }], players: { min: 2, max: 8 }, modes: ['captain_teams'] },
@@ -229,9 +228,9 @@ export const workshop: GameDefinition<WorkshopConfig, WorkshopState, WorkshopAct
   // the bell goes by toys, then by how far on the next one is; a dead level goes to the host
   canAlwaysResolve: (mode) => (mode === 'captain_teams' ? { ok: true } : { ok: false, reason: 'captains and teams only' }),
   createInitialState(ctx, c) {
-    if (!ctx.duelists) throw new Error('The Toy Workshop needs two captains');
+    if (!ctx.duelists) throw new Error('Some Assembly Required needs two captains');
     const deal = dealTeams(ctx, c.teams);
-    if (deal.teams.some((t) => t.memberIds.length > 4)) throw new Error('The Toy Workshop holds four a side');
+    if (deal.teams.some((t) => t.memberIds.length > 4)) throw new Error('Some Assembly Required holds four a side');
     // (one alone crawls with a big part, so that two carry it; where nobody has a teammate there is nobody to call)
     const most = Math.max(...deal.teams.map((t) => t.memberIds.length));
     const cfg = { ...c, quota: c.quota || QUOTA[most - 1], floor: { ...c.floor, alone: most === 1 ? Math.max(LONE, c.floor.alone) : c.floor.alone } };

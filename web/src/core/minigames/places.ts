@@ -2,7 +2,7 @@
 // dealt before the instructions go up (core/duelgame.ts startTeams, each game's createInitialState), so a phone can be
 // told "You are on Team A. Your job: Left leg" before its player says Ready, and the shared screen can show the room.
 // A game with no teams has no places.
-import { STATION_NAMES } from './conveyor/words';
+import { WORKSHOP_ID, WORKSHOP_TEAMS } from './workshop/workshop';
 import { JOB_NAMES, JOBS } from './mecha/view';
 import type { ArenaView } from './runtime';
 import { TEAM_NAMES } from './towerproto/view';
@@ -31,12 +31,9 @@ export function teamsIn(av: ArenaView): TeamPlace[] {
     return rawTeams(av).map((t) => ({ teamId: t.teamId, name: `Team ${t.teamId}`,
       members: crewOf(t, JOBS.length, (k) => ({ key: JOBS[k], name: JOB_NAMES[JOBS[k]], does: MECHA_DOES[JOBS[k]] })) }));
   }
-  if (av.gameId === 'gift_conveyor') {
-    return rawTeams(av).map((t) => ({ teamId: t.teamId, name: `Team ${t.teamId}`,
-      members: crewOf(t, STATION_NAMES.length, (k) => ({ key: `station-${k}`, name: `${STATION_NAMES[k]} station`, does: `When a toy stops at ${STATION_NAMES[k]}, tap the piece that fits it.` })) }));
-  }
-  if (av.gameId === 'elf_tower_wars') {
-    return rawTeams(av).map((t, i) => ({ teamId: t.teamId, name: TEAM_NAMES[i] ?? `Team ${t.teamId}`, members: (t.members || []).map((id) => ({ id, jobs: [] })) }));
+  if (av.gameId === 'elf_tower_wars' || av.gameId === WORKSHOP_ID) {
+    const names = av.gameId === WORKSHOP_ID ? WORKSHOP_TEAMS : TEAM_NAMES;
+    return rawTeams(av).map((t, i) => ({ teamId: t.teamId, name: names[i] ?? `Team ${t.teamId}`, members: (t.members || []).map((id) => ({ id, jobs: [] })) }));
   }
   return [];
 }

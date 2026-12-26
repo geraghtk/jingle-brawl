@@ -95,8 +95,8 @@ test('uneven teams: the short team captain takes a bot helper on their phone; it
   test.setTimeout(240000);
   const names = ['Alice', 'Bob', 'Charlie', 'Dana', 'Eli'];
   const t = await H.toArena(browser, {
-    names, gift: 'Team Gift', gameName: 'Some Assembly Required',
-    settings: { 'ready-check': 'on', 'vote-window': '0', 'duel-pick': 'wheel', 'duel-games': '', 'duel-app-gift_conveyor': 'on' },
+    names, gift: 'Team Gift', gameName: 'Mecha Santa Mayhem',
+    settings: { 'ready-check': 'on', 'vote-window': '0', 'duel-pick': 'wheel', 'duel-games': '', 'duel-app-mecha_santa': 'on' },
   });
   const shot = async (page, name) => { if (process.env.SHOT_DIR) { await page.waitForTimeout(900); await page.screenshot({ path: `${process.env.SHOT_DIR}/${name}.png` }); } };
   try {
@@ -138,10 +138,15 @@ test('uneven teams: the short team captain takes a bot helper on their phone; it
 
     for (const n of names) await t.pages[n].getByTestId('briefing-ready').click();
     await H.waitForGame(t.roomCode, (g) => (g.arena?.lifecycle === 'active' ? g : false), { label: 'the game started', timeout: 15000 });
-    await expect(t.tv.getByTestId('conveyor-stage')).toBeVisible();
-    // the room plays the bot: the game moves on though no person has pressed anything
-    const v0 = (await H.dbGet(t.roomCode, 'arena')).stateVersion;
-    await H.waitForGame(t.roomCode, (g) => (g.arena?.stateVersion > v0 ? g : false), { label: 'the bot pressed something', timeout: 20000 });
+    await expect(t.tv.getByTestId('mecha-stage')).toBeVisible();
+    // the room plays the bot: once its teammates start stepping, it does its own jobs
+    await expect.poll(async () => {
+      for (const n of names) for (const leg of [0, 1]) {
+        const b = t.pages[n].getByTestId(`mecha-leg-${leg}`);
+        if (await b.count()) await b.first().dispatchEvent('pointerdown');
+      }
+      return (await H.dbGet(t.roomCode, 'arena')).pressed?.[bot] || 0;
+    }, { timeout: 25000, intervals: [400] }).toBeGreaterThan(0);
     await shot(t.tv, 'fill-tv-playing'); await shot(cap, 'fill-captain-playing');
     // the host ends it: the bot goes with the game
     await t.host.getByTestId('arena-cancel').click();

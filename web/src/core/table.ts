@@ -111,7 +111,7 @@ export type Offer =
   | { type: 'auction_duel' }
   | { type: 'end' };
 
-const affordable = (game: Game, pid: PlayerId, targets: [string, { naughtyLevel?: number }][]) => {
+export const affordable = (game: Game, pid: PlayerId, targets: [string, { naughtyLevel?: number }][]) => {
   const cfg = config(game.settings);
   const chips = game.players?.[pid]?.chips || 0;
   return targets.filter(([, g]) => minCost(cfg, g.naughtyLevel || 0) <= chips).map(([id]) => id);

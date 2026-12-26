@@ -1,8 +1,7 @@
-// The Toy Workshop on the shared screen: two felt workshops side by side, stretched to the window's edges, the order on each back wall. Each floor is walked on from the room's last word (`floorAt`) and eased, so nobody jumps.
+// Some Assembly Required on the shared screen: two felt workshops side by side, stretched to the window's edges, the order on each back wall. Each floor is walked on from the room's last word (`floorAt`) and eased, so nobody jumps.
 import { useLayoutEffect, useRef, useState } from 'react';
 import { fillInId, isBot } from '../core/bots';
-import { KINDS } from '../core/minigames/conveyor/conveyor';
-import { KIND_NAMES } from '../core/minigames/conveyor/words';
+import { KIND_NAMES, KINDS } from '../core/minigames/workshop/words';
 import { heldBy, moving, thingAt } from '../core/minigames/engines/floor';
 import type { Thing, Walker } from '../core/minigames/engines/floor';
 import { tagRows } from '../core/minigames/towerproto/view';

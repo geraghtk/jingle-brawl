@@ -41,7 +41,7 @@ describe('which games can settle a tie', () => {
       expect(settlesTie(app, 5, 'pick_one', 8), app).toBe(true);
       expect(settlesTie(app, 3, 'pick_two', 8), app).toBe(true);
     }
-    for (const app of ['gift_conveyor', 'mecha_santa', 'elf_tower_wars', 'nutcracker_knockout', 'pass_the_gremlin']) {
+    for (const app of ['toy_workshop', 'mecha_santa', 'elf_tower_wars', 'nutcracker_knockout', 'pass_the_gremlin']) {
       expect(settlesTie(app, 2, 'pick_one', 8), app).toBe(true);
       expect(settlesTie(app, 3, 'pick_one', 8), app).toBe(false);
       expect(settlesTie(app, 3, 'pick_two', 8), app).toBe(false);
@@ -95,9 +95,9 @@ describe('a tie of two, settled in the arena', () => {
   });
 
   it('a team game: the tied pair captain, everyone else is dealt onto a team', () => {
-    let g = tied(6, { p2: 2, p3: 2 }, { duelAppGames: ['gift_conveyor'] });
+    let g = tied(6, { p2: 2, p3: 2 }, { duelAppGames: ['toy_workshop'] });
     g = apply(g, A.hostTieFight(g, ctx()));
-    expect(arenaOf(g)).toMatchObject({ gameId: 'gift_conveyor', mode: 'captain_teams', duelists: ['p2', 'p3'] });
+    expect(arenaOf(g)).toMatchObject({ gameId: 'toy_workshop', mode: 'captain_teams', duelists: ['p2', 'p3'] });
     expect(arenaOf(g)!.participants).toHaveLength(6);
     g = apply(ends(g, { winner: 'p2' }), arenaOver(ends(g, { winner: 'p2' }), ctx()));
     expect(g.currentTurn).toMatchObject({ phase: 'duel', challengerId: 'p2', defenderId: 'p1' });

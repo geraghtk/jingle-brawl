@@ -5,7 +5,7 @@ import type { DuelApp } from './duelgame';
  *  and the fixed clocks of the others. */
 export const ABOUT_SECS: Record<string, number> = {
   whack_elf: 27, sketch_off: 97, draw_off: 110,
-  pass_the_gremlin: 82, reindeer_ring_toss: 45, gift_conveyor: 99, nutcracker_knockout: 97, mecha_santa: 90, elf_tower_wars: 105,
+  pass_the_gremlin: 82, reindeer_ring_toss: 45, toy_workshop: 135, nutcracker_knockout: 97, mecha_santa: 90, elf_tower_wars: 105,
   north_pole_snowboard_cross: 390,   // the knockout for six riders (two at the table: one race, about a minute)
 };
 /** The same for a bonus round, where Pass the Gremlin plays on until one is left (its fuses and the beats between). */
@@ -30,7 +30,7 @@ export const GAME_LINE: Record<string, string> = {
   draw_off: 'The two duellists draw, an AI critic judges',
   pass_the_gremlin: 'Hot potato with a puzzle to solve',
   reindeer_ring_toss: 'Flick rings onto the reindeer',
-  gift_conveyor: 'Two teams build toys on a factory belt',
+  toy_workshop: 'Two teams of elves fetch, build and load toys',
   nutcracker_knockout: 'The duellists box wind-up robots',
   mecha_santa: 'Each team drives one giant Santa',
   elf_tower_wars: 'Two teams of elves stop toys stealing presents',

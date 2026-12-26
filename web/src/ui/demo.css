@@ -6,7 +6,7 @@
 .demo-stage { position: relative; width: 100%; aspect-ratio: 16 / 9; border-radius: calc(var(--bu, 1vh) * 2.4); overflow: hidden; box-shadow: 0 0 0 calc(var(--bu, 1vh) * .5) #1d2a3a; background: #dfe7f2; }
 /* the game's stage fills the frame, whatever it is given elsewhere */
 /* ...drawn at twice the frame's size and shown at half: a stage's panels and clocks are sized for a whole screen, and at
-   the frame's own size they crowded the game out (the Conveyor's belts, Knockout's clock over the health bars) */
+   the frame's own size they crowded the game out (Knockout's clock over the health bars) */
 .demo-stage > * { position: absolute !important; left: 0; top: 0; width: 200% !important; height: 200% !important; max-height: none !important; aspect-ratio: auto !important; border-radius: 0 !important;
   transform: scale(.5); transform-origin: 0 0; }
 .demo-caption { margin: 0; min-height: 2.5em; display: grid; place-items: center; padding: calc(var(--bu, 1vh) * .8) calc(var(--bu, 1vh) * 2.2); border-radius: calc(var(--bu, 1vh) * 2); background: #1d2a3a; color: #fff;

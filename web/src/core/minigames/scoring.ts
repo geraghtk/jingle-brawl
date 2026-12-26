@@ -51,7 +51,7 @@ export interface ScoredTeam { teamId: 'A' | 'B'; captainId: PlayerId; members: P
 /** The end of a captain-teams game (two teams, each under a captain duelling for the other's gift): the
  *  winning team's captain wins the duel and its members earn `rewardBase` Party points; no winner is a tie the
  *  host must break. `label` heads the log line ("🎁 Some Assembly Required"); `metrics` is the game's own. The caller
- *  adds anything else to its events (the conveyor's earlier ones) and clears its own state. */
+ *  adds anything else to its events (any earlier ones) and clears its own state. */
 export function captainTeams(
   a: { gameId: string; instanceId: string; mode: MatchMode; duelists: [PlayerId, PlayerId]; policyVersion: string; label: string },
   teams: ScoredTeam[], winner: 'A' | 'B' | null, reason: string, rewardBase: number, metrics: Record<string, unknown>,

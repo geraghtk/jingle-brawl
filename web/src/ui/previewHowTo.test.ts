@@ -1,7 +1,7 @@
 // The prototype games' briefing lines (PREVIEW_HOW_TO in Briefing.tsx, read from its source like rulesPages.test.ts:
 // importing it would pull in sound and CSS): a few short lines for each prototype, kept out of HOW_TO (whose every
 // line must be on the rules page), the briefing reads them, and the screens have a stage and a card for each. The
-// Toy Workshop is the one there is.
+// list may be empty.
 import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';

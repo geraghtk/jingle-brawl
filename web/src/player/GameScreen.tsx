@@ -14,7 +14,6 @@ import { HandoverCard } from './HandoverCard';
 import { DrawOffCard } from './DrawOffCard';
 import { GremlinCard } from './GremlinCard';
 import { RingTossCard } from './RingTossCard';
-import { ConveyorCard } from './ConveyorCard';
 import { RobotCard } from './RobotCard';
 import { MechaCard } from './MechaCard';
 import { DefenderPick } from './DefenderPick';
@@ -47,7 +46,6 @@ import { SIDE_COLORS } from '../ui/teamColors';
 const ARENA_CARDS: Record<string, ComponentType> = {
   pass_the_gremlin: GremlinCard,
   reindeer_ring_toss: RingTossCard,
-  gift_conveyor: ConveyorCard,
   nutcracker_knockout: RobotCard,
   mecha_santa: MechaCard,
   elf_tower_wars: TowerProtoCard,
@@ -122,7 +120,7 @@ export function GameScreen({ onLeave }: { onLeave: () => void }) {
   const showStatus = !iBid && !myReprisal && !myKeep && !party && !drawOff && !arena;
   // the table is bigger than this game holds and I am not one of its players this time (core/roster.ts)
   const partyGame = party ? game.minigame as PartyGame | undefined : undefined;
-  // (unless the game has opened something to the watchers, such as the Conveyor's vote: then its own card)
+  // (unless the game has opened something to the watchers; then its own card)
   // (the snowboard knockout has its own card for a phone not in it: the event, the heat on the hill and the bracket)
   const ownWatch = arenaGame === 'north_pole_snowboard_cross';
   const sitting = arena ? game.arenaView!.mode !== 'direct_duel' && !game.arenaView!.participants.includes(me) && !game.arenaView!.open && !ownWatch

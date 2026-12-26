@@ -4,6 +4,11 @@ What was built and decided, newest first. This is the only place the project's h
 docs describe the code as it is. Dates are when the work was done; "Kevin" is the owner and his calls are
 marked as such. The product was renamed YuleDuel on 2026-11-23 (the repo folder is still `jingle-brawl`).
 
+## 2026-12-25
+
+- The Toy Workshop takes the conveyor game's place and its name, Some Assembly Required (Kevin). The conveyor game is removed; it is in git before this day. A list of games ticked earlier means the new one. It has a sticker of its own (an elf hugging a robot), a place in the rules, a relaxed pace, and on a video call it needs a shared screen in each home. A team one short always has a bot, which goes by the score: with the old rule the short team won one game in seven at a quick table.
+- A bot in the Misfit Lottery with no chips for any gift could set out to steal one and stand there for ever.
+
 ## 2026-12-24
 
 - The Toy Workshop, a preview game for the Game Lab only (Kevin: yes to building it): two teams fetch, throw, build, wrap and load toys, with a thumb pad and one button. Kevin compared a felt look and a storybook one and picked felt: it has its own pictures, recorded sounds, a demonstration beside the instructions, and an ending where the full sleigh flies off. Every game's demonstration is now written many times faster. After Kevin played it, the two rooms fill the whole window, edge to edge, with the scores, clock and orders in one strip of wall; each has two benches and two orders at once, every part looks like what it is and is ticked off on the wall, the big parts' box has a label, and nobody walks on the river or is hidden by a table. The bridge is low down, by the big parts' box and the sleigh, with clear floor where it comes out. Kevin's layout: the river further left, the two benches higher and lower on one centre line with the sleigh. One elf alone now crawls with a big part, so two carry it; the instructions are one step a job, and the stations are numbered to match until a team loads its first toy. The Conveyor's play is unchanged.

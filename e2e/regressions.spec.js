@@ -133,7 +133,7 @@ test('the Gremlin clears the long name at the top seat', async ({ browser }) => 
   }
 });
 
-for (const game of ['gift_conveyor', 'reindeer_ring_toss']) {
+for (const game of ['reindeer_ring_toss']) {
   test(`arena header keeps the clock clear of the title and players in ${game}`, async ({ browser }) => {
     const r = await H.createGame(browser, {});
     const { tv, ctx } = await H.openTv(browser, r.roomCode);

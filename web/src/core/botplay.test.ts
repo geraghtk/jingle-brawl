@@ -85,6 +85,17 @@ describe('a bot in the main game', () => {
     expect(choose(g, 'p4', [], rng(1))).toBeNull();
   });
 
+  it('the Misfit Lottery: a bot that can pay for no gift never sets out to steal one (it stood there for ever)', () => {
+    const g = table(3);
+    g.phase = 'endgame';
+    g.gifts = { g1: { name: 'Socks', ownerId: 'p2', naughtyLevel: 3 }, m1: { name: 'Mug', ownerId: 'misfit', misfitOrder: 1 } } as unknown as Game['gifts'];
+    g.players!.p2.giftId = 'g1';
+    g.currentTurn = { phase: 'endgame_choice', activePlayerId: 'p1', misfitId: 'm1', misfitName: 'Mug' };
+    const paths: Offer[] = [{ type: 'path', path: 'steal' }, { type: 'path', path: 'auction' }];
+    const picks = (chips: number) => { g.players!.p1.chips = chips; const r = rng(3); return new Set(Array.from({ length: 40 }, () => (choose(g, 'p1', paths, r) as { path: string }).path)); };
+    expect([...picks(0)]).toEqual(['auction']);
+    expect([...picks(50)].sort()).toEqual(['auction', 'steal']);
+  });
   it('a game may start with one real person and bots for the rest, never with bots alone or one seat', () => {
     const one = table(1);
     expect(canStart(one)).toBe(false);

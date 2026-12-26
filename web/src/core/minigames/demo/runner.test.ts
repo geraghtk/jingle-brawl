@@ -1,7 +1,6 @@
 // The demonstration runner (demo/runner.ts): the clock that slows and stands still, and the game's own engine playing a script.
 import { describe, expect, it } from 'vitest';
 import { protoView } from '../towerproto/view';
-import { conveyorView } from '../conveyor/view';
 import { mechaView } from '../mecha/view';
 import { ringView } from '../ringtoss/view';
 import { workshopView } from '../workshop/workshop';
@@ -90,7 +89,7 @@ describe('Mecha Santa, demonstrated', () => {
 });
 
 describe('every game on the runtime has a demonstration', () => {
-  const GAMES = ['pass_the_gremlin', 'reindeer_ring_toss', 'gift_conveyor', 'toy_workshop', 'nutcracker_knockout', 'mecha_santa', 'elf_tower_wars', 'north_pole_snowboard_cross'];
+  const GAMES = ['pass_the_gremlin', 'reindeer_ring_toss', 'toy_workshop', 'nutcracker_knockout', 'mecha_santa', 'elf_tower_wars', 'north_pole_snowboard_cross'];
   it('each plays on its own engine without a hitch, somebody presses something, and it has captions that fit', () => {
     for (const id of GAMES) {
       expect(hasDemo(id), id).toBe(true);
@@ -117,15 +116,7 @@ describe('each demonstration stages the thing to learn, and says it as it happen
     expect(v.scores['a-left']).toBe(1);                                  // Holly: two misses, then the hat
     expect(v.scores['a-right']).toBe(10);                                // Sam: five ringers and the set's 5
   });
-  it('Some Assembly Required: a toy done right lands on the sleigh, and one wrong piece makes a creature', () => {
-    const s = demoFor('gift_conveyor')!;
-    expect(says(s.gameId)).toMatch(/station.*wrong piece.*sleigh.*creature/s);
-    const v = conveyorView(new DemoRun(s).view(s.length)!.av.view);
-    expect(v.teams[0].delivered).toBeGreaterThan(0);
-    expect(v.teams[0].made).toBe(0);
-    expect(v.teams[1].made).toBe(1);
-  });
-  it('The Toy Workshop: a throw caught, a big part carried by two, one holding while one hammers, a toy loaded, and a silly one', () => {
+  it('Some Assembly Required: a throw caught, a big part carried by two, one holding while one hammers, a toy loaded, and a silly one', () => {
     const s = demoFor('toy_workshop')!;
     for (const said of [/throws a part/, /Caught!/, /With two it moves/, /One holds, one hammers/, /Wrap it/, /load it/, /wrong part/]) expect(says(s.gameId)).toMatch(said);
     const v = workshopView(new DemoRun(s).view(s.length)!.av.view);

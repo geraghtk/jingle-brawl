@@ -1,4 +1,4 @@
-// Written by tools/art/workshop/pack.py: where the Toy Workshop's pictures go. A station's picture in its workshop's own
+// Written by tools/art/workshop/pack.py: where Some Assembly Required's pictures go. A station's picture in its workshop's own
 // units (x, y, width, height), and each toy's layers (base, body, sides, top) on the 100 x 84 skeleton. Not by hand.
 type Box = [number, number, number, number];
 export const STATION_BOX: Record<string, Box> = {

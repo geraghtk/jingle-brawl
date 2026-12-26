@@ -1,12 +1,12 @@
 // A short team with its bot against a full team of people, in the team games where a captain may also play one
-// short: Mecha Santa Mayhem and Some Assembly Required (Elf Snowball Chaos has its own file: `towerproto-fillin.balance.ts`).
+// short: Mecha Santa Mayhem (the two that always take the bot have their own: `towerproto-` and `workshop-fillin.balance.ts`).
 // `fillin-sim.ts` plays them: simulated people on both teams, and on the short team the room's own bot. 100 games a row.
 import { describe, expect, it } from 'vitest';
 import { atTable, fillLine, fillRun } from './fillin-sim';
 import type { FillRow } from './fillin-sim';
 
 type T = 'steady' | 'family' | 'friends';
-const ROWS: [string, string, T][] = (['mecha_santa', 'gift_conveyor'] as const).flatMap((id) => (['steady', 'family', 'friends'] as const).map((t): [string, string, T] => [id, id === 'mecha_santa' ? 'Mecha Santa Mayhem' : 'Some Assembly Required', t]));
+const ROWS: [string, string, T][] = (['mecha_santa'] as const).flatMap((id) => (['steady', 'family', 'friends'] as const).map((t): [string, string, T] => [id, 'Mecha Santa Mayhem', t]));
 const cache = new Map<string, FillRow>();
 const of = (id: string, name: string, t: T) => {
   const label = `${name}: 2 and the bot v 3, ${t}`;

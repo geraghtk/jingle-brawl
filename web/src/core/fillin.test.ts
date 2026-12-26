@@ -136,7 +136,7 @@ describe('a bot for the short team', () => {
     expect(press(h, cap, { type: 'arena_fill', bot: false }).error).toBeTruthy();
   });
 
-  for (const app of ['mecha_santa', 'gift_conveyor', 'elf_tower_wars']) {
+  for (const app of ['mecha_santa', 'toy_workshop', 'elf_tower_wars']) {
     it(`${app}: the bot is on the short team, and it is never a player at the table`, () => {
       const g = teamDuel(5, app);
       const cap = arenaOf(g)!.fill!.captainId;
@@ -204,9 +204,9 @@ describe('a bot for the short team', () => {
     expect(helped).toBeGreaterThan(0);   // (in some of these games the bot's team won: the reward check above ran)
   });
 
-  /** A Conveyor of five with a bot on the short team, running; `gap`: the people press once every so many ms. */
+  /** A Mecha Santa of five with a bot on the short team, running; `gap`: the people press once every so many ms. */
   const paced = (gap: number, level = 3) => {
-    let g = teamDuel(5, 'gift_conveyor');
+    let g = teamDuel(5, 'mecha_santa');
     g.botSkill = level;
     const cap = arenaOf(g)!.fill!.captainId;
     g = press(g, cap, { type: 'arena_fill', bot: true }).g;
@@ -244,8 +244,8 @@ describe('a bot for the short team', () => {
   });
 
   it('a bot plays as the people in its game do: quicker and better among quick people, slower among slow ones, whatever the host set', () => {
-    expect(matched(teamDuel(4, 'gift_conveyor'), 'p9')).toBe(0.5);          // (nothing to go by yet: a middling guest)
-    const quick = paced(3000), slow = paced(8000);                          // (a toy passes a station every few seconds)
+    expect(matched(teamDuel(4, 'mecha_santa'), 'p9')).toBe(0.5);          // (nothing to go by yet: a middling guest)
+    const quick = paced(3000), slow = paced(30000);                         // (each job comes round every few seconds)
     expect(quick.skill).toBeGreaterThan(slow.skill + 0.4);
     expect(quick.bot).toBeGreaterThanOrEqual(slow.bot);
     expect(paced(3000, 5)).toEqual(quick);                                    // the host's Expert does not reach it
@@ -258,7 +258,7 @@ describe('a bot for the short team', () => {
     for (const id of Object.keys(g.players!)) g.players![id].isBot = true;
     g.currentTurn = { phase: 'duel', challengerId: 'p2', defenderId: 'p1', pot: 2 };
     const tx = new Tx(g);
-    expect(startArena(tx, 'gift_conveyor', { mode: 'captain_teams', participants: ['p1', 'p2', 'p3', 'p4'], duelists: ['p1', 'p2'] }, { now: NOW, rng: rng(1) }).error).toBeUndefined();
+    expect(startArena(tx, 'toy_workshop', { mode: 'captain_teams', participants: ['p1', 'p2', 'p3', 'p4'], duelists: ['p1', 'p2'] }, { now: NOW, rng: rng(1) }).error).toBeUndefined();
     const lab = apply(g, tx.plan());
     expect(matched(lab, 'p3')).toBeNull();
     expect(playsAt(lab, 'p3')).toBe(0.5);
@@ -266,7 +266,7 @@ describe('a bot for the short team', () => {
   });
 
   it('a practice bot whose level the host set keeps to it, with people in the game too', () => {
-    const g = teamDuel(4, 'gift_conveyor');
+    const g = teamDuel(4, 'toy_workshop');
     g.players!.p4.isBot = true;
     const busy: Game = { ...g, arena: { ...arenaOf(g)!, pressed: { p1: 30, p2: 30, p3: 30 } } };
     expect(playsAt(busy, 'p4')).toBe(1);                                      // left alone: it is behind the people, so it tries harder
@@ -275,7 +275,7 @@ describe('a bot for the short team', () => {
   });
 
   it('a practice round first: the bot is still on the team when the game starts again for real, and nobody is asked twice', () => {
-    let g = teamDuel(5, 'gift_conveyor', { practiceRound: true });
+    let g = teamDuel(5, 'toy_workshop', { practiceRound: true });
     expect(arenaOf(g)!.practice).toBeTruthy();
     const cap = arenaOf(g)!.fill!.captainId;
     g = press(g, cap, { type: 'arena_fill', bot: true }).g;

@@ -234,7 +234,7 @@ describe('sealed-bid duels', () => {
     const stake = (g: Game) => apply(g, A.voteOnDuel(g, 'p3', 'p2', NOW)).currentTurn!.duelVotes!.p3.stake;
     expect(stake(duel(null))).toBe(1);                            // a duel in the room: bets are on
     expect(stake(duel('draw_off'))).toBe(1);                      // only the duellists draw
-    expect(stake(duel('gift_conveyor'))).toBe(0);                 // everyone is on a team
+    expect(stake(duel('toy_workshop'))).toBe(0);                 // everyone is on a team
     expect(stake(duel('reindeer_ring_toss'))).toBe(0);            // everyone throws
     expect(stake(duel('whack_elf'))).toBe(0);
     const broke = duel(null);

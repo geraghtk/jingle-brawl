@@ -13,7 +13,7 @@ import { wheelIcon } from '../ui/wheelLayout';
 import './wheelcheck.css';
 
 const ALL: DuelGameOption[] = [
-  { name: 'Rock, Paper, Scissors', kind: 'table' }, { name: 'Some Assembly Required', kind: 'app', app: 'gift_conveyor' },
+  { name: 'Rock, Paper, Scissors', kind: 'table' }, { name: 'Some Assembly Required', kind: 'app', app: 'toy_workshop' },
   { name: 'Nutcracker Knockout', kind: 'app', app: 'nutcracker_knockout' }, { name: 'Thumb War', kind: 'table' },
   { name: 'Mecha Santa Mayhem', kind: 'app', app: 'mecha_santa' }, { name: 'Pass the Gremlin', kind: 'app', app: 'pass_the_gremlin' },
   { name: 'Elf Snowball Chaos', kind: 'app', app: 'elf_tower_wars' }, { name: 'Reindeer Ring Toss', kind: 'app', app: 'reindeer_ring_toss' },

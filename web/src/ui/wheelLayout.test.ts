@@ -96,7 +96,7 @@ describe('the duel wheel layout', () => {
     const rim = JSON.parse(readFileSync(new URL('../../public/art/wheel/rim.json', import.meta.url), 'utf8'));
     expect(RIM_HOLE).toBeCloseTo(rim.hole, 4);
     const opts = [
-      ...['pass_the_gremlin', 'reindeer_ring_toss', 'gift_conveyor', 'nutcracker_knockout', 'mecha_santa', 'elf_tower_wars', 'sketch_off', 'whack_elf', 'draw_off']
+      ...['pass_the_gremlin', 'reindeer_ring_toss', 'toy_workshop', 'nutcracker_knockout', 'mecha_santa', 'elf_tower_wars', 'sketch_off', 'whack_elf', 'draw_off']
         .map((app) => ({ name: app, kind: 'app' as const, app })),
       ...['Coin toss', 'Odds & Evens', 'Staring Contest', 'Pillow Fight'].map((name) => ({ name, kind: 'table' as const })),
     ];

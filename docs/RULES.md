@@ -61,9 +61,9 @@ This is the source text of the rules. The player pages say the same thing: `web/
   - **Steady hands** (whoever brings it down loses): Speed Block Tower, Wobbly Tower, Card House.
   - **Same thing, race** (the same task each, first done wins): Tiny Puzzle Race, Untangle the Lights, Sweet Sort.
   - **Daft and physical** (something tied on, and the room laughing): Tail Hook, Snowman Roll.
-- **A big table takes turns.** A game where everybody plays their own game has no limit: Whack-an-Elf and Reindeer Ring Toss take the whole table. The others hold so many: 8 for Mecha Santa Mayhem and Some Assembly Required (four jobs a team), 8 for Elf Snowball Chaos (four elves a team), 8 for Pass the Gremlin, 15 for Sketch-Off. With more at the table than that, the two duellists always play and the room gives the other places to whoever has sat out the most games so far, so everyone plays about as often. The rest watch the shared screen and call the winner. The same goes for a party game that settles a tied bid: the tied bidders always play.
+- **A big table takes turns.** A game where everybody plays their own game has no limit: Whack-an-Elf and Reindeer Ring Toss take the whole table. The others hold so many: 8 for Mecha Santa Mayhem (four jobs a team), 8 for Some Assembly Required and Elf Snowball Chaos (four elves a team), 8 for Pass the Gremlin, 15 for Sketch-Off. With more at the table than that, the two duellists always play and the room gives the other places to whoever has sat out the most games so far, so everyone plays about as often. The rest watch the shared screen and call the winner. The same goes for a party game that settles a tied bid: the tied bidders always play.
 - **Best of three, with a new crew each round.** At a table bigger than 8, Mecha Santa Mayhem, Some Assembly Required and Elf Snowball Chaos are played best of three. The duellists captain every round; the rest of each crew changes, so up to 18 guests get a round. The first captain to win two rounds wins the duel; a round on its own wins nothing but its Party points. Calls on a series are free.
-- **A team one short.** When a team game's teams come out uneven, a bot helper joins the smaller team. Its captain can choose on their phone, while the instructions are up, to play one short instead (the team shares the jobs between them), and can have the bot back until the game starts. Elf Snowball Chaos is always played with the bot helper: there is no playing one short in it. A bot helper plays about as well as the people in that game do, on average (it watches how they are getting on and keeps pace), and is only in that game: it holds no chips or gift, never bids or calls a winner, and earns no Party points.
+- **A team one short.** When a team game's teams come out uneven, a bot helper joins the smaller team. Its captain can choose on their phone, while the instructions are up, to play one short instead (the team shares the jobs between them), and can have the bot back until the game starts. Elf Snowball Chaos and Some Assembly Required are always played with the bot helper: there is no playing one short in them. A bot helper plays about as well as the people in that game do, on average (it watches how they are getting on and keeps pace), and is only in that game: it holds no chips or gift, never bids or calls a winner, and earns no Party points.
 - **Ready.** A duel starts when both duellists press Ready on their phones. A phone that has dropped out is not waited for. The host can start it at once.
 - **The table's call.** Once everyone knows which game it is, everyone else calls the winner on their phone. The duel waits until every connected spectator has called, or 30 seconds (the host can set 60, or not wait, and can close the calls early). A right call is worth half a point (a quarter of a point at a table of 13 or more).
 
@@ -95,12 +95,13 @@ Every game ends on the same card on every screen: the winners and the Party poin
 
 ### Some Assembly Required (teams; 4 or more; needs the shared screen)
 
-- Two teams, two belts on the shared screen. Toys come in kinds: bear, robot, train and car.
-- Toys roll past your station: fit the piece each toy asks for before it has gone by. The faster your belt, the stranger the orders.
-- Finished toys land on the sleigh. A boss order counts double. The first team to fill it wins.
-- A wrong piece makes a creature, and every creature gets its moment in the parade at the end.
-- Shoo off the raccoon before it takes a toy!
-- The duellists captain the teams, which the app deals (splitting up past teammates). Each station offers three pieces, one from each of three kinds; a boss order (every sixth or so) asks for a mix on purpose, such as a bear with train pistons. As a team's belt speeds up, more of its ordinary orders ask for a mix too (none at first, up to six in ten), worth one as usual. A team's belt runs faster the better it does, and eases off when toys are lost to the bin or come out as creatures, so every team gets a belt it can keep up with. First to eight toys wins; there is no round clock (a game still going after four minutes is called: most toys wins). A creature counts as a lost toy. Once the game is won, up to four creatures are shown off one at a time with who built them; it changes nothing. Everyone on the winning team earns 1 Party point.
+- Fetch three parts for each toy on the wall. Throw them over the river, or take the bridge.
+- Build it on its bench: fit the parts, then tap to hammer. Two elves are three times as fast.
+- Wrap it at the pink table.
+- Load it on your sleigh. First full sleigh wins!
+- Carry BIG PARTS in twos.
+- Push the pad to walk. The button says what it does. Eyes on the shared screen!
+- The wall shows two orders, one for each bench, and the button hands you the next part a toy still lacks. Every second toy has a big part, from the box marked BIG PARTS: one elf alone can only crawl with it. A throw that nobody catches can end in the river. A wrong part makes a silly toy, which does not count. A raccoon takes parts left lying about. A full sleigh is four toys for teams of two, five for three and six for four. If time runs out after three and a half minutes, the team with more toys wins. Everyone on the winning team earns 1 Party point.
 
 ### Nutcracker Knockout (just the two; needs the shared screen)
 

@@ -242,7 +242,7 @@ together:
 | Whack-an-Elf | 2.0 / 4.0 | 1.4 / 4.6 | 0.8 / 5.2 |
 | Sketch-Off | 2.2 / 3.8 | 1.3 / 4.7 | 0.8 / 5.3 |
 | North Pole Snowboard Cross | 4.5 / 4.5 | 4.2 / 6.8 | 1.7 / 11.4 |
-| a team game (Conveyor, Mecha, Elf Tower) | 1.0 / 2.0 | 2.5 / 7.5 | 2.5 / 7.6 |
+| a team game (Assembly, Mecha, Snowball) | 1.0 / 2.0 | 2.5 / 7.5 | 2.5 / 7.6 |
 
 ### Calls: how often, and how well
 

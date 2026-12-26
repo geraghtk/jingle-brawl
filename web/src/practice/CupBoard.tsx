@@ -10,7 +10,7 @@ export function CupBoard({ game, client, me, pairing }: { game: Game; client: Ro
   const cup = game.cup!;
   const roster = cup.players ?? cupRoster(game);
   const choices = cupGames(roster.length);
-  const defaults = [roster.length <= 2 ? 'nutcracker_knockout' : 'reindeer_ring_toss', 'whack_elf', 'gift_conveyor'];
+  const defaults = [roster.length <= 2 ? 'nutcracker_knockout' : 'reindeer_ring_toss', 'whack_elf', 'toy_workshop'];
   const [picks, setPicks] = useState<string[]>([]);
   // how many rounds: the host's choice before the start (the lineup, once locked, says it from then on)
   const [count, setCount] = useState<number>(CUP_ROUNDS.usual);

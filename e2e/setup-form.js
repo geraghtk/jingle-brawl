@@ -12,7 +12,7 @@
 // ticks that game (a tied bid is settled by a ticked phone game; with none ticked, by Whack-an-Elf).
 
 /** The team games (a tick each). */
-const TEAM_GAMES = ['gift_conveyor', 'mecha_santa', 'elf_tower_wars'];
+const TEAM_GAMES = ['toy_workshop', 'mecha_santa', 'elf_tower_wars'];
 
 /** @param {import('@playwright/test').Page} host  @param {string} text */
 async function setRoomGames(host, text) {

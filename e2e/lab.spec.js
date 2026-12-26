@@ -13,6 +13,8 @@ async function runOut(room, page) {
   for (let i = 0; i < 80; i++) {
     const a = await H.dbGet(room, 'arena');
     if (!a || a.lifecycle === 'completed' || a.lifecycle === 'cancelled') return a;
+    // (Some Assembly Required goes by the bell in its own state, and ticks till then)
+    if (a.gameId === 'toy_workshop' && a.state?.endsAt > Date.now()) await H.dbPut(room, 'arena/state/endsAt', Date.now());
     await H.dueNow(room, a);
     await page.waitForTimeout(250);
   }
@@ -110,7 +112,7 @@ test('the Game Lab: a mini-game from the lobby, practice only, play again, back 
   }
 });
 
-test('the Game Lab: every game runs to its result on the TV, the console and the phones (Gremlin, Conveyor, solo Ring Toss)', async ({ browser }) => {
+test('the Game Lab: every game runs to its result on the TV, the console and the phones (Gremlin, Some Assembly Required, solo Ring Toss)', async ({ browser }) => {
   test.setTimeout(150000);
   const names = ['Alice', 'Bob', 'Charlie', 'Dana'];
   const r = await H.createGame(browser, {});
@@ -119,7 +121,7 @@ test('the Game Lab: every game runs to its result on the TV, the console and the
   try {
     const runs = [
       { game: 'pass_the_gremlin', mode: 'party_with_duelists', card: 'gremlin-card' },
-      { game: 'gift_conveyor', mode: 'captain_teams', card: 'conveyor-card' },
+      { game: 'toy_workshop', mode: 'captain_teams', card: 'ws-card' },
       { game: 'reindeer_ring_toss', mode: 'free_for_all', card: 'ringtoss-card', only: 'Charlie' },
     ];
     for (const run of runs) {

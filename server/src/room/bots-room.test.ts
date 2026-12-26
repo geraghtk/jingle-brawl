@@ -145,7 +145,7 @@ describe('practice bots', () => {
     expect(hostAuto(withTurn({ ...duel, defenderId: t.pids[1], duelGame: { name: 'Thumb war', kind: 'table' } })).filter((s) => s.key.startsWith('toss|'))).toHaveLength(0);
   });
 
-  for (const [gameId, n] of [['nutcracker_knockout', 2], ['gift_conveyor', 4], ['mecha_santa', 4], ['elf_tower_wars', 4], ['reindeer_ring_toss', 3], ['pass_the_gremlin', 3]] as const) {
+  for (const [gameId, n] of [['nutcracker_knockout', 2], ['toy_workshop', 4], ['mecha_santa', 4], ['elf_tower_wars', 4], ['reindeer_ring_toss', 3], ['pass_the_gremlin', 3]] as const) {
     it(`bots alone play ${gameId} to a result`, () => {
       const t = room(n);
       expect(t.press(HOST, { type: 'lab_start', gameId, players: t.bots() })).toEqual({ ok: true });
@@ -205,12 +205,12 @@ describe('practice bots', () => {
     expect(played).toBeGreaterThan(0);
   });
 
-  it('the Conveyor: bots deliver toys (they do the work, not just wait for the bell)', () => {
+  it('Some Assembly Required: bots load toys (they do the work, not just wait for the bell)', () => {
     const t = room(4);
-    t.press(HOST, { type: 'lab_start', gameId: 'gift_conveyor', players: t.bots() });
+    t.press(HOST, { type: 'lab_start', gameId: 'toy_workshop', players: t.bots() });
     t.clock.advance(60_000);
-    const teams = (arenaOf(t.game())!.state as { teams: { delivered: number }[] }).teams;
-    expect(teams[0].delivered + teams[1].delivered).toBeGreaterThan(2);
+    const teams = (arenaOf(t.game())!.state as { teams: { loaded: number }[] }).teams;
+    expect(teams[0].loaded + teams[1].loaded).toBeGreaterThan(1);
   });
 
   it('Whack-an-Elf: bots score about what the people playing do, a host-set level aside, and an idle person does not hold them at nothing', () => {

@@ -8,7 +8,7 @@ Mayhem, Some Assembly Required, AI Art Critic, Elf Snowball Chaos), in the icons
 The facts strip's phone is the app's own icon now (web/public/art/icons/phone.webp, 2026-11-28).
 Game stickers are saved at 320 px into web/public/site/ (the landing page's game cards; the model's border
 peeled off by normalize.py, since a card's tint shows any of it left on one side)
-and at 160 px into web/public/art/icons/ (knockout.webp, mecha.webp, conveyor.webp, critic2.webp, snowball.webp).
+and at 160 px into web/public/art/icons/ (knockout.webp, mecha.webp, workshop.webp, critic2.webp, snowball.webp).
 "How a night works" has no pictures of its own any more: its four panels are built in web/index.html and
 web/public/site.css from the app's stickers, avatars and wheel art (the soft illustrations made here read as
 too cute beside the game, 2026-11-28).
@@ -30,8 +30,8 @@ PIECES = {
     "mecha": (STICKER, "a giant friendly clockwork Santa robot striding forward, riveted bright red metal body, a "
                        "white metal beard, round glowing eyes, a big brass wind-up key on its back, one big boot "
                        "stepping onto a small snowy rooftop with a chimney"),
-    "conveyor": (STICKER, "a short toy factory conveyor belt with rollers, a half-built teddy bear with one arm "
-                          "missing riding on it, and a cheeky raccoon peeking over the end of the belt"),
+    "workshop": (STICKER, "a cheeky Christmas workshop elf from the waist up, very big head, pointy ears, a hot pink pointed hat and a mint "
+                          "green jacket, grinning and hugging a big sky blue toy robot head as large as its own, a wooden hammer in one hand"),
     "critic": (STICKER, "a cute round robot art critic wearing a monocle and a little beret, holding a magnifying "
                         "glass up to a small wooden easel with a messy crayon scribble drawing on it"),
     "snowball": (STICKER, "a gleeful mischievous Christmas elf from the waist up, very big head, pointy ears, a hot pink pointed hat, a "
@@ -40,7 +40,7 @@ PIECES = {
 }
 SITE = ROOT / "web" / "public" / "site"
 ICONS = ROOT / "web" / "public" / "art" / "icons"
-ICON_NAME = {"knockout": "knockout", "mecha": "mecha", "conveyor": "conveyor", "critic": "critic2", "snowball": "snowball"}
+ICON_NAME = {"knockout": "knockout", "mecha": "mecha", "workshop": "workshop", "critic": "critic2", "snowball": "snowball"}
 
 
 def tight(im, pad=0.03):

@@ -59,7 +59,7 @@ class Elf:
 
 INKF='1b1418'
 def toy(kind,slot,parent):
-    """One layer of a toy (0 base, 1 body, 2 sides, 3 top), on the conveyor's own skeleton: 25 units to one, foot at z=0, 3.36 high."""
+    """One layer of a toy (0 base, 1 body, 2 sides, 3 top), on one skeleton for every kind: 25 units to one, foot at z=0, 3.36 high."""
     p=parent; z=lambda y:(84-y)/25; x=lambda v:(v-50)/25
     if kind==0:
         F,L=felt('c98448',.5),felt('f3d5a6',.5)

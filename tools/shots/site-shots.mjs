@@ -15,7 +15,7 @@ const opt = (k, d) => (args.includes(`--${k}`) ? args[args.indexOf(`--${k}`) + 1
 const out = args.find((a, i) => !a.startsWith('--') && !args[i - 1]?.startsWith('--')) || 'site-shots';
 const only = opt('only', 'all');
 const BASE = opt('base', 'http://localhost:5173'), DEBUG = opt('debug', 'http://127.0.0.1:8787');
-const GAMES = String(opt('games', 'reindeer_ring_toss,nutcracker_knockout,mecha_santa,pass_the_gremlin,elf_tower_wars,gift_conveyor')).split(',');
+const GAMES = String(opt('games', 'reindeer_ring_toss,nutcracker_knockout,mecha_santa,pass_the_gremlin,elf_tower_wars,toy_workshop')).split(',');
 const NAMES = ['Holly', 'Marisol', 'Nico', 'Priya', 'Sam', 'Uncle Ray'];
 mkdirSync(out, { recursive: true });
 
@@ -130,7 +130,7 @@ async function lab(gameId) {
     await phone.getByTestId('briefing-ready').or(phone.getByTestId('party-ready-btn')).first().click().catch(() => {});
     await brief.first().waitFor({ state: 'detached', timeout: 15000 }).catch(() => {});
   }
-  const at = { reindeer_ring_toss: [8, 16], nutcracker_knockout: [5, 12], mecha_santa: [6, 14, 22], pass_the_gremlin: [5, 12], elf_tower_wars: [22, 36, 50], gift_conveyor: [10, 20], north_pole_snowboard_cross: [12, 20, 28, 36] }[gameId] || [6, 14];
+  const at = { reindeer_ring_toss: [8, 16], nutcracker_knockout: [5, 12], mecha_santa: [6, 14, 22], pass_the_gremlin: [5, 12], elf_tower_wars: [22, 36, 50], toy_workshop: [20, 40, 60], north_pole_snowboard_cross: [12, 20, 28, 36] }[gameId] || [6, 14];
   const t0 = Date.now();
   // Knockout and Ring Toss: the phone does something, so the TV is not two robots standing still
   let busy = true;

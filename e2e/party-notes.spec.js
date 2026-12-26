@@ -183,7 +183,7 @@ test('Nutcracker Knockout is demonstrated beside its instructions: the haymaker 
 });
 
 // each demonstration stages the thing to learn and holds the picture on it under a caption that says what just happened
-for (const [gameId, word] of [['toy_workshop', 'Caught!'], ['reindeer_ring_toss', 'Short. A faster flick throws further.'], ['gift_conveyor', 'fits the wrong piece'], ['elf_tower_wars', 'BIG ONE'], ['pass_the_gremlin', 'Passed!'], ['north_pole_snowboard_cross', 'lean into it']]) {
+for (const [gameId, word] of [['toy_workshop', 'Caught!'], ['reindeer_ring_toss', 'Short. A faster flick throws further.'], ['elf_tower_wars', 'BIG ONE'], ['pass_the_gremlin', 'Passed!'], ['north_pole_snowboard_cross', 'lean into it']]) {
   test(`${gameId} is demonstrated beside its instructions: its staged moment is held under its caption, and everything fits the screen`, async ({ browser }) => {
     test.setTimeout(120000);
     const names = ['Alice', 'Bob', 'Cara', 'Dan'];

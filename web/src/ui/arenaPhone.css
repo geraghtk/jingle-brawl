@@ -1,4 +1,4 @@
-/* The phone's frame for a runtime mini-game: ONE system for all six (the Gremlin, Ring Toss, the Conveyor,
+/* The phone's frame for a runtime mini-game: ONE system for all six (the Gremlin, Ring Toss, Some Assembly Required,
    Knockout, Mecha Santa, Elf Snowball Chaos). A game keeps its own palette, art and controls; what is the same is:
 
    .ap        the frame: the game takes the whole screen (the app's header and "Leave game" are under it:

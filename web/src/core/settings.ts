@@ -176,7 +176,7 @@ export function sanitizeSettings(raw: unknown): Settings {
     if (notes.length) out.roomGames = notes;
   }
   if (Array.isArray(r.duelAppGames)) {
-    out.duelAppGames = [...new Set(r.duelAppGames.filter((x): x is string => typeof x === 'string' && APP_ID.test(x)))].slice(0, MAX_APPS);
+    out.duelAppGames = [...new Set(r.duelAppGames.filter((x): x is string => typeof x === 'string' && APP_ID.test(x)).map(nowCalled))].slice(0, MAX_APPS);
   }
   return out;
 }
@@ -189,6 +189,9 @@ export function roomGameHow(s: Settings | undefined, name: string): string | und
   const mine = roomNotes(s).find((n) => n.name.trim().toLowerCase() === name.trim().toLowerCase());
   return mine?.how || roomSample(name)?.how;
 }
+
+/** A game that has taken another's place: a list ticked before (a saved Setup, a game set up ahead) means the new one. */
+const nowCalled = (id: string): string => (id === 'gift_conveyor' ? 'toy_workshop' : id);
 
 /** The challenge kinds a Gremlin game uses. */
 export const gremlinKinds = (c: GremlinChallenges): string[] => (c === 'mixed' ? ['quick_math', 'memory_flash', 'perfect_timing'] : [c]);
@@ -224,7 +227,7 @@ export function config(settings: Settings | undefined): Config {
     duelGames: (typeof s.duelGames === 'string' ? s.duelGames.split('\n') : s.duelGames ? Object.values(s.duelGames) : DEFAULTS.duelGames)
       .map(String).map((x) => x.trim()).filter(Boolean),
     roomGames: roomNotes(s),
-    duelAppGames: s.duelAppGames ? Object.values(s.duelAppGames) : DEFAULTS.duelAppGames,
+    duelAppGames: s.duelAppGames ? [...new Set(Object.values(s.duelAppGames).map(nowCalled))] : DEFAULTS.duelAppGames,
     duelAppsGiven: !!s.duelAppGames,
     duelTableGames: (['teams', 'all', 'off'] as const).find((x) => x === s.duelTableGames) ?? DEFAULTS.duelTableGames,
     fightGames: s.fightGames === 'room' && style === 'yuleduel' ? 'room' : 'any',   // (a classic game has no ties or bonus rounds for the phones' games)

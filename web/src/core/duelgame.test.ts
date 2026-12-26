@@ -154,14 +154,14 @@ describe('duel game: what gets played', () => {
     it('by default every phone game but AI Art Critic comes up, beside the room games; team games wait for a table big enough', () => {
       const g = duel({ duelTableGames: undefined, duelGames: ['Thumb War'] });
       expect(G.duelOptions(g)[0]).toEqual({ name: 'Thumb War', kind: 'table' });
-      expect(apps(g).sort()).toEqual(['elf_tower_wars', 'gift_conveyor', 'mecha_santa', 'north_pole_snowboard_cross', 'nutcracker_knockout', 'pass_the_gremlin', 'reindeer_ring_toss', 'sketch_off', 'whack_elf']);
+      expect(apps(g).sort()).toEqual(['elf_tower_wars', 'mecha_santa', 'north_pole_snowboard_cross', 'nutcracker_knockout', 'pass_the_gremlin', 'reindeer_ring_toss', 'sketch_off', 'toy_workshop', 'whack_elf']);
       // three at the table: a captain would have no team (Snowboard Cross is then a race of the two)
       delete g.players!.p4;
       expect(apps(g).sort()).toEqual(['north_pole_snowboard_cross', 'nutcracker_knockout', 'pass_the_gremlin', 'reindeer_ring_toss', 'sketch_off', 'whack_elf']);
     });
 
     it("'teams' keeps it to the team games; 'off' to none; AI Art Critic is never automatic", () => {
-      expect(apps(duel({ duelTableGames: 'teams' })).sort()).toEqual(['elf_tower_wars', 'gift_conveyor', 'mecha_santa', 'north_pole_snowboard_cross']);
+      expect(apps(duel({ duelTableGames: 'teams' })).sort()).toEqual(['elf_tower_wars', 'mecha_santa', 'north_pole_snowboard_cross', 'toy_workshop']);
       expect(apps(duel({ duelTableGames: 'off' }))).toEqual([]);
       expect(apps(duel({ duelTableGames: 'all' }))).not.toContain('draw_off');
     });
@@ -176,7 +176,7 @@ describe('duel game: what gets played', () => {
     });
 
     it('says who plays each game, from what the game supports', () => {
-      expect(G.whoPlays('gift_conveyor', 6)).toBe('teams');
+      expect(G.whoPlays('toy_workshop', 6)).toBe('teams');
       expect(G.whoPlays('reindeer_ring_toss', 6)).toBe('everyone');
       expect(G.whoPlays('reindeer_ring_toss', 2)).toBe('duelists');
       expect(G.whoPlays('whack_elf', 4)).toBe('everyone');
@@ -205,7 +205,7 @@ describe('duel game: what gets played', () => {
     it('the default team game starts with the duelists as captains and everyone dealt in', () => {
       const g0 = duel({ duelTableGames: undefined, duelGames: [] });
       const picked = apply(g0, G.chooseDuelGame(g0, 'p1', 0));
-      expect(picked.currentTurn!.duelGame).toMatchObject({ app: 'gift_conveyor', via: 'picker' });
+      expect(picked.currentTurn!.duelGame).toMatchObject({ app: 'toy_workshop', via: 'picker' });
       const g = apply(picked, G.startDuelApp(picked, ctx()));
       expect(g.arena).toMatchObject({ mode: 'captain_teams', duelists: ['p2', 'p1'] });
       expect([...g.arena!.participants].sort()).toEqual(['p1', 'p2', 'p3', 'p4']);

@@ -1,4 +1,4 @@
-// The Toy Workshop: an order from the shelf to the sleigh, a silly toy, who wins at the bell, and whole games by bots.
+// Some Assembly Required: an order from the shelf to the sleigh, a silly toy, who wins at the bell, and whole games by bots.
 import { describe, expect, it } from 'vitest';
 import { simGame } from '../../../sim/arena-sim';
 import { rng } from '../../rng';

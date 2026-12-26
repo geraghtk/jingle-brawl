@@ -33,12 +33,13 @@ export const HOW_TO: Record<string, string[]> = {
     'Each antler tip and the hat tip scores 1. Ring all five for a full set: 5 more.',
     'A few practice throws first, then throw as many as you can before time runs out.',
   ],
-  gift_conveyor: [
-    'Two teams, two belts on the shared screen. Toys come in kinds: bear, robot, train and car.',
-    'Toys roll past your station: fit the piece each toy asks for before it has gone by. The faster your belt, the stranger the orders.',
-    'Finished toys land on the sleigh. A boss order counts double. The first team to fill it wins.',
-    'A wrong piece makes a creature, and every creature gets its moment in the parade at the end.',
-    'Shoo off the raccoon before it takes a toy!',
+  toy_workshop: [
+    'Fetch three parts for each toy on the wall. Throw them over the river, or take the bridge.',
+    'Build it on its bench: fit the parts, then tap to hammer. Two elves are three times as fast.',
+    'Wrap it at the pink table.',
+    'Load it on your sleigh. First full sleigh wins!',
+    'Carry BIG PARTS in twos.',
+    'Push the pad to walk. The button says what it does. Eyes on the shared screen!',
   ],
   nutcracker_knockout: [
     'Two wind-up robots, one phone each: Jab, Haymaker, Block, Dodge.',
@@ -79,14 +80,6 @@ export const GREMLIN_LAST = [
 /** The same for the prototype games (the Game Lab only: core/minigames/registry.ts `previewGames`). Kept apart from
  *  `HOW_TO`, whose every line is on the rules page (rulesPages.test.ts); a prototype is not in the rules. */
 export const PREVIEW_HOW_TO: Record<string, string[]> = {
-  toy_workshop: [
-    'Fetch three parts for each toy on the wall. Throw them over the river, or take the bridge.',
-    'Build it on its bench: fit the parts, then tap to hammer. Two elves are three times as fast.',
-    'Wrap it at the pink table.',
-    'Load it on your sleigh. First full sleigh wins!',
-    'Carry BIG PARTS in twos.',
-    'Push the pad to walk. The button says what it does. Eyes on the shared screen!',
-  ],
 };
 
 /** True for a moment after the instructions give way to the game: "GO!". */

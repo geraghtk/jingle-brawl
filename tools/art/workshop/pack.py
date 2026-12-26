@@ -25,7 +25,7 @@ for k in range(4):
 for t in ('red', 'green'): im = Image.open(f'{IN}props/gift-{t}.png'); im.crop(im.getbbox()).resize((220, 220)).save(f'{OUT}gift-{t}.webp', quality=90)
 st = Image.new('RGBA', (1200, 300)); [st.paste(Image.open(f'{IN}props/raccoon{i}.png'), (i * 300, 0)) for i in range(4)]; st.save(OUT + 'raccoon.webp', quality=90)
 lines = '\n'.join(f"  '{k}': {v}," for k, v in S.items()); parts = '\n'.join(f'  {q},' for q in P)
-open(ROOT + 'web/src/ui/workshopArt.ts', 'w', newline='').write(f'''// Written by tools/art/workshop/pack.py: where the Toy Workshop's pictures go. A station's picture in its workshop's own
+open(ROOT + 'web/src/ui/workshopArt.ts', 'w', newline='').write(f'''// Written by tools/art/workshop/pack.py: where Some Assembly Required's pictures go. A station's picture in its workshop's own
 // units (x, y, width, height), and each toy's layers (base, body, sides, top) on the 100 x 84 skeleton. Not by hand.
 type Box = [number, number, number, number];
 export const STATION_BOX: Record<string, Box> = {{

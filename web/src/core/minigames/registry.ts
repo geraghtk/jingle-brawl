@@ -2,7 +2,6 @@
 import type { GameDefinition } from './contracts';
 import { gremlin } from './gremlin/gremlin';
 import { ringToss } from './ringtoss/ringtoss';
-import { conveyor } from './conveyor/conveyor';
 import { robots } from './robots/robots';
 import { snowcross } from './snowcross/snowcross';
 import { mecha } from './mecha/mecha';
@@ -16,15 +15,14 @@ export function register<C, S, A>(def: GameDefinition<C, S, A>): void {
   defs.set(def.id, def as unknown as GameDefinition);
 }
 
-/** Built in: Pass the Gremlin (game #1), Reindeer Ring Toss (game #2), Some Assembly Required (game #3), Nutcracker Knockout (game #4). */
+/** Built in: Pass the Gremlin (game #1), Reindeer Ring Toss (game #2), Some Assembly Required (game #3, `workshop`), Nutcracker Knockout (game #4). */
 register(gremlin);
 register(ringToss);
-register(conveyor);
+register(workshop);
 register(robots);
 register(snowcross);
 register(mecha);   // game #5: Mecha Santa Mayhem
 register(towers);  // game #6: Elf Snowball Chaos
-register(workshop);   // a prototype (`preview`): The Toy Workshop, the Game Lab only
 
 /** Any game by its id, a prototype included (the runtime and the screens draw whatever is running). */
 export const getDef = (id: string | undefined | null): GameDefinition | undefined => (id ? defs.get(id) : undefined);

@@ -1,4 +1,4 @@
-// The Toy Workshop on a phone: a thumb pad to walk and one big button that says what it will do where
+// Some Assembly Required on a phone: a thumb pad to walk and one big button that says what it will do where
 // you stand. Everything else is on the shared screen.
 import { useEffect, useRef, useState } from 'react';
 import { teamIndexOf } from '../core/minigames/engines/teams';
@@ -65,7 +65,7 @@ export function WorkshopCard() {
   const running = v.stage !== 'done' && av.pausedAt == null, press = useRef(() => {});
   press.current = () => { if (running) void arenaPress(send, { kind: 'use' }, { buzzMs: 15 }); };
   useEffect(() => { const key = (e: KeyboardEvent) => { if (e.key === ' ' && !e.repeat) { e.preventDefault(); press.current(); } }; window.addEventListener('keydown', key); return () => window.removeEventListener('keydown', key); }, []);
-  if (!t) return <ArenaWatch testid="ws-card" title="The Toy Workshop" line="Watch the shared screen and shout advice." />;
+  if (!t) return <ArenaWatch testid="ws-card" title="Some Assembly Required" line="Watch the shared screen and shout advice." />;
   const outcome = v.stage === 'done' ? teamOutcome(v.winner, t.teamId) : null;
   return (
     <div className="ap ws-card" style={{ ['--team' as string]: SIDE_COLORS[i] }} data-testid="ws-card">

@@ -22,9 +22,9 @@ const lobby = (n: number, settings: Settings = {}): Game => ({ ...table(n, setti
 const lab = (g: Game, gameId: string) => perform(g, HOST, { type: 'lab_start', gameId, players: Object.keys(g.players!) }, ctx());
 
 describe('the prototypes of the app', () => {
-  it('the Toy Workshop is the only one, and players do not get it', () => {
-    expect(previewGames().map((d) => d.id)).toEqual(['toy_workshop']);
-    expect(registered().map((d) => d.id)).not.toContain('toy_workshop');
+  it('there are none today: every game in the app is one players get', () => {
+    expect(previewGames()).toEqual([]);
+    expect(registered().map((d) => d.id)).toContain('toy_workshop');
     expect(registered().map((d) => d.id)).toContain('north_pole_snowboard_cross');
     expect(isPreview('north_pole_snowboard_cross')).toBe(false);
     expect(registered()).toHaveLength(7);
@@ -38,7 +38,7 @@ describe('prototype games are behind the server\'s switch', () => {
     expect(registered().map((d) => d.id)).not.toContain(PROTO);
     expect(getDef(PROTO)).toMatchObject({ id: PROTO, preview: true });
     expect(isPreview(PROTO)).toBe(true);
-    expect(previewGames().map((d) => d.id)).toEqual(['toy_workshop', PROTO]);
+    expect(previewGames().map((d) => d.id)).toEqual([PROTO]);
     expect(registered().some((d) => d.preview)).toBe(false);
     expect(registered()).toHaveLength(7);
   });
@@ -55,7 +55,7 @@ describe('prototype games are behind the server\'s switch', () => {
     expect(labGames().some((d) => d.id === PROTO)).toBe(false);
     expect(labGames(previewsOn(lobby(4))).some((d) => d.id === PROTO)).toBe(false);
     const on = labGames(previewsOn(lobby(4, { previewGames: true })));
-    expect(on.filter((d) => d.preview).map((d) => d.id)).toEqual(['toy_workshop', PROTO]);
+    expect(on.filter((d) => d.preview).map((d) => d.id)).toEqual([PROTO]);
     expect(on.filter((d) => !d.preview).map((d) => d.id)).toEqual(labGames().map((d) => d.id));
   });
 
@@ -71,12 +71,12 @@ describe('prototype games are behind the server\'s switch', () => {
   });
 
   it('they are never a duel option or a tie\'s game, even ticked in a room with the switch on', () => {
-    for (const settings of [{ duelAppGames: [PROTO, 'gift_conveyor'] }, { duelAppGames: [PROTO, 'gift_conveyor'], previewGames: true }] as Settings[]) {
+    for (const settings of [{ duelAppGames: [PROTO, 'toy_workshop'] }, { duelAppGames: [PROTO, 'toy_workshop'], previewGames: true }] as Settings[]) {
       const g = table(6, settings);
       g.currentTurn = { phase: 'duel', challengerId: 'p1', defenderId: 'p2', pot: 2 };
-      expect(duelApps(g)).toEqual(['gift_conveyor']);
-      expect(duelOptions(g).filter((o) => o.kind === 'app').map((o) => o.app)).toEqual(['gift_conveyor']);
-      expect(tieGames(g, ['p1', 'p2'], 'pick_one')).toEqual(['gift_conveyor']);
+      expect(duelApps(g)).toEqual(['toy_workshop']);
+      expect(duelOptions(g).filter((o) => o.kind === 'app').map((o) => o.app)).toEqual(['toy_workshop']);
+      expect(tieGames(g, ['p1', 'p2'], 'pick_one')).toEqual(['toy_workshop']);
     }
     for (const mode of ['teams', 'all'] as const) expect(tableGames(mode, 8)).not.toContain(PROTO);
     // and a duel that somehow names one does not start it

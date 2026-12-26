@@ -115,19 +115,8 @@ export const MOMENTS = {
   'gremlin.cooldown': phone(['wrong']),
   'gremlin.doom': both(['doom']),
 
-  // ---- Some Assembly Required
-  'conveyor.made': tv(['clank']),
-  'conveyor.rejected': tv(['thud']),
-  'conveyor.delivered': both(['ding']),         // pitch climbs with the count
-  'conveyor.stolen': both(['wrong']),
-  'conveyor.level': tv(['jump']),
-  'conveyor.parade': tv(['whoosh']),
-  'conveyor.paradeStep': tv(['peg']),
-  'conveyor.shoo': phone(['pass']),
-  'conveyor.fitRight': phone(['right']),
-  'conveyor.fitWrong': phone(['wrong']),
 
-  // ---- The Toy Workshop
+  // ---- Some Assembly Required
   'workshop.take': tv(['tick', 0.8, 0.6]),
   'workshop.throw': tv(['whoosh', 1.2, 0.7]),
   'workshop.catch': tv(['pass']),
@@ -251,16 +240,6 @@ export const TAKES: Partial<Record<MomentId, Take[]>> = {
   'gremlin.ready': [{ file: 'gremlin/ready.mp3', from: 'Gamemaster Audio Pro Sound Collection', licence: 'Gamemaster Audio' }],
   'gremlin.cooldown': [{ file: 'gremlin/cooldown.mp3', from: 'Gamemaster Audio Pro Sound Collection', licence: 'Gamemaster Audio' }],
   'gremlin.doom': [{ file: 'gremlin/doom.mp3', from: 'Gamemaster Audio Pro Sound Collection', licence: 'Gamemaster Audio' }],
-  'conveyor.made': [{ file: 'conveyor/made.mp3', from: 'Gamemaster Audio Pro Sound Collection', licence: 'Gamemaster Audio' }],
-  'conveyor.rejected': [{ file: 'conveyor/rejected.mp3', from: 'Gamemaster Audio Pro Sound Collection', licence: 'Gamemaster Audio' }],
-  'conveyor.delivered': [{ file: 'conveyor/delivered.mp3', from: 'Gamemaster Audio Pro Sound Collection', licence: 'Gamemaster Audio' }],
-  'conveyor.stolen': [{ file: 'conveyor/stolen.mp3', from: 'Gamemaster Audio Pro Sound Collection', licence: 'Gamemaster Audio' }],
-  'conveyor.level': [{ file: 'conveyor/level.mp3', from: 'Gamemaster Audio Pro Sound Collection', licence: 'Gamemaster Audio' }],
-  'conveyor.parade': [{ file: 'conveyor/parade.mp3', from: 'Gamemaster Audio Pro Sound Collection', licence: 'Gamemaster Audio' }],
-  'conveyor.paradeStep': [{ file: 'conveyor/parade-step.mp3', from: 'Gamemaster Audio Pro Sound Collection', licence: 'Gamemaster Audio' }],
-  'conveyor.shoo': [{ file: 'conveyor/shoo.mp3', from: 'Gamemaster Audio Pro Sound Collection', licence: 'Gamemaster Audio' }],
-  'conveyor.fitRight': [{ file: 'conveyor/fit-right.mp3', from: 'Gamemaster Audio Pro Sound Collection', licence: 'Gamemaster Audio' }],
-  'conveyor.fitWrong': [{ file: 'conveyor/fit-wrong.mp3', from: 'Gamemaster Audio Pro Sound Collection', licence: 'Gamemaster Audio' }],
   'workshop.hammer': [{ file: 'workshop/hammer-a.mp3', from: 'Gamemaster Audio Pro Sound Collection', licence: 'Gamemaster Audio' }, { file: 'workshop/hammer-b.mp3', from: 'Gamemaster Audio Pro Sound Collection', licence: 'Gamemaster Audio' }, { file: 'workshop/hammer-c.mp3', from: 'Gamemaster Audio Pro Sound Collection', licence: 'Gamemaster Audio' }],
   'workshop.take': [{ file: 'workshop/take.mp3', from: 'Gamemaster Audio Pro Sound Collection', licence: 'Gamemaster Audio' }],
   'workshop.throw': [{ file: 'workshop/throw.mp3', from: 'Gamemaster Audio Pro Sound Collection', licence: 'Gamemaster Audio' }],

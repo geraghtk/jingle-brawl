@@ -8,7 +8,7 @@ import type { Game } from '../types';
 
 const ctx = { now: NOW, rng: rng(7) };
 const lobby = (): Game => ({ ...table(3), phase: 'lobby', settings: { practiceOnly: true }, cup: { host: 'p1', phase: 'lobby', round: 0 } });
-const start = (g: Game, index: number, who = 'p1') => dispatch(g, who, { type: 'cup_play', index, lineup: ['whack_elf', 'gift_conveyor', 'whack_elf'] }, ctx);
+const start = (g: Game, index: number, who = 'p1') => dispatch(g, who, { type: 'cup_play', index, lineup: ['whack_elf', 'toy_workshop', 'whack_elf'] }, ctx);
 
 it('locks the lineup and roster, awards tied places once, and finishes after three rounds', () => {
   let g = lobby();

@@ -21,7 +21,7 @@ export const BOT_TICK_MS = 150;
 export const MAX_BOTS = 8;
 
 /** The chance a bot acts on a tick when it has something to press (its reaction time), per game. */
-const PACE: Record<string, number> = { nutcracker_knockout: 0.5, gift_conveyor: 0.3, mecha_santa: 0.4, elf_tower_wars: 0.3, reindeer_ring_toss: 0.12, pass_the_gremlin: 0.12, north_pole_snowboard_cross: 0.6, toy_workshop: 0.4 };
+const PACE: Record<string, number> = { nutcracker_knockout: 0.5, mecha_santa: 0.4, elf_tower_wars: 0.3, reindeer_ring_toss: 0.12, pass_the_gremlin: 0.12, north_pole_snowboard_cross: 0.6, toy_workshop: 0.4 };
 /** Whack-an-Elf: how long the bots wait for a person to score before they play their own game. */
 export const WHACK_WAIT_MS = 6000;
 
@@ -114,7 +114,7 @@ export type BotMind = Record<PlayerId, { due?: number; away?: number }>;
  *  small child (each pair: at a middling pace or quicker, at the slowest). Without these the bot's team won nine
  *  games in ten: it never fumbled, and one look in three it pressed within a tick. */
 export const BOT_PERSON = { react: 700, spread: 0.8, slip: [0.06, 0.22], lapse: [0.01, 0.05], lapseMs: 2000 };
-const LIKE_A_PERSON = new Set(['mecha_santa', 'gift_conveyor', 'nutcracker_knockout']);
+const LIKE_A_PERSON = new Set(['mecha_santa', 'nutcracker_knockout']);
 
 /** A new bot in the lobby. */
 export function addBot(game: Game, ctx: { now: number; rng: Rng }): Plan {
@@ -194,7 +194,10 @@ export function botMove(game: Game, id: PlayerId, ctx: { now: number; rng: Rng }
     }
     // A runner keeps moving and throwing between taps. Let its reaction rate fall further
     // at a slow table, where each person only changes destination a handful of times.
-    const reaction = asPeople && a.gameId === 'elf_tower_wars' ? Math.max(0.08, 1.65 * pace) : quick(pace);
+    // Some Assembly Required goes by the score alone: a thumb on the pad sends many presses for one walk, so a count of
+    // them says nothing of how quick a table is (`workshop-fillin.balance.ts` holds teams of two, three and four to it).
+    const reaction = asPeople && a.gameId === 'elf_tower_wars' ? Math.max(0.08, 1.65 * pace)
+      : asPeople && a.gameId === 'toy_workshop' ? 0.97 * 2 ** (-3 * (lean ?? 0)) : quick(pace);
     if (ctx.rng() >= (PACE[a.gameId] ?? 0.2) * reaction) return null;
     // (how often it presses the wrong thing is the game's own: its offers() hears how well the bot chooses)
     const can = arenaOffers(game, id, ctx.now, ctx.rng, choice);

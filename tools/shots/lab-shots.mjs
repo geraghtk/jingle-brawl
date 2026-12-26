@@ -1,5 +1,5 @@
 // Pictures of a Game Lab game played by practice bots, against the dev server (npm run dev):
-//   node tools/shots/lab-shots.mjs gift_conveyor out_dir [--bots 4] [--at 6,20,45] [--base http://localhost:5173] [--phone] [--crowd 16]
+//   node tools/shots/lab-shots.mjs toy_workshop out_dir [--bots 4] [--at 6,20,45] [--base http://localhost:5173] [--phone] [--crowd 16]
 // Opens the host console, makes a room, adds bots, starts the game and saves the TV (1920 x 1080) at each
 // of the `--at` seconds (and the console, and with --phone one joined phone that plays alongside nobody).
 import { chromium } from '@playwright/test';
@@ -8,7 +8,7 @@ import { join } from 'node:path';
 
 const args = process.argv.slice(2);
 const opt = (k, d) => (args.includes(`--${k}`) ? args[args.indexOf(`--${k}`) + 1] : d);
-const [gameId = 'gift_conveyor', out = 'shots'] = args;
+const [gameId = 'toy_workshop', out = 'shots'] = args;
 const base = opt('base', 'http://localhost:5173');
 const bots = Number(opt('bots', 4));
 const at = String(opt('at', '6,20,45')).split(',').map(Number);

@@ -6,9 +6,10 @@
 import { BOT_GIFTS } from './botPools';
 import { doodle } from './doodle';
 import type { Rng } from './rng';
+import { stealTargets } from './rules';
 import { partyScore } from './scoring';
 import { config } from './settings';
-import { offers, perform } from './table';
+import { affordable, offers, perform } from './table';
 import type { Offer } from './table';
 import type { Game, Plan, PlayerId } from './types';
 
@@ -92,9 +93,9 @@ export function choose(game: Game, id: PlayerId, can: Offer[], rng: Rng): Offer 
     const liked = of('reprisal').filter((r) => taste(id, `gift|${r.giftId}`) > 0.55);
     return liked.length && rng() < 0.5 ? any(liked) : of('skip_reprisal')[0];
   }
-  // the Misfit Lottery: steal if there is something it likes, else the auction; then whom
+  // the Misfit Lottery: steal, now and then, if it can pay for one, else the auction; then whom
   const paths = of('path');
-  if (paths.length) return paths.find((p) => p.path === 'steal' && rng() < 0.5) || paths.find((p) => p.path === 'auction') || paths[0];
+  if (paths.length) return paths.find((p) => p.path === 'steal' && affordable(game, id, stealTargets(game, id)).length > 0 && rng() < 0.5) || paths.find((p) => p.path === 'auction') || paths[0];
   if (of('steal').length) return [...of('steal')].sort((x, y) => taste(id, `gift|${y.giftId}`) - taste(id, `gift|${x.giftId}`))[0];
   if (of('nobids_defender').length) return any(of('nobids_defender'));
   // a classic exchange: steal a gift it likes, some of the time, else open a new one; the last swap the same way

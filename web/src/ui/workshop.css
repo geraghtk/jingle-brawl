@@ -1,4 +1,4 @@
-/* The Toy Workshop (host/WorkshopStage.tsx, player/WorkshopCard.tsx): one picture that fills its window, whatever its shape. */
+/* Some Assembly Required (host/WorkshopStage.tsx, player/WorkshopCard.tsx): one picture that fills its window, whatever its shape. */
 .ws-stage { position: relative; container-type: size; width: 100%; aspect-ratio: 16 / 9; max-height: 78vh; border-radius: 18px; overflow: hidden; background: linear-gradient(#86b0a4 15%, #dbc19c 15%); color: #1d2a3a; }
 .arena-full .ws-stage { height: 100%; max-height: none; aspect-ratio: auto; border-radius: 0; }
 /* While it is played it has the whole window: no frame, and the header's button waits at the foot of the wall between the rooms. */

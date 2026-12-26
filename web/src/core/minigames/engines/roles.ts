@@ -1,4 +1,4 @@
-// Jobs on a team (theme-free): a team game has a fixed list of jobs (the stations of a conveyor, the
+// Jobs on a team (theme-free): a team game has a fixed list of jobs (the stations of a line, the
 // limbs of a robot, the roles of a defence) and whoever turned up. Everyone gets a job, in turn; a
 // small team doubles up, a big one shares; a job whose whole crew has dropped out is open to the team.
 import type { PlayerId } from '../../types';

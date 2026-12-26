@@ -13,8 +13,8 @@ const slowerToys = (k: number) => Object.fromEntries(Object.entries(CLASH_PATHS.
 
 /** What each runtime game changes at a relaxed pace (laid over its defaults; anything the caller sets wins). */
 export const RELAXED: Record<string, Record<string, unknown>> = {
-  // the belt starts slower, and speeds up less
-  gift_conveyor: { baseSpeed: 0.08, speedStep: 0.1 },
+  // longer before the bell, and fewer taps to build a toy and wrap it
+  toy_workshop: { roundMs: 270_000, build: 10, wrap: 4 },
   // the robot tips over more slowly, a mistimed step is forgiven for longer, two legs have longer to jump together
   mecha_santa: { roundMs: 120_000, walk: { leanRate: 0.42, graceMs: 220, jumpWindowMs: 1300 } },
   // longer to practise, longer to throw

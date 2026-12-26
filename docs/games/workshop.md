@@ -1,6 +1,6 @@
-# The Toy Workshop (preview)
+# Some Assembly Required
 
-Two teams, two workshops side by side on the shared screen. An order on the wall asks for a toy: fetch its parts, build it at the bench, wrap it, load the sleigh. The first full sleigh wins. It is a preview game: only the Game Lab of a room with `previewGames` lists it (`docs/MINIGAMES.md`, "Prototypes: the switch").
+Two teams, two workshops side by side on the shared screen. An order on the wall asks for a toy: fetch its parts, build it at the bench, wrap it, load the sleigh. The first full sleigh wins. Its id is `toy_workshop`.
 
 ## How it plays
 
@@ -10,7 +10,7 @@ Two teams, two workshops side by side on the shared screen. An order on the wall
 - **The drop** runs down the middle, with one bridge low down, by the big parts' box and the sleigh. A big part has a short way over it; a small part for the upper bench is much quicker thrown. A part thrown at an empty-handed teammate is caught if they are still there when it lands. A throw that ends in the drop is lost. A throw at somebody with full hands bumps them.
 - **A big part** crawls with one carrier (`alone`, under a fifth of a walk; `LONE` in a team of one) and goes at nearly a full walk with two. One alone has "help!" by their name, and their phone says to call a teammate (`wantsHand`). Two carriers go the way they push between them, so they have to agree.
 - **The bench**: hammer once all three parts are in. A tap counts three times as much while a teammate stands at that bench to hold the toy.
-- **A wrong part** makes a silly toy, with a name from the Conveyor's words. It waddles off, stands on the team's window sill and does not count, and the order still wants its toy.
+- **A wrong part** makes a silly toy, with a name from `sillyName` (`web/src/core/minigames/workshop/words.ts`). It waddles off, stands on the team's window sill and does not count, and the order still wants its toy.
 - **The raccoon** comes for a small thing left lying for five seconds. Walk up to it and it drops what it has.
 - **The end**: a full sleigh is 2, 4, 5 or 6 toys for teams of one, two, three and four. At the bell (210 seconds) the team with more toys wins, then the one further on with its next toy; dead level goes to the host. The winners' sleigh hops and flies off over the roof while they cheer and the other team hangs its heads; then the shared ending comes up.
 
@@ -22,6 +22,7 @@ Two teams, two workshops side by side on the shared screen. An order on the wall
 |---|---|
 | `web/src/core/minigames/engines/floor.ts` | The engine, theme-free: walking round furniture, the drop and bridge, throwing and catching, carrying in pairs, the thief |
 | `web/src/core/minigames/workshop/plan.ts` | The room: where each station is, where a hand stands, the engine's numbers |
+| `web/src/core/minigames/workshop/words.ts` | The toy kinds, their parts' names, a silly toy's name |
 | `web/src/core/minigames/workshop/workshop.ts` | The game definition, orders, stations, the ending, the view, simulated hands |
 | `web/src/host/WorkshopStage.tsx` | The shared screen |
 | `web/src/player/WorkshopCard.tsx` | The phone |
@@ -48,6 +49,8 @@ Two teams, two workshops side by side on the shared screen. An order on the wall
 - Names go under the feet, stacked downwards. Elves on one spot are drawn side by side, never over the drop (`spread`).
 - Simulated games last about two minutes at a steady table: `npm run analyze:game -- toy_workshop --players 3v3`.
 
-## Not built
+## Tables and paces
 
-A relaxed pace, a remote-play rating.
+- A team one short always has a bot helper (`alwaysFill`). It goes by the score, not by the people's presses: a thumb on the pad sends many presses for one walk (`botMove`; `web/src/sim/workshop-fillin.balance.ts` holds it fair at two, three and four a side).
+- A relaxed pace has a longer bell and fewer taps to build and wrap (`web/src/core/minigames/pace.ts`).
+- On a video call each home needs its own shared screen (`remote.ts`: `own-screen`).

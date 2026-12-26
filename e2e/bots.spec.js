@@ -58,33 +58,26 @@ test('Whack-an-Elf from the Game Lab, one person against two practice bots: prac
   }
 });
 
-test('bots alone run Some Assembly Required on the TV: the factory shows who works each machine, and the sleigh fills', async ({ browser }) => {
+test('bots alone run Some Assembly Required on the TV: the elves carry their names, and the sleigh fills', async ({ browser }) => {
   test.setTimeout(150000);
   const r = await H.createGame(browser, {});
   const { ctx: tvCtx, tv } = await H.openTv(browser, r.roomCode);
   const errors = [];
   tv.on('pageerror', (e) => errors.push(e.message));
   try {
-    await H.labStart(r.host, 'gift_conveyor', { bots: 4 });
+    await H.labStart(r.host, 'toy_workshop', { bots: 4 });
 
-    // each line is a factory: a machine per station with its sign and its worker, toys on the belt
-    await expect(tv.getByTestId('conveyor-stage')).toBeVisible();
-    for (const team of ['A', 'B']) {
-      await expect(tv.getByTestId(`conveyor-zone-${team}-0`)).toContainText('Base');
-      await expect(tv.getByTestId(`conveyor-zone-${team}-3`)).toContainText('Top');
-      await expect(tv.getByTestId(`conveyor-zone-${team}-0`)).toContainText('Bot ');
-      await expect(tv.getByTestId(`conveyor-toy-${team}-0`)).toBeVisible();
-    }
+    // an elf for each of them, by name, in two workshops with two orders each
+    await expect(tv.getByTestId('ws-stage').first()).toBeVisible();
+    await expect(tv.locator('[data-testid^="ws-elf-"]')).toHaveCount(4);
+    for (const team of ['A', 'B']) await expect(tv.getByTestId(`ws-order-${team}`).locator('.ws-order')).toHaveCount(2);
 
-    // the bots build toys: a delivery lands a gift on that team's sleigh
+    // the bots build toys and load one
     let state;
     await expect.poll(async () => {
       state = (await H.dbGet(r.roomCode, 'arena/state')) || { teams: [] };
-      return state.teams.some((t) => t.delivered > 0);
-    }, { timeout: 70000, intervals: [500] }).toBe(true);
-    const ahead = state.teams.find((t) => t.delivered > 0);
-    await expect(tv.getByTestId(`conveyor-sleigh-${ahead.teamId}`).locator('.cvf-gift').first()).toBeVisible();
-    await expect(tv.getByTestId(`conveyor-sleigh-${ahead.teamId}`)).toContainText('of 8');
+      return state.teams.some((t) => t.loaded > 0);
+    }, { timeout: 100000, intervals: [500] }).toBe(true);
     expect(errors).toEqual([]);
   } finally {
     await tvCtx.close();

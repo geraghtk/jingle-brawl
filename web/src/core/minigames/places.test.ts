@@ -25,9 +25,10 @@ describe('places in a team game', () => {
     expect(placeOf(mecha, 'zz')).toBeNull();
     expect(placeOf(mecha, undefined)).toBeNull();
   });
-  it('the Conveyor names stations; Elf Snowball Chaos has teams and no jobs; a game without teams has no places', () => {
-    const conveyor = av('gift_conveyor', { teams: [{ teamId: 'A', captainId: 'a1', members: ['a1', 'a2'], crew: [['a1'], ['a2'], ['a1'], ['a2']], toys: [], creatures: [] }] });
-    expect(placeOf(conveyor, 'a2')!.jobs.map((j) => j.name)).toEqual(['Body station', 'Top station']);
+  it('Mecha Santa has jobs; Some Assembly Required and Elf Snowball Chaos has teams and no jobs; a game without teams has no places', () => {
+    const shop = av('toy_workshop', { teams: [{ teamId: 'A', captainId: 'a1', members: ['a1', 'a2'] }, { teamId: 'B', captainId: 'b1', members: ['b1'] }] });
+    expect(placeOf(shop, 'a2')).toMatchObject({ team: { name: 'Red workshop' }, mates: ['a1'], jobs: [] });
+    expect(placeOf(shop, 'b1')!.team.name).toBe('Green workshop');
     const towers = av('elf_tower_wars', { teams: [{ teamId: 'A', captainId: 'a', members: ['a'] }, { teamId: 'B', captainId: 'b', members: ['b'] }] });
     expect(teamsIn(towers).map((t) => t.name)).toEqual(['Red elves', 'Green elves']);
     expect(placeOf(towers, 'b')!.jobs).toEqual([]);

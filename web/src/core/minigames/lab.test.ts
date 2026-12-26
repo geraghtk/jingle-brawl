@@ -44,7 +44,7 @@ describe('the Game Lab', () => {
 
   it('Some Assembly Required: the duelists captain, the lab deals the teams and does not remember them', () => {
     const g0 = lobby(4);
-    const g = apply(g0, lab(g0, { gameId: 'gift_conveyor', players: ['p1', 'p2', 'p3', 'p4'], duelists: ['p3', 'p1'] }));
+    const g = apply(g0, lab(g0, { gameId: 'toy_workshop', players: ['p1', 'p2', 'p3', 'p4'], duelists: ['p3', 'p1'] }));
     const s = arenaOf(g)!.state as { teams: { captainId: string; members: string[] }[] };
     expect(s.teams.map((t) => t.captainId)).toEqual(['p3', 'p1']);
     expect(s.teams.flatMap((t) => t.members).sort()).toEqual(['p1', 'p2', 'p3', 'p4']);
@@ -56,7 +56,7 @@ describe('the Game Lab', () => {
     expect(labModes(ring, 1)).toEqual(['free_for_all']);
     expect(defaultLabMode(ring, 2)).toBe('direct_duel');
     expect(defaultLabMode(ring, 5)).toBe('party_with_duelists');
-    expect(defaultLabMode(getDef('gift_conveyor')!, 1)).toBeUndefined();
+    expect(defaultLabMode(getDef('toy_workshop')!, 1)).toBeUndefined();
 
     const main = table(2);
     expect(lab(main, { gameId: 'reindeer_ring_toss', players: ['p1', 'p2'] }).error).toBeTruthy();
@@ -65,7 +65,7 @@ describe('the Game Lab', () => {
     expect(lab(g0, { gameId: 'reindeer_ring_toss', players: ['p1', 'p9'] }).error).toMatch(/in the room/);
     expect(lab(g0, { gameId: 'reindeer_ring_toss', players: ['p1', 'p2', 'p3'], mode: 'direct_duel' }).error).toMatch(/can't be played/);
     expect(lab(g0, { gameId: 'pass_the_gremlin', players: ['p1', 'p2', 'p3'], mode: 'party_with_duelists', duelists: ['p1', 'p1'] }).error).toMatch(/two different/);
-    expect(lab(g0, { gameId: 'gift_conveyor', players: ['p1'] }).error).toMatch(/can't be played/);
+    expect(lab(g0, { gameId: 'toy_workshop', players: ['p1'] }).error).toMatch(/can't be played/);
     const g = apply(g0, lab(g0, { gameId: 'reindeer_ring_toss', players: ['p1', 'p2'] }));
     expect(lab(g, { gameId: 'reindeer_ring_toss', players: ['p1', 'p2'] }).error).toMatch(/still running/);
     expect(perform(g, HOST, { type: 'start' }, ctx()).error).toBeTruthy();            // not offered meanwhile

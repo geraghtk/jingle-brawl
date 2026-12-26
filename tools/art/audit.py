@@ -37,7 +37,7 @@ SIZES = {"avatars": (256, 256), "icons": (160, 160)}
 STICKERS = {"avatars", "icons"}
 # the family's rim, as a share of the canvas side (normalize.py FAMILIES makes it; --check holds it)
 RIM = {"avatars": 0.0234, "icons": 0.0375}
-SITE_PEELED = {"game-knockout", "game-mecha", "game-conveyor", "game-critic"}   # web/public/site: card art, peeled
+SITE_PEELED = {"game-knockout", "game-mecha", "game-workshop", "game-snowball", "game-critic"}   # web/public/site: card art, peeled
 EXCEPT_SIZE = {"icons/naughty.webp": (256, 256)}     # the imp avatar reused as an icon
 
 

@@ -2,7 +2,6 @@
 // stands still or runs slow under a caption. A script is data: the game's own engine plays it.
 import { leanAt } from '../engines/walker';
 import { dueJobs, LEAN_DUE, mechaView } from '../mecha/view';
-import { conveyorView } from '../conveyor/view';
 import { pathFor } from '../engines/gesture';
 import type { Launch } from '../engines/gesture';
 import { bigTargets, charged, CLASH_PATHS, stunned, targetsOf } from '../engines/paths';
@@ -12,8 +11,7 @@ import { PEGS } from '../ringtoss/ringtoss';
 import { ringView } from '../ringtoss/view';
 import { snowcrossView } from '../snowcross/view';
 import { protoView } from '../towerproto/view';
-import { KIND_NAMES } from '../conveyor/words';
-import { KINDS } from '../conveyor/conveyor';
+import { KIND_NAMES, KINDS } from '../workshop/words';
 import { PLAN, SHELF_AT, STAND } from '../workshop/plan';
 import { floorAt, holder, jobOf, orderOf, workshopView } from '../workshop/workshop';
 import { bake } from './runner';
@@ -141,47 +139,7 @@ function ringToss(): DemoScript {
   });
 }
 
-/** Where a toy is on its belt now: a view has it as of the belt's last change, and how fast the belt runs. */
-const posNow = (team: { speed: number; asOf: number }, toy: { pos: number }, now: number) => toy.pos + (team.speed * Math.max(0, now - team.asOf)) / 1000;
-
-/** Some Assembly Required: Team A fits every piece right and a toy lands on the sleigh; Team B gets one wrong and makes a creature. */
-function conveyor(): DemoScript {
-  const told = new Set<string>();   // (each caption once: a moment that has been said does not hide the next)
-  const done = new Set<string>();
-  return bake({ gameId: 'gift_conveyor', mode: 'captain_teams', players: four, duelists: [A[0], B[0]], length: 24000, seed: 9, config: { teams: TEAMS } }, {
-    pilot: (av) => {
-      const v = conveyorView(av.view), out: Press[] = [], now = av.pausedAt ?? 0;
-      v.teams.forEach((team, ti) => {
-        for (const toy of team.toys) {
-          if (toy.stowaway) continue;
-          const pos = posNow(team, toy, now);
-          const k = v.zones.findIndex((z) => pos >= z.from + 0.03 && pos <= z.to - 0.03);
-          if (k < 0 || (toy.fitted[k] ?? -1) >= 0 || done.has(`${ti}|${toy.id}|${k}`)) continue;
-          done.add(`${ti}|${toy.id}|${k}`);
-          // Team B's first toy gets the wrong piece at its second station; everything else is right
-          const wrong = ti === 1 && k === 1 && toy.id === team.toys[0]?.id && !team.made && !team.delivered;
-          const variant = wrong ? toy.choices[k].find((c) => c !== toy.want[k]) ?? toy.want[k] : toy.want[k];
-          out.push({ who: team.crew[k]?.[0] ?? team.members[0], action: { kind: 'fit', toy: toy.id, variant } });
-        }
-      });
-      return out;
-    },
-    cue: (av, t): Cue => {
-      const v = conveyorView(av.view), a = v.teams[0], b = v.teams[1], now = av.pausedAt ?? 0;
-      if (!a || !b) return null;
-      const first = a.toys[0];
-      if (!told.has('start') && (t < 100)) { told.add('start'); return { key: 'start', caption: 'A belt a team. Toys roll past four stations.' }; }
-      if (!told.has('fit') && (first && v.zones[0] && posNow(a, first, now) >= v.zones[0].from + 0.01 && (first.fitted[0] ?? -1) < 0 && !a.delivered && !a.rejected)) { told.add('fit'); return { key: 'fit', caption: `A toy is at ${nameOf(a.crew[0]?.[0] ?? '')}'s station: tap the piece it asks for.`, hold: 1800, slow: 0.5, slowFor: 700 }; }
-      if (!told.has('wrong') && (b.toys[0] && (b.toys[0].fitted[1] ?? -1) >= 0 && b.toys[0].fitted[1] !== b.toys[0].want[1])) { told.add('wrong'); return { key: 'wrong', caption: `Oops. ${nameOf(b.crew[1]?.[0] ?? '')} fits the wrong piece.`, hold: 1500 }; }
-      if (!told.has('sleigh') && (a.delivered >= 1)) { told.add('sleigh'); return { key: 'sleigh', caption: 'Every piece right: the toy lands on the sleigh.', hold: 1600 }; }
-      if (!told.has('creature') && (b.made >= 1)) { told.add('creature'); return { key: 'creature', caption: 'A wrong piece makes a creature. It gets a parade at the end.', hold: 1700 }; }
-      if (!told.has('win') && (a.delivered >= 2)) { told.add('win'); return { key: 'win', caption: 'The first team to fill its sleigh wins.', hold: 1400 }; }
-      return null;
-    },
-  });
-}
-
-/** The Toy Workshop: Holly and Sam make a toy from order to sleigh as the game's own simulated hands would (a throw caught
+/** Some Assembly Required: Holly and Sam make a toy from order to sleigh as the game's own simulated hands would (a throw caught
  *  over the gap, a big part carried in a pair, one holding while the other hammers); Ray fits a wrong part, and a silly toy walks. */
 function workshop(): DemoScript {
   const told = new Set<string>(), asked: Record<string, number> = {};
@@ -344,7 +302,7 @@ function snowcross(): DemoScript {
 /** A game's demonstration, made the first time it is asked for (one that is played out to be written takes a moment). */
 const MADE: Record<string, DemoScript> = {};
 const MAKERS: Record<string, () => DemoScript> = {
-  [knockout.gameId]: () => knockout, mecha_santa: mecha, reindeer_ring_toss: ringToss, gift_conveyor: conveyor, toy_workshop: workshop, elf_tower_wars: towers,
+  [knockout.gameId]: () => knockout, mecha_santa: mecha, reindeer_ring_toss: ringToss, toy_workshop: workshop, elf_tower_wars: towers,
   pass_the_gremlin: gremlin, north_pole_snowboard_cross: snowcross,
 };
 export const hasDemo = (gameId: string | undefined): boolean => !!gameId && gameId in MAKERS;

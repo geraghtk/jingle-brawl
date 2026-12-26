@@ -93,7 +93,7 @@ npx playwright test -g "AI Art Critic"   # one test by name
 | `bots.spec.js` | practice bots and bots in the real game; the party games in the Game Lab |
 | `gremlin.spec.js` | Pass the Gremlin as the duel game: keypad, TV follows, the doom settles the duel |
 | `ringtoss.spec.js` | Reindeer Ring Toss: swipes and charge buttons, the TV draws each ring, the room scores from the swipe |
-| `conveyor.spec.js` | Some Assembly Required: two teams' belts, stations, sleigh and bin, the team with more toys wins |
+| `workshop.spec.js` | Some Assembly Required: the pad walks an elf, the button takes a part, two orders on the wall |
 | `robots.spec.js` | Nutcracker Knockout: four pads, blows decided by the room, a robot's parts, the head last |
 | `mecha.spec.js` | Mecha Santa Mayhem: jobs' pads, steps, stumbles, a team crossing the line |
 | `towerproto.spec.js` | Elf Snowball Chaos from the Game Lab: the village on the shared screen, the phone picks a defender, taps a destination, switches projectile, and reconnects to the same character, a tree emptied ends it |

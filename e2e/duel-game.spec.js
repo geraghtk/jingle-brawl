@@ -275,7 +275,7 @@ test('team games come up for a regular duel by default: the picker says who play
   const { host, hostCtx, roomCode, errors } = await H.createGame(browser, { 'vote-window': '0', 'duel-pick': 'defender', 'duel-table-games': 'teams', 'duel-games': 'Thumb War' });
   const { pages, contexts, errors: phoneErrors } = await H.joinPlayers(browser, roomCode, four);
   try {
-    expect([...(await H.dbGet(roomCode, 'settings')).duelAppGames].sort()).toEqual(['elf_tower_wars', 'gift_conveyor', 'mecha_santa']);
+    expect([...(await H.dbGet(roomCode, 'settings')).duelAppGames].sort()).toEqual(['elf_tower_wars', 'mecha_santa', 'toy_workshop']);
     await H.startGame(host, roomCode);
     const turn = await H.drawGift(host, roomCode, 'Team Gift');
     const p = await H.playersByName(roomCode);
@@ -319,7 +319,7 @@ test('Setup, the games on phones: every one but AI Art Critic is ticked to begin
     await SF.walkSetup(host); await SF.showTab(host, 'games');   // (through Setup's three steps, then back to the games)
     await host.getByTestId('setup-group-games').click();                  // the settings are in groups: this one holds the games
     const box = (id) => host.locator(`#setting-duel-app-${id}`);
-    const ALL = ['whack_elf', 'sketch_off', 'pass_the_gremlin', 'reindeer_ring_toss', 'gift_conveyor', 'mecha_santa', 'elf_tower_wars', 'north_pole_snowboard_cross', 'nutcracker_knockout'];
+    const ALL = ['whack_elf', 'sketch_off', 'pass_the_gremlin', 'reindeer_ring_toss', 'toy_workshop', 'mecha_santa', 'elf_tower_wars', 'north_pole_snowboard_cross', 'nutcracker_knockout'];
     for (const id of ALL) await expect(box(id), id).toBeChecked();
     await expect(box('draw_off')).not.toBeChecked();                          // needs a judge set up: never automatic
     await expect(host.getByTestId('setup-summary-games')).toContainText('6 in the room · 9 on your phones');
@@ -517,11 +517,11 @@ test('Setup, the game cards: a whole kind of game goes in or out in one press, a
     await expect(host.getByTestId('kind-count-everyone')).toHaveText('4 of 4 in');
     await expect(host.getByTestId('kind-count-two')).toHaveText('1 of 2 in');                // (AI Art Critic starts out)
     await host.getByTestId('kind-none-teams').click();
-    for (const id of ['gift_conveyor', 'mecha_santa', 'elf_tower_wars', 'north_pole_snowboard_cross']) await expect(box(id), id).not.toBeChecked();
+    for (const id of ['toy_workshop', 'mecha_santa', 'elf_tower_wars', 'north_pole_snowboard_cross']) await expect(box(id), id).not.toBeChecked();
     for (const id of ['whack_elf', 'sketch_off', 'pass_the_gremlin', 'reindeer_ring_toss', 'nutcracker_knockout']) await expect(box(id), id).toBeChecked();
     await expect(host.getByTestId('kind-count-teams')).toHaveText('0 of 4 in');
     await expect(host.getByTestId('setup-summary-games')).toContainText('5 on your phones');
-    await box('gift_conveyor').check();
+    await box('toy_workshop').check();
     await expect(host.getByTestId('kind-count-teams')).toHaveText('1 of 4 in');
     await host.getByTestId('kind-none-two').click();
     await host.getByTestId('kind-all-two').click();                                          // ("All" leaves AI Art Critic as the host set it)
@@ -534,10 +534,10 @@ test('Setup, the game cards: a whole kind of game goes in or out in one press, a
     await host.getByTestId('kind-all-teams').click();
     await expect(host.getByTestId('kind-count-teams')).toHaveText('4 of 4 in');
     await host.getByTestId('kind-none-teams').click();
-    await box('gift_conveyor').check();
+    await box('toy_workshop').check();
 
     // a card opens the game's rules and the facts a host chooses by
-    await host.getByTestId('game-rules-gift_conveyor').click();
+    await host.getByTestId('game-rules-toy_workshop').click();
     const sheet = host.getByTestId('game-sheet');
     await expect(sheet).toContainText('Some Assembly Required');
     await expect(sheet).toContainText('Two teams');
@@ -545,13 +545,13 @@ test('Setup, the game cards: a whole kind of game goes in or out in one press, a
     await expect(sheet).toContainText('Fine on a call');
     await host.keyboard.press('Escape');
     await expect(sheet).toHaveCount(0);
-    await expect(box('gift_conveyor')).toBeChecked();                       // (opening the rules did not flip the switch)
+    await expect(box('toy_workshop')).toBeChecked();                       // (opening the rules did not flip the switch)
 
     await host.getByRole('button', { name: /Create New Game/i }).click();
     await host.waitForSelector('#game-screen', { state: 'visible' });
     const room = (await host.locator('#room-code-display').textContent()).trim();
     const settings = await H.dbGet(room, 'settings');
-    expect([...settings.duelAppGames].sort()).toEqual(['gift_conveyor', 'pass_the_gremlin', 'reindeer_ring_toss', 'sketch_off', 'whack_elf']);
+    expect([...settings.duelAppGames].sort()).toEqual(['pass_the_gremlin', 'reindeer_ring_toss', 'sketch_off', 'toy_workshop', 'whack_elf']);
     expect(errors).toEqual([]);
   } finally {
     await ctx.close();

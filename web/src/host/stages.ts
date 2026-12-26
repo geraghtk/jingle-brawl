@@ -3,7 +3,6 @@
 import type { ComponentType } from 'react';
 import { GremlinStage } from './GremlinStage';
 import { RingTossStage } from './RingTossStage';
-import { ConveyorStage } from './ConveyorStage';
 import { RobotStage } from './RobotStage';
 import { MechaStage } from './MechaStage';
 import { TowerProtoStage } from './TowerProtoStage';
@@ -13,7 +12,6 @@ import { WorkshopStage } from './WorkshopStage';
 export const STAGES: Record<string, ComponentType> = {
   pass_the_gremlin: GremlinStage,
   reindeer_ring_toss: RingTossStage,
-  gift_conveyor: ConveyorStage,
   nutcracker_knockout: RobotStage,
   mecha_santa: MechaStage,
   elf_tower_wars: TowerProtoStage,

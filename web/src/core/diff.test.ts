@@ -124,7 +124,7 @@ describe('diff', () => {
     // (nights from seed 1 on, at least three, until the wheel has landed on each game: which games a night plays
     // depends on everything the games draw from the dice)
     for (let seed = 1; seed <= 8 && (seed <= 3 || played.size < 3); seed++) {
-      const t = new Table({ seed, people, settings: { duelGames: [], duelAppGames: ['pass_the_gremlin', 'reindeer_ring_toss', 'gift_conveyor'], duelPick: 'wheel' }, autoHost: { paceMs: 4000 } });
+      const t = new Table({ seed, people, settings: { duelGames: [], duelAppGames: ['pass_the_gremlin', 'reindeer_ring_toss', 'toy_workshop'], duelPick: 'wheel' }, autoHost: { paceMs: 4000 } });
       const r = rng(seed);
       const screens = viewers.map((v) => screen(projectGame(t.game, v, t.now)));
       for (let tick = 0; tick < 1500 && !t.ended; tick++) {
@@ -138,7 +138,7 @@ describe('diff', () => {
         if (t.game.arena) { arenaSteps++; played.add((t.game.arena as { gameId: string }).gameId); }
       }
     }
-    expect([...played].sort()).toEqual(['gift_conveyor', 'pass_the_gremlin', 'reindeer_ring_toss']);
+    expect([...played].sort()).toEqual(['pass_the_gremlin', 'reindeer_ring_toss', 'toy_workshop']);
     expect(arenaSteps).toBeGreaterThan(100);
   });
 });

@@ -217,7 +217,7 @@ const APP_ART: Record<string, string> = {
   elf_tower_wars: 'art/icons/snowball.webp',
   nutcracker_knockout: 'art/icons/knockout.webp',
   mecha_santa: 'art/icons/mecha.webp',
-  gift_conveyor: 'art/icons/conveyor.webp',
+  toy_workshop: 'art/icons/workshop.webp',
 };
 /** A room duel's picture, by a word in what it is called (the first that matches). */
 export const ROOM_ART: [RegExp, string][] = [

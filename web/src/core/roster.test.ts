@@ -32,7 +32,7 @@ describe('every game the table plays says how many it holds', () => {
     const max = (id: string) => G.maxPlayers(id);
     // four parts a robot, four stations a belt, eight posts a team's half (four elves a side): two crews of four,
     // and a bigger table plays best of three
-    for (const id of ['mecha_santa', 'gift_conveyor', 'elf_tower_wars']) { expect(max(id), id).toBe(8); expect(G.seriesOf(id), id).toBe(3); }
+    for (const id of ['mecha_santa', 'toy_workshop', 'elf_tower_wars']) { expect(max(id), id).toBe(8); expect(G.seriesOf(id), id).toBe(3); }
     expect(max('pass_the_gremlin')).toBe(8);
     expect(max('sketch_off')).toBe(15);
     // nobody waits on anybody: the whole table, however big
@@ -47,8 +47,8 @@ describe('every game the table plays says how many it holds', () => {
     expect(G.whoPlaysLine('reindeer_ring_toss', 40)).toBe('everyone plays');
     expect(G.whoPlaysLine('whack_elf', 40)).toBe('everyone plays');
     expect(G.whoPlaysLine('elf_tower_wars', 12)).toBe('in teams: best of 3, 8 a round, a new crew each round');
-    expect(G.whoPlaysLine('gift_conveyor', 8)).toBe('in teams: everyone plays');
-    expect(G.whoPlaysLine('gift_conveyor', 12)).toBe('in teams: best of 3, 8 a round, a new crew each round');
+    expect(G.whoPlaysLine('toy_workshop', 8)).toBe('in teams: everyone plays');
+    expect(G.whoPlaysLine('toy_workshop', 12)).toBe('in teams: best of 3, 8 a round, a new crew each round');
     expect(G.whoPlaysLine('nutcracker_knockout', 12)).toBe('just the two duelists');
   });
 });
@@ -190,7 +190,7 @@ describe('a team game with jobs at a table too big for it: best of three, a new 
   it('only at a table bigger than the game holds, and the room says so when the game is picked', () => {
     expect(start(8).currentTurn!.duelSeries).toBeUndefined();
     expect(start(12).currentTurn!.duelSeries).toEqual({ of: 3, toWin: 2, round: 1 });
-    expect(start(12, 'gift_conveyor').currentTurn!.duelSeries).toMatchObject({ of: 3 });
+    expect(start(12, 'toy_workshop').currentTurn!.duelSeries).toMatchObject({ of: 3 });
     const spun = duel(12, { duelAppGames: ['mecha_santa'] });
     expect(apply(spun, G.spinDuelGame(spun, ctx())).currentTurn!.duelSeries).toMatchObject({ of: 3, round: 1 });
   });

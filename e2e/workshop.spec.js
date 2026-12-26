@@ -1,10 +1,10 @@
 // @ts-check
-// The Toy Workshop (a preview game) on real pages: the Game Lab lists it as one, a phone's pad walks that player on the
+// Some Assembly Required on real pages: the Game Lab lists it, a phone's pad walks that player on the
 // shared screen, its one button takes a part and says so, and the rooms fill the window.
 const { test, expect } = require('@playwright/test');
 const H = require('./helpers');
 
-test('The Toy Workshop: from the Game Lab, the pad walks and the button does the job', async ({ browser }) => {
+test('Some Assembly Required: from the Game Lab, the pad walks and the button does the job', async ({ browser }) => {
   test.setTimeout(120000);
   const r = await H.createGame(browser, {});
   const { pages, contexts, errors: phoneErrors } = await H.joinPlayers(browser, r.roomCode, ['Alice', 'Bob']);
@@ -12,7 +12,7 @@ test('The Toy Workshop: from the Game Lab, the pad walks and the button does the
   try {
     const p = await H.playersByName(r.roomCode), me = p.Alice.id, alice = pages.Alice;
     await r.host.getByTestId('lab-open').click();
-    await expect(r.host.locator('#lab-game option[value="toy_workshop"]')).toHaveText(/Prototype/);
+    await expect(r.host.locator('#lab-game option[value="toy_workshop"]')).toHaveText(/Some Assembly Required/);
     await r.host.getByTestId('lab-game').selectOption('toy_workshop');
     await r.host.getByTestId('lab-start').click();
     await expect(tv.getByTestId('ws-stage').first()).toBeVisible({ timeout: 20000 });
