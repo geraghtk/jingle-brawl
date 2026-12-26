@@ -542,7 +542,7 @@ test('Setup, the game cards: a whole kind of game goes in or out in one press, a
     await expect(sheet).toContainText('Some Assembly Required');
     await expect(sheet).toContainText('Two teams');
     await expect(sheet).toContainText('About 2 minutes');
-    await expect(sheet).toContainText('Fine on a call');
+    await expect(sheet).toContainText('Needs a shared screen in each home');
     await host.keyboard.press('Escape');
     await expect(sheet).toHaveCount(0);
     await expect(box('toy_workshop')).toBeChecked();                       // (opening the rules did not flip the switch)
