@@ -1,5 +1,6 @@
 // AI Art Critic on the phone: the two duellists read the prompt, draw against the clock and see how
 // the critic rated them; everyone else watches the TV.
+import { criticVoice } from '../core/criticVoice';
 import { CriticLine } from '../ui/CriticLine';
 import { useEffect, useRef, useState } from 'react';
 import type { DrawOff } from '../core/drawoff';
@@ -94,6 +95,7 @@ export function DrawOffCard() {
         <div className="card-title"><Icon name="palette" /> AI Art Critic</div>
         {mg.paper && <p className="drawoff-ask-text"><b>This one is on real paper.</b> Find a page and something to draw with. You will photograph it at the end.</p>}
         {mg.sentTo && <p className="drawoff-ask-text">{consentAsk(mg)} Your name is not sent.</p>}
+        {criticVoice(game.settings) && <p className="drawoff-ask-note">What the critic says about it may be read aloud by a voice from ElevenLabs. Your drawing is not sent there.</p>}
         <div className="drawoff-ask-actions">
           <button className="btn btn-primary" data-testid="drawoff-consent-ok" disabled={answering} onClick={() => answer(true)}><Icon name="palette" /> {mg.paper ? 'I have paper: let me draw' : 'Draw'}</button>
           <button className="btn btn-secondary" data-testid="drawoff-consent-no" disabled={answering} onClick={() => answer(false)}>I&apos;d rather not</button>
@@ -140,6 +142,7 @@ export function DrawOffCard() {
           <div className="drawoff-prompt f6-disp">“{mg.prompt}”</div>
           <div style={{ marginTop: '0.75rem', fontSize: '1.15rem', fontWeight: 700 }}><Icon name="critic" /> <CriticLine game={game} /></div>
         </>}
+        {mg.phase === 'stuck' && <div data-testid="drawoff-stuck-note"><b>The critic has stepped out.</b> {participant ? 'Your drawing is safe.' : 'Both drawings are safe.'} The host is fetching them back.</div>}
         {mg.phase === 'results' && <>
           <div style={{ fontSize: '1.1rem', fontWeight: 700, color: 'var(--accent-gold)', marginBottom: '0.5rem' }}>Draw: "{mg.prompt}"</div>
           {mg.wittyVerdict && <div style={{ background: 'var(--bg-card-hover)', borderLeft: '4px solid var(--accent-gold)', padding: '0.75rem', borderRadius: 8, marginBottom: '0.75rem', fontStyle: 'italic' }}><Icon name="masks" /> {mg.wittyVerdict}</div>}

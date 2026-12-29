@@ -1,4 +1,5 @@
 // The setup screen: house settings, then "Create New Game".
+import { CriticVoiceSetup, useVoiceChoice } from './CriticVoiceSetup';
 import { GAME_LINE } from '../core/lengths';
 import { AHEAD_MAX_MS } from '../core/ahead';
 import { LENGTH_CHOICES } from '../core/bonus';
@@ -228,7 +229,7 @@ const ROOM_SCREENS: [string, string][] = [
   ['A tablet and an HDMI adapter', 'Plug the tablet into the big screen with a USB-C to HDMI adapter. Best for a big room with no computer.'],
 ];
 
-export function Setup({ onCreate, error }: { onCreate: (settings: Settings, criticKey: string) => void; error?: string }) {
+export function Setup({ onCreate, error }: { onCreate: (settings: Settings, criticKey: string, voiceKey: string) => void; error?: string }) {
   const [s, setS] = useState({
     'reprisal-depth': '1', 'max-bid': '4', 'max-payout': '2', 'starting-chips': '', 'loser-dividend': 'defenders',
     'spectator-bets': '0', 'vote-window': '30', 'duel-pick': 'defender', 'fight-games': 'room', 'critic-draw': '', 'tax-threshold': '2', 'base-cost': '1', 'party-prize': 'points_chips',
@@ -313,6 +314,7 @@ export function Setup({ onCreate, error }: { onCreate: (settings: Settings, crit
   const [localOk, setLocalOk] = useState(false);
   useEffect(() => { let on = true; serverInfo().then((i) => { if (on) { setCustom(i.critics?.custom ?? null); setLocalOk(!!i.critics?.local); } }).catch(() => {}); return () => { on = false; }; }, []);
   const criticTakesKey = criticInfo(critic.backend).takesKey;
+  const reader = useVoiceChoice();   // who reads its review out
   // the key is checked with its provider where it is typed (leaving the field, the Check button, or Create), so a
   // mistyped key is found here and not in the middle of a duel. `of`: the service and key the answer is about
   const [keyCheck, setKeyCheck] = useState<KeyState>({ s: 'idle' });
@@ -344,6 +346,11 @@ export function Setup({ onCreate, error }: { onCreate: (settings: Settings, crit
       setTimeout(() => document.getElementById('setting-ai-critic-key')?.focus(), 0);
       return;
     }
+    if (duelApps.includes('draw_off') && (await reader.check()).s === 'bad') {
+      setOpen(['games']); setTab('games');
+      setTimeout(() => document.getElementById('setting-critic-voice-key')?.focus(), 0);
+      return;
+    }
     const settings: Settings = {
       ...(later && day ? { playOn: new Date(`${day}T12:00:00`).getTime() } : {}),   // (noon on that day, where the host is)
       ...(full ? { gameLength: s['game-length'] === 'auto' || s['game-length'] === 'off' ? s['game-length'] : parseInt(s['game-length']) } : {}),
@@ -371,10 +378,10 @@ export function Setup({ onCreate, error }: { onCreate: (settings: Settings, crit
       taxThreshold: parseInt(s['tax-threshold']),
       baseCost: parseInt(s['base-cost']),
       partyPrize: s['party-prize'] as Settings['partyPrize'],
-      ...(duelApps.includes('draw_off') ? { aiCriticBackend: critic.backend, criticDraw } : {}),
+      ...(duelApps.includes('draw_off') ? { aiCriticBackend: critic.backend, criticDraw, criticVoice: reader.voice } : {}),
       ...(s['starting-chips'] ? { startingChips: parseInt(s['starting-chips']) } : {}),
     };
-    onCreate(settings, duelApps.includes('draw_off') && criticTakesKey ? critic.key.trim() : '');
+    onCreate(settings, duelApps.includes('draw_off') && criticTakesKey ? critic.key.trim() : '', duelApps.includes('draw_off') && reader.voice !== 'text' ? reader.key.trim() : '');
   };
 
   // which groups are open: none to begin with (each row says what is chosen); opening one closes the others
@@ -721,6 +728,7 @@ export function Setup({ onCreate, error }: { onCreate: (settings: Settings, crit
                     <p className="hint ai-critic-where" data-testid="ai-critic-where">{criticWhere(critic.backend, custom)}</p>
                   </div>
                 )}
+                {duelApps.includes('draw_off') && <CriticVoiceSetup v={reader} />}
               </div>
             )}
           </section>

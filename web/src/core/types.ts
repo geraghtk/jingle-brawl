@@ -82,6 +82,8 @@ export interface Settings {
   /** AI Art Critic's judge (core/critics.ts): a company with the host's own key (given to the room server, never
    *  stored), the local critic, or the operator's own endpoint ('custom'). 'ollama': older games, the local critic. */
   aiCriticBackend?: import('./critics').CriticId | 'ollama';
+  /** Who reads the critic's review out (core/criticVoice.ts): a player, or an ElevenLabs voice with the host's key. */
+  criticVoice?: 'text' | import('./criticVoice').CriticVoice;
   /** Written by the room server when a room picks 'custom' (what the operator configured); never taken from a request
    *  (`sanitizeSettings` drops it). */
   aiCriticCustom?: import('./critics').CustomCritic;
@@ -253,6 +255,8 @@ export interface Game {
   players?: Record<PlayerId, Player>;
   gifts?: Record<GiftId, Gift>;
   currentTurn?: Turn | null;
+  /** The AI critic has had a key that worked: without one now, it was lost, not left out (the host is asked for it). */
+  criticGiven?: boolean | null;
   minigame?: import('./party').PartyGame | import('./drawoff').DrawOff | null;
   lastDuel?: LastDuel | null;
   /** The board between turns: the scores when it was last shown and now (core/standings.ts). */

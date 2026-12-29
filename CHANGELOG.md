@@ -4,6 +4,11 @@ What was built and decided, newest first. This is the only place the project's h
 docs describe the code as it is. Dates are when the work was done; "Kevin" is the owner and his calls are
 marked as such. The product was renamed YuleDuel on 2026-11-23 (the repo folder is still `jingle-brawl`).
 
+## 2026-12-29
+
+- AI Art Critic: when the critic stops working mid-duel, both drawings are kept and the console asks for a new key, another try, or the host's pick, for three minutes. The key is checked as the duel begins, so the host hears of a dead one while the two draw. The shared screen and the phones only say the critic has stepped out.
+- AI Art Critic's review can be read aloud (Kevin): a player reads it from the shared screen as before, or the host picks an ElevenLabs voice (Hale, Giles or Zara) and gives their own key. The free voice on our own hosting waits (Kevin; ROADMAP).
+
 ## 2026-12-25
 
 - The Toy Workshop takes the conveyor game's place and its name, Some Assembly Required (Kevin). The conveyor game is removed; it is in git before this day. A list of games ticked earlier means the new one. It has a sticker of its own (an elf hugging a robot), a place in the rules, a relaxed pace, and on a video call it needs a shared screen in each home. A team one short always has a bot, which goes by the score: with the old rule the short team won one game in seven at a quick table.

@@ -18,6 +18,7 @@ import * as D from './duel';
 import { endIntro } from './standings';
 import { endFilm, filmUp, mayPlayFilm, playFilm } from './film';
 import * as DO from './drawoff';
+import { readReview } from './criticVoice';
 import type { DrawOff } from './drawoff';
 import { chooseDuelGame, duelAppWinner, duelGameStep, duelOptions, duelPicker, SPIN_MS, spinDuelGame, startDuelApp } from './duelgame';
 import { arenaAct, arenaCountdown, arenaFill, arenaForReal, arenaOf, arenaOffers, arenaPause, arenaReady, arenaResume, arenaStop, canAct, fillOpen } from './minigames/runtime';
@@ -93,6 +94,9 @@ export type Offer =
   | { type: 'complete_drawoff' }
   | { type: 'intro_done' }        // the host: the opening word has been read, draw the first name
   | { type: 'film_play' } | { type: 'film_skip' }   // the host: the how-to-play film on the shared screen (core/film.ts): play it (lobby), or on with the game
+  | { type: 'drawoff_again' }     // the host: the critic could not judge, send it the same drawings again
+  | { type: 'drawoff_pick' }      // the host: leave the critic, I pick the winner
+  | { type: 'review_voice'; on: boolean }   // the host: read the critic's review out again, or stop
   | { type: 'drawoff_go' }        // the host: start the Draw Off without waiting for a duellist's answer
   | { type: 'arena_pause' } | { type: 'arena_resume' } | { type: 'arena_cancel' } | { type: 'arena_no_contest' }
   | { type: 'arena_ready' }      // a player has read the instructions: ready to start
@@ -303,7 +307,9 @@ function hostOffers(game: Game, now: number): Offer[] {
     case 'minigame_draw_off': {
       const mg = game.minigame as DrawOff | undefined;
       if (mg?.type === 'draw_off' && mg.phase === 'consent') return [{ type: 'drawoff_go' }];
-      return mg?.type === 'draw_off' && mg.phase === 'results' && mg.winners?.length ? [{ type: 'complete_drawoff' }] : [];
+      if (mg?.type === 'draw_off' && mg.phase === 'stuck') return [{ type: 'drawoff_again' }, { type: 'drawoff_pick' }];
+      return mg?.type === 'draw_off' && mg.phase === 'results' && mg.winners?.length
+        ? [{ type: 'complete_drawoff' }, ...(mg.voice?.state === 'ready' ? [{ type: 'review_voice', on: true } as const, { type: 'review_voice', on: false } as const] : [])] : [];
     }
     case 'minigame_arena': {
       // the host's overrides: pause / resume, cancel, call it a no contest (all logged)
@@ -415,6 +421,9 @@ export function perform(game: Game, who: Who, offer: Offer, ctx: { now: number; 
     case 'film_play': return playFilm(game);
     case 'film_skip': return endFilm(game, 'skipped');
     case 'drawoff_consent': return DO.drawOffConsent(game, who, offer.ok, ctx);
+    case 'drawoff_again': return DO.judgeAgain(game, ctx.now);
+    case 'review_voice': return readReview(game, offer.on, ctx.now);
+    case 'drawoff_pick': return DO.hostPicksInstead(game);
     case 'drawoff_go': return DO.drawOffGo(game, ctx.now);
     case 'arena': return arenaAct(game, who, offer, ctx);
     case 'arena_pause': return arenaPause(game, ctx.now);

@@ -316,6 +316,14 @@ export function createAppServer({ rooms, staticDir, debugApi, limits, trustProxy
         return json(res, 200, out);
       }
 
+      // the same for the key of the voice that reads the critic's review out (critic/voice.ts)
+      if (url.pathname === '/api/voice-check' && req.method === 'POST') {
+        const wait = over('critic', req);
+        if (wait) return tooMany(res, wait);
+        const b = ((await body(req)) || {}) as { voice?: unknown; key?: unknown };
+        return json(res, 200, await rooms.checkVoiceKey(b.voice, b.key));
+      }
+
       if (parts[0] === 'api' && parts[1] === 'rooms') {
         if (parts.length === 2 && req.method === 'POST') {
           const wait = over('create', req);
@@ -363,6 +371,13 @@ export function createAppServer({ rooms, staticDir, debugApi, limits, trustProxy
           if ('error' in out) return json(res, 400, out);
           metrics.inc('jb_joins_total');
           return json(res, 200, { pid: out.pid, token: rooms.token({ room: room.code, born: room.born, role: 'player', pid: out.pid }), ...(out.waiting ? { waiting: true } : {}) });
+        }
+        // the review, read out: only the shared screen and the console are told its id, which cannot be guessed
+        if (parts[3] === 'review' && req.method === 'GET') {
+          const sound = room?.reviewSound(parts[4] || '');
+          if (!sound) return json(res, 404, { error: 'not found' });
+          res.writeHead(200, { 'Content-Type': sound.type, 'Content-Length': sound.audio.length, 'Cache-Control': 'no-store' });
+          return res.end(sound.audio);
         }
         // a player on a video-call night pastes a shop link for their gift: the server reads the page for them (and
         // only for them: a seat in this room, in its lobby). The link is not kept or logged; what comes back goes

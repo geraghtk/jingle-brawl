@@ -6,6 +6,7 @@
 //   1. the tunes (`TRACKS`): data. Our own, written for the game; no carol, nothing borrowed.
 //   2. the score (`trackNotes`, `trackScore`, `trackFor`): pure, checked without a browser (music.test.ts).
 //   3. the player (`setTrack`, `setMusicOn`): a look-ahead scheduler on the AudioContext's own clock.
+import { voiceUp } from '../core/criticVoice';
 import type { Game } from '../core/types';
 import { getRig, muted, VOICES } from './sound';
 import type { Note, Rig, Voice } from './sound';
@@ -222,7 +223,8 @@ export function trackFor(game: Pick<Game, 'phase' | 'currentTurn' | 'arenaView' 
   if (turn === 'minigame_party' || turn === 'minigame_draw_off') {
     const mg = (game.minigame || {}) as { phase?: unknown; phaseEndsAt?: unknown; drawingEndTime?: unknown };
     if (mg.phase === 'intro' || mg.phase === 'prompt_reveal') return 'lobby';
-    if (mg.phase === 'results') return 'results';
+    if (mg.phase === 'results') return voiceUp(mg as Parameters<typeof voiceUp>[0]) ? null : 'results';   // (quiet while the critic is read out)
+    if (mg.phase === 'stuck') return 'lobby';               // the critic is away: nothing to be tense about
     if (mg.phase === 'judging') return 'tense';             // the critic is making up its mind
     if (mg.phase === 'playing' && soon(mg.phaseEndsAt)) return 'tense';
     if (mg.phase === 'drawing' && soon(mg.drawingEndTime)) return 'tense';

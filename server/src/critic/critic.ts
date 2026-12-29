@@ -261,12 +261,14 @@ export function localCritic(url: string): Critic {
 
 /** The one key the fake critic refuses (so a test can see a refused key without a network). */
 export const FAKE_REFUSED_KEY = 'sk-refuse-me';
+/** The one key it accepts and then cannot judge with (an account out of credit). */
+export const FAKE_SPENT_KEY = 'sk-no-credit-left';
 /** Tests: a drawing's score is its length (so a test can choose the winner), no network. */
 export function fakeCritic(key = ''): Critic {
   return {
     backend: 'fake',
     async check() { if (key === FAKE_REFUSED_KEY) throw new Error('The fake critic refused that key'); },
-    async judge(image) { return { rating: image.length % 101, description: 'a drawing', critique: 'Bold lines.', backend: 'fake', model: 'fake' }; },
+    async judge(image) { if (key === FAKE_SPENT_KEY) throw new Error('Your credit balance is too low'); return { rating: image.length % 101, description: 'a drawing', critique: 'Bold lines.', backend: 'fake', model: 'fake' }; },
     async verdict(_p, winner) { return `${winner} wins it, by a whisker.`; },
   };
 }

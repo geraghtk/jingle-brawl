@@ -5,7 +5,7 @@ import { FilmCard, PlayFilmLine } from './Film';
 import { filmUp } from '../core/film';
 import { GamesCard } from './GamesCard';
 import { waitingFor } from '../core/ahead';
-import { needsCriticKey } from '../core/critics';
+import { criticCompanyName, criticIdOf, criticInfo, needsCriticKey } from '../core/critics';
 import { isClassic, stealable, styleOf, swappable, usesChips } from '../core/classic';
 import { giftsAhead, missingPledges } from '../core/pledge';
 import { MAX_BOTS } from '../core/bots';
@@ -14,7 +14,7 @@ import { ArenaNow, DuelButtons, DuelNow, LastDuelLine, PartyNow } from './NowPla
 import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import type { DrawOff } from '../core/drawoff';
-import { consentLine, criticPlace } from '../core/drawoff';
+import { consentLine, criticPlace, STUCK_MS } from '../core/drawoff';
 import { arenaBadge, auctionLine, drawOffDone, partyBadge, partyInfo, tiebreakLabel } from '../core/labels';
 import type { PartyGame } from '../core/party';
 import { barUpAt, revealChart, revealedBids, revealOutcome } from '../core/reveal';
@@ -711,6 +711,34 @@ function finalTally(game: Game): Panel {
   };
 }
 
+/** The critic is not working while a duel needs it: why, and a new key for the same company (the duellists agreed to
+ *  that one). While they draw it is a warning; once the critic is stuck, the drawings go to it as soon as a key works. */
+function CriticFix() {
+  const { game, client } = useHost();
+  const [key, setKey] = useState('');
+  const c = client.critic;
+  const mg = game.minigame as DrawOff | undefined;
+  const stuck = mg?.phase === 'stuck';
+  const lost = !!c && !c.ready && !c.backend && !!game.criticGiven;
+  if (!mg || mg.type !== 'draw_off' || (!stuck && !c?.error && !lost)) return null;
+  const backend = criticIdOf(game.settings?.aiCriticBackend);
+  const takesKey = !!backend && criticInfo(backend).takesKey;
+  const checking = !!c && !c.ready && !!c.backend && !c.error;
+  const why = c?.error || (stuck && mg.trouble) || 'the room no longer has its key';
+  const use = () => { if (!key.trim()) return; client.setCriticKey(key.trim()); setKey(''); };
+  return (
+    <div className="critic-fix" data-testid="critic-fix">
+      <p data-testid="critic-fix-why">{checking ? 'Checking the key…' : <><b>The AI critic is not working:</b> {why}</>}</p>
+      {!stuck && <p>The duellists can carry on. Put it right before they finish{takesKey ? ', with a new key here' : ''}, or you can sort it out then.</p>}
+      {takesKey && <div className="critic-fix-key">
+        <input type="password" className="input" autoComplete="off" data-testid="critic-fix-key" aria-label={`New ${criticCompanyName(backend)} API key`} placeholder={`New ${criticCompanyName(backend)} key`}
+          value={key} onChange={(e) => setKey(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') use(); }} />
+        <button className="btn btn-primary" data-testid="critic-fix-use" disabled={!key.trim() || checking} onClick={use}>Use this key</button>
+      </div>}
+    </div>
+  );
+}
+
 function drawOffPanel(game: Game, send: ReturnType<typeof useHost>['send']): Panel {
   const mg = game.minigame as DrawOff | undefined;
   if (!mg || mg.type !== 'draw_off') return { badge: '🎨 DRAW OFF', badgeClass: 'reveal', action: 'AI Art Critic', details: 'Loading...' };
@@ -718,11 +746,11 @@ function drawOffPanel(game: Game, send: ReturnType<typeof useHost>['send']): Pan
   switch (mg.phase) {
     case 'consent':
       return { badge: '🎨 DRAW OFF', badgeClass: 'reveal', action: <><span className="f6-chip critic-chip"><Icon name="critic" /> AI critic</span> <span data-testid="drawoff-consent-status">{consentLine(game, mg)}</span></>,
-        details: <div style={{ color: 'var(--muted)' }}>{mg.paper ? 'Photos of their drawings' : 'Their drawings'} would go to {criticPlace(mg)} to be judged, so each duellist is asked on their phone first. If one says no, the wheel picks another duel.{mg.paper && ' They draw on paper: hand them some, and something to draw with.'}</div>,
+        details: <div style={{ color: 'var(--muted)' }}>{mg.paper ? 'Photos of their drawings' : 'Their drawings'} would go to {criticPlace(mg)} to be judged, so each duellist is asked on their phone first. If one says no, the wheel picks another duel.{mg.paper && ' They draw on paper: hand them some, and something to draw with.'}<CriticFix /></div>,
         buttons: <button className="btn btn-secondary" data-testid="drawoff-go" onClick={() => send({ type: 'drawoff_go' })}>Start without waiting</button> };
     case 'prompt_reveal':
       return { badge: '📋 PROMPT', badgeClass: 'reveal', action: <><span className="f6-chip critic-chip"><Icon name="critic" /> AI critic</span> Draw-off!</>,
-        details: <><div className="drawoff-prompt f6-disp">“{mg.prompt}”</div><div style={{ color: 'var(--muted)' }}>{mg.participants.map((p) => players[p]?.name).join(' vs ')}: drawing starts in a moment…</div></> };
+        details: <><div className="drawoff-prompt f6-disp">“{mg.prompt}”</div><div style={{ color: 'var(--muted)' }}>{mg.participants.map((p) => players[p]?.name).join(' vs ')}: drawing starts in a moment…</div><CriticFix /></> };
     case 'drawing': {
       const subs = mg.submissions || {};
       return {
@@ -730,15 +758,24 @@ function drawOffPanel(game: Game, send: ReturnType<typeof useHost>['send']): Pan
         details: <>
           <div className="drawoff-prompt f6-disp">“{mg.prompt}”</div>
           <div style={{ color: 'var(--muted)', marginBottom: '1rem' }}>The duellists are drawing on {mg.paper ? 'paper' : 'their phones'} · {drawOffDone(mg).done} / {drawOffDone(mg).total} done{mg.participants.some((pid) => !subs[pid]) ? `: waiting for ${mg.participants.filter((pid) => !subs[pid]).map((pid) => players[pid]?.name || 'someone').join(' and ')}` : ''}</div>
+          <CriticFix />
         </>,
       };
     }
     case 'photo':
       return { badge: '📸 PHOTOS', badgeClass: 'reveal', action: 'Pens down!',
-        details: <><div className="drawoff-prompt f6-disp">“{mg.prompt}”</div><div style={{ color: 'var(--muted)' }}>Each duellist photographs their page from their phone · {drawOffDone(mg).done} / {drawOffDone(mg).total} in. If one never comes, you pick the winner.</div></> };
+        details: <><div className="drawoff-prompt f6-disp">“{mg.prompt}”</div><div style={{ color: 'var(--muted)' }}>Each duellist photographs their page from their phone · {drawOffDone(mg).done} / {drawOffDone(mg).total} in. If one never comes, you pick the winner.</div><CriticFix /></> };
     case 'judging':
       return { badge: '🤖 JUDGING', badgeClass: 'reveal', action: <CriticLine game={game} />,
         details: <><div style={{ fontSize: '1.1rem', color: 'var(--accent-gold)' }}>Draw: "{mg.prompt}"</div><div style={{ color: 'var(--text-secondary)', marginTop: '1rem' }}>AI is scoring each drawing. Please wait...</div></> };
+    case 'stuck':
+      return { badge: '🤖 CRITIC AWAY', badgeClass: 'reveal', action: 'The critic could not judge',
+        details: <><div className="drawoff-prompt f6-disp">“{mg.prompt}”</div><CriticFix />
+          <p style={{ color: 'var(--muted)' }}>Both drawings are kept, so nobody draws again. If nothing happens for {STUCK_MS / 60000} minutes, you pick the winner.</p></>,
+        buttons: <>
+          <button className="btn btn-secondary" data-testid="drawoff-again" onClick={() => send({ type: 'drawoff_again' })}>Try again</button>
+          <button className="btn btn-secondary" data-testid="drawoff-pick" onClick={() => send({ type: 'drawoff_pick' })}>I&apos;ll pick the winner</button>
+        </> };
     case 'results': {
       return {
         badge: '🏆 RESULTS', badgeClass: 'reveal', action: mg.winners?.length ? `${players[mg.winners[0]]?.name} wins the drawing duel!` : "The critic couldn't decide: the host picks",
@@ -753,7 +790,9 @@ function drawOffPanel(game: Game, send: ReturnType<typeof useHost>['send']): Pan
           </div>}
           <div style={{ color: 'var(--muted)' }} data-testid="drawoff-scores">{(mg.rankings || mg.participants).map((pid) => `${players[pid]?.name || 'Someone'}: ${mg.scores?.[pid] ? `${mg.scores[pid].rating} out of 100` : 'no drawing'}`).join(' · ')}. The drawings are on the shared screen.</div>
         </>,
-        buttons: <button className="btn btn-gold" onClick={() => send({ type: 'complete_drawoff' })} style={{ fontSize: '1.1rem', padding: '1rem 2rem' }}><Icon name="duel" /> Continue</button>,
+        buttons: <>{mg.voice?.state === 'ready' && <button className="btn btn-secondary" data-testid="review-voice" onClick={() => send({ type: 'review_voice', on: !!mg.voice?.stopped })}>{mg.voice.stopped ? 'Read it again' : 'Stop the voice'}</button>}
+          {mg.voice?.state === 'ready' && !mg.voice.stopped && <button className="btn btn-secondary" data-testid="review-again" onClick={() => send({ type: 'review_voice', on: true })}>Read it again</button>}
+          <button className="btn btn-gold" onClick={() => send({ type: 'complete_drawoff' })} style={{ fontSize: '1.1rem', padding: '1rem 2rem' }}><Icon name="duel" /> Continue</button></>,
       };
     }
   }

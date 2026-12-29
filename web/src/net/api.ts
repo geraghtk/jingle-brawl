@@ -28,6 +28,7 @@ export async function joinRoom(room: string, req: JoinReq): Promise<JoinRes | Jo
 /** Is this key good for this critic? The room server asks the provider once and keeps nothing. */
 export type KeyCheck = { ok: true } | { ok: false; refused: boolean; error: string };
 export const checkCriticKey = (backend: string, key: string) => call<KeyCheck>('/api/critic-check', { method: 'POST', body: JSON.stringify({ backend, key }) });
+export const checkVoiceKey = (voice: string, key: string) => call<KeyCheck>('/api/voice-check', { method: 'POST', body: JSON.stringify({ voice, key }) });
 /** A video-call night: ask the room server to read a gift from a shop's page (the phone never contacts the shop). */
 export type GiftLinkRes = { ok: true; name: string; about?: string; image?: string } | { ok: false; error: string };
 export const readGiftLink = (room: string, token: string, url: string) =>

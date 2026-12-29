@@ -116,6 +116,9 @@ export function projectGame(game: Game, viewer: Viewer, now = Date.now()): Game 
   // fun that way); a phone gets nobody's drawing but its own, as before
   const room = viewer.kind !== 'phone' && mg && 'type' in mg && mg.type === 'draw_off';
   if (mg && 'type' in mg && mg.type === 'draw_off' && !room) delete (mg as DrawOff).live;
+  // what went wrong with the critic is the host's business: the other screens only say it is away
+  if (mg && 'type' in mg && mg.type === 'draw_off' && viewer.kind !== 'host') delete (mg as DrawOff).trouble;
+  if (mg && 'type' in mg && mg.type === 'draw_off' && !room) delete (mg as DrawOff).voice;   // (the shared screen plays it)
   if (drawing && mg.submissions && !room) {
     for (const id of Object.keys(mg.submissions)) if (id !== me) mg.submissions[id] = HIDDEN_DRAWING;
   }

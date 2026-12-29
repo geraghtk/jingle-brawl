@@ -33,6 +33,10 @@ export class RoomClient {
   fatal: string | null = null;
   /** The host's view of AI Art Critic's judge (null: the game has none). */
   critic: { ready: boolean; backend?: string; error?: string } | null = null;
+  /** The host's view of the voice that reads the review out (null: the game has none). */
+  voice: { ready: boolean; given: boolean; error?: string } | null = null;
+  private voiceKey: string | null | undefined = undefined;    // as the critic's: waiting to be sent, and held
+  private heldVoice: string | null = null;
   private criticKey: string | null | undefined = undefined;   // waiting to be sent (memory only)
   private heldKey: string | null = null;                       // the key this console was given (memory only)
 
@@ -118,8 +122,17 @@ export class RoomClient {
     this.flushKey();
   }
 
+  /** The ElevenLabs key that reads the review out: held and given again as the critic's key is. */
+  setVoiceKey(key: string | null): void {
+    this.voiceKey = key;
+    this.heldVoice = key;
+    this.flushKey();
+  }
+
   private flushKey(): void {
-    if (this.criticKey === undefined || this.status !== 'open' || this.ws?.readyState !== WebSocket.OPEN) return;
+    if (this.status !== 'open' || this.ws?.readyState !== WebSocket.OPEN) return;
+    if (this.voiceKey !== undefined) { this.ws.send(JSON.stringify({ t: 'voice_key', key: this.voiceKey })); this.voiceKey = undefined; }
+    if (this.criticKey === undefined) return;
     this.ws.send(JSON.stringify({ t: 'critic_key', key: this.criticKey }));
     this.criticKey = undefined;
   }
@@ -240,6 +253,10 @@ export class RoomClient {
           this.criticKey = this.heldKey;
           this.flushKey();
         }
+        return this.emit();
+      case 'voice':
+        this.voice = { ready: m.ready, given: m.given, ...(m.error ? { error: m.error } : {}) };
+        if (!m.given && this.heldVoice && this.voiceKey === undefined && this.game?.phase !== 'ended') { this.voiceKey = this.heldVoice; this.flushKey(); }
         return this.emit();
       case 'error':
         if (m.fatal) { this.fatal = m.error; this.refuse(m.error); this.emit(); }   // it won't connect again

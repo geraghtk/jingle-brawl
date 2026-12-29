@@ -195,6 +195,102 @@ async function scribble(page, strokes) {
   }
 }
 
+test('the review is read aloud on the shared screen with an ElevenLabs key: checked in Setup, stopped and replayed by the host', async ({ browser }) => {
+  test.setTimeout(150000);
+  const shot = (page, name) => (process.env.SHOT_DIR ? page.screenshot({ path: `${process.env.SHOT_DIR}/${name}.png` }) : null);
+  // Setup: the key is asked for only with a voice, and a refused one is said so
+  const ctx = await browser.newContext();
+  const setupPage = await ctx.newPage();
+  await setupPage.goto('/host.html');
+  await setupPage.getByTestId('setup-tab-games').click();
+  await setupPage.locator('#setting-duel-app-draw_off').check();
+  await expect(setupPage.locator('#setting-critic-voice-key')).toHaveCount(0);
+  await setupPage.locator('#setting-critic-voice').selectOption('hale');
+  await setupPage.locator('#setting-critic-voice-key').fill('sk-refuse-me');
+  await setupPage.getByTestId('critic-voice-key-check').click();
+  await expect(setupPage.getByTestId('critic-voice-key-status')).toContainText('refused that key');
+  await setupPage.locator('#setting-critic-voice-key').fill('xi-good');
+  await setupPage.getByTestId('critic-voice-key-check').click();
+  await expect(setupPage.getByTestId('critic-voice-key-status')).toContainText('works with your key');
+  await setupPage.locator('#critic-voice-setting').scrollIntoViewIfNeeded();
+  await shot(setupPage, 'voice-setup');
+  await ctx.close();
+
+  const s = await setup(browser, { 'duel-pick': 'wheel', 'duel-games': '', 'duel-app-draw_off': 'on', 'ai-critic-key': 'sk-e2e-secret-key', 'critic-voice': 'hale', 'critic-voice-key': 'xi-e2e-secret' });
+  try {
+    const { host, roomCode, pages, opener, bidder } = s;
+    const { ctx: tvCtx, tv } = await H.openTv(browser, roomCode);
+    s.also(tvCtx);
+    await tv.mouse.click(5, 5);                                       // (a browser plays nothing before the first touch)
+    await expect(host.getByTestId('voice-status')).toContainText('Hale');
+    await H.startDuelApp(host);
+    await H.waitForTurnPhase(roomCode, 'minigame_draw_off');
+    await expect(pages[opener].getByTestId('drawoff-consent')).toContainText('ElevenLabs');
+    for (const n of [opener, bidder]) await pages[n].getByTestId('drawoff-consent-ok').click();
+    await H.waitForGame(roomCode, (g) => (g.minigame?.phase === 'drawing' ? g : false), { label: 'drawing', timeout: 15000 });
+    // (the fake critic scores by a drawing's length: chosen here, so there is always a winner)
+    const p = s.p;
+    await H.dbPatch(roomCode, { [`minigame/submissions/${p[opener].id}`]: `data:image/jpeg;base64,${'A'.repeat(60)}`, [`minigame/submissions/${p[bidder].id}`]: `data:image/jpeg;base64,${'B'.repeat(12)}` });
+    const mg = await H.waitForGame(roomCode, (g) => (g.minigame?.voice?.state === 'ready' ? g.minigame : false), { label: 'the reading is made', timeout: 15000 });
+    await expect(tv.locator('html')).toHaveAttribute('data-reading', mg.voice.id, { timeout: 10000 });
+    await expect(tv.getByTestId('tv-drawoff-next')).toContainText('When the critic has finished');
+    await shot(tv, 'voice-tv');
+    await host.getByTestId('review-voice').click();
+    await expect(tv.locator('html')).not.toHaveAttribute('data-reading', /./);
+    await shot(host, 'voice-host');
+    await host.getByTestId('review-voice').click();
+    await expect(tv.locator('html')).toHaveAttribute('data-reading', mg.voice.id);
+    for (const page of [host, tv]) await expect(page.locator('body')).not.toContainText('xi-e2e-secret');
+    s.noErrors();
+  } finally {
+    await s.cleanup();
+  }
+});
+
+test('the critic\'s key stops working mid-duel: the drawings are kept, the host gives a new key, and the same drawings are judged', async ({ browser }) => {
+  test.setTimeout(120000);
+  // (the fake critic accepts this key and then cannot judge with it: an account out of credit)
+  const s = await setup(browser, { 'duel-pick': 'wheel', 'duel-games': '', 'duel-app-draw_off': 'on', 'ai-critic-key': 'sk-no-credit-left' });
+  const shot = (page, name) => (process.env.SHOT_DIR ? page.screenshot({ path: `${process.env.SHOT_DIR}/${name}.png` }) : null);
+  try {
+    const { host, roomCode, pages, p, opener, bidder, spectator } = s;
+    const { ctx: tvCtx, tv } = await H.openTv(browser, roomCode);
+    s.also(tvCtx);
+    await expect(host.getByTestId('critic-status')).toContainText('Ready');
+    await H.startDuelApp(host);
+    await H.waitForTurnPhase(roomCode, 'minigame_draw_off');
+    for (const n of [opener, bidder]) await pages[n].getByTestId('drawoff-consent-ok').click();
+    await H.waitForGame(roomCode, (g) => (g.minigame?.phase === 'drawing' ? g : false), { label: 'drawing', timeout: 15000 });
+    await drawAndSubmit(pages[opener], 6);
+    await drawAndSubmit(pages[bidder], 2);
+    const before = await H.waitForGame(roomCode, (g) => (g.minigame?.phase === 'stuck' ? g.minigame : false), { label: 'stuck', timeout: 15000 });
+    // the console says why; the other screens only that the critic is away, with the drawings still up
+    await expect(host.getByTestId('critic-fix-why')).toContainText('credit balance is too low');
+    await expect(tv.getByTestId('tv-drawoff-status')).toContainText('The critic has stepped out');
+    for (const n of [opener, bidder]) await expect(tv.getByTestId(`tv-drawcard-${p[n].id}`).locator('> img')).toBeVisible();
+    await expect(pages[opener].getByTestId('drawoff-stuck-note')).toContainText('Your drawing is safe');
+    await expect(pages[spectator].getByTestId('drawoff-stuck-note')).toContainText('Both drawings are safe');
+    for (const page of [tv, ...Object.values(pages)]) await expect(page.locator('body')).not.toContainText('credit');
+    await tv.waitForTimeout(800);
+    await shot(tv, 'stuck-tv'); await shot(host, 'stuck-host'); await shot(pages[opener], 'stuck-phone');
+    // a refused key is said so, and nothing is lost
+    await host.getByTestId('critic-fix-key').fill('sk-refuse-me');
+    await host.getByTestId('critic-fix-use').click();
+    await expect(host.getByTestId('critic-fix-why')).toContainText('refused that key');
+    await expect(host.getByTestId('drawoff-pick')).toBeVisible();
+    await host.getByTestId('critic-fix-key').fill('sk-good-again');
+    await host.getByTestId('critic-fix-key').press('Enter');
+    const mg = await H.waitForGame(roomCode, (g) => (g.minigame?.phase === 'results' ? g.minigame : false), { label: 'judged', timeout: 15000 });
+    expect(mg.submissions).toEqual(before.submissions);
+    expect(Object.keys(mg.scores)).toHaveLength(2);
+    await expect(host.getByTestId('critic-status')).toContainText('Ready');
+    await expect(host.locator('body')).not.toContainText('sk-good-again');
+    s.noErrors();
+  } finally {
+    await s.cleanup();
+  }
+});
+
 test('AI Art Critic settles the duel: the two duellists draw, the critic, with the host key, picks the higher score', async ({ browser }) => {
   test.setTimeout(120000);
   // the server runs with JB_FAKE_CRITIC=1 in tests: scores come from the drawings, no network, no key spent

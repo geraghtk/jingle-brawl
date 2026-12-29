@@ -36,6 +36,7 @@ import { DRAWOFF_SOUNDS, PAPER_SOUNDS, useClockSounds } from '../ui/clockSounds'
 import { challengeWord } from '../ui/GiftBox';
 import { Av, chipWord, Fit, GiftBox, GiftTiles, Naughty, nameOf, u, usePicWidth, vars, Wait } from './TvParts';
 import { useBarsUp } from './TurnPanel';
+import { ReviewVoice } from './ReviewVoice';
 
 // --- the lobby ------------------------------------------------------------------------------------
 
@@ -538,7 +539,7 @@ export function Paths({ who }: { who: string }) {
  *  The sizes the words are set at come from these (ui/tvstage.css gives the boxes the same room). */
 const CRITIQUE_W = 48, CRITIQUE_H = 24, VERDICT_W = 84, VERDICT_H = 18;
 export function DrawOffScene() {
-  const { game, tv } = useHost();
+  const { game, tv, room } = useHost();
   const now = useServerNow(250);
   const mg = game.minigame as DrawOff | undefined;
   const ends = mg?.phase === 'prompt_reveal' ? mg.promptRevealEndTime : mg?.phase === 'drawing' ? mg.drawingEndTime : null;
@@ -548,6 +549,7 @@ export function DrawOffScene() {
   const subs = mg.submissions || {};
   const winners = new Set(mg.winners || []);
   const results = mg.phase === 'results';
+  const withCritic = mg.phase === 'judging' || mg.phase === 'stuck';
   const order = results ? (mg.rankings || mg.participants) : mg.participants;
   // a winner and a review to read aloud: the review is the scene (the cards small beside their words), and it stays
   // until the host or a duellist presses Continue
@@ -559,12 +561,13 @@ export function DrawOffScene() {
     : mg.phase === 'drawing' && mg.paper ? 'Drawing on paper'
     : mg.phase === 'drawing' ? `${drawOffDone(mg).done} of ${drawOffDone(mg).total} done`
     : mg.phase === 'judging' ? <CriticLine game={game} />
+    : mg.phase === 'stuck' ? 'The critic has stepped out. The host is fetching them back.'
     : mg.winners?.length ? `${nameOf(game, mg.winners[0])} wins the drawing duel!` : 'The critic could not decide: the host picks';
   return (
     <div className={`tvs-drawoff ${mg.phase}${read ? ' read' : ''}`}>
       <header className="tvs-drawoff-head">
         {!read && <span className="tvs-pill ink"><Icon name="critic" /> AI critic</span>}
-        <Fit text={asking ? judgedBy(mg) : `“${mg.prompt}”`} width={150} max={read ? 3.4 : results || mg.phase === 'drawing' || mg.phase === 'photo' || mg.phase === 'judging' ? 4.6 : 7} min={read ? 2.2 : 2.6} lines={read ? 1 : 2} className="tvs-drawoff-prompt f6-disp mo-slam" />
+        <Fit text={asking ? judgedBy(mg) : `“${mg.prompt}”`} width={150} max={read ? 3.4 : results || mg.phase === 'drawing' || mg.phase === 'photo' || withCritic ? 4.6 : 7} min={read ? 2.2 : 2.6} lines={read ? 1 : 2} className="tvs-drawoff-prompt f6-disp mo-slam" />
         <div className="tvs-drawoff-status" hidden={read}>
           <span data-testid="tv-drawoff-status">{head}</span>
           {mg.phase === 'drawing' && mg.drawingEndTime != null && <span className="tvs-clock f6-disp f6-num">{secsLeft(mg.drawingEndTime, now)}s</span>}
@@ -574,16 +577,16 @@ export function DrawOffScene() {
         {order.map((pid, i) => {
           const s = mg.scores?.[pid];
           // the drawing as it grows (the phone sends what is on its pad), then the one handed in
-          const img = results ? mg.submissions?.[pid] : mg.phase === 'drawing' ? (mg.submissions?.[pid] || mg.live?.[pid]) : mg.phase === 'judging' || mg.phase === 'photo' ? mg.submissions?.[pid] : undefined;
+          const img = results ? mg.submissions?.[pid] : mg.phase === 'drawing' ? (mg.submissions?.[pid] || mg.live?.[pid]) : withCritic || mg.phase === 'photo' ? mg.submissions?.[pid] : undefined;
           return (
             <div key={pid} className={`tvs-drawcard${winners.has(pid) ? ' winner' : ''} mo-up`} style={vars({ '--i': i })}>
               {winners.has(pid) && <span className="fz-sticker mint tvs-sticker big tvs-drawcard-sticker"><Icon name="trophy" /> WINNER</span>}
               <div className="tvs-drawcard-who"><Av id={pid} size={read ? 4.4 : 5.5} /><Fit text={nameOf(game, pid)} width={results ? 34 : 60} max={3.4} min={1.8} className="f6-disp" />
                 {read && s && <span className="tvs-drawcard-n f6-disp f6-num">{s.rating}<span>/100</span></span>}</div>
               <div className="tvs-drawcard-well" data-testid={`tv-drawcard-${pid}`}>
-                {!results && img && img !== 'data:,' && subs[pid] && <span className="tvs-drawcard-done"><Icon name="check" /> {mg.phase === 'judging' ? 'With the critic' : 'Done!'}</span>}
+                {!results && img && img !== 'data:,' && subs[pid] && <span className="tvs-drawcard-done"><Icon name="check" /> {mg.phase === 'judging' ? 'With the critic' : mg.phase === 'stuck' ? 'Kept safe' : 'Done!'}</span>}
                 {img && img !== 'data:,' ? <img src={img} alt={`${nameOf(game, pid)}'s drawing`} />
-                  : <span className="tvs-drawcard-wait">{results ? 'No drawing' : mg.phase === 'judging' ? 'With the critic' : subs[pid] ? <><Icon name="check" /> Done!</> : mg.phase === 'photo' ? 'Taking the photo…' : mg.phase === 'drawing' ? (mg.paper ? 'Drawing on paper…' : 'Drawing…') : asking ? (mg.consent?.[pid] ? <><Icon name="check" /> {mg.paper ? 'Ready' : 'Agreed'}</> : mg.paper ? 'Finding paper…' : 'Deciding…') : 'Get ready'}</span>}
+                  : <span className="tvs-drawcard-wait">{results || mg.phase === 'stuck' ? 'No drawing' : mg.phase === 'judging' ? 'With the critic' : subs[pid] ? <><Icon name="check" /> Done!</> : mg.phase === 'photo' ? 'Taking the photo…' : mg.phase === 'drawing' ? (mg.paper ? 'Drawing on paper…' : 'Drawing…') : asking ? (mg.consent?.[pid] ? <><Icon name="check" /> {mg.paper ? 'Ready' : 'Agreed'}</> : mg.paper ? 'Finding paper…' : 'Deciding…') : 'Get ready'}</span>}
               </div>
               {results && (s || mg.failed) && (
                 <div className="tvs-drawcard-score">
@@ -603,7 +606,8 @@ export function DrawOffScene() {
           {mg.wittyVerdict && <p className="tvs-drawoff-verdict mo-up" data-testid="tv-drawoff-verdict" style={{ fontSize: u(fitBlock(mg.wittyVerdict, { width: VERDICT_W, height: VERDICT_H, max: 2.7, min: 1.7, leading: 1.4 }).size) }}><Icon name="masks" /> {mg.wittyVerdict}</p>}
         </div>
       )}
-      {read && <p className="tvs-drawoff-next" data-testid="tv-drawoff-next">Read it out, then the host or a duellist presses Continue.</p>}
+      {read && <p className="tvs-drawoff-next" data-testid="tv-drawoff-next">{mg.voice?.state === 'making' ? 'The critic is clearing their throat…' : mg.voice?.state === 'ready' ? 'When the critic has finished, the host or a duellist presses Continue.' : 'Read it out, then the host or a duellist presses Continue.'}</p>}
+      {read && tv && mg.voice && <ReviewVoice room={room} voice={mg.voice} now={now} />}
       {results && !mg.winners?.length && <p className="tvs-drawoff-verdict mo-up" data-testid="drawoff-no-contest">The critic could not decide ({mg.failed}). Next, the host picks the winner.</p>}
     </div>
   );

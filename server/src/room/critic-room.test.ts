@@ -109,6 +109,179 @@ describe('AI Art Critic in a room', () => {
     expect(t.game().lastDuel).toMatchObject({ winnerId: t.pids[1] });
   });
 
+  describe('the review read aloud', () => {
+    const VOICE_KEY = 'xi-SECRET-voice-key';
+    function voiced(opts: { fail?: string } = {}) {
+      const { source } = spyCritics({ verdict: (winner) => `${winner} edges it!` });
+      const said: string[] = [];
+      source.speaker = () => ({ check: async () => {}, say: async (text) => { said.push(text); if (opts.fail) throw new Error(opts.fail); return { audio: Buffer.from('snd'), type: 'audio/mpeg' }; } });
+      return { source, said, t: setup(source, { criticVoice: 'hale' }) };
+    }
+    const lastVoice = (t: ReturnType<typeof setup>) => t.sent.filter((m) => m.t === 'voice').at(-1);
+
+    it('is made once, played by the shared screen, replayed and stopped by the host, and names nobody', async () => {
+      const { t, said } = voiced();
+      t.room.setCriticKey(KEY); t.room.setVoiceKey(VOICE_KEY);
+      await flush();
+      expect(lastVoice(t)).toEqual({ t: 'voice', ready: true, given: true });
+      const mg = intoDrawOff(t);
+      await flush();
+      expect(said).toHaveLength(1);
+      expect(said[0]).toContain('The artist on the left edges it!');
+      expect(said[0]).not.toMatch(/Ada|Bo\b|Player/);
+      const id = mg().voice!.id!;
+      expect(mg().voice).toMatchObject({ state: 'ready' });
+      expect(t.room.reviewSound(id)?.audio.toString()).toBe('snd');
+      expect(t.room.reviewSound('guess')).toBeNull();
+      const phone: ServerMsg[] = [];
+      t.room.attach({ viewer: { kind: 'phone', pid: t.pids[0] }, send: (m) => phone.push(m) });
+      expect(JSON.stringify(phone)).not.toContain(id);
+      expect(t.press(HOST, { type: 'review_voice', on: false })).toEqual({ ok: true });
+      expect(mg().voice?.stopped).toBe(true);
+      expect(t.press(HOST, { type: 'review_voice', on: true })).toEqual({ ok: true });
+      expect(mg().voice?.stopped ?? null).toBeNull();
+      expect(t.press(t.pids[0], { type: 'review_voice', on: true })).toMatchObject({ ok: false });
+      expect(said).toHaveLength(1);                                 // (a replay costs nothing)
+      t.press(HOST, { type: 'complete_drawoff' });
+      expect(t.room.reviewSound(id)).toBeNull();
+      expect(JSON.stringify([t.sent, t.store.events('DRAW', 0, 1e9), t.store.load('DRAW')])).not.toContain(VOICE_KEY);
+      t.press(HOST, { type: 'admin_end_game' });
+      expect(lastVoice(t)).toMatchObject({ given: false });
+    });
+
+    it('a voice that fails leaves the words on the screen, and the host is told why', async () => {
+      const { t } = voiced({ fail: 'out of credits' });
+      t.room.setCriticKey(KEY); t.room.setVoiceKey(VOICE_KEY);
+      await flush();
+      const mg = intoDrawOff(t);
+      await flush();
+      expect(mg()).toMatchObject({ phase: 'results', winners: [t.pids[0]], voice: { state: 'failed' } });
+      expect(lastVoice(t)).toMatchObject({ error: 'out of credits' });
+    });
+
+    it('with no ElevenLabs key a player reads it', async () => {
+      const { t, said } = voiced();
+      t.room.setCriticKey(KEY);
+      await flush();
+      const mg = intoDrawOff(t);
+      await flush();
+      expect(mg().phase).toBe('results');
+      expect(mg().voice ?? null).toBeNull();
+      expect(said).toHaveLength(0);
+    });
+  });
+
+  describe('a critic that stops working', () => {
+    /** A critic that can be broken and mended between calls. */
+    function moody() {
+      const s = { check: '', judge: '', checks: 0, judged: 0 };
+      const source: CriticSource = { fallback: () => null, make: (_p, key) => ({
+        backend: 'openai',
+        async check() { s.checks++; if (key === 'sk-bad' || s.check) throw new Error(s.check || `refused ${key}`); },
+        async judge(image) { s.judged++; if (s.judge && key !== 'sk-new') throw new Error(s.judge); return { rating: image.length % 101, description: 'd', critique: 'c', backend: 'openai', model: 'm' }; },
+        async verdict(_p2, w) { return `${w} wins!`; },
+      }) };
+      return { s, source };
+    }
+    const status = (t: ReturnType<typeof setup>) => t.sent.filter((m) => m.t === 'critic').at(-1);
+    async function stuck() {
+      const { s, source } = moody();
+      const t = setup(source);
+      t.room.setCriticKey(KEY);
+      await flush();
+      s.judge = `credit balance too low for ${KEY}`;
+      const mg = intoDrawOff(t);
+      await flush();
+      expect(mg()).toMatchObject({ phase: 'stuck', trouble: expect.stringContaining('credit balance too low') });
+      return { s, t, mg };
+    }
+
+    it('keeps the drawings and says why to the host alone; a new key judges the same drawings', async () => {
+      const { t, mg } = await stuck();
+      const kept = { ...mg().submissions };
+      expect(Object.keys(kept)).toHaveLength(2);
+      expect(status(t)).toMatchObject({ ready: false, error: expect.stringContaining('credit balance') });
+      expect(JSON.stringify(t.sent)).not.toContain(KEY);
+      const other: ServerMsg[] = [];
+      t.room.attach({ viewer: { kind: 'tv' }, send: (m) => other.push(m) });
+      t.room.attach({ viewer: { kind: 'phone', pid: t.pids[0] }, send: (m) => other.push(m) });
+      expect(JSON.stringify(other)).toContain('stuck');
+      expect(JSON.stringify(other)).not.toContain('credit balance');
+      t.room.setCriticKey('sk-bad');                                // a refused one changes nothing
+      await flush();
+      expect(mg().phase).toBe('stuck');
+      expect(status(t)).toMatchObject({ ready: false, error: expect.not.stringContaining('sk-bad') });
+      t.room.setCriticKey('sk-new');
+      await flush();
+      expect(mg()).toMatchObject({ phase: 'results', winners: [t.pids[0]], submissions: kept });
+      expect(mg().trouble ?? null).toBeNull();
+      expect(status(t)).toMatchObject({ ready: true });
+    });
+
+    it('try again: still down, it waits again; back up, it judges', async () => {
+      const { s, t, mg } = await stuck();
+      expect(t.press(t.pids[0], { type: 'drawoff_again' })).toMatchObject({ ok: false });   // (the host's button)
+      expect(t.press(HOST, { type: 'drawoff_again' })).toEqual({ ok: true });
+      await flush();
+      expect(mg()).toMatchObject({ phase: 'stuck', tries: 1 });
+      s.judge = '';
+      expect(t.press(HOST, { type: 'drawoff_again' })).toEqual({ ok: true });
+      await flush();
+      expect(mg()).toMatchObject({ phase: 'results', winners: [t.pids[0]] });
+      expect(status(t)).toMatchObject({ ready: true });
+    });
+
+    it('the host can pick instead, and does when nobody touches it for three minutes', async () => {
+      const a = await stuck();
+      expect(a.t.press(HOST, { type: 'drawoff_pick' })).toEqual({ ok: true });
+      expect(a.t.game().currentTurn?.duelGameOutcome?.status).toBe('no_contest');
+      expect(a.t.press(HOST, { type: 'duel_winner', id: a.t.pids[1] })).toEqual({ ok: true });
+      const b = await stuck();
+      b.t.clock.advance(170_000);
+      expect(b.mg().phase).toBe('stuck');
+      b.t.room.setCriticKey('sk-bad');                              // (typing a key buys as long again)
+      await flush();
+      b.t.clock.advance(170_000);
+      expect(b.mg().phase).toBe('stuck');
+      b.t.clock.advance(20_000);
+      expect(b.t.game().currentTurn?.duelGameOutcome?.status).toBe('no_contest');
+    });
+
+    it('the key is checked as the duel begins, so the host hears of a dead one while they draw, and can mend it unseen', async () => {
+      const { s, source } = moody();
+      const t = setup(source);
+      t.room.setCriticKey(KEY);
+      await flush();
+      expect(t.press(HOST, { type: 'start' })).toEqual({ ok: true });
+      s.check = 'OpenAI refused that key';
+      t.room.debugWrite({ currentTurn: { phase: 'duel', challengerId: t.pids[0], defenderId: t.pids[1], pot: 2 } });
+      t.clock.advance(10_000);
+      await flush();
+      expect((t.game().minigame as DrawOff).phase).toBe('consent');
+      expect(status(t)).toMatchObject({ ready: false, error: 'OpenAI refused that key' });
+      expect(s.checks).toBe(2);                                     // (once when given, once for the duel)
+      s.check = '';
+      t.room.setCriticKey('sk-new');
+      await flush();
+      expect(status(t)).toMatchObject({ ready: true });
+      expect((t.game().minigame as DrawOff).phase).toBe('consent');
+    });
+
+    it('a key that worked and was lost (a restart) waits for the host; one they told the room to forget does not', async () => {
+      for (const forgotten of [false, true]) {
+        const { source } = moody();
+        const t = setup(source);
+        t.room.setCriticKey(KEY);
+        await flush();
+        if (forgotten) t.room.setCriticKey(null);
+        else (t.room as unknown as { critic: null }).critic = null;
+        const mg = intoDrawOff(t);
+        await flush();
+        expect(mg().phase).toBe(forgotten ? 'results' : 'stuck');
+      }
+    });
+  });
+
   it("a refused key is reported without the key in the message", async () => {
     const t = setup(spyCritics({ badKey: true }).source);
     t.room.setCriticKey(KEY);

@@ -17,6 +17,7 @@ export type ClientMsg =
   | { t: 'intent'; id: string; intent: Intent }                      // id: unique per press (resends reuse it)
   | { t: 'ping'; c: number }                                         // c: the screen's clock
   | { t: 'critic_key'; key: string | null }                          // host only: AI Art Critic's key (null = forget it)
+  | { t: 'voice_key'; key: string | null }                           // host only: the ElevenLabs key that reads the review out
   | { t: 'seat'; pid: PlayerId }                                     // host only: a fresh link for a player whose phone died
   | { t: 'film'; what: FilmReport }                                  // a shared screen only: the how-to-play film is running here, or over (core/film.ts)
   | { t: 'delete_room' };                                            // host only: delete the room and everything in it now
@@ -31,6 +32,7 @@ export type ServerMsg =
   | { t: 'pong'; c: number; s: number }                              // s: the server's clock
   | { t: 'error'; error: string; fatal?: boolean }
   | { t: 'critic'; ready: boolean; backend?: string; error?: string } // host only: can AI Art Critic be judged?
+  | { t: 'voice'; ready: boolean; given: boolean; error?: string }    // host only: can the review be read out? (given: the room holds a key)
   | { t: 'seat'; pid: PlayerId; token: string };                     // host only: that player's token, for a new phone
 
 /** HTTP: create a room (the host), check one, join one (a phone). */

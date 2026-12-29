@@ -3,6 +3,8 @@
 import { criticIdOf, criticInfo } from '../../../web/src/core/critics';
 import { checkKeyWith } from '../critic/critic';
 import type { KeyCheck } from '../critic/critic';
+import { checkSpeaker } from '../critic/voice';
+import { isCriticVoice } from '../../../web/src/core/criticVoice';
 import { randomInt } from 'node:crypto';
 import { sanitizeSettings } from '../../../web/src/core/settings';
 import { keptForItsDay, withHeldDay } from '../../../web/src/core/ahead';
@@ -67,6 +69,13 @@ export class Rooms {
     if (!id || !criticInfo(id).takesKey || !this.critics || typeof key !== 'string') return { ok: false, refused: false, error: 'That critic does not take a key' };
     const critics = this.critics;
     return checkKeyWith((k) => critics.make(id, k), key);
+  }
+
+  /** The same for the voice that reads the review out. */
+  async checkVoiceKey(voice: unknown, key: unknown): Promise<KeyCheck> {
+    const speaker = this.critics?.speaker;
+    if (!isCriticVoice(voice) || !speaker || typeof key !== 'string') return { ok: false, refused: false, error: 'There is no such voice here' };
+    return checkSpeaker((k) => speaker(voice, k), key);
   }
 
   private deps() {

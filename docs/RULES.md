@@ -159,7 +159,7 @@ Every game ends on the same card on every screen: the winners and the Party poin
 ### AI Art Critic (just the two)
 
 - The two duellists draw the same prompt. The host picks how in Setup: **on their phones** (90 seconds), or **on real paper** (2 minutes, then each photographs their page from their own phone and sends it). No phone shows the other's drawing until the end.
-- On paper, each duellist first says they have a page and a pen. If a photo never comes, the host picks the winner. With a bot in the duel it is on the phones.
+- On paper, each duellist first says they have a page and a pen. If a photo never comes, the host picks the winner. If the critic stops working, the drawings are kept: the host gives it a new key, tries again, or picks the winner. With a bot in the duel it is on the phones.
 - An AI art critic scores both drawings and gives its verdict. The higher score wins.
 - If the critic cannot decide (no key, an error, a tie), the host picks the winner.
 - With a company's AI as the critic, each duellist is asked on their phone first, before the prompt and the clock, because their drawing goes to that company (their name does not). If one says no, the AI Art Critic duel is off: nobody wins or loses anything for it, and the wheel picks the duel again from the room's other games (if there are none, the host picks the winner). With the local critic, or an AI the server's operator runs on the same machine, nobody is asked: nothing leaves the computer running the game.

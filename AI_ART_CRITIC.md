@@ -53,6 +53,12 @@ emoji, a missing full stop, a cut in mid-sentence). The local critic's file hold
 the same. The same parsing cleans every reply (`parseCritique`, `noDashes`, the length caps, a score clamped to 0 to 100). Every request has a
 45 s timeout, follows no redirect, and reads at most 512 KB of reply.
 
+## A voice for the review
+
+Setup's "Who reads the review out" is a player, or an ElevenLabs voice with your own ElevenLabs key (a paid plan: its
+library voices are closed to free accounts over the API). The key is treated as the critic's key is, below. Each review and
+each check of a key uses your credits.
+
 ## Your key (BYO)
 
 - Setup checks it where you type it (on leaving the field, with **Check key**, or when you press Create): the room

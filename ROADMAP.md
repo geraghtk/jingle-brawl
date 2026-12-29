@@ -165,6 +165,11 @@ Together AI and Mistral AI, and the operator's own endpoint with Ollama (`AI_ART
 
 ## 4. Later
 
+- A free voice for AI Art Critic's review, as the default when the host has no ElevenLabs key: Pocket TTS (Kyutai, CC BY 4.0,
+  a credit owed) in a small app of its own beside the game server, asleep when idle. Measured on a PC: 4 to 9 seconds for 15
+  seconds of speech, about 650 MB of memory, so it does not fit the game's own machine. To do: measure it on the host, price
+  it, refuse a reading of the wrong length, and the owner picks the voice. `Speaker` in `server/src/critic/voice.ts` is its place.
+
 - A games-only night (the owner's idea): no gifts, no bids, a run of mini-games and a leaderboard, the winner is
   the G.O.A.T. To decide first: how a night is built (a set number of rounds, or the host's playlist), who plays
   each game at a big table (the roster in `web/src/core/roster.ts` already takes turns), what scores (the games'

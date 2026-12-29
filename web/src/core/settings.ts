@@ -1,4 +1,5 @@
 import { isCriticId } from './critics';
+import { isCriticVoice } from './criticVoice';
 import type { DuelApp } from './duelgame';
 import { ON_CAMERA_ROOM_GAMES, REMOTE_GAMES, remoteFitness, remoteLabel, roomGameFitness, roomSample } from './minigames/remote';
 // House settings: defaults + reading what a game stored.
@@ -157,6 +158,7 @@ export function sanitizeSettings(raw: unknown): Settings {
   // write (aiCriticCustom is never copied from a request)
   const critic = r.aiCriticBackend === 'ollama' ? 'ollama' : isCriticId(r.aiCriticBackend) ? r.aiCriticBackend : undefined;
   if (critic) out.aiCriticBackend = critic;
+  if (r.criticVoice === 'text' || isCriticVoice(r.criticVoice)) out.criticVoice = r.criticVoice;
   // the host's own duels: text, one per line ("" = none)
   if (typeof r.duelGames === 'string' || Array.isArray(r.duelGames)) {
     const given: unknown[] = typeof r.duelGames === 'string' ? r.duelGames.slice(0, MAX_DUEL_GAMES * (MAX_GAME_NAME + 1)).split('\n') : r.duelGames;

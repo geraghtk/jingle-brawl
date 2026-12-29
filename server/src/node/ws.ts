@@ -82,6 +82,10 @@ export function wsServer(rooms: Rooms, { log = silentLogger, metrics = new Metri
         if (who === HOST && room) room.setCriticKey(typeof msg.key === 'string' ? msg.key : null);
         return;
       }
+      if (msg.t === 'voice_key') {
+        if (who === HOST && room) room.setVoiceKey(typeof msg.key === 'string' ? msg.key : null);
+        return;
+      }
       if (msg.t === 'film') {
         // a shared screen: the how-to-play film is running here, or over. The only thing it may say (core/film.ts)
         if (room && conn?.viewer.kind === 'tv' && (msg.what === 'rolling' || msg.what === 'over')) room.film(msg.what);

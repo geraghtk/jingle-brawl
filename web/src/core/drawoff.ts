@@ -1,7 +1,8 @@
 // AI Art Critic, an in-app duel game: the two duelists draw the same prompt on their phones, the
 // room watches on the TV, and the AI Art Critic scores both drawings; the higher score wins the
 // duel. The critic is called by the room server (with the room's own key, never stored); this
-// module is the pure part. If the critic can't decide (no key, an error, a tie), nobody wins by
+// module is the pure part. If the critic fails (a key that stopped working, no answer), the drawings are kept
+// while the host brings it back or gives up on it (`stuck`). With no critic at all, or a tie, nobody wins by
 // default: the duel goes back to the host, who picks the winner (marked as a host decision).
 //
 // When the critic is another company's (OpenAI, Google), each duellist is asked first, on their phone,
@@ -30,6 +31,8 @@ export const RESULTS_MS = 15 * 1000;
 /** With a winner, the critic's review stays up until the host or a duellist presses Continue: it is long, and read
  *  aloud. This is only the longest it waits when nobody does. */
 export const RESULTS_READ_MS = 3 * 60 * 1000;
+/** The critic could not judge: how long the drawings wait for the host to bring it back, before the host picks. */
+export const STUCK_MS = 3 * 60 * 1000;
 export const DRAW_GRACE_MS = 1500;       // a drawing sent at the bell still lands
 
 export const DRAW_OFF_PROMPTS = [
@@ -130,8 +133,10 @@ function consentWords(mg: Pick<DrawOff, 'sentTo' | 'sentToName'>): string {
 export interface DrawOff {
   type: 'draw_off';
   /** consent: the duellists are asked whether their drawing may go to the critic's company (only when it is one), and
-   *  on paper whether they have some. photo: on paper only, pens down and the photographs still to come. */
-  phase: 'consent' | 'prompt_reveal' | 'drawing' | 'photo' | 'judging' | 'results';
+   *  on paper whether they have some. photo: on paper only, pens down and the photographs still to come.
+   *  stuck: the critic could not judge (its key stopped working, its company did not answer): the drawings are kept
+   *  while the host gives it a new key, tries again, or picks the winner. */
+  phase: 'consent' | 'prompt_reveal' | 'drawing' | 'photo' | 'judging' | 'stuck' | 'results';
   /** They draw on paper and photograph it (settings.criticDraw; never with a bot in the duel). */
   paper?: true;
   prompt: string;
@@ -150,6 +155,11 @@ export interface DrawOff {
   rankings?: PlayerId[];
   winners?: PlayerId[];                    // one winner, or none when the critic couldn't decide
   failed?: string | null;                  // why the critic couldn't decide
+  /** Stuck: what went wrong, in the company's own words. For the console only (the projection). */
+  trouble?: string | null;
+  stuckUntil?: number;
+  /** How many times the host has sent the drawings to the critic again. */
+  tries?: number;
   wittyVerdict?: string | null;
   promptRevealEndTime: number;             // (0 while the duellists are still being asked)
   drawingStartTime?: number;
@@ -161,6 +171,8 @@ export interface DrawOff {
   resultsEndTime?: number;
   startedAt: number;
   claims?: Record<string, true>;
+  /** The review, read aloud (core/criticVoice.ts); absent: a player reads it. */
+  voice?: import('./criticVoice').ReviewVoice | null;
   /** With the results in and a winner: what they take (core/stakes.ts, added by the projection). */
   stakes?: import('./stakes').DuelStakes;
 }
@@ -314,11 +326,45 @@ export function drawOffLive(game: Game, pid: PlayerId, dataUrl: string): Plan {
   return new Tx(game).set(`minigame/live/${pid}`, dataUrl).plan();
 }
 
-/** The critic's scores: the higher one wins; a tie or a failure leaves it to the host. */
-export function judged(game: Game, result: { scores: Record<PlayerId, DrawOffScore>; verdict?: string | null } | { failed: string }, now: number): Plan {
+const judgingClaim = (mg: DrawOff) => `minigame/claims/judging${mg.tries || ''}`;
+
+/** The critic could not judge, and might yet (a key out of credit, a service that did not answer): the drawings are
+ *  kept, and the host is asked on the console. */
+export function criticStuck(game: Game, trouble: string, now: number): Plan {
   const mg = drawOffOf(game);
   if (mg?.phase !== 'judging') return refuse('Not judging');
-  const tx = new Tx(game).claim('minigame/claims/judging', true).set('minigame/phase', 'results').set('minigame/resultsEndTime', now + RESULTS_MS);
+  return new Tx(game).claim(judgingClaim(mg), true).set('minigame/phase', 'stuck').set('minigame/trouble', trouble).set('minigame/stuckUntil', now + STUCK_MS)
+    .event(`🤖 The critic couldn't judge (${trouble}). The drawings are kept: the host can bring it back.`, 'duel').plan();
+}
+
+/** The host is typing a key: the drawings wait as long again. */
+export function stuckLonger(game: Game, now: number): Plan {
+  if (drawOffOf(game)?.phase !== 'stuck') return refuse('The critic is not stuck');
+  return new Tx(game).set('minigame/stuckUntil', now + STUCK_MS).plan();
+}
+
+/** The same drawings go to the critic again (the room server calls it). */
+export function judgeAgain(game: Game, now: number): Plan {
+  const mg = drawOffOf(game);
+  if (mg?.phase !== 'stuck') return refuse('The critic is not stuck');
+  const tries = (mg.tries || 0) + 1;
+  return new Tx(game).claim(`minigame/claims/again${tries}`, true).set('minigame/phase', 'judging').set('minigame/tries', tries).set('minigame/judgingStartedAt', now)
+    .set('minigame/trouble', null).set('minigame/stuckUntil', null).event('🤖 The AI Art Critic is back, and judging...', 'duel').plan();
+}
+
+/** The critic is not coming back: the host picks the winner (they pressed it, or nobody did anything in time). */
+export function hostPicksInstead(game: Game): Plan {
+  if (drawOffOf(game)?.phase !== 'stuck') return refuse('The critic is not stuck');
+  return new Tx(game).claim('minigame/claims/results', true).set('minigame', null).set('currentTurn/phase', 'duel')
+    .set('currentTurn/duelGameOutcome', { status: 'no_contest', reason: 'the critic could not judge' })
+    .event('⚖️ The critic could not judge, so the host picks the winner', 'duel').plan();
+}
+
+/** The critic's scores: the higher one wins; a tie or a failure leaves it to the host. */
+export function judged(game: Game, result: { scores: Record<PlayerId, DrawOffScore>; verdict?: string | null; voiced?: boolean } | { failed: string }, now: number): Plan {
+  const mg = drawOffOf(game);
+  if (mg?.phase !== 'judging') return refuse('Not judging');
+  const tx = new Tx(game).claim(judgingClaim(mg), true).set('minigame/phase', 'results').set('minigame/resultsEndTime', now + RESULTS_MS);
   if ('failed' in result) {
     return tx.set('minigame/winners', []).set('minigame/failed', result.failed)
       .event(`🤖 The critic couldn't judge (${result.failed}). The host picks the winner.`, 'duel').plan();
@@ -326,7 +372,7 @@ export function judged(game: Game, result: { scores: Record<PlayerId, DrawOffSco
   const rankings = [...mg.participants].sort((a, b) => (result.scores[b]?.rating || 0) - (result.scores[a]?.rating || 0));
   const [first, second] = rankings.map((p) => result.scores[p]?.rating || 0);
   const winners = first > second ? [rankings[0]] : [];
-  if (winners.length) tx.set('minigame/resultsEndTime', now + RESULTS_READ_MS);
+  if (winners.length) tx.set('minigame/resultsEndTime', now + RESULTS_READ_MS).set('minigame/voice', result.voiced ? { state: 'making' } : null);
   tx.set('minigame/scores', result.scores).set('minigame/rankings', rankings).set('minigame/winners', winners)
     .set('minigame/wittyVerdict', result.verdict ?? null).set('minigame/failed', winners.length ? null : `a tie at ${first}`);
   if (result.verdict && winners.length) tx.event(`🎭 Art Critic: ${result.verdict}`, 'duel');

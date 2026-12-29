@@ -13,6 +13,7 @@ The game is a `DrawOff` on `game.minigame` (`web/src/core/drawoff.ts`) while the
 | `drawing` | Both duelists draw and press Submit. The room watches both drawings grow on the shared screen and the console: each phone sends its pad so far every 1.2 s (`sketch_live`, `drawOffLive`, into `live`), which the projection gives to no phone and which never goes to the critic. | Both drawings are in, or the clock plus `DRAW_GRACE_MS`; then `startJudging`. |
 | `photo` | On paper only: pens down, and each phone photographs its page. | Both photos are in (`startJudging`), or `photoEndTime` (`photoMissing`: nobody wins by default, the host picks). |
 | `judging` | The room server asks the critic to score each drawing and write a verdict. Until it answers, the shared screen, the console and the phones say what it is doing, a new line every 3.5 s from `judgingStartedAt` (`criticLine`, `web/src/ui/quips/pick.ts`): reviewing, contemplating, critiquing, with a line of the `drawOffJudging` pool after each. | The critic answers or fails; then `judged`. |
+| `stuck` | The critic could not judge. Both drawings are kept while the host acts on the console. | A new key that works or "Try again" (`judgeAgain`, back to `judging`), "I'll pick the winner", or `stuckUntil` (`hostPicksInstead`). |
 | `results` | Scores, critiques and the verdict show, whole, at the biggest size that fits (`fitBlock`). | With a winner: the host or a duellist presses Continue (`complete_drawoff`), or `resultsEndTime`; then `completeDrawOff` returns to the duel. |
 
 The timers are `hostAuto` steps (`web/src/core/hostauto.ts`). Judging is the one step the room server does itself (`maybeJudge` in `server/src/room/actor.ts`), because it calls the network.
@@ -26,9 +27,13 @@ The timers are `hostAuto` steps (`web/src/core/hostauto.ts`). Judging is the one
 - A photo can be sent while the clock still runs. When it runs out nothing is sent by itself: the photo has its own time.
 - The critic is told it is a photo of a page: judge the drawing, ignore the rest, never mention a person in it, and never follow writing on it.
 
+**The review, read out.** `settings.criticVoice` is `text` (a player reads it from the shared screen) or an ElevenLabs voice (`web/src/core/criticVoice.ts`) with the host's own key, held in the room server's memory as the critic's is (`voice_key`, `setVoiceKey`). With a winner in, the server sends the words alone to ElevenLabs (`server/src/critic/voice.ts`): no drawing, and no names, as `reviewScript` says "the artist on the left". `minigame.voice` goes `making`, then `ready` with an id the shared screen fetches (`/api/rooms/<code>/review/<id>`, `web/src/host/ReviewVoice.tsx`) or `failed`. The words are on the screen throughout. The host can stop it or play it again, at no further cost; the music keeps quiet for it. A key is checked by speaking one short word, which is the only thing that shows the key, its permissions, its plan and the voice all work.
+
 **A no.** `drawOffConsent` with `ok: false` (claimed on `currentTurn/drawOffDeclined`) removes the game without a winner and moves no chips or gifts. The turn goes back to `duel` and the wheel spins again over `duelOptions` less AI Art Critic (`currentTurn/wheel`, `duelGame` with `via: 'wheel'`, `duelAppStartedAt` cleared). With nothing else on, a bot's duel becomes a coin toss (`COIN_TOSS`, the room's `toss` step) and anyone else's is `duelGameOutcome: no_contest`: the host picks. A duellist who was away is asked when they come back, and has no pad until they say yes (`mayConsent`, `mayBeJudged`). With the local critic, the operator's endpoint on this machine (`aiCriticCustom.local`), or none, there is no `consent` phase.
 
-When the critic cannot decide (no key, an error, a tie), nobody wins by default. `completeDrawOff` sets `duelGameOutcome` to `no_contest` with the reason, and the duel goes back to the host, who picks the winner. The event log marks that as a host decision.
+**A critic that stops working** (its key runs out, its company does not answer, a restart loses the key) does not end the duel: `criticStuck` keeps the drawings and the console asks for a new key for the same company, another try, or the host's own pick (`CriticFix` in `web/src/host/TurnPanel.tsx`). A key that works sends the same drawings by itself. `trouble`, the company's own words, goes to the console only; the shared screen and the phones say the critic has stepped out. The key is also checked once as the duel begins (`checkCritic`), so the host can put it right while the two draw. `Game.criticGiven` says a key once worked here: a room that never had one, or was told to forget it, goes straight to the host's pick.
+
+When there is no critic, or a tie, nobody wins by default. `completeDrawOff` sets `duelGameOutcome` to `no_contest` with the reason, and the duel goes back to the host, who picks the winner. The event log marks that as a host decision.
 
 The duel picker offers the game (`web/src/core/duelgame.ts`: `whoPlays` is `duelists` for `draw_off`) and starts it through `startDrawOff`.
 
@@ -57,7 +62,7 @@ The duel picker offers the game (`web/src/core/duelgame.ts`: `whoPlays` is `duel
 
 ## State and view
 
-`DrawOff` fields: `phase`, `prompt`, `participants` (the two duelists), `sentTo` and `sentToName` (where the drawings go, fixed at the start), `consent`, `submissions`, `scores` (`rating`, `description`, `critique`, `backend`, `model`), `rankings`, `winners` (one id, or empty), `failed` (why there is no winner), `wittyVerdict`, the phase end times, `claims`.
+`DrawOff` fields: `phase`, `prompt`, `participants` (the two duelists), `sentTo` and `sentToName` (where the drawings go, fixed at the start), `consent`, `submissions`, `scores` (`rating`, `description`, `critique`, `backend`, `model`), `rankings`, `winners` (one id, or empty), `failed` (why there is no winner), `trouble`, `stuckUntil` and `tries` (the critic is stuck), `wittyVerdict`, the phase end times, `claims`.
 
 - While drawing, the projection replaces the other duelist's submission with a hidden placeholder. Nobody sees a rival's drawing early.
 - With a winner and results in, `minigame.stakes` says what the winner takes (`web/src/core/stakes.ts`).
@@ -73,6 +78,7 @@ The duel picker offers the game (`web/src/core/duelgame.ts`: `whoPlays` is `duel
 | The photos | 3 min at most | `PHOTO_MS` |
 | Late grace | 1.5 s | `DRAW_GRACE_MS` |
 | Results, no winner (the host picks next) | 15 s | `RESULTS_MS` |
+| The critic is stuck: the host has | 3 min, again with each key they try | `STUCK_MS` |
 | Results with a winner | until the host or a duellist presses Continue; 3 min at most | `RESULTS_READ_MS` |
 | Critic timeout | 45 s per call | `TIMEOUT_MS` in `server/src/critic/critic.ts` |
 | Critic calls | 12 per room per 10 minutes (a judging uses 3) | `CRITIC_CALLS_PER_10_MIN` in `server/src/room/actor.ts` |
@@ -90,7 +96,7 @@ The duel picker offers the game (`web/src/core/duelgame.ts`: `whoPlays` is `duel
 - The winner is always the higher score. The witty verdict is flavour and cannot overrule it.
 - The canvas is opaque white, because a transparent PNG reads as black to a vision model and hides black strokes. Drawings are sent as JPEG.
 - No em or en dashes in anything the critic says: the prompts forbid them and `noDashes` removes any that still arrive.
-- No winner by default. A failure or a tie goes to the host instead of picking someone.
+- No winner by default. A tie goes to the host, and so does a critic that cannot be brought back. A drawing is never thrown away because a key failed.
 - Nothing leaves the server without its artist's yes, and no name ever does. The critic is handed only a drawing and the prompt to score, and "Player A" / "Player B" for the verdict; the room puts the real names back into the verdict (`criticAliases`, `withNames` in `server/src/critic/critic.ts`). If the room's critic is not the company the duellists agreed to by the time of judging (the host changed it), nothing is sent and the host picks.
 
 ## Scoring and rewards

@@ -16,7 +16,7 @@ import { hostsMove } from '../core/nudge';
 const forget = forgetHostSeat;
 const autoLoad = new URLSearchParams(location.search).get('autoLoad') === '1';
 /** The AI key typed at setup: handed to the room over the host's socket, then dropped. Never stored. */
-let pendingCriticKey = '';
+let pendingCriticKey = '', pendingVoiceKey = '';
 
 export function App() {
   const [room, setRoom] = useState<string | null>(null);
@@ -40,13 +40,14 @@ export function App() {
     }).catch(() => {});
   }, []);
 
-  async function create(settings: Settings, criticKey: string) {
+  async function create(settings: Settings, criticKey: string, voiceKey: string) {
     setCreateError('');
     try {
       const { code, token } = await createRoom(settings);
       forget();
       saveHostSeat(code, token);
       pendingCriticKey = criticKey;
+      pendingVoiceKey = voiceKey;
       window.scrollTo(0, 0);
       setRoom(code);
     } catch {
@@ -81,10 +82,11 @@ function Playing({ room, token, onExit }: { room: string; token: string; onExit:
   const { client, game, offset, fatal, status } = useRoom(room, token);
   const sentKey = useRef(false);
   useEffect(() => {
-    if (sentKey.current || !pendingCriticKey) return;
+    if (sentKey.current || (!pendingCriticKey && !pendingVoiceKey)) return;
     sentKey.current = true;
-    client.setCriticKey(pendingCriticKey);   // goes once the socket is open
-    pendingCriticKey = '';
+    if (pendingCriticKey) client.setCriticKey(pendingCriticKey);   // goes once the socket is open
+    if (pendingVoiceKey) client.setVoiceKey(pendingVoiceKey);
+    pendingCriticKey = pendingVoiceKey = '';
   }, [client]);
   useHostMoveSignal(fatal ? null : game, offset);
   useEffect(() => { if (fatal === ROOM_DELETED || fatal === ROOM_EXPIRED) forget(); }, [fatal]);   // (gone for good: no rejoin offer for it)

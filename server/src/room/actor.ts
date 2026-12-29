@@ -5,14 +5,14 @@
 //   save the state and the event → re-arm the timer → send every screen its own view.
 // The actor knows nothing about sockets or files: it is handed a Clock, a Store and connections,
 // so the same room runs in the Node server, in tests on a fake clock, or behind another runtime.
-import { randomInt } from 'node:crypto';
+import { randomBytes, randomInt } from 'node:crypto';
 import * as A from '../../../web/src/core/actions';
 import { BOT_TICK_MS, botMove, botsBusy, roomPlayed } from '../../../web/src/core/bots';
 import type { BotMind } from '../../../web/src/core/bots';
 import { commitPlan } from '../../../web/src/core/commit';
 import { diff } from '../../../web/src/core/diff';
 import { doorShut, knock, seatNamed } from '../../../web/src/core/door';
-import { criticCompany, isDrawOff, judged, mayBeJudged } from '../../../web/src/core/drawoff';
+import { criticCompany, criticStuck, isDrawOff, judgeAgain, judged, mayBeJudged, stuckLonger } from '../../../web/src/core/drawoff';
 import { criticIdOf, criticInfo } from '../../../web/src/core/critics';
 import type { CustomCritic } from '../../../web/src/core/critics';
 import { criticAliases, scrub, withNames } from '../critic/critic';
@@ -34,6 +34,9 @@ import type { Game, GameEvent, Plan, Settings } from '../../../web/src/core/type
 import type { JoinReq, ServerMsg } from '../../../web/src/net/protocol';
 import type { EventRow, Store } from '../store/store';
 import type { Critic, Provider } from '../critic/critic';
+import type { Sound, Speaker } from '../critic/voice';
+import { criticVoice, reviewScript, SIDES, voiceMade } from '../../../web/src/core/criticVoice';
+import type { CriticVoice } from '../../../web/src/core/criticVoice';
 
 export interface Clock {
   now(): number;
@@ -51,6 +54,8 @@ export interface CriticSource {
   fallback(provider: Provider): Critic | null;
   /** What this server offers beyond the fixed list: the operator's own endpoint, if it is set up. */
   offer?(): { custom?: CustomCritic };
+  /** The voice that reads the review out, with the host's key. */
+  speaker?(voice: CriticVoice, key: string): Speaker;
 }
 
 export interface Deps { store: Store; clock: Clock; seed?: () => number; critics?: CriticSource }
@@ -75,7 +80,11 @@ export class RoomActor {
   private sent = new WeakMap<Conn, { view: Game; version: number }>();
   /** AI Art Critic's judge. Only in memory: never saved, logged, or put in any view. */
   private critic: { c: Critic; ready: boolean; error?: string; own: boolean } | null = null;
-  private judgingFor: number | null = null;
+  /** The voice that reads its review out: only in memory too, with the last reading made. */
+  private voice: { s: Speaker; ready: boolean; error?: string } | null = null;
+  private sound: (Sound & { id: string }) | null = null;
+  private judgingFor: string | null = null;
+  private checkedFor: number | null = null;
   private criticCalls: number[] = [];
   /** When anyone last did anything here (an idle room is put away, forgetting its key). */
   lastActivity = 0;
@@ -133,6 +142,7 @@ export class RoomActor {
     this.sendState(conn);
     if (conn.viewer.kind === 'host') {
       if (this.provider()) conn.send(this.criticStatus());
+      if (criticVoice(this.game.settings)) conn.send(this.voiceStatus());
       const log = this.deps.store.events(this.code, 0, 100000).flatMap(logLines).slice(-300);
       if (log.length) conn.send({ t: 'log', events: log });
     }
@@ -350,6 +360,9 @@ export class RoomActor {
   private afterChange(): void {
     this.schedule();
     if (this.game.phase === 'ended' && this.critic?.own) this.forgetKey(); // the game is over: forget the host's key
+    if (this.game.phase === 'ended' && this.voice) { this.voice = null; this.tellVoice(); }
+    if (this.sound && !isDrawOff(this.game.minigame)) this.sound = null;
+    this.checkCritic();
     this.maybeJudge();
     const views = new Map<string, Game>();                // each distinct view is worked out once
     for (const c of this.conns) {
@@ -417,14 +430,24 @@ export class RoomActor {
   setCriticKey(key: string | null): void {
     this.lastActivity = this.now();
     const provider = this.provider();
-    if (!key || !provider || !criticInfo(provider).takesKey || !this.deps.critics) { this.forgetKey(); return; }
+    if (!key || !provider || !criticInfo(provider).takesKey || !this.deps.critics) {
+      if (this.game.criticGiven) { this.commit(new Tx(this.game).set('criticGiven', null).plan(), HOST, 'system', { critic: 'forgotten' }); this.afterChange(); }   // (the host's own choice)
+      this.forgetKey();
+      return;
+    }
     const c = this.deps.critics.make(provider, key.slice(0, 300));
     this.critic = { c, ready: false, own: true };
     this.tellHost();
+    if (this.commit(stuckLonger(this.game, this.now()), HOST, 'system', { critic: 'a new key' })) this.afterChange();
     c.check().then(() => {
       if (this.critic?.c !== c) return;
       this.critic = { c, ready: true, own: true };
       this.tellHost();
+      if (this.game.phase === 'ended') return;
+      // it has had a key that works (so one missing later was lost); drawings waiting for it are judged now
+      const given = !this.game.criticGiven && this.commit(new Tx(this.game).set('criticGiven', true).plan(), HOST, 'system', { critic: 'ready' });
+      const again = this.commit(judgeAgain(this.game, this.now()), HOST, 'auto', { critic: 'judging again' });
+      if (given || again) this.afterChange();
     }).catch((e) => {
       if (this.critic?.c !== c) return;
       this.critic = { c, ready: false, own: true, error: scrub((e as Error).message, key) };
@@ -446,31 +469,105 @@ export class RoomActor {
     return !!was && !!now && was.name === now.name && was.local === now.local;
   }
 
-  /** A Draw Off is waiting for its judge: ask the critic (once), then commit the scores or why it couldn't. */
+  // --- the voice that reads the review out ----------------------------------------------------------
+
+  private voiceStatus(): ServerMsg {
+    return { t: 'voice', ready: !!this.voice?.ready, given: !!this.voice, ...(this.voice?.error ? { error: this.voice.error } : {}) };
+  }
+
+  private tellVoice(): void {
+    const msg = this.voiceStatus();
+    for (const c of this.conns) if (c.viewer.kind === 'host') c.send(msg);
+  }
+
+  /** The host gives (or forgets) its ElevenLabs key. Checked once; kept in memory only. */
+  setVoiceKey(key: string | null): void {
+    this.lastActivity = this.now();
+    const voice = criticVoice(this.game.settings);
+    if (!key || !voice || !this.deps.critics?.speaker || this.game.phase === 'ended') { this.voice = null; this.tellVoice(); return; }
+    const k = key.slice(0, 300), s = this.deps.critics.speaker(voice, k);
+    const now = (ready: boolean, error?: string) => {
+      if (ready || error ? this.voice?.s !== s : false) return;            // (another key has been given since)
+      this.voice = { s, ready, ...(error ? { error } : {}) };
+      this.tellVoice();
+    };
+    now(false);
+    s.check().then(() => now(true)).catch((e) => now(false, scrub((e as Error).message, k)));
+  }
+
+  /** The reading the shared screen asks for by its id. */
+  reviewSound(id: string): Sound | null {
+    return this.sound && id && this.sound.id === id ? this.sound : null;
+  }
+
+  /** The review is up: have it read. It is on the screen meanwhile, and stays there if this fails. */
+  private readOut(startedAt: number, script: string): void {
+    const v = this.voice;
+    if (!v) return;
+    const made = (id: string | null) => { if (!this.closed && this.commit(voiceMade(this.game, startedAt, id, this.now()), HOST, 'auto', { voice: id ? 'ready' : 'failed' })) this.afterChange(); };
+    v.s.say(script).then((sound) => {
+      const id = randomBytes(12).toString('hex');
+      this.sound = { ...sound, id };
+      made(id);
+    }).catch((e) => {
+      if (this.voice?.s === v.s) { this.voice = { ...v, error: scrub((e as Error).message, '') }; this.tellVoice(); }   // (tried again next time)
+      made(null);
+    });
+  }
+
+  /** The critic turned out not to work: the host is told why. */
+  private criticDown(c: Critic, e: unknown): string {
+    const error = scrub((e as Error).message, '');
+    if (this.critic?.c === c) { this.critic = { ...this.critic, ready: false, error }; this.tellHost(); }
+    return error;
+  }
+
+  /** An AI Art Critic duel has begun: is its critic still working? (A key can run out during a night.) Asked once, so
+   *  the host hears of it while the two are drawing. One already known not to work has been told. */
+  private checkCritic(): void {
+    const mg = this.game.minigame;
+    if (!isDrawOff(mg) || this.checkedFor === mg.startedAt) return;
+    this.checkedFor = mg.startedAt;
+    const critic = this.critic;
+    if (critic?.ready) critic.c.check().catch((e) => { if (!this.closed) this.criticDown(critic.c, e); });
+  }
+
+  /** A Draw Off is waiting for its judge: ask the critic (once a try), then commit the scores or why it couldn't. */
   private maybeJudge(): void {
     const mg = this.game.minigame;
-    if (!isDrawOff(mg) || mg.phase !== 'judging' || this.judgingFor === mg.startedAt) return;
-    const startedAt = mg.startedAt;
-    this.judgingFor = startedAt;
-    const finish = (result: Parameters<typeof judged>[1]) => {
+    if (!isDrawOff(mg) || mg.phase !== 'judging') return;
+    const { startedAt, tries } = mg;
+    const attempt = `${startedAt}|${tries || 0}`;
+    if (this.judgingFor === attempt) return;
+    this.judgingFor = attempt;
+    const waiting = () => {
       const now = this.game.minigame;
-      if (this.closed || !isDrawOff(now) || now.startedAt !== startedAt || now.phase !== 'judging') return;
+      return !this.closed && isDrawOff(now) && now.startedAt === startedAt && now.tries === tries && now.phase === 'judging';
+    };
+    const finish = (result: Parameters<typeof judged>[1]) => {
+      if (!waiting()) return;
       if (this.commit(judged(this.game, result, this.now()), HOST, 'auto', { judged: 'failed' in result ? 'failed' : 'scored' })) this.afterChange();
     };
+    // it might still judge (a new key, another try): the drawings are kept and the host is asked
+    const stuck = (trouble: string) => {
+      if (waiting() && this.commit(criticStuck(this.game, trouble, this.now()), HOST, 'auto', { judged: 'stuck' })) this.afterChange();
+    };
     const critic = this.critic;
-    if (!critic?.ready) return finish({ failed: critic?.error ? `the AI critic failed: ${critic.error}` : 'no AI critic key' });
+    // no key was ever given: the host meant to pick the winner. One that worked and is gone was lost
+    if (!critic) return this.game.criticGiven ? stuck('the room no longer has its key') : finish({ failed: 'no AI critic key' });
     // the duellists agreed to one company (or to nothing leaving the server): if the room's critic is another now, send nothing
     const company = criticCompany(this.game.settings);
     if ((mg.sentTo ?? null) !== company || !this.sameOperatorCritic()) return finish({ failed: 'the AI critic changed after the duellists were asked' });
     const now = this.now();
     this.criticCalls = this.criticCalls.filter((t) => t > now - 10 * 60_000);
-    if (this.criticCalls.length >= CRITIC_CALLS_PER_10_MIN) return finish({ failed: 'too many critic calls, try again in a few minutes' });
+    if (this.criticCalls.length >= CRITIC_CALLS_PER_10_MIN) return stuck('too many critic calls, try again in a few minutes');
     this.criticCalls.push(now, now, now);
     // the critic never learns who drew what: it is told "Player A" and "Player B", and the real names go back into
     // its verdict here (server/src/room/critic-room.test.ts checks nothing it is handed carries a name)
     const aliases = criticAliases(mg.participants);
     const names = Object.fromEntries(mg.participants.map((p) => [p, this.game.players?.[p]?.name || 'Someone']));
     (async () => {
+      if (!critic.ready) await critic.c.check();                              // (it was not working: is it now?)
       const scores: Record<string, DrawOffScore> = {};
       await Promise.all(mg.participants.map(async (p) => {
         const img = mayBeJudged(mg, p) ? mg.submissions?.[p] : undefined;   // (only a drawing whose artist said yes)
@@ -481,8 +578,16 @@ export class RoomActor {
       const said = top ? await critic.c.verdict(mg.prompt, aliases[top], mg.participants.map((p) => ({ name: aliases[p], rating: scores[p].rating, description: scores[p].description || '' })))
         .catch(() => null) : null;
       const verdict = said ? withNames(said, mg.participants.map((p) => [aliases[p], names[p]] as [string, string])) : said;
-      finish({ scores, verdict });
-    })().catch((e) => finish({ failed: `the AI critic failed: ${scrub((e as Error).message, '')}` }));
+      if (this.critic?.c === critic.c && !this.critic.ready) { this.critic = { c: critic.c, own: critic.own, ready: true }; this.tellHost(); }
+      const voiced = !!top && !!this.voice?.ready;
+      const up = waiting();
+      finish({ scores, verdict, voiced });
+      if (up && voiced) {
+        // the reading names nobody: it says where on the shared screen each drawing is (the winner's is on the left)
+        const other = top === a ? b : a;
+        this.readOut(startedAt, reviewScript(scores[top], scores[other], said ? withNames(said, [[aliases[top], SIDES[0]], [aliases[other], SIDES[1]]]) : null));
+      }
+    })().catch((e) => stuck(waiting() ? this.criticDown(critic.c, e) : ''));
   }
 
   /** The room is gone for good (the host deleted it): every screen is told, with an error that stops it reconnecting. */

@@ -6,13 +6,14 @@
 import type { CustomCritic } from '../../../web/src/core/critics';
 import type { CriticSource } from '../room/actor';
 import { compatCritic, fakeCritic, localCritic, makeCritic } from './critic';
+import { elevenSpeaker, fakeSpeaker } from './voice';
 import { isFixedProvider, operatorCritic, PROVIDERS } from './providers';
 
 /** Throws (with what to fix) when the operator's endpoint is set up wrongly: called once at startup. */
 export function criticSource(env: NodeJS.ProcessEnv = process.env): CriticSource {
   const own = operatorCritic(env);
   const offer = (): { custom?: CustomCritic } => (own ? { custom: { name: own.name, local: own.local } } : {});
-  if (env.JB_FAKE_CRITIC === '1') return { make: (_provider, key) => fakeCritic(key), fallback: () => fakeCritic(), offer };
+  if (env.JB_FAKE_CRITIC === '1') return { make: (_provider, key) => fakeCritic(key), fallback: () => fakeCritic(), offer, speaker: (_voice, key) => fakeSpeaker(key) };
   return {
     make: (provider, key) => makeCritic(provider, key, env),
     fallback(provider) {
@@ -23,5 +24,6 @@ export function criticSource(env: NodeJS.ProcessEnv = process.env): CriticSource
       return key ? makeCritic(provider, key, env) : null;
     },
     offer,
+    speaker: elevenSpeaker,
   };
 }
