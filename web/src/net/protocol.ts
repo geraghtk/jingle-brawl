@@ -31,7 +31,7 @@ export type ServerMsg =
   | { t: 'log'; events: (GameEvent & { at: number })[] }             // the host console's event log
   | { t: 'pong'; c: number; s: number }                              // s: the server's clock
   | { t: 'error'; error: string; fatal?: boolean }
-  | { t: 'critic'; ready: boolean; backend?: string; error?: string } // host only: can AI Art Critic be judged?
+  | { t: 'critic'; ready: boolean; backend?: string; server?: true; error?: string } // host only: can AI Art Critic be judged? (server: with this server's own key, not the host's)
   | { t: 'voice'; ready: boolean; given: boolean; error?: string }    // host only: can the review be read out? (given: the room holds a key)
   | { t: 'seat'; pid: PlayerId; token: string };                     // host only: that player's token, for a new phone
 

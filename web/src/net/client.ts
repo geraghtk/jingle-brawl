@@ -32,7 +32,7 @@ export class RoomClient {
   /** A reason the room won't have this screen (no such room, not your token): stop trying. */
   fatal: string | null = null;
   /** The host's view of AI Art Critic's judge (null: the game has none). */
-  critic: { ready: boolean; backend?: string; error?: string } | null = null;
+  critic: { ready: boolean; backend?: string; server?: boolean; error?: string } | null = null;
   /** The host's view of the voice that reads the review out (null: the game has none). */
   voice: { ready: boolean; given: boolean; error?: string } | null = null;
   private voiceKey: string | null | undefined = undefined;    // as the critic's: waiting to be sent, and held
@@ -248,7 +248,7 @@ export class RoomClient {
         return done?.(m.token);
       }
       case 'critic':
-        this.critic = { ready: m.ready, ...(m.backend ? { backend: m.backend } : {}), ...(m.error ? { error: m.error } : {}) };
+        this.critic = { ready: m.ready, ...(m.backend ? { backend: m.backend } : {}), ...(m.server ? { server: true } : {}), ...(m.error ? { error: m.error } : {}) };
         if (m.backend && this.heldKey) this.heldFor ??= this.game?.settings?.aiCriticBackend;
         // the room has no critic at all, and this console was given a key: the room forgot it, so it is given again
         // (never to another company: the host may have picked a different critic since)

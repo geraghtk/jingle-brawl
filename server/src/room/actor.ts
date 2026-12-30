@@ -431,7 +431,7 @@ export class RoomActor {
   }
 
   private criticStatus(): ServerMsg {
-    return { t: 'critic', ready: !!this.critic?.ready, ...(this.critic ? { backend: this.critic.c.backend } : {}), ...(this.critic?.error ? { error: this.critic.error } : {}) };
+    return { t: 'critic', ready: !!this.critic?.ready, ...(this.critic ? { backend: this.critic.c.backend, ...(this.critic.own ? {} : { server: true as const }) } : {}), ...(this.critic?.error ? { error: this.critic.error } : {}) };
   }
 
   private tellHost(): void {

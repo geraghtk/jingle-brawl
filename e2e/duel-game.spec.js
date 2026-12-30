@@ -284,10 +284,13 @@ test('the Game Lab tests the AI critic: a judge, a key and a voice given there, 
     await host.getByTestId('lab-draw').selectOption('paper');
     const modal = host.getByTestId('lab-modal');
     await modal.getByTestId('critic-judge').selectOption('openai');
+    // (the test server has a critic of its own: nothing need be entered, and a host may still use theirs)
+    await expect(modal.getByTestId('critic-key-held')).toContainText('This server has its own');
+    await modal.getByTestId('critic-key-change').click();
     await modal.getByTestId('critic-key').fill('sk-lab-secret');
     await modal.getByTestId('critic-key-use').click();
     await expect(modal.getByTestId('critic-status')).toContainText('Ready');
-    await expect(modal.getByTestId('critic-key-held')).toContainText('already in');
+    await expect(modal.getByTestId('critic-key-held')).toContainText('Your OpenAI key is already in');
     await expect(modal.getByTestId('critic-key')).toHaveCount(0);
     await modal.getByTestId('voice-on').check();
     await modal.getByTestId('voice-key').fill('xi-lab-secret');

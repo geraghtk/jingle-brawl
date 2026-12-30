@@ -12,16 +12,16 @@ import { Icon } from '../ui/icons';
 
 /** One key: asked for when the room holds none that works. When it does, the box is away and this says there is nothing to
  *  enter (the key was given in Setup, or here), with a way to change it. */
-function KeyRow({ id, company, held, ready, onUse, onForget }: { id: string; company: string; held: boolean; ready: boolean; onUse(key: string): void; onForget(): void }) {
+function KeyRow({ id, company, held, ready, server, onUse, onForget }: { server?: boolean; id: string; company: string; held: boolean; ready: boolean; onUse(key: string): void; onForget(): void }) {
   const [key, setKey] = useState('');
   const [changing, setChanging] = useState(false);
   const use = () => { if (!key.trim()) return; onUse(key.trim()); setKey(''); setChanging(false); };
   if (held && !changing) {
     return (
       <div className="critic-controls-held" data-testid={`${id}-held`}>
-        <span><Icon name="check" /> {ready ? <><b>Your {company} key is already in.</b> Nothing to enter.</> : <b>Checking your {company} key…</b>}</span>
-        <button type="button" className="btn btn-secondary" data-testid={`${id}-change`} onClick={() => setChanging(true)}>Change</button>
-        <button type="button" className="btn btn-secondary" data-testid={`${id}-forget`} onClick={onForget}>Forget</button>
+        <span><Icon name="check" /> {ready && server ? <><b>This server has its own {company} key.</b> Nothing to enter.</> : ready ? <><b>Your {company} key is already in.</b> Nothing to enter.</> : <b>Checking your {company} key…</b>}</span>
+        <button type="button" className="btn btn-secondary" data-testid={`${id}-change`} onClick={() => setChanging(true)}>{server ? 'Use mine' : 'Change'}</button>
+        {!server && <button type="button" className="btn btn-secondary" data-testid={`${id}-forget`} onClick={onForget}>Forget</button>}
       </div>
     );
   }
@@ -64,7 +64,7 @@ export function CriticControls({ pickJudge = false }: { pickJudge?: boolean }) {
         {c?.ready ? <>Ready ({readyName(c.backend)})</> : c?.error ? <>Not working: {c.error}</> : c?.backend ? 'Checking the key…' : 'No key: AI Art Critic falls back to you picking the winner'}
       </div>}
       {backend && criticInfo(backend).takesKey && (
-        <KeyRow key={backend} id="critic-key" company={criticCompanyName(backend)} held={!!c && !c.error && (c.ready || !!c.backend)} ready={!!c?.ready}
+        <KeyRow key={backend} id="critic-key" company={criticCompanyName(backend)} held={!!c && !c.error && (c.ready || !!c.backend)} ready={!!c?.ready} server={c?.server}
           onUse={(k) => client.setCriticKey(k)} onForget={() => client.setCriticKey(null)} />
       )}
       <div data-testid="voice-status" className="critic-controls-status">
