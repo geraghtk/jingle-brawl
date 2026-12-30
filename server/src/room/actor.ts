@@ -35,7 +35,7 @@ import type { JoinReq, ServerMsg } from '../../../web/src/net/protocol';
 import type { EventRow, Store } from '../store/store';
 import type { Critic, Provider } from '../critic/critic';
 import type { Sound, Speaker } from '../critic/voice';
-import { criticVoice, reviewScript, SIDES, voiceMade } from '../../../web/src/core/criticVoice';
+import { criticVoice, reviewScript, SIDES, VOICE_WAIT_MS, voiceMade } from '../../../web/src/core/criticVoice';
 import type { CriticVoice } from '../../../web/src/core/criticVoice';
 
 export interface Clock {
@@ -514,19 +514,20 @@ export class RoomActor {
     return this.sound && id && this.sound.id === id ? this.sound : null;
   }
 
-  /** The review is up: have it read. It is on the screen meanwhile, and stays there if this fails. */
-  private readOut(startedAt: number, script: string): void {
-    const v = this.voice;
-    if (!v) return;
-    const made = (id: string | null) => { if (!this.closed && this.commit(voiceMade(this.game, startedAt, id, this.now()), HOST, 'auto', { voice: id ? 'ready' : 'failed' })) this.afterChange(); };
-    v.s.say(script).then((sound) => {
-      const id = randomBytes(12).toString('hex');
-      this.sound = { ...sound, id };
-      made(id);
-    }).catch((e) => {
-      if (this.voice?.s === v.s) { this.voice = { ...v, error: scrub((e as Error).message, '') }; this.tellVoice(); }   // (tried again next time)
-      made(null);
-    });
+  /** Have the review read, before it goes up. Null when the voice fails: a player reads it, and the host is told why. */
+  private async makeReading(v: { s: Speaker; ready: boolean }, script: string): Promise<(Sound & { id: string }) | null> {
+    try { return { ...await v.s.say(script), id: randomBytes(12).toString('hex') }; } catch (e) {
+      if (this.voice?.s === v.s) { this.voice = { ...this.voice, error: scrub((e as Error).message, '') }; this.tellVoice(); }   // (tried again next time)
+      return null;
+    }
+  }
+
+  /** The reading came after the review went up without it. */
+  private lateReading(startedAt: number, sound: (Sound & { id: string }) | null): void {
+    const plan = voiceMade(this.game, startedAt, sound?.id ?? null, this.now());
+    if (this.closed || 'error' in plan) return;                            // (that review is gone: nor may it replace a newer one's sound)
+    if (sound) this.sound = sound;
+    if (this.commit(plan, HOST, 'auto', { voice: sound ? 'ready' : 'failed' })) this.afterChange();
   }
 
   /** The critic turned out not to work: the host is told why. */
@@ -593,14 +594,24 @@ export class RoomActor {
         .catch(() => null) : null;
       const verdict = said ? withNames(said, mg.participants.map((p) => [aliases[p], names[p]] as [string, string])) : said;
       if (this.critic?.c === critic.c && !this.critic.ready) { this.critic = { c: critic.c, own: critic.own, ready: true }; this.tellHost(); }
-      const voiced = !!top && !!this.voice?.ready;
-      const up = waiting();
-      finish({ scores, verdict, voiced });
-      if (up && voiced) {
-        // the reading names nobody: it says where on the shared screen each drawing is (the winner's is on the left)
-        const other = top === a ? b : a;
-        this.readOut(startedAt, reviewScript(scores[top], scores[other], said ? withNames(said, [[aliases[top], SIDES[0]], [aliases[other], SIDES[1]]]) : null));
+      const v = this.voice;
+      if (!top || !v?.ready || !waiting()) return finish({ scores, verdict });
+      // the reading names nobody: it says where on the shared screen each drawing is (the winner's is on the left).
+      // The critic goes on deliberating until it is made, so nobody has read the verdict before the voice says it
+      const other = top === a ? b : a;
+      const making = this.makeReading(v, reviewScript(scores[top], scores[other], said ? withNames(said, [[aliases[top], SIDES[0]], [aliases[other], SIDES[1]]]) : null));
+      let stopWaiting = () => {};
+      const late = new Promise<'late'>((r) => { stopWaiting = this.deps.clock.at(this.now() + VOICE_WAIT_MS, () => r('late')); });
+      const sound = await Promise.race([making, late]);
+      stopWaiting();
+      if (!waiting()) return;
+      if (sound === 'late') {
+        finish({ scores, verdict, voice: { state: 'making' } });
+        this.lateReading(startedAt, await making);
+        return;
       }
+      if (sound) this.sound = sound;
+      finish({ scores, verdict, voice: sound ? { state: 'ready', id: sound.id, at: this.now() } : { state: 'failed' } });
     })().catch((e) => stuck(waiting() ? this.criticDown(critic.c, e) : ''));
   }
 

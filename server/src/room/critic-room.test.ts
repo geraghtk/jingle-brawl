@@ -1,5 +1,6 @@
 // AI Art Critic in a room: the host's own key goes to the room's memory only, judges the duel, and
 // is forgotten when the game ends. It never reaches the log, the store, or any screen.
+import { VOICE_WAIT_MS } from '../../../web/src/core/criticVoice';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { DrawOff } from '../../../web/src/core/drawoff';
 import { HOST } from '../../../web/src/core/table';
@@ -204,6 +205,67 @@ describe('AI Art Critic in a room', () => {
       expect(JSON.stringify([t.sent, t.store.events('DRAW', 0, 1e9), t.store.load('DRAW')])).not.toContain(VOICE_KEY);
       t.press(HOST, { type: 'admin_end_game' });
       expect(lastVoice(t)).toMatchObject({ given: false });
+    });
+
+    /** A voice that answers when the test says so. */
+    function slow() {
+      const x = voiced();
+      const answer: (() => void)[] = [];
+      x.source.speaker = () => ({ check: async () => {}, say: () => new Promise((r) => { answer.push(() => r({ audio: Buffer.from(`snd${answer.length}`), type: 'audio/mpeg' })); }) });
+      return { t: x.t, answer };
+    }
+
+    it('nothing of the verdict is on any screen until the voice is ready to say it', async () => {
+      const { t, answer } = slow();
+      t.room.setCriticKey(KEY); t.room.setVoiceKey(VOICE_KEY);
+      await flush();
+      const mg = intoDrawOff(t);
+      await flush();
+      expect(answer).toHaveLength(1);                               // (judged, and being spoken)
+      t.clock.advance(20_000);
+      await flush();
+      expect(mg().phase).toBe('judging');
+      expect(mg().scores ?? mg().winners ?? mg().wittyVerdict ?? null).toBeNull();
+      expect(JSON.stringify(t.sent)).not.toContain('edges it');
+      answer[0]();
+      await flush();
+      expect(mg()).toMatchObject({ phase: 'results', winners: [t.pids[0]], voice: { state: 'ready', at: t.clock.now() } });
+      expect(t.room.reviewSound(mg().voice!.id!)).not.toBeNull();
+      t.clock.advance(60_000);                                      // (the wait it did not need changes nothing)
+      await flush();
+      expect(mg().voice?.state).toBe('ready');
+    });
+
+    it('a voice that takes too long does not hold up the party: the review goes up, and the voice starts when it comes', async () => {
+      const { t, answer } = slow();
+      t.room.setCriticKey(KEY); t.room.setVoiceKey(VOICE_KEY);
+      await flush();
+      const mg = intoDrawOff(t);
+      await flush();
+      t.clock.advance(VOICE_WAIT_MS);
+      await flush();
+      expect(mg()).toMatchObject({ phase: 'results', winners: [t.pids[0]], voice: { state: 'making' } });
+      answer[0]();
+      await flush();
+      expect(mg().voice).toMatchObject({ state: 'ready' });
+      expect(t.room.reviewSound(mg().voice!.id!)).not.toBeNull();
+    });
+
+    it('a reading that comes when its review is gone is dropped', async () => {
+      const { t, answer } = slow();
+      t.room.setCriticKey(KEY); t.room.setVoiceKey(VOICE_KEY);
+      await flush();
+      const mg = intoDrawOff(t);
+      await flush();
+      t.clock.advance(VOICE_WAIT_MS);
+      await flush();
+      expect(mg().phase).toBe('results');
+      expect(t.press(HOST, { type: 'complete_drawoff' })).toEqual({ ok: true });
+      const seq = t.sent.length;
+      answer[0]();
+      await flush();
+      expect(t.game().minigame ?? null).toBeNull();
+      expect(t.sent).toHaveLength(seq);
     });
 
     it('a voice that fails leaves the words on the screen, and the host is told why', async () => {

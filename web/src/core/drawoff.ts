@@ -374,7 +374,7 @@ export function hostPicksInstead(game: Game): Plan {
 }
 
 /** The critic's scores: the higher one wins; a tie or a failure leaves it to the host. */
-export function judged(game: Game, result: { scores: Record<PlayerId, DrawOffScore>; verdict?: string | null; voiced?: boolean } | { failed: string }, now: number): Plan {
+export function judged(game: Game, result: { scores: Record<PlayerId, DrawOffScore>; verdict?: string | null; voice?: import('./criticVoice').ReviewVoice } | { failed: string }, now: number): Plan {
   const mg = drawOffOf(game);
   if (mg?.phase !== 'judging') return refuse('Not judging');
   const tx = new Tx(game).claim(judgingClaim(mg), true).set('minigame/phase', 'results').set('minigame/resultsEndTime', now + RESULTS_MS);
@@ -385,7 +385,7 @@ export function judged(game: Game, result: { scores: Record<PlayerId, DrawOffSco
   const rankings = [...mg.participants].sort((a, b) => (result.scores[b]?.rating || 0) - (result.scores[a]?.rating || 0));
   const [first, second] = rankings.map((p) => result.scores[p]?.rating || 0);
   const winners = first > second ? [rankings[0]] : [];
-  if (winners.length) tx.set('minigame/resultsEndTime', now + RESULTS_READ_MS).set('minigame/voice', result.voiced ? { state: 'making' } : null);
+  if (winners.length) tx.set('minigame/resultsEndTime', now + RESULTS_READ_MS).set('minigame/voice', result.voice ?? null);
   tx.set('minigame/scores', result.scores).set('minigame/rankings', rankings).set('minigame/winners', winners)
     .set('minigame/wittyVerdict', result.verdict ?? null).set('minigame/failed', winners.length ? null : `a tie at ${first}`);
   if (result.verdict && winners.length) tx.event(`🎭 Art Critic: ${result.verdict}`, 'duel');

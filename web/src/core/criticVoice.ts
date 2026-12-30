@@ -17,9 +17,13 @@ export const FIRST_VOICE: CriticVoice = 'zara';
 export const isCriticVoice = (v: unknown): v is CriticVoice => typeof v === 'string' && Object.hasOwn(CRITIC_VOICES, v);
 export const criticVoice = (settings: Settings | undefined): CriticVoice | null => (isCriticVoice(settings?.criticVoice) ? settings.criticVoice : null);
 
-/** The reading of this duel's review. making: the voice is being made. ready: the shared screen plays `id` from `at`
+/** The reading of this duel's review. making: the review is up and the voice is late (VOICE_WAIT_MS). ready: the shared screen plays `id` from `at`
  *  (a replay is a new `at`). failed: somebody reads it out. */
 export interface ReviewVoice { state: 'making' | 'ready' | 'failed'; id?: string; at?: number; stopped?: true | null }
+
+/** The verdict waits for its reading, so the words and the voice arrive together; but no longer than this. Past it the
+ *  review goes up as it is, and the voice starts whenever it comes. */
+export const VOICE_WAIT_MS = 30_000;
 
 /** Longest text sent to the voice (the review's own limits come to less). */
 export const MAX_SPOKEN = 2000;
@@ -38,7 +42,7 @@ const reviewUp = (game: Game, startedAt?: number): DrawOff | null => {
   return mg?.type === 'draw_off' && mg.phase === 'results' && (startedAt == null || mg.startedAt === startedAt) ? mg : null;
 };
 
-/** The voice is made (`id`: what the shared screen asks the room server for), or could not be. */
+/** A late voice is made (`id`: what the shared screen asks the room server for), or could not be. */
 export function voiceMade(game: Game, startedAt: number, id: string | null, now: number): Plan {
   if (reviewUp(game, startedAt)?.voice?.state !== 'making') return refuse('No reading is being made');
   return new Tx(game).set('minigame/voice', id ? { state: 'ready', id, at: now } : { state: 'failed' }).plan();
