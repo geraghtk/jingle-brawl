@@ -42,6 +42,14 @@ describe('the review, spoken', () => {
     expect(JSON.stringify(r)).not.toContain(KEY);
   });
 
+  it('an ElevenLabs that never answers, or cannot be reached, is said in plain words', async () => {
+    const fails = (e: Error) => vi.stubGlobal('fetch', async () => { throw e; });
+    fails(new DOMException('The operation was aborted due to timeout', 'TimeoutError') as unknown as Error);
+    await expect(elevenSpeaker('zara', KEY).say('Hm.')).rejects.toThrow('ElevenLabs took too long to answer');
+    fails(new TypeError('fetch failed'));
+    await expect(elevenSpeaker('zara', KEY).say('Hm.')).rejects.toThrow('ElevenLabs could not be reached');
+  });
+
   it('the script says where each drawing is, never who drew it', () => {
     const verdict = withNames("Player A wins. player B's cow is a sofa.", [['Player A', SIDES[0]], ['Player B', SIDES[1]]]);
     expect(reviewScript({ rating: 80, critique: 'Brave.' }, { rating: 12, critique: 'Oh dear.' }, verdict))

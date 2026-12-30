@@ -67,7 +67,7 @@ export function LabModal({ onClose }: { onClose: () => void }) {
         <option value={CRITIC_TEST}>🎨 Test the AI critic</option>
       </select>
       {info?.preview && <div className="hint" role="note" data-testid="lab-prototype" style={{ marginTop: 4, fontWeight: 700 }}>Prototype: a game still being made, here to try the rules. It may be unfinished.</div>}
-      {critic && <div className="hint" style={{ marginTop: 4 }}>Two people draw the same thing, then your AI critic judges and the review is read out, as in a real AI Art Critic duel. A good way to check your keys, the camera and the voice before the party. It uses a little of your credit.</div>}
+      {critic && <div className="hint" style={{ marginTop: 4 }}>Two people draw the same thing, then your AI critic judges and the review is read out, as in a real AI Art Critic duel. A good way to check your keys, the camera and the voice before the party. Keys you gave in Setup are used here too. It uses a little of your credit.</div>}
       {info && <div className="hint" style={{ marginTop: 4 }}>{info.rules}</div>}
 
       <div style={{ margin: '0.75rem 0 0.35rem', fontWeight: 700 }}>Who plays</div>

@@ -52,7 +52,7 @@ async function problem(res: Response): Promise<Error> {
 
 export function elevenSpeaker(voice: CriticVoice, key: string): Speaker {
   let from = 0;                                   // the first model known to work here
-  const say = async (text: string): Promise<Sound> => {
+  const ask = async (text: string): Promise<Sound> => {
     for (let i = from; ; i++) {
       const res = await fetch(`${BASE}/${CRITIC_VOICES[voice].id}?output_format=mp3_44100_64`, {
         method: 'POST', redirect: 'error', signal: AbortSignal.timeout(TIMEOUT_MS),
@@ -63,6 +63,10 @@ export function elevenSpeaker(voice: CriticVoice, key: string): Speaker {
       await res.body?.cancel().catch(() => {});
     }
   };
+  const say = (text: string) => ask(text).catch((e: Error) => {
+    if (e.name === 'TimeoutError') throw new Error('ElevenLabs took too long to answer');
+    throw e instanceof TypeError ? new Error('ElevenLabs could not be reached') : e;
+  });
   // one short word, really spoken: nothing less shows that the key, its permissions, its plan and this voice all work
   return { say, async check() { await say('Hmm.'); } };
 }

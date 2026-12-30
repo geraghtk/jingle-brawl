@@ -10,7 +10,7 @@ import { HOST, isOffered, offers, perform } from '../table';
 import { apply, NOW, table } from '../testkit';
 import type { Game } from '../types';
 import { botsBusy } from '../bots';
-import { botChoices } from '../botplay';
+import { botChoices, botTurnMove } from '../botplay';
 import { startDrawing } from '../drawoff';
 import type { DrawOff } from '../drawoff';
 import { defaultLabMode, labGames, labModes, labRunning, practiceSeats } from './lab';
@@ -122,6 +122,17 @@ describe('the Game Lab', () => {
       expect(botChoices(g, 'p2', NOW).map((o) => o.type)).toEqual(['sketch']);
       const bots = bot(g0, 'p1');
       expect(mgOf(apply(bots, critic(bots, 'paper'))).paper).toBeUndefined();   // (two bots have no camera)
+    });
+
+    it('a bot soon hands in once the other drawing is there', () => {
+      const g0 = bot(lobby(2), 'p2');
+      let g = apply(g0, critic(g0, 'paper'));
+      g = apply(g, perform(g, 'p1', { type: 'drawoff_consent', ok: true }, ctx()));
+      g = apply(g, startDrawing(g, NOW));
+      const at = (x: Game) => botTurnMove(x, 'p2', { now: NOW, rng: () => 0.05 });   // (a middling moment to press)
+      expect(at(g)).toBeNull();
+      const waiting: Game = { ...g, minigame: { ...mgOf(g), submissions: { p1: 'data:image/jpeg;base64,AAAA' } } as never };
+      expect(at(waiting)).not.toBeNull();
     });
 
     it('a no ends the practice; a critic that never answers ends it without a winner to pick', () => {

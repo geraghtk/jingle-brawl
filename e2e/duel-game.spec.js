@@ -234,6 +234,15 @@ test('the review is read aloud on the shared screen with an ElevenLabs key: chec
     s.also(tvCtx);
     await tv.mouse.click(5, 5);                                       // (a browser plays nothing before the first touch)
     await expect(host.getByTestId('voice-status')).toContainText('Hale');
+    // both keys came from Setup: the console asks for neither again, and either can be changed
+    for (const id of ['critic-key', 'voice-key']) {
+      await expect(host.getByTestId(`${id}-held`)).toContainText('already in');
+      await expect(host.getByTestId(id)).toHaveCount(0);
+    }
+    await host.getByTestId('voice-key-change').click();
+    await expect(host.getByTestId('voice-key')).toBeVisible();
+    await host.getByRole('button', { name: 'Keep the old one' }).click();
+    await expect(host.getByTestId('voice-key-held')).toBeVisible();
     await H.startDuelApp(host);
     await H.waitForTurnPhase(roomCode, 'minigame_draw_off');
     await expect(pages[opener].getByTestId('drawoff-consent')).toContainText('ElevenLabs');
@@ -278,6 +287,8 @@ test('the Game Lab tests the AI critic: a judge, a key and a voice given there, 
     await modal.getByTestId('critic-key').fill('sk-lab-secret');
     await modal.getByTestId('critic-key-use').click();
     await expect(modal.getByTestId('critic-status')).toContainText('Ready');
+    await expect(modal.getByTestId('critic-key-held')).toContainText('already in');
+    await expect(modal.getByTestId('critic-key')).toHaveCount(0);
     await modal.getByTestId('voice-on').check();
     await modal.getByTestId('voice-key').fill('xi-lab-secret');
     await modal.getByTestId('voice-key-use').click();

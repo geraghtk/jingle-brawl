@@ -5,6 +5,7 @@
 // by `botMove` (core/bots.ts); the host's own steps (draw, name the gift, reveal, start a duel) stay the host's.
 import { BOT_GIFTS } from './botPools';
 import { doodle } from './doodle';
+import { isDrawOff } from './drawoff';
 import type { Rng } from './rng';
 import { stealTargets } from './rules';
 import { partyScore } from './scoring';
@@ -15,7 +16,7 @@ import type { Game, Plan, PlayerId } from './types';
 
 /** The chance a bot answers on one tick of the room's clock (150 ms): a couple of seconds on average, so its bid is
  *  not in before a person has read the gift's name, and a table of bots does not all answer at once. */
-export const THINK = { bid: 0.035, choice: 0.05, call: 0.04, sketch: 0.012 };
+export const THINK = { bid: 0.035, choice: 0.05, call: 0.04, sketch: 0.012, lastSketch: 0.1 };
 
 /** What a bot finds when it unwraps a gift. */
 
@@ -119,7 +120,9 @@ export function botTurnMove(game: Game, id: PlayerId, ctx: { now: number; rng: R
   const can = botChoices(game, id, ctx.now);
   if (!can.length) return null;
   const kind = can[0].type;
-  const pace = kind === 'bid' ? THINK.bid : kind === 'call_duel' ? THINK.call : kind === 'sketch' ? THINK.sketch : THINK.choice;
+  // AI Art Critic: nobody is kept waiting for a scribble once the other drawing is in
+  const mg = game.minigame, waitedFor = isDrawOff(mg) && mg.participants.every((p) => p === id || mg.submissions?.[p]);
+  const pace = kind === 'bid' ? THINK.bid : kind === 'call_duel' ? THINK.call : kind === 'sketch' ? (waitedFor ? THINK.lastSketch : THINK.sketch) : THINK.choice;
   if (ctx.rng() >= pace) return null;
   const pick = choose(game, id, can, ctx.rng);
   if (!pick) return null;

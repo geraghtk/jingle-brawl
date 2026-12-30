@@ -1622,6 +1622,9 @@ body:has(#duel-verdict) .handover-strip.tv { bottom: calc((100vh - var(--tvu) * 
 .critic-controls-judge .select { width: 100%; }
 .critic-controls-status { margin: .5rem 0; font-size: .9rem; overflow-wrap: anywhere; }
 .critic-controls-key { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: .5rem; }
+.critic-controls-held { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-bottom: .5rem; padding: .5rem .6rem .5rem .9rem; border-radius: 10px; background: color-mix(in srgb, #1fb88a 14%, white); }
+.critic-controls-held > span { flex: 1 1 12rem; min-width: 0; font-size: .95rem; }
+.critic-controls-held .btn { flex: none; padding: .4rem .8rem; }
 .critic-controls-key .input { flex: 1 1 9rem; min-width: 0; }
 .critic-voice-tick, .sg-body .form-group .critic-voice-tick { display: flex; margin: 0; align-items: center; gap: 8px; min-height: 44px; font-weight: 700; cursor: pointer; }
 .critic-voice-tick input, .critic-voice input { width: 20px; height: 20px; flex: none; margin: 0; accent-color: var(--accent); }

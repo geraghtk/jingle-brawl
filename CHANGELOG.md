@@ -10,6 +10,7 @@ marked as such. The product was renamed YuleDuel on 2026-11-23 (the repo folder 
 - AI Art Critic's review can be read aloud (Kevin): a player reads it from the shared screen as before, or the host picks an ElevenLabs voice (Hale, Giles or Zara) and gives their own key. The free voice on our own hosting waits (Kevin; ROADMAP).
 - The Game Lab tests the AI critic (Kevin): two artists, or one and a bot on paper, with the keys and the voice given there. A player reads the review unless the host ticks "Have an ElevenLabs key?"; Zara is Kevin's pick for the first voice, each has a "Hear it", and the voice can change on the night.
 - AI Art Critic's verdict waits for its voice, 30 seconds at most, so the winner and the reading arrive together (Kevin's test with real keys).
+- The console and the Game Lab say when a key given in Setup is already in, with nothing to enter (Kevin). A practice bot finishes its drawing soon after the other artist.
 - A Mecha Santa race may last 3 minutes, 4 at a relaxed pace (Kevin; they were 90 seconds and 2 minutes).
 
 ## 2026-12-25
