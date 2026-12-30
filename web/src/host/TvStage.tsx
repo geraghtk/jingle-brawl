@@ -144,7 +144,7 @@ function sceneOf(game: Game, tiebreakLabel: string): Scene {
           sub={<>The Misfit: <strong>{t.misfitName || 'a mystery gift'}</strong></>} wait={<>{nm(t.activePlayerId)} picks someone to duel</>} />,
       };
     case 'minigame_draw_off':
-      return { key: 'draw_off', badge: '🎨 AI DRAW OFF', body: <DrawOffScene />, focus: [t.challengerId, t.defenderId] };
+      return { key: 'draw_off', badge: t.lab ? '🧪 GAME LAB: AI ART CRITIC' : '🎨 AI DRAW OFF', body: <DrawOffScene />, focus: t.lab ? t.lab.duelists : [t.challengerId, t.defenderId] };
     case 'minigame_party': {
       // the party game itself fills the screen (host/WhackStage.tsx PartyFull); this is what is behind it
       const g = partyInfo(game);

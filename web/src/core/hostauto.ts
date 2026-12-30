@@ -183,7 +183,8 @@ export function hostAuto(game: Game): AutoStep[] {
     }
     // the critic could not judge, and the host has done nothing about it: they pick the winner
     if (dOff.phase === 'stuck') out.push({ key: `draw|${s}|stuck|${dOff.stuckUntil}`, at: dOff.stuckUntil || 0, quiet: true, run: (g) => hostPicksInstead(g) });
-    if (dOff.phase === 'results') out.push({ key: `draw|${s}|results`, at: dOff.resultsEndTime || 0, quiet: true, run: (g) => completeDrawOff(g) });
+    // (the Game Lab's test keeps its results up until the host plays again or leaves)
+    if (dOff.phase === 'results' && !t?.lab) out.push({ key: `draw|${s}|results`, at: dOff.resultsEndTime || 0, quiet: true, run: (g) => completeDrawOff(g) });
   }
 
   // a runtime mini-game: each pending deadline, then back to the duel once it's over

@@ -1,0 +1,67 @@
+// AI Art Critic on the console: is its judge ready, the host's own key, and who reads the review out. The same block is
+// in the sidebar's card and in the Game Lab's test. Keys go to the room's memory only, never into the game.
+import { useState } from 'react';
+import { CRITIC_VOICES, criticVoice, FIRST_VOICE } from '../core/criticVoice';
+import { CRITIC_IDS, criticCompanyName, criticIdOf, criticInfo, isCriticId } from '../core/critics';
+import type { CriticId } from '../core/critics';
+import type { CriticVoice } from '../core/criticVoice';
+import { pickableJudge } from '../core/criticSetup';
+import { VoiceOptions } from './CriticVoiceSetup';
+import { useHost } from './HostContext';
+
+export function CriticControls({ pickJudge = false }: { pickJudge?: boolean }) {
+  const { game, client, send } = useHost();
+  const [key, setKey] = useState('');
+  const [voiceKey, setVoiceKey] = useState('');
+  // (a press shows at once; the room's answer follows, and is what counts)
+  const [pressed, setPressed] = useState<'text' | CriticVoice | null>(null);
+  const chosen = pressed ?? criticVoice(game.settings) ?? 'text';
+  const reads = chosen === 'text' ? null : chosen, v = client.voice, c = client.critic;
+  const backend = criticIdOf(game.settings?.aiCriticBackend);
+  const readyName = (b: string | undefined) => (b && isCriticId(b) ? criticCompanyName(b, game.settings?.aiCriticCustom) : b);
+  const use = () => { if (!key.trim()) return; client.setCriticKey(key.trim()); setKey(''); };
+  const useVoice = () => { if (!voiceKey.trim()) return; client.setVoiceKey(voiceKey.trim()); setVoiceKey(''); };
+  const pick = async (voice: 'text' | CriticVoice) => {
+    setPressed(voice);
+    if (voice === 'text') client.setVoiceKey(null);
+    await send({ type: 'critic_setup', voice });
+    setPressed(null);
+  };
+  return (
+    <div className="critic-controls">
+      {pickJudge && (
+        <label className="critic-controls-judge">
+          <span>Who judges</span>
+          <select className="select" data-testid="critic-judge" value={backend ?? ''} onChange={(e) => { setKey(''); void send({ type: 'critic_setup', judge: e.target.value as CriticId }); }}>
+            {!backend && <option value="" disabled>Pick an AI critic</option>}
+            {CRITIC_IDS.filter((id) => pickableJudge(id) || id === backend).map((id) => <option key={id} value={id}>{criticInfo(id).label}{criticInfo(id).takesKey ? ', your API key' : ''}</option>)}
+          </select>
+        </label>
+      )}
+      {backend && <div data-testid="critic-status" className="critic-controls-status">
+        {c?.ready ? <>Ready ({readyName(c.backend)})</> : c?.error ? <>Not working: {c.error}</> : c?.backend ? 'Checking the key…' : 'No key: AI Art Critic falls back to you picking the winner'}
+      </div>}
+      {backend && criticInfo(backend).takesKey && (
+        <div className="critic-controls-key">
+          <input type="password" className="input" autoComplete="off" data-testid="critic-key" placeholder={`Your ${criticCompanyName(backend)} key`} aria-label={`${criticCompanyName(backend)} API key`}
+            value={key} onChange={(e) => setKey(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') use(); }} />
+          <button type="button" className="btn btn-primary" data-testid="critic-key-use" disabled={!key.trim()} onClick={use}>Use</button>
+          {c?.ready && <button type="button" className="btn btn-secondary" onClick={() => client.setCriticKey(null)}>Forget</button>}
+        </div>
+      )}
+      <div data-testid="voice-status" className="critic-controls-status">
+        Reads the review: {!reads ? 'a player, from the shared screen' : v?.error ? <>a player. The voice is not working: {v.error}</> : v?.ready ? `${CRITIC_VOICES[reads].name} (ElevenLabs)` : v?.given ? 'checking the ElevenLabs key…' : 'a player, until there is an ElevenLabs key'}
+      </div>
+      <label className="critic-voice-tick"><input type="checkbox" data-testid="voice-on" checked={!!reads} onChange={(e) => { void pick(e.target.checked ? FIRST_VOICE : 'text'); }} /> Have an ElevenLabs key?</label>
+      {reads && <>
+        <div className="critic-controls-key">
+          <input type="password" className="input" autoComplete="off" placeholder="Your ElevenLabs key" aria-label="ElevenLabs API key" data-testid="voice-key" value={voiceKey}
+            onChange={(e) => setVoiceKey(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') useVoice(); }} />
+          <button type="button" className="btn btn-primary" data-testid="voice-key-use" disabled={!voiceKey.trim()} onClick={useVoice}>Use</button>
+          {v?.given && <button type="button" className="btn btn-secondary" onClick={() => client.setVoiceKey(null)}>Forget</button>}
+        </div>
+        <VoiceOptions id="console-voice" voice={reads} onPick={(voice) => { void pick(voice); }} />
+      </>}
+    </div>
+  );
+}

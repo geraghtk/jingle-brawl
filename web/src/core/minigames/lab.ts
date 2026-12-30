@@ -3,6 +3,7 @@
 // who plays, the mode and (where the mode has them) the two duelists or captains. The game runs
 // on the same runtime as in a duel; the result stays on every screen until the host plays again
 // or goes back to the lobby. The real game can't start while a lab game is on.
+import { isDrawOff, startDrawOff } from '../drawoff';
 import { GAMES } from '../party';
 import type { PartyGame, PartyType } from '../party';
 import { startPartyGame } from '../partyflow';
@@ -16,7 +17,11 @@ import { pacedConfig } from './pace';
 import { getDef, previewGames, registered } from './registry';
 import { arenaOf, startArena } from './runtime';
 
-export interface LabSetup { gameId: string; players: PlayerId[]; mode?: MatchMode; duelists?: PlayerId[] }
+export interface LabSetup { gameId: string; players: PlayerId[]; mode?: MatchMode; duelists?: PlayerId[]; draw?: 'phone' | 'paper' }
+
+/** The test of AI Art Critic: two artists, the room's own critic and voice, no duel. The host's Game Lab only: it needs
+ *  a key, so it is not among `labGames` (public practice, the Cup). */
+export const CRITIC_TEST = 'draw_off';
 
 /** Modes that name two duelists (or captains). */
 export const NEEDS_DUELISTS: MatchMode[] = ['direct_duel', 'party_with_duelists', 'captain_teams'];
@@ -73,6 +78,7 @@ export function labRunning(game: Game): boolean {
   if (!inLab(game)) return false;
   const a = arenaOf(game);
   const mg = game.minigame as PartyGame | undefined;
+  if (isDrawOff(game.minigame)) return game.minigame.phase !== 'results';
   return (!!a && (a.lifecycle === 'active' || a.lifecycle === 'paused')) || (!!mg && mg.type in GAMES && mg.phase !== 'results');
 }
 
@@ -82,6 +88,15 @@ export function startLab(game: Game, setup: LabSetup, ctx: { now: number; rng: R
   if (game.currentTurn && !inLab(game)) return refuse('Something else is going on');
   if (labRunning(game)) return refuse('A game is still running: stop it first');
   const players = [...new Set(setup.players)].filter((id) => game.players?.[id]);
+  if (setup.gameId === CRITIC_TEST) {
+    const d = setup.duelists?.length ? setup.duelists : players.slice(0, 2);
+    if (players.length !== setup.players.length || d.length !== 2 || d[0] === d[1] || !d.every((id) => players.includes(id))) return refuse('Pick two different players to draw');
+    const draw = (setup.draw ?? config(game.settings).criticDraw) === 'paper' && d.some((id) => !game.players?.[id]?.isBot) ? 'paper' : 'phone';
+    const tx = new Tx(game).set('arena', null).set('minigame', null)
+      .set('currentTurn', { phase: 'minigame_draw_off', lab: { gameId: CRITIC_TEST, players, mode: 'direct_duel', duelists: d, draw } });
+    startDrawOff(tx, [d[0], d[1]], ctx, draw === 'paper');
+    return tx.event('🧪 Game Lab: practice, nothing is won or lost', 'duel').plan();
+  }
   if (isPartyGame(setup.gameId)) {
     const type = setup.gameId, g = GAMES[type];
     if (players.length !== setup.players.length || !players.length) return refuse('Pick players who are in the room');

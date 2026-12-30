@@ -193,6 +193,7 @@ A party game settles a tie (the best-placed tied bidder wins) or a duel (the bet
 - The result stays on every screen until the host plays again or goes back to the lobby (`hostAuto` skips the hand-off for a lab game).
 - `labModes(def, n)` says which modes a game can be tried in with `n` players (a duel needs exactly 2, `party_with_duelists` needs 3 or more, teams need 2 or more). `defaultLabMode` picks teams first, except that two players at a game that is both a duel and a team game get the duel.
 - The real game cannot start while a lab game is on, and a lab game cannot start while something else is going on.
+- "Test the AI critic" (`CRITIC_TEST`) is the one entry that is not a mini-game: it runs the drawing part of an AI Art Critic duel (`docs/games/ai-draw-off.md`). It is not in `labGames`, so public practice and the Cup never offer it.
 - `lab_*` are not in `offers()`, so the simulated host never wanders in.
 
 ## Bots

@@ -4,6 +4,8 @@
 // dispatch turns it into the plan the click runs, refusing anything not on that person's screen.
 import * as A from './actions';
 import * as Admin from './admin';
+import { pickableJudge } from './criticSetup';
+import { isCriticVoice } from './criticVoice';
 import { admit, turnAway } from './door';
 import { isPhoto } from './pledge';
 import type { Rng } from './rng';
@@ -33,7 +35,7 @@ export type Intent = Offer | AdminIntent;
 
 // --- parsing ------------------------------------------------------------------------------------
 
-type Field = 'list' | 'photo?' | 'about?' | 'id' | 'id?' | 'idOrNull' | 'text' | 'text?' | 'int' | 'int?' | 'bool' | 'bool?' | 'drawing?' | 'path' | 'action' | 'ids' | 'ids?' | 'mode?';
+type Field = 'list' | 'photo?' | 'about?' | 'id' | 'id?' | 'idOrNull' | 'text' | 'text?' | 'int' | 'int?' | 'bool' | 'bool?' | 'drawing?' | 'path' | 'action' | 'ids' | 'ids?' | 'mode?' | 'draw?' | 'judge?' | 'voice?';
 const INT: Record<string, [number, number]> = {
   amount: [0, 999], index: [0, 50], v: [0, 1e9], score: [-1000, 1000], chips: [0, 9999], naughtyLevel: [0, 20], level: [1, 5], minutes: [-1, 240], seed: [-(2 ** 31), 2 ** 32],
 };
@@ -52,7 +54,7 @@ const SHAPES: Record<Intent['type'], Record<string, Field>> = {
   practice_start: { gameId: 'id' },
   set_games: { apps: 'list', room: 'list' }, invite_hide: { game: 'text', off: 'bool' },
   bonus_length: { minutes: 'int' }, bonus_now: { gameId: 'id?' }, bonus_cancel: {},
-  lab_start: { gameId: 'id', players: 'ids', mode: 'mode?', duelists: 'ids?' }, lab_end: {}, lab_add_bot: {}, lab_remove_bots: {}, bot_skill: { level: 'int' },
+  lab_start: { gameId: 'id', players: 'ids', mode: 'mode?', duelists: 'ids?', draw: 'draw?' }, critic_setup: { judge: 'judge?', voice: 'voice?' }, lab_end: {}, lab_add_bot: {}, lab_remove_bots: {}, bot_skill: { level: 'int' },
   admin_set_chips: { pid: 'id', chips: 'int' }, admin_add_gift: { name: 'text', ownerId: 'id' },
   admin_save_gift: { giftId: 'id', name: 'text?', naughtyLevel: 'int', ownerId: 'idOrNull' },
   admin_move_misfit: { giftId: 'id' }, admin_delete_gift: { giftId: 'id' }, admin_remove_player_gift: { pid: 'id' },
@@ -83,6 +85,9 @@ function fieldOk(kind: Field, key: string, v: unknown): boolean {
     case 'list': return Array.isArray(v) && v.length <= 60 && v.every((x) => typeof x === 'string' && x.trim().length > 0 && x.length <= MAX_TEXT);   // (may be empty: no games of that kind)
     case 'ids': return Array.isArray(v) && v.length >= 1 && v.length <= 50 && v.every((x) => typeof x === 'string' && ID.test(x));
     case 'mode': return typeof v === 'string' && ['direct_duel', 'free_for_all', 'party_with_duelists', 'captain_teams', 'cooperative'].includes(v);
+    case 'draw': return v === 'phone' || v === 'paper';
+    case 'judge': return pickableJudge(v);
+    case 'voice': return v === 'text' || isCriticVoice(v);
     // a mini-game's own action: a small plain object (the game validates what's inside)
     case 'action': return !!v && typeof v === 'object' && !Array.isArray(v) && JSON.stringify(v).length <= 2000;
     default: return false;

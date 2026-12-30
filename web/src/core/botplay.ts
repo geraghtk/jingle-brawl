@@ -39,7 +39,7 @@ export function taste(id: PlayerId, what: string): number {
 
 /** What this bot could decide now (its offers, less the mini-games'). */
 export function botChoices(game: Game, id: PlayerId, now: number): Offer[] {
-  if (!game.players?.[id]?.isBot || game.phase === 'lobby' || game.phase === 'ended' || !game.currentTurn) return [];
+  if (!game.players?.[id]?.isBot || (game.phase === 'lobby' && game.currentTurn?.phase !== 'minigame_draw_off') || game.phase === 'ended' || !game.currentTurn) return [];
   const sketchOnlyInDrawOff = game.currentTurn.phase === 'minigame_draw_off';
   return offers(game, id, now).filter((o) => !NOT_MINE.has(o.type) && (o.type !== 'sketch' || sketchOnlyInDrawOff));
 }

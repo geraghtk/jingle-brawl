@@ -286,6 +286,8 @@ html:has(.tv-screen), html:has(.tv-screen) body { overflow: hidden; height: 100%
 .tvs-drawoff.read .tvs-drawcard-score { align-content: start; }
 .tvs-drawoff.read .tvs-drawcard.winner .tvs-drawcard-who { padding-right: calc(var(--tvu) * 21); }
 .tvs-drawoff-foot { width: 100%; max-width: calc(var(--tvu) * 160); display: grid; grid-template-columns: minmax(0, calc(var(--tvu) * 66)) minmax(0, 1fr); gap: calc(var(--tvu) * 3); align-items: center; }
+/* the Game Lab: nothing at stake, so the verdict has the row to itself */
+.tvs-drawoff-foot.alone { grid-template-columns: minmax(0, calc(var(--tvu) * 91)); justify-content: center; }
 .tvs-drawoff-foot .cer-stakes.big { max-width: 100%; gap: calc(var(--tvu) * .5); padding: calc(var(--tvu) * 1.2) calc(var(--tvu) * 1.8); border-radius: calc(var(--tvu) * 2); }
 .tvs-drawoff-foot .cer-stakes.big .cer-prize { font-size: calc(var(--tvu) * 3); }
 .tvs-drawoff-foot .cer-stakes.big .cer-loser { font-size: calc(var(--tvu) * 2.1); }

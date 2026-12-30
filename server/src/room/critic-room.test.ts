@@ -109,6 +109,63 @@ describe('AI Art Critic in a room', () => {
     expect(t.game().lastDuel).toMatchObject({ winnerId: t.pids[1] });
   });
 
+  describe('the judge and the voice, changed from the console', () => {
+    it("another company's critic never gets the first one's key, and the voice changes with the key kept", async () => {
+      const made: [string, string][] = [], spoken: [string, string][] = [];
+      const { source } = spyCritics();
+      const make = source.make;
+      source.make = (p, k) => { made.push([p, k]); return make(p, k); };
+      source.speaker = (voice, key) => { spoken.push([voice, key]); return { check: async () => {}, say: async () => ({ audio: Buffer.from('s'), type: 'audio/mpeg' }) }; };
+      const t = setup(source);
+      t.room.setCriticKey(KEY);
+      await flush();
+      expect(t.game().criticGiven).toBe(true);
+      expect(t.press(t.pids[0], { type: 'critic_setup', judge: 'gemini' })).toMatchObject({ ok: false });
+      const said = t.sent.length;
+      expect(t.press(HOST, { type: 'critic_setup', judge: 'gemini' })).toEqual({ ok: true });
+      // the console hears the new critic's name before it hears there is no key, so it does not send the old one
+      const after = t.sent.slice(said).map((m) => m.t);
+      expect(after.indexOf('critic')).toBeGreaterThan(after.indexOf('state') === -1 ? after.indexOf('patch') : after.indexOf('state'));
+      expect(t.sent.filter((m) => m.t === 'critic').at(-1)).toEqual({ t: 'critic', ready: false });
+      expect(t.game().criticGiven ?? null).toBeNull();
+      expect(made).toEqual([['openai', KEY]]);
+      t.press(HOST, { type: 'critic_setup', voice: 'zara' });
+      t.room.setVoiceKey('xi-k');
+      t.press(HOST, { type: 'critic_setup', voice: 'giles' });
+      await flush();
+      expect(spoken).toEqual([['zara', 'xi-k'], ['giles', 'xi-k']]);
+      expect(t.sent.filter((m) => m.t === 'voice').at(-1)).toEqual({ t: 'voice', ready: true, given: true });
+      t.press(HOST, { type: 'critic_setup', voice: 'text' });
+      expect(t.sent.filter((m) => m.t === 'voice').at(-1)).toEqual({ t: 'voice', ready: false, given: false });
+      t.press(HOST, { type: 'critic_setup', voice: 'zara' });                // (forgotten with the tick)
+      expect(spoken).toHaveLength(2);
+      expect(JSON.stringify([t.sent, t.store.events('DRAW', 0, 1e9)])).not.toContain('xi-k');
+    });
+
+    it('the Game Lab tests the critic with nothing at stake: judged, kept up, and back to the lobby', async () => {
+      const t = setup(spyCritics().source, { duelAppGames: [] });
+      t.room.setCriticKey(KEY);
+      await flush();
+      expect(t.press(HOST, { type: 'lab_start', gameId: 'draw_off', players: t.pids, duelists: [t.pids[1], t.pids[2]], draw: 'phone' })).toEqual({ ok: true });
+      const mg = () => t.game().minigame as DrawOff;
+      expect(mg()).toMatchObject({ phase: 'consent', participants: [t.pids[1], t.pids[2]] });
+      for (const p of [t.pids[1], t.pids[2]]) expect(t.press(p, { type: 'drawoff_consent', ok: true })).toEqual({ ok: true });
+      t.clock.advance(mg().promptRevealEndTime - t.clock.now());
+      t.press(t.pids[1], { type: 'sketch', drawing: `data:image/jpeg;base64,${'A'.repeat(60)}` });
+      t.press(t.pids[2], { type: 'sketch', drawing: `data:image/jpeg;base64,${'B'.repeat(10)}` });
+      t.clock.advance(0);
+      await flush();
+      expect(mg()).toMatchObject({ phase: 'results', winners: [t.pids[1]] });
+      expect(t.press(t.pids[1], { type: 'complete_drawoff' })).toMatchObject({ ok: false });
+      t.clock.advance(10 * 60_000);
+      expect(mg().phase).toBe('results');                                     // (nobody is moved on from it)
+      expect(t.press(HOST, { type: 'lab_end' })).toEqual({ ok: true });
+      expect(t.game()).toMatchObject({ phase: 'lobby' });
+      expect(t.game().currentTurn ?? null).toBeNull();
+      expect(t.game().lastDuel ?? null).toBeNull();
+    });
+  });
+
   describe('the review read aloud', () => {
     const VOICE_KEY = 'xi-SECRET-voice-key';
     function voiced(opts: { fail?: string } = {}) {

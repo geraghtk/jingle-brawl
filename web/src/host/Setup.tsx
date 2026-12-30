@@ -378,10 +378,10 @@ export function Setup({ onCreate, error }: { onCreate: (settings: Settings, crit
       taxThreshold: parseInt(s['tax-threshold']),
       baseCost: parseInt(s['base-cost']),
       partyPrize: s['party-prize'] as Settings['partyPrize'],
-      ...(duelApps.includes('draw_off') ? { aiCriticBackend: critic.backend, criticDraw, criticVoice: reader.voice } : {}),
+      ...(duelApps.includes('draw_off') ? { aiCriticBackend: critic.backend, criticDraw, criticVoice: reader.on && reader.key.trim() ? reader.voice : 'text' as const } : {}),
       ...(s['starting-chips'] ? { startingChips: parseInt(s['starting-chips']) } : {}),
     };
-    onCreate(settings, duelApps.includes('draw_off') && criticTakesKey ? critic.key.trim() : '', duelApps.includes('draw_off') && reader.voice !== 'text' ? reader.key.trim() : '');
+    onCreate(settings, duelApps.includes('draw_off') && criticTakesKey ? critic.key.trim() : '', duelApps.includes('draw_off') && reader.on ? reader.key.trim() : '');
   };
 
   // which groups are open: none to begin with (each row says what is chosen); opening one closes the others

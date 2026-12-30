@@ -42,7 +42,7 @@ export interface MechaConfig {
 }
 export const DEFAULTS: MechaConfig = {
   // (npm run analyze:mecha: an average team of four is over the line in about 50 s, a slow one is still out at the bell)
-  roundMs: 90_000, overtimeMs: 15_000, rewardBase: 1, walk: DEFAULT_WALK, lightFoot: { 2: 1.13, 3: 1.02 }, length: 96,
+  roundMs: 180_000, overtimeMs: 15_000, rewardBase: 1, walk: DEFAULT_WALK, lightFoot: { 2: 1.13, 3: 1.02 }, length: 96,
   generate: true, obstacles: [],
 };
 /** The course every race used to be run on (walls, gaps and candles only): for tests that need to know what is where. */

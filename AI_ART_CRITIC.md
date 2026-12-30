@@ -55,8 +55,9 @@ the same. The same parsing cleans every reply (`parseCritique`, `noDashes`, the 
 
 ## A voice for the review
 
-Setup's "Who reads the review out" is a player, or an ElevenLabs voice with your own ElevenLabs key (a paid plan: its
-library voices are closed to free accounts over the API). The key is treated as the critic's key is, below. Each review and
+A player reads the review out, unless you tick "Have an ElevenLabs key?" in Setup or on the console's AI critic card: then
+give the key and pick a voice (a paid plan: ElevenLabs closes its library voices to free accounts over the API). "Hear it"
+plays a recorded line, with no key. "Test the AI critic" in the Game Lab tries the judge, the camera and the voice first. The key is treated as the critic's key is, below. Each review and
 each check of a key uses your credits.
 
 ## Your key (BYO)

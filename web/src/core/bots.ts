@@ -152,7 +152,7 @@ export function botsBusy(game: Game, now = 0): boolean {
   const bots = botIds(game);
   if (!bots.length) return false;
   // the main game: a bot has a bid, a choice or a call to make (core/botplay.ts)
-  if (game.phase !== 'lobby' && game.currentTurn && bots.some((id) => botChoices(game, id, now).length > 0)) return true;
+  if (game.currentTurn && bots.some((id) => botChoices(game, id, now).length > 0)) return true;
   const a = arenaOf(game);
   if (a?.lifecycle === 'active' && bots.some((id) => a.participants.includes(id))) return true;
   const mg = game.minigame as PartyGame | undefined;

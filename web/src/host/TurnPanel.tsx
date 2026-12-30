@@ -616,7 +616,16 @@ function usePanel(host: ReturnType<typeof useHost>, setModal: ReturnType<typeof 
         </button>,
       };
     }
-    case 'minigame_draw_off': return drawOffPanel(game, send);
+    case 'minigame_draw_off': {
+      const p = drawOffPanel(game, send), lab = t.lab;
+      if (!lab) return p;
+      const over = (game.minigame as DrawOff | undefined)?.phase === 'results';
+      return { ...p, badge: '🧪 GAME LAB: AI ART CRITIC', buttons: <>
+        {p.buttons}
+        {over && <button className="btn btn-primary" data-testid="lab-again" onClick={() => send({ type: 'lab_start', gameId: lab.gameId, players: lab.players, ...(lab.duelists ? { duelists: lab.duelists } : {}), ...(lab.draw ? { draw: lab.draw } : {}) })}>🔁 Test again</button>}
+        <button className="btn btn-secondary" data-testid="lab-end" onClick={() => send({ type: 'lab_end' })}>🚪 Back to the lobby</button>
+      </> };
+    }
     case 'minigame_arena': {
       const av = game.arenaView;
       const info = duelAppInfo(av?.gameId);
@@ -743,10 +752,11 @@ function drawOffPanel(game: Game, send: ReturnType<typeof useHost>['send']): Pan
   const mg = game.minigame as DrawOff | undefined;
   if (!mg || mg.type !== 'draw_off') return { badge: '🎨 DRAW OFF', badgeClass: 'reveal', action: 'AI Art Critic', details: 'Loading...' };
   const players = game.players || {};
+  const lab = !!game.currentTurn?.lab;   // the Game Lab's test: nobody wins anything, and there is no duel to settle
   switch (mg.phase) {
     case 'consent':
       return { badge: '🎨 DRAW OFF', badgeClass: 'reveal', action: <><span className="f6-chip critic-chip"><Icon name="critic" /> AI critic</span> <span data-testid="drawoff-consent-status">{consentLine(game, mg)}</span></>,
-        details: <div style={{ color: 'var(--muted)' }}>{mg.paper ? 'Photos of their drawings' : 'Their drawings'} would go to {criticPlace(mg)} to be judged, so each duellist is asked on their phone first. If one says no, the wheel picks another duel.{mg.paper && ' They draw on paper: hand them some, and something to draw with.'}<CriticFix /></div>,
+        details: <div style={{ color: 'var(--muted)' }}>{mg.paper ? 'Photos of their drawings' : 'Their drawings'} would go to {criticPlace(mg)} to be judged, so each duellist is asked on their phone first. {lab ? 'If one says no, the practice is over.' : 'If one says no, the wheel picks another duel.'}{mg.paper && ' They draw on paper: hand them some, and something to draw with.'}<CriticFix /></div>,
         buttons: <button className="btn btn-secondary" data-testid="drawoff-go" onClick={() => send({ type: 'drawoff_go' })}>Start without waiting</button> };
     case 'prompt_reveal':
       return { badge: '📋 PROMPT', badgeClass: 'reveal', action: <><span className="f6-chip critic-chip"><Icon name="critic" /> AI critic</span> Draw-off!</>,
@@ -764,35 +774,35 @@ function drawOffPanel(game: Game, send: ReturnType<typeof useHost>['send']): Pan
     }
     case 'photo':
       return { badge: '📸 PHOTOS', badgeClass: 'reveal', action: 'Pens down!',
-        details: <><div className="drawoff-prompt f6-disp">“{mg.prompt}”</div><div style={{ color: 'var(--muted)' }}>Each duellist photographs their page from their phone · {drawOffDone(mg).done} / {drawOffDone(mg).total} in. If one never comes, you pick the winner.</div><CriticFix /></> };
+        details: <><div className="drawoff-prompt f6-disp">“{mg.prompt}”</div><div style={{ color: 'var(--muted)' }}>Each duellist photographs their page from their phone · {drawOffDone(mg).done} / {drawOffDone(mg).total} in. {lab ? 'If one never comes, the practice ends without a winner.' : 'If one never comes, you pick the winner.'}</div><CriticFix /></> };
     case 'judging':
       return { badge: '🤖 JUDGING', badgeClass: 'reveal', action: <CriticLine game={game} />,
         details: <><div style={{ fontSize: '1.1rem', color: 'var(--accent-gold)' }}>Draw: "{mg.prompt}"</div><div style={{ color: 'var(--text-secondary)', marginTop: '1rem' }}>AI is scoring each drawing. Please wait...</div></> };
     case 'stuck':
       return { badge: '🤖 CRITIC AWAY', badgeClass: 'reveal', action: 'The critic could not judge',
         details: <><div className="drawoff-prompt f6-disp">“{mg.prompt}”</div><CriticFix />
-          <p style={{ color: 'var(--muted)' }}>Both drawings are kept, so nobody draws again. If nothing happens for {STUCK_MS / 60000} minutes, you pick the winner.</p></>,
+          <p style={{ color: 'var(--muted)' }}>Both drawings are kept, so nobody draws again. If nothing happens for {STUCK_MS / 60000} minutes, {lab ? 'the test ends' : 'you pick the winner'}.</p></>,
         buttons: <>
           <button className="btn btn-secondary" data-testid="drawoff-again" onClick={() => send({ type: 'drawoff_again' })}>Try again</button>
-          <button className="btn btn-secondary" data-testid="drawoff-pick" onClick={() => send({ type: 'drawoff_pick' })}>I&apos;ll pick the winner</button>
+          <button className="btn btn-secondary" data-testid="drawoff-pick" onClick={() => send({ type: 'drawoff_pick' })}>{lab ? 'Give up on it' : <>I&apos;ll pick the winner</>}</button>
         </> };
     case 'results': {
       return {
-        badge: '🏆 RESULTS', badgeClass: 'reveal', action: mg.winners?.length ? `${players[mg.winners[0]]?.name} wins the drawing duel!` : "The critic couldn't decide: the host picks",
+        badge: '🏆 RESULTS', badgeClass: 'reveal', action: mg.winners?.length ? `${players[mg.winners[0]]?.name} wins the drawing duel!` : lab ? "The critic couldn't decide" : "The critic couldn't decide: the host picks",
         details: <>
           <div className="drawoff-prompt f6-disp">“{mg.prompt}”</div>
           {mg.wittyVerdict && <div style={{ background: 'linear-gradient(135deg, rgba(255, 197, 61,0.12) 0%, var(--bg-card-hover) 100%)', borderLeft: '4px solid var(--accent-gold)', padding: '1rem', borderRadius: 8, marginBottom: '1rem', fontStyle: 'italic' }}><Icon name="masks" /> <strong>Art Critic's Verdict:</strong> {mg.wittyVerdict}</div>}
           {mg.winners?.length ? <div style={{ fontSize: '0.9rem', marginBottom: '1rem', padding: '0.75rem', background: 'rgba(24, 184, 138, 0.15)', borderRadius: 8, borderLeft: '4px solid var(--accent-green)' }}>
-            <Icon name="trophy" /> <strong>{players[mg.winners[0]]?.name}</strong> wins the duel (the higher score)
-            <div className="drawoff-stakes" style={{ marginTop: 10 }}><StakesLines stakes={mg.stakes} game={game} /></div>
+            <Icon name="trophy" /> <strong>{players[mg.winners[0]]?.name}</strong> {lab ? 'has the higher score' : 'wins the duel (the higher score)'}
+            {!lab && <div className="drawoff-stakes" style={{ marginTop: 10 }}><StakesLines stakes={mg.stakes} game={game} /></div>}
           </div> : <div data-testid="drawoff-no-contest" style={{ fontSize: '0.9rem', marginBottom: '1rem', padding: '0.75rem', borderRadius: 8, borderLeft: '4px solid var(--accent-gold)' }}>
-            The critic couldn't decide ({mg.failed}). Next, the host picks the winner.
+            The critic couldn't decide ({mg.failed}). {lab ? 'In a real duel you would pick the winner.' : 'Next, the host picks the winner.'}
           </div>}
           <div style={{ color: 'var(--muted)' }} data-testid="drawoff-scores">{(mg.rankings || mg.participants).map((pid) => `${players[pid]?.name || 'Someone'}: ${mg.scores?.[pid] ? `${mg.scores[pid].rating} out of 100` : 'no drawing'}`).join(' · ')}. The drawings are on the shared screen.</div>
         </>,
         buttons: <>{mg.voice?.state === 'ready' && <button className="btn btn-secondary" data-testid="review-voice" onClick={() => send({ type: 'review_voice', on: !!mg.voice?.stopped })}>{mg.voice.stopped ? 'Read it again' : 'Stop the voice'}</button>}
           {mg.voice?.state === 'ready' && !mg.voice.stopped && <button className="btn btn-secondary" data-testid="review-again" onClick={() => send({ type: 'review_voice', on: true })}>Read it again</button>}
-          <button className="btn btn-gold" onClick={() => send({ type: 'complete_drawoff' })} style={{ fontSize: '1.1rem', padding: '1rem 2rem' }}><Icon name="duel" /> Continue</button></>,
+          {!lab && <button className="btn btn-gold" onClick={() => send({ type: 'complete_drawoff' })} style={{ fontSize: '1.1rem', padding: '1rem 2rem' }}><Icon name="duel" /> Continue</button>}</>,
       };
     }
   }

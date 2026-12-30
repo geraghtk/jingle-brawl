@@ -273,6 +273,18 @@ describe('RoomClient, frame by frame', () => {
     c.stop();
   });
 
+  it('a key is never given again to another company the host has picked since', () => {
+    const c = client();
+    c.start();
+    const s = last().join(1, game({ settings: { aiCriticBackend: 'openai' } }));
+    c.setCriticKey('sk-mine');
+    s.say({ t: 'critic', ready: true, backend: 'openai' });
+    s.say({ t: 'state', version: 2, game: game({ settings: { aiCriticBackend: 'gemini' } }), now: Date.now() });
+    s.say({ t: 'critic', ready: false });
+    expect(s.sent.filter((m) => m.t === 'critic_key')).toHaveLength(1);
+    c.stop();
+  });
+
   it('a host who told the room to forget the key is not undone by it', () => {
     const c = client();
     c.start();

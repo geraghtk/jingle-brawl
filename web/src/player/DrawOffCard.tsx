@@ -30,6 +30,7 @@ export function DrawOffCard() {
   const submitted = !!mg?.submissions?.[me];
   const participant = (mg?.participants || []).includes(me);
   // (no pad until this duellist has said yes to the critic's company: drawoff.ts)
+  const lab = !!game.currentTurn?.lab;   // the Game Lab's test: no duel behind it
   const drawing = mg?.type === 'draw_off' && !mg.paper && mg.phase === 'drawing' && participant && !submitted && mayBeJudged(mg, me);
   const onPaper = mg?.type === 'draw_off' && !!mg.paper && mayHandIn(mg) && participant && !submitted && mayBeJudged(mg, me);
 
@@ -100,7 +101,7 @@ export function DrawOffCard() {
           <button className="btn btn-primary" data-testid="drawoff-consent-ok" disabled={answering} onClick={() => answer(true)}><Icon name="palette" /> {mg.paper ? 'I have paper: let me draw' : 'Draw'}</button>
           <button className="btn btn-secondary" data-testid="drawoff-consent-no" disabled={answering} onClick={() => answer(false)}>I&apos;d rather not</button>
         </div>
-        <p className="drawoff-ask-note">If you would rather not, the wheel picks another duel. Nobody wins or loses anything for it.</p>
+        <p className="drawoff-ask-note">{lab ? 'This is practice. If you would rather not, it ends here.' : 'If you would rather not, the wheel picks another duel. Nobody wins or loses anything for it.'}</p>
       </div>
     );
   }
@@ -147,12 +148,13 @@ export function DrawOffCard() {
           <div style={{ fontSize: '1.1rem', fontWeight: 700, color: 'var(--accent-gold)', marginBottom: '0.5rem' }}>Draw: "{mg.prompt}"</div>
           {mg.wittyVerdict && <div style={{ background: 'var(--bg-card-hover)', borderLeft: '4px solid var(--accent-gold)', padding: '0.75rem', borderRadius: 8, marginBottom: '0.75rem', fontStyle: 'italic' }}><Icon name="masks" /> {mg.wittyVerdict}</div>}
           <div style={{ fontWeight: 700, marginBottom: '0.5rem' }} data-testid="drawoff-result">
-            {winner ? (winner === me ? 'You win the drawing duel!' : `${game.players?.[winner]?.name || 'Your rival'} wins the drawing duel`) : "The critic couldn't decide: the host picks the winner"}
+            {winner ? (winner === me ? 'You win the drawing duel!' : `${game.players?.[winner]?.name || 'Your rival'} wins the drawing duel`) : lab ? "The critic couldn't decide" : "The critic couldn't decide: the host picks the winner"}
           </div>
           {winner && <div className="drawoff-stakes"><StakesLines stakes={mg.stakes} game={game} /></div>}
           {participant && myScore && <div style={{ marginBottom: '0.25rem' }}>Your score: {myScore.rating}/100</div>}
           {participant && myScore?.critique && <div style={{ fontStyle: 'italic' }}>{myScore.critique}</div>}
-          {participant && winner && <button type="button" className="btn btn-primary" data-testid="drawoff-continue" style={{ marginTop: '0.9rem', width: '100%' }} onClick={() => send({ type: 'complete_drawoff' })}>Continue</button>}
+          {lab && <div data-testid="drawoff-practice">Practice: nothing is won or lost.</div>}
+          {participant && winner && !lab && <button type="button" className="btn btn-primary" data-testid="drawoff-continue" style={{ marginTop: '0.9rem', width: '100%' }} onClick={() => send({ type: 'complete_drawoff' })}>Continue</button>}
         </>}
       </div>
       {onPaper && <PaperPad late={mg.phase === 'photo'} onSend={async (drawing) => { const ok = await send({ type: 'sketch', drawing }); if (ok) toast('Your photo is in! ✅'); return !!ok; }} />}

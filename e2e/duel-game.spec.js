@@ -198,14 +198,25 @@ async function scribble(page, strokes) {
 test('the review is read aloud on the shared screen with an ElevenLabs key: checked in Setup, stopped and replayed by the host', async ({ browser }) => {
   test.setTimeout(150000);
   const shot = (page, name) => (process.env.SHOT_DIR ? page.screenshot({ path: `${process.env.SHOT_DIR}/${name}.png` }) : null);
-  // Setup: the key is asked for only with a voice, and a refused one is said so
+  // Setup: a player reads unless the host ticks that they have a key; a refused one is said so
   const ctx = await browser.newContext();
   const setupPage = await ctx.newPage();
   await setupPage.goto('/host.html');
   await setupPage.getByTestId('setup-tab-games').click();
   await setupPage.locator('#setting-duel-app-draw_off').check();
   await expect(setupPage.locator('#setting-critic-voice-key')).toHaveCount(0);
-  await setupPage.locator('#setting-critic-voice').selectOption('hale');
+  await expect(setupPage.getByTestId('critic-voice-who')).toContainText('A player');
+  await setupPage.locator('#setting-critic-voice-on').check();
+  await expect(setupPage.locator('#setting-critic-voice-zara')).toBeChecked();
+  // a recorded line of each voice, played without a key
+  for (const v of ['zara', 'giles', 'hale']) {
+    const res = await setupPage.request.get(`/voice/${v}.mp3`);
+    expect([res.status(), res.headers()['content-type']]).toEqual([200, 'audio/mpeg']);
+  }
+  await setupPage.getByTestId('setting-critic-voice-hear-giles').click();
+  await expect(setupPage.getByTestId('setting-critic-voice-hear-giles')).toHaveText('Stop');
+  await setupPage.getByTestId('setting-critic-voice-hear-giles').click();
+  await expect(setupPage.getByTestId('setting-critic-voice-hear-giles')).toHaveText('Hear it');
   await setupPage.locator('#setting-critic-voice-key').fill('sk-refuse-me');
   await setupPage.getByTestId('critic-voice-key-check').click();
   await expect(setupPage.getByTestId('critic-voice-key-status')).toContainText('refused that key');
@@ -216,7 +227,7 @@ test('the review is read aloud on the shared screen with an ElevenLabs key: chec
   await shot(setupPage, 'voice-setup');
   await ctx.close();
 
-  const s = await setup(browser, { 'duel-pick': 'wheel', 'duel-games': '', 'duel-app-draw_off': 'on', 'ai-critic-key': 'sk-e2e-secret-key', 'critic-voice': 'hale', 'critic-voice-key': 'xi-e2e-secret' });
+  const s = await setup(browser, { 'duel-pick': 'wheel', 'duel-games': '', 'duel-app-draw_off': 'on', 'ai-critic-key': 'sk-e2e-secret-key', 'critic-voice-on': 'on', 'critic-voice-hale': 'on', 'critic-voice-key': 'xi-e2e-secret' });
   try {
     const { host, roomCode, pages, opener, bidder } = s;
     const { ctx: tvCtx, tv } = await H.openTv(browser, roomCode);
@@ -244,6 +255,61 @@ test('the review is read aloud on the shared screen with an ElevenLabs key: chec
     s.noErrors();
   } finally {
     await s.cleanup();
+  }
+});
+
+test('the Game Lab tests the AI critic: a judge, a key and a voice given there, a photo from one phone, a bot for the other artist, and back to the lobby', async ({ browser }) => {
+  test.setTimeout(150000);
+  const shot = (page, name) => (process.env.SHOT_DIR ? page.screenshot({ path: `${process.env.SHOT_DIR}/${name}.png` }) : null);
+  const r = await H.createGame(browser, {});                          // (a game without AI Art Critic in it)
+  const { pages, contexts, errors } = await H.joinPlayers(browser, r.roomCode, ['Alice']);
+  const { ctx: tvCtx, tv } = await H.openTv(browser, r.roomCode);
+  try {
+    const { host } = r, phone = pages.Alice;
+    await tv.mouse.click(5, 5);
+    await expect(host.getByTestId('critic-card')).toHaveCount(0);
+    await host.getByTestId('lab-open').click();
+    await host.getByTestId('lab-game').selectOption('draw_off');
+    await expect(host.getByTestId('lab-start')).toBeDisabled();        // (it takes two)
+    await host.getByTestId('lab-add-bot').click();
+    await host.getByTestId('lab-draw').selectOption('paper');
+    const modal = host.getByTestId('lab-modal');
+    await modal.getByTestId('critic-judge').selectOption('openai');
+    await modal.getByTestId('critic-key').fill('sk-lab-secret');
+    await modal.getByTestId('critic-key-use').click();
+    await expect(modal.getByTestId('critic-status')).toContainText('Ready');
+    await modal.getByTestId('voice-on').check();
+    await modal.getByTestId('voice-key').fill('xi-lab-secret');
+    await modal.getByTestId('voice-key-use').click();
+    await expect(modal.getByTestId('voice-status')).toContainText('Zara (ElevenLabs)');
+    await modal.locator('#console-voice-giles').check();
+    await expect(modal.getByTestId('voice-status')).toContainText('Giles (ElevenLabs)');   // (the key is kept)
+    await shot(host, 'lab-critic-modal');
+    await host.getByTestId('lab-start').click();
+    await phone.getByTestId('drawoff-consent-ok').click();
+    await H.waitForGame(r.roomCode, (g) => (g.minigame?.phase === 'drawing' ? g : false), { label: 'drawing', timeout: 15000 });
+    await expect(tv.locator('#phase-badge')).toContainText('GAME LAB');
+    await expect(host.getByTestId('critic-card')).toBeVisible();
+    // the photo (picked from the phone's own pictures), and the bot's doodle
+    const png = await phone.screenshot();
+    await phone.getByTestId('paper-album').setInputFiles({ name: 'page.png', mimeType: 'image/png', buffer: png });
+    await phone.getByTestId('paper-send').click();
+    const id = Object.keys(await H.dbGet(r.roomCode, 'players')).find((x) => x.startsWith('bot_'));
+    await H.waitForGame(r.roomCode, (g) => (g.minigame?.submissions?.[id] || g.minigame?.phase !== 'drawing' ? g : false), { label: 'the bot draws', timeout: 60000 });
+    const done = await H.waitForGame(r.roomCode, (g) => (g.minigame?.phase === 'results' ? g : false), { label: 'judged', timeout: 20000 });
+    expect(done.phase).toBe('lobby');
+    await tv.waitForTimeout(1200);
+    await shot(tv, 'lab-critic-tv'); await shot(host, 'lab-critic-host'); await shot(phone, 'lab-critic-phone');
+    await expect(phone.getByTestId('drawoff-practice')).toBeVisible();
+    await expect(phone.getByTestId('drawoff-continue')).toHaveCount(0);
+    await host.getByTestId('lab-again').click();
+    await expect(phone.getByTestId('drawoff-consent')).toBeVisible();
+    await host.getByTestId('lab-end').click();
+    await H.waitForGame(r.roomCode, (g) => !g.currentTurn, { label: 'back to the lobby' });
+    for (const page of [host, tv, phone]) await expect(page.locator('body')).not.toContainText(/(sk|xi)-lab-secret/);
+    expect([...r.errors, ...errors]).toEqual([]);
+  } finally {
+    await Promise.all([r.hostCtx, tvCtx, ...(Array.isArray(contexts) ? contexts : Object.values(contexts))].map((c) => c.close()));
   }
 });
 

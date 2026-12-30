@@ -207,14 +207,19 @@ export function consentLine(game: Game, mg: DrawOff): string {
 /** May this duellist's drawing go to the critic? (Always, when it stays on the server.) */
 export const mayBeJudged = (mg: DrawOff, pid: PlayerId) => !mg.sentTo || !!mg.consent?.[pid];
 
-/** Start it (inside the duel's own transaction): the turn waits in minigame_draw_off. */
-export function startDrawOff(tx: Tx, duelists: [PlayerId, PlayerId], ctx: { now: number; rng: Rng }) {
+/** The Game Lab's test of the critic (minigames/lab.ts): no duel behind it, so it ends on its own results. */
+const practising = (game: Game) => !!game.currentTurn?.lab;
+const thenHost = (game: Game) => (practising(game) ? '' : ' The host picks the winner.');
+
+/** Start it (inside the duel's own transaction): the turn waits in minigame_draw_off. `paper` (the Game Lab): how
+ *  they draw this time; a bot may be the other artist then, and its doodle stands in for a photograph. */
+export function startDrawOff(tx: Tx, duelists: [PlayerId, PlayerId], ctx: { now: number; rng: Rng }, paper?: boolean) {
   const prompt = pick(DRAW_OFF_PROMPTS, ctx.rng);
   const game = tx.game;
   const sentTo = criticCompany(game.settings);
   const mg: DrawOff = { type: 'draw_off', prompt, participants: duelists, phase: 'prompt_reveal', promptRevealEndTime: ctx.now + PROMPT_REVEAL_MS, startedAt: ctx.now };
   const bots = duelists.filter((p) => game.players?.[p]?.isBot);
-  if (config(game.settings).criticDraw === 'paper' && !bots.length) mg.paper = true;   // (a bot has no paper: its duel is on the phones)
+  if (paper ?? (config(game.settings).criticDraw === 'paper' && !bots.length)) mg.paper = true;   // (a bot has no paper: its duel is on the phones)
   if (sentTo) mg.sentTo = sentTo;
   if (asks(mg)) {
     if (sentTo === 'custom') mg.sentToName = criticCompanyName('custom', game.settings?.aiCriticCustom);
@@ -258,6 +263,10 @@ function begin(tx: Tx, mg: DrawOff, now: number) {
 /** A duellist said no: nobody wins the Draw Off and nothing moves. The wheel picks the duel again from the room's
  *  other games; with none (only AI Art Critic was on), a bot's duel is a coin toss and anyone else's is the host's call. */
 function callOff(game: Game, mg: DrawOff, pid: PlayerId, ctx: { now: number; rng: Rng }): Plan {
+  if (practising(game)) {
+    return new Tx(game).set('minigame', null).set('currentTurn', null)
+      .event(`🎨 ${nameOf(game, pid, 'A duellist')} would rather not draw, so the practice is over`, 'duel').plan();
+  }
   const tx = new Tx(game).claim('currentTurn/drawOffDeclined', pid)
     .set('minigame', null).set('currentTurn/phase', 'duel').set('currentTurn/duelAppStartedAt', null)
     .event(`🎨 ${nameOf(game, pid, 'A duellist')} would rather not ${mg.sentTo ? `send a drawing to ${criticPlace(mg)}` : 'draw'}, so the AI Art Critic is off`, 'duel');
@@ -303,7 +312,7 @@ export function photoMissing(game: Game, now: number): Plan {
   if (!missing.length) return refuse('Both photos are in');
   const why = `no photo came from ${nameList(missing)}`;
   return new Tx(game).claim('minigame/claims/photo', true).set('minigame/phase', 'results').set('minigame/resultsEndTime', now + RESULTS_MS)
-    .set('minigame/winners', []).set('minigame/failed', why).event(`📸 ${why.charAt(0).toUpperCase()}${why.slice(1)}. The host picks the winner.`, 'duel').plan();
+    .set('minigame/winners', []).set('minigame/failed', why).event(`📸 ${why.charAt(0).toUpperCase()}${why.slice(1)}.${thenHost(game)}`, 'duel').plan();
 }
 
 export function startJudging(game: Game, now: number): Plan {
@@ -355,6 +364,10 @@ export function judgeAgain(game: Game, now: number): Plan {
 /** The critic is not coming back: the host picks the winner (they pressed it, or nobody did anything in time). */
 export function hostPicksInstead(game: Game): Plan {
   if (drawOffOf(game)?.phase !== 'stuck') return refuse('The critic is not stuck');
+  if (practising(game)) {   // (no winner to pick: the test says how it ended)
+    return new Tx(game).claim('minigame/claims/gaveUp', true).set('minigame/phase', 'results').set('minigame/winners', []).set('minigame/failed', 'it never answered')
+      .set('minigame/trouble', null).set('minigame/stuckUntil', null).event('🤖 The critic could not judge the practice drawings', 'duel').plan();
+  }
   return new Tx(game).claim('minigame/claims/results', true).set('minigame', null).set('currentTurn/phase', 'duel')
     .set('currentTurn/duelGameOutcome', { status: 'no_contest', reason: 'the critic could not judge' })
     .event('⚖️ The critic could not judge, so the host picks the winner', 'duel').plan();
@@ -367,7 +380,7 @@ export function judged(game: Game, result: { scores: Record<PlayerId, DrawOffSco
   const tx = new Tx(game).claim(judgingClaim(mg), true).set('minigame/phase', 'results').set('minigame/resultsEndTime', now + RESULTS_MS);
   if ('failed' in result) {
     return tx.set('minigame/winners', []).set('minigame/failed', result.failed)
-      .event(`🤖 The critic couldn't judge (${result.failed}). The host picks the winner.`, 'duel').plan();
+      .event(`🤖 The critic couldn't judge (${result.failed}).${thenHost(game)}`, 'duel').plan();
   }
   const rankings = [...mg.participants].sort((a, b) => (result.scores[b]?.rating || 0) - (result.scores[a]?.rating || 0));
   const [first, second] = rankings.map((p) => result.scores[p]?.rating || 0);
@@ -376,7 +389,7 @@ export function judged(game: Game, result: { scores: Record<PlayerId, DrawOffSco
   tx.set('minigame/scores', result.scores).set('minigame/rankings', rankings).set('minigame/winners', winners)
     .set('minigame/wittyVerdict', result.verdict ?? null).set('minigame/failed', winners.length ? null : `a tie at ${first}`);
   if (result.verdict && winners.length) tx.event(`🎭 Art Critic: ${result.verdict}`, 'duel');
-  else if (!winners.length) tx.event(`🤖 A tie at ${first}! The host picks the winner.`, 'duel');
+  else if (!winners.length) tx.event(`🤖 A tie at ${first}!${thenHost(game)}`, 'duel');
   return tx.plan();
 }
 
@@ -384,7 +397,7 @@ export function judged(game: Game, result: { scores: Record<PlayerId, DrawOffSco
 export function completeDrawOff(game: Game): Plan {
   const mg = drawOffOf(game);
   const t = game.currentTurn;
-  if (mg?.phase !== 'results' || !t) return refuse('No AI Art Critic results yet');
+  if (mg?.phase !== 'results' || !t || t.lab) return refuse('No AI Art Critic results yet');
   const tx = new Tx(game).claim('minigame/claims/results', true).set('minigame', null).set('currentTurn/phase', 'duel');
   const winner = mg.winners?.[0];
   if (winner) tx.set('currentTurn/duelGameWinner', winner).set('currentTurn/duelAnnounced', winner);   // the results said who won and what they take

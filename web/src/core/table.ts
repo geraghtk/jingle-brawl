@@ -19,6 +19,8 @@ import { endIntro } from './standings';
 import { endFilm, filmUp, mayPlayFilm, playFilm } from './film';
 import * as DO from './drawoff';
 import { readReview } from './criticVoice';
+import { setCritic } from './criticSetup';
+import type { CriticSetup } from './criticSetup';
 import type { DrawOff } from './drawoff';
 import { chooseDuelGame, duelAppWinner, duelGameStep, duelOptions, duelPicker, SPIN_MS, spinDuelGame, startDuelApp } from './duelgame';
 import { arenaAct, arenaCountdown, arenaFill, arenaForReal, arenaOf, arenaOffers, arenaPause, arenaReady, arenaResume, arenaStop, canAct, fillOpen } from './minigames/runtime';
@@ -106,7 +108,8 @@ export type Offer =
   | { type: 'arena_skip_practice' }   // the host: enough practice, start the real game now
   | { type: 'cup_open' } | { type: 'cup_play'; index: number; lineup?: string[] }
   | { type: 'practice_start'; gameId: string }
-  | { type: 'lab_start'; gameId: string; players: PlayerId[]; mode?: string; duelists?: PlayerId[] } | { type: 'lab_end' } | { type: 'lab_add_bot' } | { type: 'lab_remove_bots' }   // the Game Lab (lobby)
+  | ({ type: 'critic_setup' } & CriticSetup)   // AI Art Critic's judge and voice, from the console
+  | { type: 'lab_start'; gameId: string; players: PlayerId[]; mode?: string; duelists?: PlayerId[]; draw?: 'phone' | 'paper' } | { type: 'lab_end' } | { type: 'lab_add_bot' } | { type: 'lab_remove_bots' }   // the Game Lab (lobby)
   // bonus rounds (core/bonus.ts): the host changes what the game aims to last (minutes; 0 off, -1 automatic), asks for a round, or stops one
   | { type: 'bonus_length'; minutes: number } | { type: 'bonus_now'; gameId?: string } | { type: 'bonus_cancel' }
   // the games before the start (core/invite.ts): the host sets the game list, or takes a game off the invitation
@@ -213,7 +216,7 @@ function phoneOffers(game: Game, me: PlayerId, now: number): Offer[] {
       // asked first (the critic is another company's), and no pad until they have said yes
       if (DO.mayConsent(mg, me)) return [{ type: 'drawoff_consent', ok: true }, { type: 'drawoff_consent', ok: false }];
       // the review is up until somebody has read it: either duellist (or the host) moves the duel on
-      if (mg.phase === 'results' && mg.winners?.length) return [{ type: 'complete_drawoff' }];
+      if (mg.phase === 'results' && mg.winners?.length) return t.lab ? [] : [{ type: 'complete_drawoff' }];
       return DO.mayHandIn(mg) && !mg.submissions?.[me] && DO.mayBeJudged(mg, me) ? [{ type: 'sketch' }] : [];
     }
     case 'minigame_arena': {
@@ -241,12 +244,24 @@ const classicFinal = (game: Game): Offer[] => [
   ...swappable(game, game.currentTurn!.activePlayerId!).map(([id]): Offer => ({ type: 'classic_swap', giftId: id })),
 ];
 
+/** AI Art Critic, for the host (a Game Lab test has no duel to go back to: its results stay up). */
+function drawOffHost(game: Game): Offer[] {
+  const mg = game.minigame as DrawOff | undefined;
+  if (mg?.type !== 'draw_off') return [];
+  if (mg.phase === 'consent') return [{ type: 'drawoff_go' }];
+  if (mg.phase === 'stuck') return [{ type: 'drawoff_again' }, { type: 'drawoff_pick' }];
+  if (mg.phase !== 'results' || !mg.winners?.length) return [];
+  return [...(inLab(game) ? [] : [{ type: 'complete_drawoff' } as Offer]),
+    ...(mg.voice?.state === 'ready' ? [{ type: 'review_voice', on: true } as Offer, { type: 'review_voice', on: false } as Offer] : [])];
+}
+
 function hostOffers(game: Game, now: number): Offer[] {
   const t = game.currentTurn;
   if (game.phase === 'lobby') {
     if (inLab(game)) {   // a Game Lab game: pause / resume (starting again and leaving are the lab's own buttons)
       const a = arenaOf(game);
       const mg = game.minigame as PartyGame | undefined;
+      if (DO.isDrawOff(game.minigame)) return drawOffHost(game);
       if (mg && mg.type in GAMES) return mg.phase === 'results' ? [] : [{ type: 'skip_party' }];
       if (a?.lifecycle === 'briefing') return a.briefing?.goAt ? [] : [{ type: 'arena_start_now' }];
       return a?.lifecycle === 'active' ? [{ type: 'arena_pause' }] : a?.lifecycle === 'paused' ? [{ type: 'arena_resume' }] : [];
@@ -304,13 +319,7 @@ function hostOffers(game: Game, now: number): Offer[] {
     }
     case 'minigame_party': return game.minigame && (game.minigame as PartyGame).type in GAMES ? [{ type: 'skip_party' }] : [];
     case 'endgame_bidding': return [{ type: 'reveal_auction' }, { type: 'skip_auction' }];
-    case 'minigame_draw_off': {
-      const mg = game.minigame as DrawOff | undefined;
-      if (mg?.type === 'draw_off' && mg.phase === 'consent') return [{ type: 'drawoff_go' }];
-      if (mg?.type === 'draw_off' && mg.phase === 'stuck') return [{ type: 'drawoff_again' }, { type: 'drawoff_pick' }];
-      return mg?.type === 'draw_off' && mg.phase === 'results' && mg.winners?.length
-        ? [{ type: 'complete_drawoff' }, ...(mg.voice?.state === 'ready' ? [{ type: 'review_voice', on: true } as const, { type: 'review_voice', on: false } as const] : [])] : [];
-    }
+    case 'minigame_draw_off': return drawOffHost(game);
     case 'minigame_arena': {
       // the host's overrides: pause / resume, cancel, call it a no contest (all logged)
       const a = arenaOf(game);
@@ -335,6 +344,7 @@ export function isOffered(game: Game, who: Who, offer: Offer, now: number): bool
   if (offer.type === 'practice_start') return !game.cup && !!game.settings?.practiceOnly && !!game.players?.[who] && !game.players[who].isBot && game.phase === 'lobby';
   if (offer.type === 'arena') return who !== HOST && canAct(game, who);   // the game itself checks the action
   if (offer.type === 'lab_start' || offer.type === 'lab_end' || offer.type === 'lab_add_bot' || offer.type === 'lab_remove_bots') return who === HOST && game.phase === 'lobby';   // the lab checks the rest (not in offers(): the simulated host never wanders in)
+  if (offer.type === 'critic_setup') return who === HOST;   // (setCritic checks the rest)
   if (offer.type === 'film_play') return who === HOST && mayPlayFilm(game);   // (not in offers(): the simulated host never puts a film on)
   if (offer.type === 'bot_skill') return who === HOST;   // setBotSkill checks the level
   if (offer.type === 'set_games' || offer.type === 'invite_hide') return who === HOST && game.phase === 'lobby';
@@ -443,7 +453,8 @@ export function perform(game: Game, who: Who, offer: Offer, ctx: { now: number; 
       if (!count || bots.length < count - 1) return refuse('This game is unavailable in practice');
       return startLab(game, { gameId: offer.gameId, players: [who, ...bots.slice(0, count - 1)] }, ctx);
     }
-    case 'lab_start': return startLab(game, { gameId: offer.gameId, players: offer.players, mode: offer.mode as MatchMode | undefined, duelists: offer.duelists }, ctx);
+    case 'lab_start': return startLab(game, { gameId: offer.gameId, players: offer.players, mode: offer.mode as MatchMode | undefined, duelists: offer.duelists, draw: offer.draw }, ctx);
+    case 'critic_setup': return setCritic(game, offer);
     case 'lab_end': return endLab(game);
     case 'lab_add_bot': return addBot(game, ctx);
     case 'lab_remove_bots': return removeBots(game);

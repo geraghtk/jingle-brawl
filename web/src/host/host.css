@@ -1614,3 +1614,20 @@ body:has(#duel-verdict) .handover-strip.tv { bottom: calc((100vh - var(--tvu) * 
 .gpc-foot { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 6px; }
 .gpc-foot .btn { width: auto; }
 @media (max-width: 720px) { .gpc-row { flex-wrap: wrap; } .gpc-tick { flex: 1 1 calc(100% - 50px); } }
+
+/* AI Art Critic's judge and voice (CriticControls.tsx: the sidebar's card and the Game Lab's test) */
+.lab-critic { margin-top: 1rem; padding-top: .9rem; border-top: 1px solid var(--border); }
+.critic-controls-judge { display: block; margin-bottom: .5rem; }
+.critic-controls-judge > span { display: block; font-weight: 700; margin-bottom: 4px; }
+.critic-controls-judge .select { width: 100%; }
+.critic-controls-status { margin: .5rem 0; font-size: .9rem; overflow-wrap: anywhere; }
+.critic-controls-key { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: .5rem; }
+.critic-controls-key .input { flex: 1 1 9rem; min-width: 0; }
+.critic-voice-tick, .sg-body .form-group .critic-voice-tick { display: flex; margin: 0; align-items: center; gap: 8px; min-height: 44px; font-weight: 700; cursor: pointer; }
+.critic-voice-tick input, .critic-voice input { width: 20px; height: 20px; flex: none; margin: 0; accent-color: var(--accent); }
+.critic-voices { margin: .5rem 0; padding: 0; border: 0; min-width: 0; }
+.critic-voices legend { font-weight: 700; padding: 0; margin-bottom: 4px; }
+.critic-voice { display: flex; align-items: center; gap: 8px; padding: 4px 4px 4px 10px; border-radius: 10px; }
+.critic-voice.on { background: var(--bg-card-hover); }
+.critic-voice label { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; }
+.critic-voice .btn { flex: none; padding: .4rem .8rem; white-space: nowrap; }

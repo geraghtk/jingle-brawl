@@ -7,11 +7,13 @@ import type { Game, Plan, PlayerId, Settings } from './types';
 
 /** The voices a host may pick: ElevenLabs library voices, by their fixed ids. */
 export const CRITIC_VOICES = {
-  hale: { id: 'dXtC3XhB9GtPusIpNtQx', label: 'Hale: American, smooth (the voice of our film)' },
-  giles: { id: 'Qnp3tqhQHIbPOCt45v0T', label: 'Giles: British, dry and world-weary' },
-  zara: { id: '3JAKMU02E7A7EJ2c1wSw', label: 'Zara: British, haughty' },
+  zara: { id: '3JAKMU02E7A7EJ2c1wSw', name: 'Zara', about: 'British, haughty' },
+  giles: { id: 'Qnp3tqhQHIbPOCt45v0T', name: 'Giles', about: 'British, dry and world-weary' },
+  hale: { id: 'dXtC3XhB9GtPusIpNtQx', name: 'Hale', about: 'American, smooth (the voice of our film)' },
 } as const;
 export type CriticVoice = keyof typeof CRITIC_VOICES;
+/** The voice a host with a key starts from. */
+export const FIRST_VOICE: CriticVoice = 'zara';
 export const isCriticVoice = (v: unknown): v is CriticVoice => typeof v === 'string' && Object.hasOwn(CRITIC_VOICES, v);
 export const criticVoice = (settings: Settings | undefined): CriticVoice | null => (isCriticVoice(settings?.criticVoice) ? settings.criticVoice : null);
 

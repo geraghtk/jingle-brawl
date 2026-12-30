@@ -16,7 +16,7 @@ export const RELAXED: Record<string, Record<string, unknown>> = {
   // longer before the bell, and fewer taps to build a toy and wrap it
   toy_workshop: { roundMs: 270_000, build: 10, wrap: 4 },
   // the robot tips over more slowly, a mistimed step is forgiven for longer, two legs have longer to jump together
-  mecha_santa: { roundMs: 120_000, walk: { leanRate: 0.42, graceMs: 220, jumpWindowMs: 1300 } },
+  mecha_santa: { roundMs: 240_000, walk: { leanRate: 0.42, graceMs: 220, jumpWindowMs: 1300 } },
   // longer to practise, longer to throw
   reindeer_ring_toss: { practiceMs: 30_000, roundMs: 55_000 },
   // a wrong answer holds you up for less time

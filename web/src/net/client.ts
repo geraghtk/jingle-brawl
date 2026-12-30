@@ -39,6 +39,7 @@ export class RoomClient {
   private heldVoice: string | null = null;
   private criticKey: string | null | undefined = undefined;   // waiting to be sent (memory only)
   private heldKey: string | null = null;                       // the key this console was given (memory only)
+  private heldFor: string | undefined = undefined;             // the critic the room had when it took it
 
   private ws: WebSocket | null = null;
   private pending = new Map<string, { intent: Intent; resolve: (a: Ack) => void }>();
@@ -119,6 +120,7 @@ export class RoomClient {
   setCriticKey(key: string | null): void {
     this.criticKey = key;
     this.heldKey = key;
+    this.heldFor = undefined;
     this.flushKey();
   }
 
@@ -247,9 +249,11 @@ export class RoomClient {
       }
       case 'critic':
         this.critic = { ready: m.ready, ...(m.backend ? { backend: m.backend } : {}), ...(m.error ? { error: m.error } : {}) };
+        if (m.backend && this.heldKey) this.heldFor ??= this.game?.settings?.aiCriticBackend;
         // the room has no critic at all, and this console was given a key: the room forgot it, so it is given again
+        // (never to another company: the host may have picked a different critic since)
         // (once for each time the room says so; never after the game, when the room forgets it on purpose)
-        if (!m.ready && !m.backend && !m.error && this.heldKey && this.criticKey === undefined && this.game?.phase !== 'ended') {
+        if (!m.ready && !m.backend && !m.error && this.heldKey && this.criticKey === undefined && (!this.heldFor || this.heldFor === this.game?.settings?.aiCriticBackend) && this.game?.phase !== 'ended') {
           this.criticKey = this.heldKey;
           this.flushKey();
         }

@@ -3,10 +3,11 @@
 // Practice only: nothing is won or lost (core/minigames/lab.ts).
 import { useEffect, useRef, useState } from 'react';
 import type { MatchMode } from '../core/minigames/contracts';
-import { defaultLabMode, isPartyGame, labGames, labModes, NEEDS_DUELISTS, partyFits, previewsOn } from '../core/minigames/lab';
+import { CRITIC_TEST, defaultLabMode, isPartyGame, labGames, labModes, NEEDS_DUELISTS, partyFits, previewsOn } from '../core/minigames/lab';
 import { getDef } from '../core/minigames/registry';
 import { BOT_SKILLS, botSkill, levelSet } from '../core/bots';
 import { Glyphs } from '../ui/icons';
+import { CriticControls } from './CriticControls';
 import { useHost } from './HostContext';
 
 const MODE_NAMES: Record<MatchMode, string> = {
@@ -40,19 +41,21 @@ export function LabModal({ onClose }: { onClose: () => void }) {
   // (until the host chooses a level the bots play as the people in the game do: core/bots.ts `matched`)
   const skillWord = levelSet(game) ? SKILL_WORDS[botSkill(game) - 1] : 'Matched';
   const info = games.find((d) => d.id === gameId);
+  const critic = gameId === CRITIC_TEST;   // the test of AI Art Critic: not a mini-game, so not among labGames
+  const [draw, setDraw] = useState<'phone' | 'paper'>(cfg.criticDraw);
   const party = isPartyGame(gameId);
-  const def = party ? undefined : getDef(gameId);
+  const def = party || critic ? undefined : getDef(gameId);
   const modes = def ? labModes(def, players.length) : [];
   const [modePick, setMode] = useState<MatchMode | ''>('');
   const mode = modePick && modes.includes(modePick) ? modePick : def ? defaultLabMode(def, players.length) : undefined;
   const [duelPick, setDuel] = useState<string[] | null>(null);
   const duelists = duelPick && duelPick.every((id) => players.includes(id)) ? duelPick : [players[0], players[1]];   // default: the first two
-  const needsDuel = !!mode && NEEDS_DUELISTS.includes(mode);
+  const needsDuel = critic || !!mode && NEEDS_DUELISTS.includes(mode);
   const toggle = (id: string) => setPlayers((ps) => (ps.includes(id) ? ps.filter((x) => x !== id) : [...ps, id]));
-  const ok = party ? isPartyGame(gameId) && partyFits(gameId, players.length) : !!def && !!mode && (!needsDuel || (duelists[0] !== duelists[1] && duelists.every(Boolean)));
+  const ok = critic ? players.length >= 2 && duelists[0] !== duelists[1] && duelists.every(Boolean) : party ? isPartyGame(gameId) && partyFits(gameId, players.length) : !!def && !!mode && (!needsDuel || (duelists[0] !== duelists[1] && duelists.every(Boolean)));
   const start = async () => {
     if (!ok) return;
-    if (await send(party ? { type: 'lab_start', gameId, players } : { type: 'lab_start', gameId, players, mode, ...(needsDuel ? { duelists } : {}) })) onClose();
+    if (await send(critic ? { type: 'lab_start', gameId, players, duelists, draw } : party ? { type: 'lab_start', gameId, players } : { type: 'lab_start', gameId, players, mode, ...(needsDuel ? { duelists } : {}) })) onClose();
   };
   return (
     <div className="lab-modal" data-testid="lab-modal" style={{ textAlign: 'left' }}>
@@ -61,8 +64,10 @@ export function LabModal({ onClose }: { onClose: () => void }) {
       <label style={{ display: 'block', margin: '0.75rem 0 0.35rem', fontWeight: 700 }} htmlFor="lab-game">Game</label>
       <select id="lab-game" data-testid="lab-game" value={gameId} onChange={(e) => setGameId(e.target.value)} style={field}>
         {games.map((d) => <option key={d.id} value={d.id} data-preview={d.preview ? 'true' : undefined}>{`${d.emoji} ${d.label}${d.preview ? ' (Prototype)' : ''}`}</option>)}
+        <option value={CRITIC_TEST}>🎨 Test the AI critic</option>
       </select>
       {info?.preview && <div className="hint" role="note" data-testid="lab-prototype" style={{ marginTop: 4, fontWeight: 700 }}>Prototype: a game still being made, here to try the rules. It may be unfinished.</div>}
+      {critic && <div className="hint" style={{ marginTop: 4 }}>Two people draw the same thing, then your AI critic judges and the review is read out, as in a real AI Art Critic duel. A good way to check your keys, the camera and the voice before the party. It uses a little of your credit.</div>}
       {info && <div className="hint" style={{ marginTop: 4 }}>{info.rules}</div>}
 
       <div style={{ margin: '0.75rem 0 0.35rem', fontWeight: 700 }}>Who plays</div>
@@ -90,7 +95,13 @@ export function LabModal({ onClose }: { onClose: () => void }) {
       )}
 
       <label style={{ display: 'block', margin: '0.75rem 0 0.35rem', fontWeight: 700 }} htmlFor="lab-mode">How</label>
-      {party ? (
+      {critic ? <>
+        <select id="lab-mode" data-testid="lab-draw" value={draw} onChange={(e) => setDraw(e.target.value === 'paper' ? 'paper' : 'phone')} style={field}>
+          <option value="phone">They draw on their phones</option>
+          <option value="paper">They draw on real paper, then photograph it</option>
+        </select>
+        {players.length < 2 && <div className="hint" role="alert">It takes two artists. On your own? Add a practice bot: it draws too.</div>}
+      </> : party ? (
         isPartyGame(gameId) && partyFits(gameId, players.length)
           ? <div className="hint">Everyone picked plays, each on their own phone.</div>
           : <div className="hint" role="alert">{info?.label} needs more players (add a bot).</div>
@@ -100,11 +111,11 @@ export function LabModal({ onClose }: { onClose: () => void }) {
         </select>
       ) : <div className="hint" role="alert">{info?.label} can't be played with {players.length} {players.length === 1 ? 'player' : 'players'}.</div>}
 
-      {needsDuel && (
+      {needsDuel && players.length > 0 && (
         <div style={{ display: 'flex', gap: '0.5rem', marginTop: '0.75rem' }}>
           {[0, 1].map((i) => (
             <label key={i} style={{ flex: 1 }}>
-              <span style={{ display: 'block', fontWeight: 700, marginBottom: 4 }}>{mode === 'captain_teams' ? `Captain ${i ? 'B' : 'A'}` : `Duelist ${i + 1}`}</span>
+              <span style={{ display: 'block', fontWeight: 700, marginBottom: 4 }}>{critic ? `Artist ${i + 1}` : mode === 'captain_teams' ? `Captain ${i ? 'B' : 'A'}` : `Duelist ${i + 1}`}</span>
               <select data-testid={`lab-duelist-${i}`} value={duelists[i]} onChange={(e) => { const n = [...duelists]; n[i] = e.target.value; setDuel(n); }} style={field}>
                 {players.map((id) => <option key={id} value={id}>{game.players?.[id]?.name}</option>)}
               </select>
@@ -112,7 +123,9 @@ export function LabModal({ onClose }: { onClose: () => void }) {
           ))}
         </div>
       )}
-      {needsDuel && duelists[0] === duelists[1] && <div className="hint" role="alert">Pick two different players.</div>}
+      {needsDuel && players.length > 1 && duelists[0] === duelists[1] && <div className="hint" role="alert">Pick two different players.</div>}
+
+      {critic && <div className="lab-critic"><CriticControls pickJudge /></div>}
 
       <div style={{ display: 'flex', gap: '0.5rem', marginTop: '1.25rem' }}>
         <button className="btn btn-primary" data-testid="lab-start" disabled={!ok} onClick={start}>▶ Start practice</button>

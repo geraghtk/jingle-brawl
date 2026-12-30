@@ -200,7 +200,7 @@ export interface Turn {
   /** A bonus round (core/bonus.ts): a game for Party points alone, between two turns. */
   bonus?: { gameId: string };
   /** A Game Lab game in the lobby (minigames/lab.ts): practice, nothing at stake; how it was set up. */
-  lab?: { gameId: string; players: PlayerId[]; mode: string; duelists?: PlayerId[] };
+  lab?: { gameId: string; players: PlayerId[]; mode: string; duelists?: PlayerId[]; draw?: 'phone' | 'paper' };
   // double-tap guards (claimTurn)
   duelStartedBy?: PlayerId;
   resolvedBy?: PlayerId;

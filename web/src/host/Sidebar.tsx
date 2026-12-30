@@ -1,5 +1,5 @@
 // The host sidebar: Game (controls, stats, quick actions) · Event log · Admin.
-import { CRITIC_VOICES, criticVoice } from '../core/criticVoice';
+import { CriticControls } from './CriticControls';
 import { BonusCard } from './BonusCard';
 import { useMemo, useState } from 'react';
 import { qrSvg, useQrSvg } from '../ui/qr';
@@ -8,7 +8,6 @@ import { copyText } from '../ui/clipboard';
 import { giftless, misfitPile, wrappedGifts } from '../core/rules';
 import { filmUp } from '../core/film';
 import { betweenTurns } from '../core/turn';
-import { criticCompanyName, criticIdOf, criticInfo, isCriticId } from '../core/critics';
 import { SCREEN_CAP } from '../core/labels';
 import { MISFIT } from '../core/types';
 import { useHost } from './HostContext';
@@ -146,39 +145,14 @@ function RemoveCard() {
   );
 }
 
-/** AI Art Critic's judge: is it ready, and the host's own key (sent to the room's memory, never stored). */
+/** AI Art Critic's judge and voice (CriticControls), where the game has it or the Game Lab is testing it. */
 function CriticCard() {
-  const { game, cfg, client } = useHost();
-  const [key, setKey] = useState('');
-  const [voiceKey, setVoiceKey] = useState('');
-  const reads = criticVoice(game.settings), v = client.voice;
-  const backend = criticIdOf(game.settings?.aiCriticBackend);
-  if (!cfg.duelAppGames.includes('draw_off')) return null;
-  const readyName = (b: string | undefined) => (b && isCriticId(b) ? criticCompanyName(b, game.settings?.aiCriticCustom) : b);
-  const c = client.critic;
+  const { game, cfg } = useHost();
+  if (!cfg.duelAppGames.includes('draw_off') && game.currentTurn?.lab?.gameId !== 'draw_off') return null;
   return (
     <div className="card" id="critic-card" data-testid="critic-card">
       <div className="card-title"><Icon name="critic" /> AI critic</div>
-      <div data-testid="critic-status" style={{ marginBottom: '0.5rem', fontSize: '0.9rem' }}>
-        {c?.ready ? <>Ready ({readyName(c.backend)})</> : c?.error ? <>Not working: {c.error}</> : c ? 'Checking the key…' : 'No key: AI Art Critic falls back to you picking the winner'}
-      </div>
-      {backend && criticInfo(backend).takesKey && (
-        <div style={{ display: 'flex', gap: '0.5rem' }}>
-          <input type="password" className="input" autoComplete="off" placeholder="Your API key" value={key} onChange={(e) => setKey(e.target.value)} style={{ flex: 1 }} />
-          <button className="btn btn-primary" disabled={!key.trim()} onClick={() => { client.setCriticKey(key.trim()); setKey(''); }}>Use</button>
-          {c?.ready && <button className="btn btn-secondary" onClick={() => client.setCriticKey(null)}>Forget</button>}
-        </div>
-      )}
-      {reads && <>
-        <div data-testid="voice-status" style={{ margin: '0.75rem 0 0.5rem', fontSize: '0.9rem' }}>
-          Reads the review: {v?.error ? <>a player. The voice is not working: {v.error}</> : v?.ready ? `${CRITIC_VOICES[reads].label.split(':')[0]} (ElevenLabs)` : v?.given ? 'checking the ElevenLabs key…' : 'a player (no ElevenLabs key)'}
-        </div>
-        <div style={{ display: 'flex', gap: '0.5rem' }}>
-          <input type="password" className="input" autoComplete="off" placeholder="Your ElevenLabs key" aria-label="ElevenLabs API key" data-testid="voice-key" value={voiceKey} onChange={(e) => setVoiceKey(e.target.value)} style={{ flex: 1, minWidth: 0 }} />
-          <button className="btn btn-primary" data-testid="voice-key-use" disabled={!voiceKey.trim()} onClick={() => { client.setVoiceKey(voiceKey.trim()); setVoiceKey(''); }}>Use</button>
-          {v?.given && <button className="btn btn-secondary" onClick={() => client.setVoiceKey(null)}>Forget</button>}
-        </div>
-      </>}
+      <CriticControls />
     </div>
   );
 }

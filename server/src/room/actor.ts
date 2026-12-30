@@ -82,6 +82,10 @@ export class RoomActor {
   private critic: { c: Critic; ready: boolean; error?: string; own: boolean } | null = null;
   /** The voice that reads its review out: only in memory too, with the last reading made. */
   private voice: { s: Speaker; ready: boolean; error?: string } | null = null;
+  private voiceKey: string | null = null;
+  /** The judge and the voice the keys above were given for. */
+  private judgeFor: Provider | null;
+  private voiceFor: CriticVoice | null;
   private sound: (Sound & { id: string }) | null = null;
   private judgingFor: string | null = null;
   private checkedFor: number | null = null;
@@ -93,6 +97,8 @@ export class RoomActor {
     this.game = game;
     this.version = version;
     this.lastActivity = deps.clock.now();
+    this.judgeFor = this.provider();
+    this.voiceFor = criticVoice(game.settings);
     const fallback = this.provider() && deps.critics?.fallback(this.provider()!);
     if (fallback) this.critic = { c: fallback, ready: true, own: false };
   }
@@ -360,7 +366,10 @@ export class RoomActor {
   private afterChange(): void {
     this.schedule();
     if (this.game.phase === 'ended' && this.critic?.own) this.forgetKey(); // the game is over: forget the host's key
-    if (this.game.phase === 'ended' && this.voice) { this.voice = null; this.tellVoice(); }
+    if (this.game.phase === 'ended' && this.voice) { this.voice = this.voiceKey = null; this.tellVoice(); }
+    // another company's critic: the key was never for them, and is dropped before anything can be judged with it
+    const judgeChanged = this.judgeFor !== this.provider();
+    if (judgeChanged) { this.judgeFor = this.provider(); this.critic = null; }
     if (this.sound && !isDrawOff(this.game.minigame)) this.sound = null;
     this.checkCritic();
     this.maybeJudge();
@@ -370,6 +379,10 @@ export class RoomActor {
       if (!views.has(key)) views.set(key, projectGame(this.game, c.viewer));
       this.sendView(c, views.get(key)!);
     }
+    // (said after the views, so the console knows which critic it is about)
+    if (judgeChanged) this.forgetKey();
+    const voice = criticVoice(this.game.settings);
+    if (this.voiceFor !== voice) { this.voiceFor = voice; this.setVoiceKey(voice ? this.voiceKey : null); }
   }
 
   /** The whole view the first time, then only what changed in it. */
@@ -484,8 +497,9 @@ export class RoomActor {
   setVoiceKey(key: string | null): void {
     this.lastActivity = this.now();
     const voice = criticVoice(this.game.settings);
-    if (!key || !voice || !this.deps.critics?.speaker || this.game.phase === 'ended') { this.voice = null; this.tellVoice(); return; }
+    if (!key || !voice || !this.deps.critics?.speaker || this.game.phase === 'ended') { this.voice = this.voiceKey = null; this.tellVoice(); return; }
     const k = key.slice(0, 300), s = this.deps.critics.speaker(voice, k);
+    this.voiceKey = k;
     const now = (ready: boolean, error?: string) => {
       if (ready || error ? this.voice?.s !== s : false) return;            // (another key has been given since)
       this.voice = { s, ready, ...(error ? { error } : {}) };
@@ -553,11 +567,11 @@ export class RoomActor {
       if (waiting() && this.commit(criticStuck(this.game, trouble, this.now()), HOST, 'auto', { judged: 'stuck' })) this.afterChange();
     };
     const critic = this.critic;
-    // no key was ever given: the host meant to pick the winner. One that worked and is gone was lost
-    if (!critic) return this.game.criticGiven ? stuck('the room no longer has its key') : finish({ failed: 'no AI critic key' });
     // the duellists agreed to one company (or to nothing leaving the server): if the room's critic is another now, send nothing
     const company = criticCompany(this.game.settings);
     if ((mg.sentTo ?? null) !== company || !this.sameOperatorCritic()) return finish({ failed: 'the AI critic changed after the duellists were asked' });
+    // no key was ever given: the host meant to pick the winner. One that worked and is gone was lost
+    if (!critic) return this.game.criticGiven ? stuck('the room no longer has its key') : finish({ failed: 'no AI critic key' });
     const now = this.now();
     this.criticCalls = this.criticCalls.filter((t) => t > now - 10 * 60_000);
     if (this.criticCalls.length >= CRITIC_CALLS_PER_10_MIN) return stuck('too many critic calls, try again in a few minutes');

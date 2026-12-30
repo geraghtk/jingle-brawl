@@ -76,7 +76,7 @@ Config is `MechaConfig` (`DEFAULTS` in `mecha.ts`), walk numbers are `DEFAULT_WA
 
 | Setting | Default | Why |
 | --- | --- | --- |
-| `roundMs` | 90000 | An average team of four is over the line in about 50 s; a slow one is still out at the bell |
+| `roundMs` | 180000 | An average team of four is over the line in about a minute, a slow one in about a minute and a half: the bell is for a team in real trouble |
 | `overtimeMs` | 15000 | One extra period if dead level |
 | `rewardBase` | 1 | Party points for each member of the winning team |
 | `length` | 96 | Course length, the same for both teams |
@@ -104,7 +104,7 @@ Config is `MechaConfig` (`DEFAULTS` in `mecha.ts`), walk numbers are `DEFAULT_WA
 
 Course rules (`COURSE_RULES`): nothing before 10 or within 9 of the line, 6 obstacles with a trouble budget of 13, 3 rocket candles, 4 units of clear roof between things. Each course has one wall, gap, ice, climb and rope, the rest chosen to fit the budget, and never two hard ones (climb, rope) in a row. Trouble per kind (`TROUBLE`): wall 2, gap 2, ice 1, climb 3, rope 3. Widths: gap 4, rope 7, ice 9. The budget makes every race about as long, so no course is unfair; only the order changes.
 
-Relaxed pace (`RELAXED.mecha_santa`): `roundMs` 120000, `walk.leanRate` 0.42, `graceMs` 220, `jumpWindowMs` 1300.
+Relaxed pace (`RELAXED.mecha_santa`): `roundMs` 240000, `walk.leanRate` 0.42, `graceMs` 220, `jumpWindowMs` 1300.
 
 Re-check balance: `npm run analyze:mecha -- --races 300` (default 300). It plays races on the shared simulator with quick, average and slow hands (`QUICK`, `AVERAGE`, `SLOW` in `mecha-sim.ts`: a reaction time, and a slip rate for the wrong way on the balance, a step for a jump, or an eager leg going twice) and reports race length, how often the bell is reached, whether the better team wins, and what a weak player costs in each job. `npm run analyze:game -- mecha_santa` and `npm run test:balance` cover the shared checks. Change `lightFoot` or `walk` only with a fresh report.
 

@@ -548,6 +548,7 @@ export function DrawOffScene() {
   if (!mg || mg.type !== 'draw_off') return <SpotScene kicker="AI DRAW OFF" title={screenLine('drawOffSharpening', game)} />;
   const subs = mg.submissions || {};
   const winners = new Set(mg.winners || []);
+  const lab = !!game.currentTurn?.lab;
   const results = mg.phase === 'results';
   const withCritic = mg.phase === 'judging' || mg.phase === 'stuck';
   const order = results ? (mg.rankings || mg.participants) : mg.participants;
@@ -562,7 +563,7 @@ export function DrawOffScene() {
     : mg.phase === 'drawing' ? `${drawOffDone(mg).done} of ${drawOffDone(mg).total} done`
     : mg.phase === 'judging' ? <CriticLine game={game} />
     : mg.phase === 'stuck' ? 'The critic has stepped out. The host is fetching them back.'
-    : mg.winners?.length ? `${nameOf(game, mg.winners[0])} wins the drawing duel!` : 'The critic could not decide: the host picks';
+    : mg.winners?.length ? `${nameOf(game, mg.winners[0])} wins the drawing duel!` : lab ? 'The critic could not decide' : 'The critic could not decide: the host picks';
   return (
     <div className={`tvs-drawoff ${mg.phase}${read ? ' read' : ''}`}>
       <header className="tvs-drawoff-head">
@@ -601,14 +602,14 @@ export function DrawOffScene() {
       {/* the one announcement: what the winner takes (then the duel is settled with no verdict after it), and beside it
           the whole review at the biggest size it fits */}
       {read && (
-        <div className="tvs-drawoff-foot">
+        <div className={`tvs-drawoff-foot${lab ? ' alone' : ''}`}>
           <StakesLines stakes={mg.stakes} game={game} big />
           {mg.wittyVerdict && <p className="tvs-drawoff-verdict mo-up" data-testid="tv-drawoff-verdict" style={{ fontSize: u(fitBlock(mg.wittyVerdict, { width: VERDICT_W, height: VERDICT_H, max: 2.7, min: 1.7, leading: 1.4 }).size) }}><Icon name="masks" /> {mg.wittyVerdict}</p>}
         </div>
       )}
-      {read && <p className="tvs-drawoff-next" data-testid="tv-drawoff-next">{mg.voice?.state === 'making' ? 'The critic is clearing their throat…' : mg.voice?.state === 'ready' ? 'When the critic has finished, the host or a duellist presses Continue.' : 'Read it out, then the host or a duellist presses Continue.'}</p>}
+      {read && <p className="tvs-drawoff-next" data-testid="tv-drawoff-next">{mg.voice?.state === 'making' ? 'The critic is clearing their throat…' : lab ? 'Practice: nothing is won or lost.' : mg.voice?.state === 'ready' ? 'When the critic has finished, the host or a duellist presses Continue.' : 'Read it out, then the host or a duellist presses Continue.'}</p>}
       {read && tv && mg.voice && <ReviewVoice room={room} voice={mg.voice} now={now} />}
-      {results && !mg.winners?.length && <p className="tvs-drawoff-verdict mo-up" data-testid="drawoff-no-contest">The critic could not decide ({mg.failed}). Next, the host picks the winner.</p>}
+      {results && !mg.winners?.length && <p className="tvs-drawoff-verdict mo-up" data-testid="drawoff-no-contest">The critic could not decide ({mg.failed}). {lab ? 'In a real duel the host would pick the winner.' : 'Next, the host picks the winner.'}</p>}
     </div>
   );
 }
