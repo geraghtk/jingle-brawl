@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { clockCue, DRAWOFF_SOUNDS, SKETCH_SOUNDS, WHACK_SOUNDS } from './clockSounds';
+import { clockCue, DRAWOFF_SOUNDS, drawOffSounds, SKETCH_SOUNDS, WHACK_SOUNDS } from './clockSounds';
 import type { Beat, ClockSounds } from './clockSounds';
 
 /** Every sound of a game played through: each phase with its seconds counted down to nothing. */
@@ -23,6 +23,13 @@ describe('a game on phases and clocks is heard', () => {
   it('AI Art Critic: the same, and quiet while the critic thinks', () => {
     expect(through([['consent', 0], ['prompt_reveal', 5], ['drawing', 60], ['judging', 0], ['results', 20]], DRAWOFF_SOUNDS))
       .toEqual([...tick(3), 'game.go', ...tick(5), 'game.end', 'game.win']);
+  });
+  it('AI Art Critic with a voice: no fanfare over the critic, on the phones or on paper; with a player reading, there is one', () => {
+    const phone: [string, number][] = [['drawing', 9], ['judging', 0], ['results', 20]], paper: [string, number][] = [['drawing', 9], ['photo', 0], ['judging', 0], ['results', 20]];
+    expect(through(phone, drawOffSounds(false, true)).at(-1)).toBe('game.end');
+    expect(through(paper, drawOffSounds(true, true)).at(-1)).toBe('game.end');
+    expect(through(phone, drawOffSounds(false, false)).at(-1)).toBe('game.win');
+    expect(through(paper, drawOffSounds(true, false)).at(-1)).toBe('game.win');
   });
   it('Whack-an-Elf: as it was', () => {
     expect(through([['intro', 8], ['playing', 20], ['results', 8]], WHACK_SOUNDS)).toEqual([...tick(3), 'game.go', ...tick(5), 'game.end']);

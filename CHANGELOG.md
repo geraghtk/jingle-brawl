@@ -7,6 +7,7 @@ marked as such. The product was renamed YuleDuel on 2026-11-23 (the repo folder 
 ## 2026-12-31
 
 - The shared screen says "Click for sound" while the browser keeps it quiet, where it used to say On; that click no longer also turns the sound off, and sounds missed meanwhile are dropped, not played together (Kevin's test).
+- No fanfare as AI Art Critic's voice begins (Kevin); it still sounds when a player reads the review.
 
 ## 2026-12-29
 

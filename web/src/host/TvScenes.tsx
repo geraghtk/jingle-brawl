@@ -32,7 +32,7 @@ import { screenLine } from '../ui/quips/pick';
 import { DuelGameStage, useDuelGame } from './DuelGameStage';
 import { DeviceCue } from '../ui/DeviceCue';
 import { useHost } from './HostContext';
-import { DRAWOFF_SOUNDS, PAPER_SOUNDS, useClockSounds } from '../ui/clockSounds';
+import { drawOffSounds, useClockSounds } from '../ui/clockSounds';
 import { challengeWord } from '../ui/GiftBox';
 import { Av, chipWord, Fit, GiftBox, GiftTiles, Naughty, nameOf, u, usePicWidth, vars, Wait } from './TvParts';
 import { useBarsUp } from './TurnPanel';
@@ -544,7 +544,7 @@ export function DrawOffScene() {
   const mg = game.minigame as DrawOff | undefined;
   const ends = mg?.phase === 'prompt_reveal' ? mg.promptRevealEndTime : mg?.phase === 'drawing' ? mg.drawingEndTime : null;
   // (a contest the critic could not decide has no winner to sound)
-  useClockSounds(mg?.type === 'draw_off' && !mg.failed ? mg.phase : '', ends ? secsLeft(ends, now) : 0, tv, mg?.paper ? PAPER_SOUNDS : DRAWOFF_SOUNDS);
+  useClockSounds(mg?.type === 'draw_off' && !mg.failed ? mg.phase : '', ends ? secsLeft(ends, now) : 0, tv, drawOffSounds(!!mg?.paper, mg?.voice?.state === 'ready'));
   if (!mg || mg.type !== 'draw_off') return <SpotScene kicker="AI DRAW OFF" title={screenLine('drawOffSharpening', game)} />;
   const subs = mg.submissions || {};
   const winners = new Set(mg.winners || []);

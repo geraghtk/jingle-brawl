@@ -20,6 +20,11 @@ export const DRAWOFF_SOUNDS: ClockSounds = { enter: { drawing: 'game.go', judgin
 /** On paper the bell is for pens down; the critic then starts in silence. */
 export const PAPER_SOUNDS: ClockSounds = { enter: { drawing: 'game.go', photo: 'game.end', results: 'game.win' }, count: DRAWOFF_SOUNDS.count };
 
+const unannounced = (s: ClockSounds): ClockSounds => { const { results: _win, ...enter } = s.enter; return { ...s, enter }; };
+const DRAWOFF_VOICED = unannounced(DRAWOFF_SOUNDS), PAPER_VOICED = unannounced(PAPER_SOUNDS);
+/** AI Art Critic's sounds. `voiced`: the critic is about to speak, so the result comes up without a fanfare over it. */
+export const drawOffSounds = (paper: boolean, voiced: boolean): ClockSounds => (voiced ? (paper ? PAPER_VOICED : DRAWOFF_VOICED) : paper ? PAPER_SOUNDS : DRAWOFF_SOUNDS);
+
 /** What to play as a game goes from `was` to `now` (null: nothing). */
 export function clockCue(was: Beat, now: Beat, s: ClockSounds): Cue | null {
   if (was.phase !== now.phase) return s.enter[now.phase] ? { id: s.enter[now.phase], pitch: 1 } : null;
