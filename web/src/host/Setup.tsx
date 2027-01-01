@@ -607,14 +607,14 @@ export function Setup({ onCreate, error }: { onCreate: (settings: Settings, crit
         <div hidden={plain}>
         <Group id="games" title="🎮 Games" summary={sum.games} open onToggle={() => {}}>
           <p className="sg-lead" data-testid="setup-games-lead">
-            {fightsInRoom ? 'Fights over a present are in person. The games on your phones settle tied bids and fill the bonus rounds.'
+            {fightsInRoom ? 'Fights over a present are in person. The games on your phones settle tied bids, fill the bonus rounds, and join the wheel when an Opener yields.'
               : duelsOn ? 'A duel for a gift is settled by one of these games. Tick the ones you want in.'
               : 'Picking the duel is off (see Duels): the two players agree on a game themselves. The games on phones still settle tied bids.'}
           </p>
 
           {full && duelsOn && (
             <Select id="fight-games" label="Fights over a present" value={s['fight-games']} onChange={set('fight-games')}
-              hint={s['fight-games'] === 'room' && !inRoom ? 'No game in the room is ticked, so fights will be on your phones.' : 'With a bot in the fight it is always a game on the phones.'}
+              hint={s['fight-games'] === 'room' && !inRoom ? 'No game in the room is ticked, so fights will be on your phones.' : s['fight-games'] === 'room' ? 'When an Opener yields, the wheel can land on a game on your phones too. With a bot in the fight it always does.' : 'With a bot in the fight it is always a game on the phones.'}
               options={[['room', 'In person: two people, one room, no phones'], ['any', 'In person or on your phones: anything ticked below']]} />
           )}
           {duelsOn && (
@@ -693,7 +693,7 @@ export function Setup({ onCreate, error }: { onCreate: (settings: Settings, crit
                 )}
                 {duelApps.includes('draw_off') && (
                   <Select id="critic-draw" label="AI Art Critic: how they draw" value={criticDraw} onChange={set('critic-draw')}
-                    hint={criticDraw === 'paper' ? 'Have paper and pens to hand. Each artist photographs their page from their own phone.' : fightsInRoom ? 'Fights are in person, so on phones it will not come up. On paper it will.' : 'Everyone watches both drawings grow on the shared screen.'}
+                    hint={criticDraw === 'paper' ? 'Have paper and pens to hand. Each artist photographs their page from their own phone.' : fightsInRoom ? 'Fights are in person, so on phones it comes up only when an Opener yields. On paper it can be any fight.' : 'Everyone watches both drawings grow on the shared screen.'}
                     options={[['paper', 'On real paper, then a photo'], ['phone', 'On their phones']]} />
                 )}
                 {duelApps.includes('draw_off') && (

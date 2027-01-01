@@ -157,10 +157,12 @@ export function duelOptions(game: Game): DuelGameOption[] {
   const turns = bot ? [] : roomTurns(game, paper ? [...cfg.duelGames, paper] : cfg.duelGames);
   const table = turns.filter((n) => n !== paper).map((name) => ({ name, kind: 'table' as const }));
   // not for a tiebreak duel: its winner goes on to the real duel rather than being settled like one
-  // fights in the room: the phones' games are for ties and bonus rounds, unless there is no room duel to fight
+  // fights in the room: the phones' games are for ties, bonus rounds and yield duels (the Opener watches two others
+  // fight for it), unless there is no room duel to fight
+  const inRoom = cfg.fightGames === 'room' && turns.length > 0 && !game.currentTurn?.isYieldDuel;
   const apps = game.currentTurn?.isTiebreak ? []
-    : cfg.fightGames === 'room' && turns.length ? (paper && turns.includes(paper) ? [{ name: paper, kind: 'app' as const, app: 'draw_off' as DuelApp }] : [])
-    : duelApps(game).filter((a) => duelAppInfo(a)).map((app) => ({ name: duelAppInfo(app)!.label, kind: 'app' as const, app }));
+    : inRoom ? (paper && turns.includes(paper) ? [{ name: paper, kind: 'app' as const, app: 'draw_off' as DuelApp }] : [])
+    : duelApps(game).filter((a) => duelAppInfo(a) && !(a === 'draw_off' && paper && turns.length && !turns.includes(paper))).map((app) => ({ name: duelAppInfo(app)!.label, kind: 'app' as const, app }));
   const all = bot && !apps.length ? [{ name: COIN_TOSS, kind: 'table' as const }] : [...table, ...apps];
   // a tie was just settled by one of these: the duel is another, when there is another
   const tie = game.currentTurn?.tieGame;

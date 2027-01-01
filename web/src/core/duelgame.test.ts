@@ -236,6 +236,14 @@ describe('fights in the room (`fightGames: room`)', () => {
     expect(names(room())).toEqual(['Thumb War', 'Arm Wrestle', 'Dance-Off']);
     expect(names(room({ fightGames: undefined }))).toHaveLength(5);
   });
+  it("a yield duel has the phones' games on the wheel too, and paper still waits its turn", () => {
+    const yielded = { isYieldDuel: true };
+    expect(names(room({}, yielded))).toEqual(['Thumb War', 'Arm Wrestle', 'Dance-Off', 'Whack-an-Elf', 'AI Art Critic']);
+    expect(G.duelPicker(room({}, yielded))).toBeNull();
+    const spent = { ...room({ criticDraw: 'paper' }, yielded), roomPlayed: ['AI Art Critic'] } as Game;
+    expect(names(spent)).toEqual(['Thumb War', 'Arm Wrestle', 'Dance-Off', 'Whack-an-Elf']);
+    expect(names(room({ duelAppGames: [] }, yielded))).toEqual(['Thumb War', 'Arm Wrestle', 'Dance-Off']);   // (nothing ticked on the phones)
+  });
   it("with no room duel ticked, or a bot in the fight, it is one of the phones' games", () => {
     expect(names(room({ duelGames: '' }))).toEqual(['Whack-an-Elf', 'AI Art Critic']);
     const g = room();
