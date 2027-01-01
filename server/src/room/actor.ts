@@ -149,7 +149,7 @@ export class RoomActor {
     if (conn.viewer.kind === 'host') {
       if (this.provider()) conn.send(this.criticStatus());
       if (criticVoice(this.game.settings)) conn.send(this.voiceStatus());
-      const log = this.deps.store.events(this.code, 0, 100000).flatMap(logLines).slice(-300);
+      const log = this.deps.store.lines(this.code, 300);
       if (log.length) conn.send({ t: 'log', events: log });
     }
   }
@@ -631,9 +631,4 @@ export class RoomActor {
     for (const cancel of this.away.values()) cancel();
     this.away.clear();
   }
-}
-
-function logLines(e: EventRow): (GameEvent & { at: number })[] {
-  const events = (e.body as { events?: GameEvent[] } | null)?.events || [];
-  return events.map((x) => ({ ...x, at: e.at }));
 }

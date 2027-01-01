@@ -1,10 +1,16 @@
 // Where rooms live between restarts: the current state of each room and an append-only log of
 // everything that happened to it (enough to replay the room). Two implementations: SQLite on
 // disk (the server) and memory (tests, `--db :memory:`).
-import type { Game } from '../../../web/src/core/types';
+import type { Game, GameEvent } from '../../../web/src/core/types';
 
 export interface RoomRow { code: string; game: Game; version: number; updatedAt: number }
 export interface EventRow { seq: number; at: number; who: string; kind: 'intent' | 'auto' | 'system' | 'debug'; body: unknown; ok: boolean }
+
+/** A line of the console's log, with when it happened. */
+export type LogLine = GameEvent & { at: number };
+/** The lines an event has for the console's log (most have none: a press in a mini-game says nothing). */
+export const linesOf = (e: Pick<EventRow, 'at' | 'body'>): LogLine[] =>
+  ((e.body as { events?: GameEvent[] } | null)?.events || []).map((x) => ({ ...x, at: e.at }));
 
 /** A message from the contact page. `reply` is an address the sender chose to leave, or absent. */
 export interface FeedbackRow { id: number; at: number; kind: string; text: string; reply?: string }
@@ -23,6 +29,8 @@ export interface Store {
   rememberAction(code: string, actionId: string, ok: boolean, error?: string): void;
   recallAction(code: string, actionId: string): { ok: boolean; error?: string } | null;
   events(code: string, sinceSeq?: number, limit?: number): EventRow[];
+  /** The newest log lines, oldest first. Never reads the whole history: one game's can be over 100 MB. */
+  lines(code: string, limit: number): LogLine[];
   /** Rooms touched since `since` (restart recovery re-arms their timers). */
   activeCodes(since: number): string[];
   /** Rooms due for deletion: untouched since `idleBefore`, or ended and untouched since `endedBefore`. */
@@ -70,6 +78,9 @@ export class MemoryStore implements Store {
   }
   events(code: string, sinceSeq = 0, limit = 1000): EventRow[] {
     return (this.log.get(code) || []).filter((e) => e.seq > sinceSeq).slice(0, limit);
+  }
+  lines(code: string, limit: number): LogLine[] {
+    return (this.log.get(code) || []).flatMap(linesOf).slice(-limit);
   }
   activeCodes(since: number): string[] {
     return [...this.rooms.values()].filter((r) => r.updatedAt >= since).map((r) => r.code);

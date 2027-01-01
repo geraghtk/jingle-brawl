@@ -6,8 +6,8 @@ import type { DatabaseSync as Db } from 'node:sqlite';
 // loaded at run time: bundlers and Vite don't all know the node:sqlite builtin yet
 const { DatabaseSync } = createRequire(import.meta.url)('node:sqlite') as typeof import('node:sqlite');
 import type { Game } from '../../../web/src/core/types';
-import { FEEDBACK_KEEP_MS, FEEDBACK_MAX } from './store';
-import type { EventRow, FeedbackRow, RoomRow, Store } from './store';
+import { FEEDBACK_KEEP_MS, FEEDBACK_MAX, linesOf } from './store';
+import type { EventRow, FeedbackRow, LogLine, RoomRow, Store } from './store';
 
 export class SqliteStore implements Store {
   private db: Db;
@@ -21,6 +21,7 @@ export class SqliteStore implements Store {
       CREATE TABLE IF NOT EXISTS rooms (code TEXT PRIMARY KEY, game TEXT NOT NULL, version INTEGER NOT NULL, updated_at INTEGER NOT NULL);
       CREATE TABLE IF NOT EXISTS events (room TEXT NOT NULL, seq INTEGER NOT NULL, at INTEGER NOT NULL, who TEXT NOT NULL,
         kind TEXT NOT NULL, body TEXT NOT NULL, ok INTEGER NOT NULL, PRIMARY KEY (room, seq));
+      CREATE TABLE IF NOT EXISTS lines (room TEXT NOT NULL, seq INTEGER NOT NULL, body TEXT NOT NULL, PRIMARY KEY (room, seq));
       CREATE TABLE IF NOT EXISTS actions (room TEXT NOT NULL, action_id TEXT NOT NULL, ok INTEGER NOT NULL, error TEXT,
         PRIMARY KEY (room, action_id));
       CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT NOT NULL);
@@ -58,6 +59,8 @@ export class SqliteStore implements Store {
       const seq = Number((this.db.prepare('SELECT COALESCE(MAX(seq), 0) AS s FROM events WHERE room = ?').get(code) as { s: number }).s) + 1;
       this.db.prepare('INSERT INTO events (room, seq, at, who, kind, body, ok) VALUES (?, ?, ?, ?, ?, ?, ?)')
         .run(code, seq, event.at, event.who, event.kind, JSON.stringify(event.body ?? null), event.ok ? 1 : 0);
+      const said = linesOf(event);
+      if (said.length) this.db.prepare('INSERT INTO lines (room, seq, body) VALUES (?, ?, ?)').run(code, seq, JSON.stringify(said));
     });
   }
 
@@ -76,6 +79,11 @@ export class SqliteStore implements Store {
     return rows.map((r) => ({ seq: Number(r.seq), at: Number(r.at), who: r.who, kind: r.kind, body: JSON.parse(r.body), ok: !!r.ok }));
   }
 
+  lines(code: string, limit: number): LogLine[] {
+    const rows = this.db.prepare('SELECT body FROM lines WHERE room = ? ORDER BY seq DESC LIMIT ?').all(code, limit) as { body: string }[];
+    return rows.reverse().flatMap((r) => JSON.parse(r.body) as LogLine[]).slice(-limit);
+  }
+
   activeCodes(since: number): string[] {
     return (this.db.prepare('SELECT code FROM rooms WHERE updated_at >= ?').all(since) as { code: string }[]).map((r) => r.code);
   }
@@ -87,7 +95,7 @@ export class SqliteStore implements Store {
 
   remove(code: string): void {
     this.tx(() => {
-      for (const t of ['rooms', 'events', 'actions']) this.db.prepare(`DELETE FROM ${t} WHERE ${t === 'rooms' ? 'code' : 'room'} = ?`).run(code);
+      for (const t of ['rooms', 'events', 'lines', 'actions']) this.db.prepare(`DELETE FROM ${t} WHERE ${t === 'rooms' ? 'code' : 'room'} = ?`).run(code);
       this.db.prepare('DELETE FROM meta WHERE k = ?').run(`origin:${code}`);
     });
   }
