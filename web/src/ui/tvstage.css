@@ -65,6 +65,10 @@ html:has(.tv-screen), html:has(.tv-screen) body { overflow: hidden; height: 100%
 .tvs-top .sound-toggle { appearance: none; color: inherit; cursor: pointer; }
 .tvs-top .sound-toggle .v { font-size: calc(var(--tvu) * 2.2); }
 .tvs-top .sound-toggle[aria-pressed="false"] .v { color: var(--muted); }
+/* the browser holds the sound back until a touch: gold, so somebody across the room sees it */
+.tvs-top .sound-toggle.held { background: #ffc53d; border-color: #0d1018; }
+.tvs-top .sound-toggle.held .k, .tvs-top .sound-toggle.held .v { color: #0d1018; }
+.tvs-top .sound-toggle.held .v { font-size: calc(var(--tvu) * 1.75); }   /* (the cell stays as wide as it is saying On) */
 
 .tvs-hero { min-height: 0; min-width: 0; }
 .tvs-hero > * { height: 100%; }

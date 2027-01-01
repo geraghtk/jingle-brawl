@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { CUE_NAMES, cueNotes, cuePhrase, keepAwake, MAX_VOICES, wake, noteTones, play, playOn, playSampleOn, SAMPLE_VOICES, renderCue, rigFor, toCut, VARY, variation, VOICES } from './sound';
+import { heldBack, CUE_NAMES, cueNotes, cuePhrase, keepAwake, MAX_VOICES, wake, noteTones, play, playOn, playSampleOn, SAMPLE_VOICES, renderCue, rigFor, toCut, VARY, variation, VOICES } from './sound';
 import type { Cue, Sounding } from './sound';
 
 const ALL: Cue[] = ['jump', 'right', 'wrong', 'pass', 'doom', 'tick', 'fanfare', 'ding', 'thud', 'go', 'horn', 'clank', 'bell', 'whoosh', 'peg', 'land'];
@@ -272,4 +272,11 @@ describe('the sound effects', () => {
     page.visibilityState = 'hidden'; on.visibilitychange(); expect(x.n()).toBe(1);      // not while the tab is away
     page.visibilityState = 'visible'; on.visibilitychange(); expect(x.n()).toBe(2);     // as it comes back
   });
+});
+
+it('sound is held back only on a page nobody has touched, and only while the browser keeps it asleep', () => {
+  expect(heldBack({ state: 'suspended' }, false)).toBe(true);
+  expect(heldBack({ state: 'suspended' }, undefined)).toBe(true);   // (a browser that does not say)
+  expect(heldBack({ state: 'suspended' }, true)).toBe(false);       // (asleep after a touch: wake brings it back)
+  expect(heldBack({ state: 'running' }, false)).toBe(false);        // (a browser that allows it anyway)
 });

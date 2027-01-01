@@ -7,7 +7,7 @@
 //
 // Files are fetched and decoded once, after the page has been touched (browsers allow no sound before), and
 // only for the screen that plays them: the shared screen loads its moments, a phone its own.
-import { getRig, muted, play, playSampleOn, wake } from './sound';
+import { getRig, heldBack, muted, play, playSampleOn, wake } from './sound';
 import type { Cue } from './sound';
 
 /** Who hears a moment: the shared screen, a phone (its own player's), or both. */
@@ -332,6 +332,7 @@ export function hear(id: MomentId, pitch = 1, level = 1): void {
     const r = getRig();
     if (!r) return;
     wake(r.ctx);
+    if (heldBack(r.ctx)) return;                       // (or they would all sound together at the first touch)
     playSampleOn(r.ctx, p.buffer, p.pitch, Math.random, p.level);
   } catch { /* no sound is fine */ }
 }

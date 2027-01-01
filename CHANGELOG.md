@@ -4,6 +4,10 @@ What was built and decided, newest first. This is the only place the project's h
 docs describe the code as it is. Dates are when the work was done; "Kevin" is the owner and his calls are
 marked as such. The product was renamed YuleDuel on 2026-11-23 (the repo folder is still `jingle-brawl`).
 
+## 2026-12-31
+
+- The shared screen says "Click for sound" while the browser keeps it quiet, where it used to say On; that click no longer also turns the sound off, and sounds missed meanwhile are dropped, not played together (Kevin's test).
+
 ## 2026-12-29
 
 - AI Art Critic: when the critic stops working mid-duel, both drawings are kept and the console asks for a new key, another try, or the host's pick, for three minutes. The key is checked as the duel begins, so the host hears of a dead one while the two draw. The shared screen and the phones only say the critic has stepped out.

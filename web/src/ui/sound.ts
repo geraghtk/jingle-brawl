@@ -253,6 +253,12 @@ export function wake(ctx: BaseAudioContext): void {
   try { void (ctx as AudioContext).resume?.().catch(() => { /* not allowed yet: the next touch tries again */ }); } catch { /* fine */ }
 }
 
+/** Is the browser holding this page's sound back because nobody has touched it yet? (One that allows sound anyway, or a
+ *  context asleep after a touch, is not held: `wake` brings that one back.) */
+export function heldBack(ctx: Pick<BaseAudioContext, 'state'>, touched: boolean | undefined = typeof navigator === 'undefined' ? undefined : navigator.userActivation?.hasBeenActive): boolean {
+  return ctx.state === 'suspended' && !touched;
+}
+
 /** Resume on every touch, key, return to the tab and change of state, for as long as the page lives. */
 export function keepAwake(ctx: BaseAudioContext, on: Pick<Document, 'addEventListener' | 'visibilityState'> = document): void {
   const nudge = () => { if (on.visibilityState !== 'hidden') wake(ctx); };
@@ -550,6 +556,7 @@ export function play(cue: Cue, pitch = 1, level = 1): void {
     const r = getRig();
     if (!r) return;
     wake(r.ctx);
+    if (heldBack(r.ctx)) return;                       // (or they would all sound together at the first touch)
     playOn(r.ctx, cue, pitch, random, level);
   } catch { /* no sound is fine */ }
 }

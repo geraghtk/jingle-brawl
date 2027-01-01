@@ -19,7 +19,7 @@ describe('the sound effects switch', () => {
   });
   it('is on the console strip, the shared screen and the phone; there is no music switch and no music plays', () => {
     expect(src('../host/GameScreen.tsx')).toMatch(/<SoundToggle \/>/);
-    expect(src('../host/TvStage.tsx')).toMatch(/<SoundToggle \/>/);
+    expect(src('../host/TvStage.tsx')).toMatch(/<SoundToggle asks \/>/);
     expect(src('../player/GameScreen.tsx')).toMatch(/<SoundToggle variant="icon" \/>/);
     for (const p of ['../host/GameScreen.tsx', '../host/TvStage.tsx', '../player/GameScreen.tsx']) {
       expect(src(p), p).not.toMatch(/MusicToggle|setTrack|setMusicOn/);

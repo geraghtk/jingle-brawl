@@ -197,7 +197,7 @@ export function TvStage() {
             {!lobby && <div className="tvs-cell"><span className="k">Gifts to open</span><span className="v f6-num" id="strip-gifts">{wrappedGifts(game)}</span></div>}
             <div className="tvs-cell"><span className="k">Players</span><span className="v f6-num" id="connected-count">{players}</span></div>
             {!lobby && <div className="tvs-cell room"><span className="k">Room code</span><span className="v f6-num" id="strip-room">{room}</span></div>}
-            <SoundToggle />
+            <SoundToggle asks />
           </div>
         </header>
         <main className="tvs-hero" id="turn-panel" key={scene.key}>{scene.body}</main>
